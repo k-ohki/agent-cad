@@ -228,6 +228,21 @@ fn is_inside(p: P2, poly: &[P2]) -> bool {
     (0..poly.len()).filter(|&i| crossed(i)).count() % 2 == 1
 }
 
+/// 多角形 a が多角形 b の内側か（互いに交わらないもの。頂点や辺で接していてもよい）。
+fn lies_inside(a: &[P2], b: &[P2]) -> bool {
+    const ON: f64 = 1e-6; // スケッチの端点を同じ点とみなす差と同じ
+    let next = |i: usize| b[(i + 1) % b.len()];
+    let on_edge = |p: P2| (0..b.len()).any(|i| Curve::line(b[i], next(i)).distance_to(p) < ON);
+    // b の上に乗っている点では決められない。角がすべて乗っていれば辺の中点、それも乗っていれば重なっている
+    let middle = |i: usize| {
+        let (p, q) = (a[i], a[(i + 1) % a.len()]);
+        [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0]
+    };
+    let points = a.iter().copied().chain((0..a.len()).map(middle));
+    let clear = points.into_iter().find(|&p| !on_edge(p));
+    is_inside(clear.unwrap_or(a[0]), b)
+}
+
 /// 外形と、その中の穴。
 #[derive(Clone, Debug)]
 pub struct Region<'a> {
@@ -243,7 +258,7 @@ pub fn group_loops(loops: &[Loop]) -> Vec<Region<'_>> {
         .collect();
     let areas: Vec<f64> = polys.iter().map(|p| signed_area(p).abs()).collect();
     let around = |i: usize| -> Vec<usize> {
-        let holds = |&j: &usize| areas[j] > areas[i] && is_inside(polys[i][0], &polys[j]);
+        let holds = |&j: &usize| areas[j] > areas[i] && lies_inside(&polys[i], &polys[j]);
         (0..polys.len()).filter(holds).collect()
     };
     let around: Vec<Vec<usize>> = (0..polys.len()).map(around).collect();
@@ -294,6 +309,38 @@ mod tests {
             }
             let area = signed_area(&polygon(around.into_iter().map(|(_, c)| c), 32).0);
             assert_eq!(area, if ccw { 100.0 } else { -100.0 });
+        }
+    }
+
+    /// 外形に角や辺で接する穴も、外形のくぼみに接する別の外形も、描き始めの点によらず見分ける（D118）。
+    #[test]
+    fn touching_loops_are_told_apart_from_holes() {
+        let of = |tag: &str, points: &[P2]| -> Loop {
+            let n = points.len();
+            (0..n)
+                .map(|i| Segment::line(&format!("{tag}{i}"), points[i], points[(i + 1) % n]))
+                .collect()
+        };
+        let outer = of(
+            "a",
+            &[
+                [0.0, 0.0],
+                [10.0, 0.0],
+                [10.0, 10.0],
+                [5.0, 10.0],
+                [5.0, 5.0],
+                [0.0, 5.0],
+            ],
+        );
+        let diamond = [[5.0, 0.0], [10.0, 2.5], [5.0, 5.0], [0.0, 2.5]]; // 4 つの角が外形の上
+        let notch = [[0.0, 5.0], [5.0, 5.0], [5.0, 10.0], [0.0, 10.0]];
+        for turn in 0..4 {
+            for (points, regions) in [(diamond, 1), (notch, 2)] {
+                let mut points = points;
+                points.rotate_left(turn);
+                let loops = [outer.clone(), of("b", &points)];
+                assert_eq!(group_loops(&loops).len(), regions, "{points:?}");
+            }
         }
     }
 

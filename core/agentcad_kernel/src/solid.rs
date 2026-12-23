@@ -524,9 +524,13 @@ pub type Region = (Vec<Segment>, Vec<Vec<Segment>>);
 pub fn extrude(frame: Frame, regions: Vec<Region>, start: f64, end: f64) -> Result<Solid> {
     if !loops_apart(&regions) {
         let areas: Vec<_> = regions.iter().map(|(o, h)| region(o, h)).collect();
-        return prism::extrude_planar_regions(&plane(frame), &areas, start, end)
-            .context("extrude")
-            .map(Solid::from);
+        return match prism::extrude_planar_regions(&plane(frame), &areas, start, end) {
+            // 重なりは先に整理されるので、残るのは角や接点だけで触れ合う輪郭（厚さ 0 のつながりになる）
+            Err(solidcore_ops::Error::Unsupported(why)) if why.contains("touch") => Err(Error::new(
+                "輪郭どうしが 1 点だけで接しています。離すか、重ねてください",
+            )),
+            made => made.context("extrude").map(Solid::from),
+        };
     }
     let (base, normal) = raised(frame, start);
     let mut solids = Vec::with_capacity(regions.len());

@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-23（D1〜D117 まで実装・確認済み。中核の Rust 化は済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-23（D1〜D118 まで実装・確認済み。中核の Rust 化は済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -20,7 +20,7 @@
   Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
 
 ## 引き継ぎ（2026-12-23 時点）
-- 状態: D1〜D117 実装済み。テストは Mac で全部通る（2026-12-23。`-m slow` と ui_smoke も）
+- 状態: D1〜D118 実装済み。テストは Mac で通る（2026-12-23。`-m slow` も）。ただし ui_smoke は scenario_windows で落ちる（`docs/PLAN.md` 7 章。ほかの場面は通る）
 - **Windows での確認は当面保留**（利用者の決定）。Rust 化が済み Mac で確かめた時点にタグ `rust-core-mac-verified` を付けた。Windows で問題が出たら、まずこの版で切り分ける
 - 次の作業と順番: `docs/PLAN.md` 6 章の N1〜N8（すべて済み。次の候補はバックログから利用者と決める）
 - Python のモジュールのビルド（maturin）は要らなくなった。`agentcad.config.json` は AI が使う Python を指定するときだけ
@@ -43,7 +43,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D117 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D118 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/HANDOFF_solidcore.md` | solidcore への置き換えの経緯・ビルドの注意 |
 | `docs/USABILITY.md` | 使い勝手の確認項目と調査結果（手本の CAD との比較。セッションをまたいで積み上げる） |

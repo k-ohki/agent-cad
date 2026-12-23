@@ -413,3 +413,89 @@ fn free_shapes_are_outlines_of_their_own_and_survive_being_saved() {
     let value = serde_json::to_value(&s).unwrap();
     assert_eq!(Sketch::from_value(value).unwrap(), s);
 }
+
+// ------------------------------------------------------------ 接する輪郭（D118）
+fn at(x: f64, y: f64) -> PointRef {
+    PointRef::At([x, y])
+}
+
+/// 対角の 2 点を結ぶ長方形を並べたスケッチ。線の名前は長方形ごと。
+fn rects(corners: &[[f64; 4]]) -> (Sketch, Vec<Vec<String>>) {
+    let mut s = Sketch::default();
+    let lines = corners
+        .iter()
+        .map(|&[x0, y0, x1, y1]| s.rect(&at(x0, y0), &at(x1, y1)).unwrap())
+        .collect();
+    (s, lines)
+}
+
+/// 輪郭を、順番によらない形にする。
+fn sorted(mut loops: Vec<Vec<String>>) -> Vec<Vec<String>> {
+    loops.iter_mut().for_each(|l| l.sort());
+    loops.sort();
+    loops
+}
+
+#[test]
+fn rectangles_that_share_edges_or_corners_stay_separate_outlines() {
+    let cases: [&[[f64; 4]]; 6] = [
+        &[[0.0, 0.0, 10.0, 10.0], [10.0, 0.0, 20.0, 10.0]],
+        &[[0.0, 0.0, 10.0, 10.0], [10.0, 0.0, 20.0, 5.0]],
+        &[[0.0, 0.0, 10.0, 10.0], [10.0, 10.0, 20.0, 20.0]],
+        &[
+            [0.0, 0.0, 10.0, 10.0],
+            [10.0, 0.0, 20.0, 10.0],
+            [20.0, 0.0, 30.0, 10.0],
+        ],
+        // 田の字
+        &[
+            [0.0, 0.0, 10.0, 10.0],
+            [10.0, 0.0, 20.0, 10.0],
+            [0.0, 10.0, 10.0, 20.0],
+            [10.0, 10.0, 20.0, 20.0],
+        ],
+        // 角をそろえた入れ子
+        &[[0.0, 0.0, 20.0, 20.0], [0.0, 0.0, 10.0, 10.0]],
+    ];
+    for corners in cases {
+        let (s, lines) = rects(corners);
+        let found = s.profiles();
+        assert_eq!(found.len(), lines.len(), "{corners:?}");
+        assert!(found.iter().all(|l| l.len() == 4), "{corners:?}: {found:?}");
+        let all = |loops: &[Vec<String>]| sorted(vec![loops.concat()]);
+        assert_eq!(all(&found), all(&lines)); // どの線も 1 回ずつ
+        assert!(s.tangled().is_empty());
+    }
+    // 重なる辺が無ければ、描いたとおりの組になる
+    let (s, lines) = rects(cases[2]);
+    assert_eq!(sorted(s.profiles()), sorted(lines));
+}
+
+/// 1 点で接して出る円弧と線も、曲がり方で見分ける。
+#[test]
+fn tangent_arcs_at_a_shared_corner_are_told_apart() {
+    let mut s = Sketch::default();
+    let tip = s.point([0.0, 0.0]);
+    let mut lens = Vec::new();
+    // 原点で x 軸に接する円弧（半径 20 と 10）と縦の線で閉じた 2 つの輪。片方は上、片方は下
+    for (up, r) in [(1.0, 20.0), (-1.0, 10.0)] {
+        let far = s.point([r, up * r]);
+        let corner = s.point([r, 0.0]);
+        let center = [0.0, up * r];
+        let (from, to) = if up > 0.0 { (&tip, &far) } else { (&far, &tip) };
+        let arc = s.arc(center, id(from), id(to), false);
+        let wall = s.line(id(&far), id(&corner), false);
+        let floor = s.line(id(&corner), id(&tip), false);
+        lens.push(vec![arc, wall, floor]);
+    }
+    assert_eq!(sorted(s.profiles()), sorted(lens));
+}
+
+/// 線 1 本で仕切った長方形は、どこが輪郭か決まらない。ほかの輪郭はそのまま使える。
+#[test]
+fn a_divided_rectangle_is_reported_instead_of_guessed() {
+    let (mut s, _) = rects(&[[0.0, 0.0, 10.0, 10.0], [20.0, 0.0, 30.0, 10.0]]);
+    assert!(s.tangled().is_empty());
+    s.line(at(0.0, 0.0), at(10.0, 10.0), false);
+    assert_eq!((s.profiles().len(), s.tangled().len()), (1, 5));
+}

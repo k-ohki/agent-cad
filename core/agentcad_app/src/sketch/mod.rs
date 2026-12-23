@@ -12,7 +12,7 @@ mod ops;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use agentcad_core::bezier;
-use agentcad_core::loops::closed_loops;
+use agentcad_core::loops::{closed_loops, Loops};
 use agentcad_core::system::System;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -496,18 +496,33 @@ impl Sketch {
     // ------------------------------------------------------------ 輪郭
     /// 作図線でない要素がつくる閉じた輪（押し出し用）。円・楕円・閉じたスプライン・文字は 1 つで 1 つ。
     pub fn profiles(&self) -> Vec<Vec<String>> {
-        const TOLERANCE: f64 = 1e-6;
-        let solid = || self.entities.iter().filter(|(_, e)| !e.construction());
-        let circles = solid()
-            .filter(|(_, e)| !e.is_point() && e.ends().is_none())
+        let circles = self
+            .entities
+            .iter()
+            .filter(|(_, e)| !e.construction() && !e.is_point() && e.ends().is_none())
             .map(|(id, _)| vec![id.clone()]);
-        let (ids, ends): (Vec<&String>, Vec<(P2, P2)>) = solid()
+        let (ids, loops) = self.closed_chains();
+        let named = |l: &Vec<usize>| l.iter().map(|&i| ids[i].clone()).collect();
+        circles.chain(loops.closed.iter().map(named)).collect()
+    }
+
+    /// 枝分かれのせいで、どこが輪郭か決められない要素。
+    pub fn tangled(&self) -> Vec<String> {
+        let (ids, loops) = self.closed_chains();
+        loops.tangled.iter().map(|&i| ids[i].clone()).collect()
+    }
+
+    /// 作図線でない、端のある要素の名前と、そのつながり（要素は名前の列の番号）。
+    fn closed_chains(&self) -> (Vec<&String>, Loops) {
+        const TOLERANCE: f64 = 1e-6;
+        let (ids, ends): (Vec<&String>, Vec<(P2, P2)>) = self
+            .entities
+            .iter()
+            .filter(|(_, e)| !e.construction())
             .filter_map(|(id, e)| e.ends().map(|[a, b]| (id, (self.xy(a), self.xy(b)))))
             .unzip();
-        let loops = closed_loops(&ends, TOLERANCE);
-        circles
-            .chain(loops.iter().map(|l| l.iter().map(|&i| ids[i].clone()).collect()))
-            .collect()
+        let loops = closed_loops(&ends, TOLERANCE, |i, t| self.curve(ids[i]).point_at(t));
+        (ids, loops)
     }
 
     // ------------------------------------------------------------ 保存

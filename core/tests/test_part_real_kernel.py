@@ -502,3 +502,48 @@ def test_solids_apart_are_all_kept():
         assert st["tree"][-1]["state"] == state, st["tree"][-1]
         volumes.append(st["volume"])
     assert volumes[1:] == pytest.approx([2 * volumes[0]] * 3, rel=1e-9)
+
+
+def test_outlines_that_share_edges_or_corners():
+    """1 つのスケッチの中で頂点や辺を共有する輪郭も、欠けずに形になる（以前は、つながった組ごと黙って消えていた。D118）。"""
+    api = App("solidcore")
+
+    def made(corners, extra=(), **feature):
+        doc = api.call("doc.new", {"name": "Touching"})["doc"]
+        call = lambda m, **p: api.call(m, {"doc": doc, **p})
+        call("sketch.new", plane={"plane": "Front"})
+        for x0, y0, x1, y1 in corners:
+            call("sketch.add", kind="rect", points=[[x0, y0], [x1, y1]])
+        for line in extra:
+            call("sketch.add", kind="line", points=line)
+        if feature.get("type") == "revolve":
+            call("sketch.add", kind="line", points=[[0, -5], [0, 25]], construction=True)
+        found = call("doc.state")["sketch"]["profiles"]
+        sketch = call("sketch.end")["tree"][-1]
+        st = call("feature.add", sketch=sketch["id"], **{"type": "extrude", "distance": 1, **feature})
+        return found, sketch, st["tree"][-1], st.get("volume")
+
+    row = [[0, 0, 10, 10], [10, 0, 20, 10], [20, 0, 30, 10]]
+    grid = [*row[:2], [0, 10, 10, 20], [10, 10, 20, 20]]
+    windows = [[0, 0, 10, 10], [2, 2, 4, 6], [4, 2, 8, 6]]
+    corner_hole = [[0, 0, 20, 20], [0, 0, 10, 10]]
+    for corners, area in ((row[:2], 200), (row, 300), (grid, 400), (windows, 76), (corner_hole, 300)):
+        found, _, feature, volume = made(corners)
+        assert found == len(corners) and feature["state"] == "ok", feature
+        assert volume == pytest.approx(area, rel=1e-9)
+
+    # 回転・勾配付きの押し出しは、輪郭ごとに作って合わせる
+    *_, feature, volume = made([[5, 0, 10, 10], [10, 0, 20, 10]], type="revolve", angle=360)
+    assert feature["state"] == "ok" and volume == pytest.approx(math.pi * (20**2 - 5**2) * 10, rel=1e-9)
+    slope = math.tan(math.radians(5))
+    tapered = 100 - 20 * slope + 4 / 3 * slope**2
+    *_, feature, volume = made(row[:2], draft=5)
+    assert feature["state"] == "ok" and volume == pytest.approx(2 * tapered, rel=1e-9)
+
+    # 1 点だけで接する形は作れない。黙って捨てずに断る
+    found, _, feature, _ = made([[0, 0, 10, 10], [10, 10, 20, 20]])
+    assert found == 2 and feature["state"] == "error" and "1 点だけで接して" in feature["message"]
+    # 線 1 本で仕切った長方形は使わないが、そのことを知らせる
+    found, sketch, feature, volume = made([[0, 0, 10, 10], [20, 0, 30, 10]], [[[0, 0], [10, 10]]])
+    assert found == 1 and feature["state"] == "ok" and volume == pytest.approx(100)
+    assert sketch["state"] == "warning" and "枝分かれ" in sketch["message"]

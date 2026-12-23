@@ -216,6 +216,13 @@ impl Behavior for SketchFeature {
             fail!("スケッチが解けません（矛盾: {}）", solve.conflicting.join(", "));
         }
         let loops = self.loops();
+        let tangled = self.sketch.tangled();
+        if !loops.is_empty() && !tangled.is_empty() {
+            ctx.note(format!(
+                "線が枝分かれしていて、輪郭に使えない要素があります: {}",
+                tangled.join(", ")
+            ));
+        }
         let warning = match solve.state {
             "full" => None,
             "under" => Some("スケッチが未定義です".into()),
