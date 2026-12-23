@@ -5,6 +5,7 @@
         doc = cad.call("doc.new", name="Box")["doc"]
 
 実行ファイルは、環境変数 AGENTCAD_EXE か、cargo build（または cargo build --release）で作ったもの（release と debug の新しいほう）。
+Cargo の出力先（target-dir）を変えている PC でも、cargo に聞いて見つける。
 メソッドの一覧と引数は cad.call("api.help")、または core/agentcad_app/src/api/help.txt。
 """
 
@@ -15,6 +16,7 @@ import os
 import re
 import subprocess
 import urllib.request
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,11 +26,22 @@ class CadError(Exception):
     """API が返したエラー。"""
 
 
+@cache
+def target_directory() -> Path:
+    """Cargo の出力先。PC の設定で変わるので cargo に聞き、cargo が使えなければ既定の場所とみなす。"""
+    ask = ["cargo", "metadata", "--no-deps", "--format-version", "1"]
+    try:
+        answer = subprocess.run(ask, cwd=ROOT, capture_output=True, check=True, encoding="utf-8").stdout
+        return Path(json.loads(answer)["target_directory"])
+    except (OSError, subprocess.CalledProcessError):
+        return ROOT / "target"
+
+
 def find_executable() -> Path:
     if exe := os.environ.get("AGENTCAD_EXE"):
         return Path(exe)
     name = "agentcad.exe" if os.name == "nt" else "agentcad"
-    built = [ROOT / "target" / profile / name for profile in ("release", "debug")]
+    built = [target_directory() / profile / name for profile in ("release", "debug")]
     built = [p for p in built if p.is_file()]
     if not built:
         raise FileNotFoundError("AgentCAD の本体がありません。リポジトリの場所で cargo build を実行してください")
