@@ -418,6 +418,7 @@ cd app
 pnpm install
 pnpm tauri dev      :: 開発用に起動
 pnpm tauri build    :: 実行ファイルを作る → target\release\agentcad-desktop.exe
+pnpm release        :: ビルドして、実行ファイルをリポジトリ直下の dist\ にコピー
 ```
 
 実行ファイルはリポジトリの中に置いたまま使います（`app/web` と `plugins` を探します）。

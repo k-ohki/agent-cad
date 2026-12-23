@@ -426,6 +426,7 @@ cd app
 pnpm install
 pnpm tauri dev      :: run for development
 pnpm tauri build    :: build the executable → target\release\agentcad-desktop.exe
+pnpm release        :: build and copy the executable to dist\ in the repository root
 ```
 
 Keep the executable inside the repository (it looks for `app/web` and `plugins`).
