@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"LandingPad<1>\":{\"id\":\"LandingPad<1>\",\"source\":\"./LandingPad.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LandingPad<2>\":{\"id\":\"LandingPad<2>\",\"source\":\"./LandingPad.usda\",\"position\":[30000.0,0.0,-14000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Booster_asm<1>\":{\"id\":\"Booster_asm<1>\",\"source\":\"./Booster_asm.usda\",\"position\":[0.0,2215.588998221153,0.0],\"rotation\":[0.9659258262890683,0.0,-0.25881904510252074,0.0],\"fixed\":true},\"Ship_asm<1>\":{\"id\":\"Ship_asm<1>\",\"source\":\"./Ship_asm.usda\",\"position\":[30000.0,-26090.031379855445,-14000.0],\"rotation\":[0.25881904510252074,0.0,0.9659258262890683,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "LandingPad_1" (
+        prepend references = @./LandingPad.usda@
+    )
+    {
+        custom string agentcad:component = "LandingPad<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LandingPad_2" (
+        prepend references = @./LandingPad.usda@
+    )
+    {
+        custom string agentcad:component = "LandingPad<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (30000, 0, -14000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Booster_asm_1" (
+        prepend references = @./Booster_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Booster_asm<1>"
+        matrix4d xformOp:transform = ( (0.866025404, 0, 0.5, 0), (0, 1, 0, 0), (-0.5, 0, 0.866025404, 0), (0, 2215.588998221, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ship_asm_1" (
+        prepend references = @./Ship_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Ship_asm<1>"
+        matrix4d xformOp:transform = ( (-0.866025404, 0, -0.5, 0), (0, 1, 0, 0), (0.5, 0, -0.866025404, 0), (30000, -26090.031379855, -14000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

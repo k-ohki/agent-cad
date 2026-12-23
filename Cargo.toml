@@ -1,0 +1,14 @@
+# AgentCAD の Rust のクレート。ビルドの結果（target/）と依存の版（Cargo.lock）を 1 つにまとめ、solidcore のビルドを 1 回で済ませる。
+# 何も付けずに cargo build / run / test とすると本体（agentcad-app）だけが対象になる。デスクトップ版は app フォルダの pnpm tauri から
+[workspace]
+resolver = "2"
+members = ["core/agentcad_core", "core/agentcad_kernel", "core/agentcad_app", "app/src-tauri"]
+default-members = ["core/agentcad_app"]
+
+[profile.dev]
+opt-level = 1
+
+# 依存（solidcore）は最適化して 1 回だけビルドし、自分のコードは速く再ビルドする
+[profile.dev.package."*"]
+opt-level = 3
+debug = false

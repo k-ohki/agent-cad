@@ -1,0 +1,347 @@
+//! 画面・スクリプト・AI から呼ぶ API（JSON-RPC のメソッド本体。SPEC 9 章）。HTTP には依存しない（[`crate::server`] が包む）。
+//!
+//! - 編集するメソッドは 1 回 = 元に戻す 1 回分で、結果として文書の状態（[`state`]）を返す
+//! - 画面は状態を持たない。返ってきた状態をそのまま描く
+//! - 引数は、メソッドごとの型（`Deserialize`）で受け取る。知らない引数は断る
+
+mod assembly;
+pub mod dialogs;
+mod documents;
+mod drawing;
+mod features;
+mod help;
+mod sketch;
+mod state;
+
+use std::collections::{HashMap, VecDeque};
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::error::{fail, Error, Result};
+use crate::recovery::Recovery;
+use crate::workspace::Workspace;
+
+/// 文書を新しいウィンドウで開く関数 (文書の ID, 名前)。
+pub type WindowOpener = Box<dyn Fn(&str, &str) + Send>;
+
+pub struct Api {
+    pub ws: Workspace,
+    settings: Settings,
+    /// 今の呼び出しの返事に、メッシュを載せない（`_mesh: false`）。
+    no_mesh: bool,
+    revisions: Revisions,
+    /// ウィンドウを作れる殻（デスクトップ版）から起動したとき。`None` ならブラウザが開く。
+    pub window_opener: Option<WindowOpener>,
+    /// 回復用の保存（しないときは `None`）。
+    pub recovery: Option<Recovery>,
+    /// 最後にファイルのダイアログで選んだフォルダ。
+    last_folder: String,
+    /// 文書 → 編集中のスケッチ。
+    sessions: HashMap<String, sketch::Session>,
+    drags: HashMap<String, sketch::Drag>,
+    /// 文書 → 付けたばかりで、まだ決定を押していない合致 (ID, そのときの元に戻せる操作の数)。
+    pending_mates: HashMap<String, (String, usize)>,
+    /// 文書 → 部品のドラッグを始める前の内容。
+    dragged: HashMap<String, crate::assembly::Definition>,
+}
+
+/// 表示の設定（D66）。一般的な 3D CAD が普段は出さないものは、既定では計算しない。
+#[derive(Clone, Copy, Debug, Default, Serialize)]
+struct Settings {
+    /// 状態に体積を載せるか。
+    show_volume: bool,
+}
+
+/// 変更の通し番号と、だれ（どのウィンドウ）が変えたか。ほかのウィンドウは、これを見て表示を新しくする。
+#[derive(Default)]
+struct Revisions {
+    last: u64,
+    /// 最近の変更をしたウィンドウ（最後が `last`）。
+    clients: VecDeque<Option<String>>,
+}
+
+impl Revisions {
+    const KEPT: usize = 256;
+
+    fn add(&mut self, client: Option<String>) {
+        self.last += 1;
+        self.clients.push_back(client);
+        if self.clients.len() > Self::KEPT {
+            self.clients.pop_front();
+        }
+    }
+
+    /// `since` より後に、`me` 以外が何か変えたか。記録より古ければ、念のため変えたことにする。
+    fn changed_by_others(&self, since: u64, me: Option<&str>) -> bool {
+        let newer = self.last.saturating_sub(since) as usize;
+        let recent = self.clients.iter().rev().take(newer);
+        newer > self.clients.len() || recent.into_iter().any(|c| c.as_deref() != me)
+    }
+}
+
+/// 引数の無いメソッド。
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Nothing {}
+
+/// 文書だけを取るメソッド。
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Doc {
+    doc: String,
+}
+
+/// 文書と、その中のもの 1 つを取るメソッド。
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Item {
+    doc: String,
+    id: String,
+}
+
+/// 値の無い返事（`{}`）。
+#[derive(Serialize)]
+struct Done {}
+
+/// 書いたファイル。
+#[derive(Serialize)]
+struct Written {
+    path: String,
+}
+
+/// 1 回の呼び出し。
+struct Call<'a> {
+    api: &'a mut Api,
+    method: &'a str,
+    params: Value,
+    client: Option<String>,
+}
+
+impl<'a> Call<'a> {
+    /// 文書を変えないメソッド。返り値は JSON の文字列。
+    fn read<P: DeserializeOwned, R: Serialize>(
+        self,
+        run: impl FnOnce(&'a mut Api, P) -> Result<R>,
+    ) -> Result<String> {
+        let params = serde_json::from_value(self.params)
+            .map_err(|e| Error(format!("{} の引数が不正です: {e}", self.method)))?;
+        let result = run(self.api, params)?;
+        serde_json::to_string(&result).map_err(|e| Error(e.to_string()))
+    }
+
+    /// 文書を変えるメソッド。ほかのウィンドウに知らせる。
+    fn edit<P: DeserializeOwned, R: Serialize>(
+        self,
+        run: impl FnOnce(&'a mut Api, P) -> Result<R>,
+    ) -> Result<String> {
+        self.api.revisions.add(self.client.clone());
+        self.read(run)
+    }
+}
+
+impl Api {
+    pub fn new(ws: Workspace) -> Api {
+        Api {
+            ws,
+            settings: Settings::default(),
+            no_mesh: false,
+            revisions: Revisions::default(),
+            window_opener: None,
+            recovery: None,
+            last_folder: String::new(),
+            sessions: HashMap::new(),
+            drags: HashMap::new(),
+            pending_mates: HashMap::new(),
+            dragged: HashMap::new(),
+        }
+    }
+
+    /// 保存していない変更を、回復用に書いておく。
+    pub fn keep_recovery(&mut self) {
+        if let Some(Err(e)) = self.recovery.as_mut().map(|r| r.keep(&self.ws)) {
+            eprintln!("{e}");
+        }
+    }
+
+    /// メソッドを呼ぶ。返り値は、結果の JSON の文字列。
+    pub fn call(&mut self, method: &str, mut params: Value) -> Result<String> {
+        if params.is_null() {
+            params = Value::Object(Default::default());
+        }
+        let mut common = |name| params.as_object_mut().and_then(|p| p.shift_remove(name));
+        let client = common("_client");
+        self.no_mesh = common("_mesh") == Some(Value::Bool(false));
+        let call = Call {
+            api: self,
+            method,
+            params,
+            client: client.and_then(|c| c.as_str().map(String::from)),
+        };
+        match method {
+            "kernel.info" => call.read(Api::kernel_info),
+            "api.help" => call.read(Api::api_help),
+            "doc.list" => call.read(Api::doc_list),
+            "doc.new" => call.edit(Api::doc_new),
+            "doc.demo" => call.edit(Api::doc_demo),
+            "doc.open" => call.edit(Api::doc_open),
+            "doc.save" => call.edit(Api::doc_save),
+            "doc.clear" => call.edit(Api::doc_clear),
+            "doc.close" => call.edit(Api::doc_close),
+            "doc.export" => call.read(Api::doc_export),
+            "doc.state" => call.read(Api::doc_state),
+            "doc.faces" => call.read(Api::doc_faces),
+            "doc.unsaved" => call.read(Api::doc_unsaved),
+            "doc.dont_ask" => call.read(Api::doc_dont_ask),
+            "recovery.list" => call.read(Api::recovery_list),
+            "recovery.restore" => call.edit(Api::recovery_restore),
+            "recovery.discard" => call.read(Api::recovery_discard),
+            "ui.pick_path" => call.read(Api::ui_pick_path),
+            "ui.settings" => call.read(Api::ui_settings),
+            "ui.open_window" => call.read(Api::ui_open_window),
+            "ui.progress" => call.read(Api::ui_progress),
+            "ws.rev" => call.read(Api::ws_rev),
+            "variable.set" => call.edit(Api::variable_set),
+            "edit.undo" => call.edit(Api::undo),
+            "edit.redo" => call.edit(Api::redo),
+            "edit.group" => call.read(Api::edit_group),
+
+            "feature.add" => call.edit(Api::feature_add),
+            "feature.params" => call.read(Api::feature_params),
+            "feature.dims" => call.read(Api::feature_dims),
+            "feature.edit" => call.edit(Api::feature_edit),
+            "feature.set" => call.edit(Api::feature_set),
+            "feature.suppress" => call.edit(Api::feature_suppress),
+            "feature.rename" => call.edit(Api::feature_rename),
+            "feature.delete" => call.edit(Api::feature_delete),
+            "feature.move" => call.edit(Api::feature_move),
+            "feature.reorder" => call.edit(Api::feature_reorder),
+            "rollback.set" => call.edit(Api::rollback_set),
+            "view.rollback" => call.edit(Api::view_rollback),
+            "appearance.set" => call.edit(Api::appearance_set),
+
+            "sketch.new" => call.edit(Api::sketch_new),
+            "sketch.begin" => call.edit(Api::sketch_begin),
+            "sketch.end" => call.edit(Api::sketch_end),
+            "sketch.visible" => call.edit(Api::sketch_visible),
+            "sketch.add" => call.edit(Api::sketch_add),
+            "sketch.text" => call.edit(Api::sketch_text),
+            "sketch.fonts" => call.read(Api::sketch_fonts),
+            "sketch.constrain" => call.edit(Api::sketch_constrain),
+            "sketch.dimension" => call.edit(Api::sketch_dimension),
+            "sketch.dim_set" => call.edit(Api::sketch_dim_set),
+            "sketch.style" => call.edit(Api::sketch_style),
+            "sketch.hatch" => call.edit(Api::sketch_hatch),
+            "sketch.dim_label" => call.edit(Api::sketch_dim_label),
+            "sketch.drag" => call.edit(Api::sketch_drag),
+            "sketch.delete" => call.edit(Api::sketch_delete),
+            "sketch.construction" => call.edit(Api::sketch_construction),
+            "sketch.trim" => call.edit(Api::sketch_trim),
+            "sketch.extend" => call.edit(Api::sketch_extend),
+            "sketch.fillet" => call.edit(Api::sketch_fillet),
+            "sketch.chamfer" => call.edit(Api::sketch_chamfer),
+            "sketch.offset" => call.edit(Api::sketch_offset),
+            "sketch.mirror" => call.edit(Api::sketch_mirror),
+            "sketch.pattern" => call.edit(Api::sketch_pattern),
+            "sketch.convert" => call.edit(Api::sketch_convert),
+            "sketch.reference" => call.edit(Api::sketch_reference),
+
+            "asm.new" => call.edit(Api::asm_new),
+            "asm.add" => call.edit(Api::asm_add),
+            "asm.mate" => call.edit(Api::asm_mate),
+            "asm.mate_options" => call.read(Api::asm_mate_options),
+            "asm.mate_set" => call.edit(Api::asm_mate_set),
+            "asm.mate_cancel" => call.edit(Api::asm_mate_cancel),
+            "asm.edit" => call.edit(Api::asm_edit),
+            "asm.fix" => call.edit(Api::asm_fix),
+            "asm.hide" => call.edit(Api::asm_hide),
+            "asm.delete" => call.edit(Api::asm_delete),
+            "asm.drag" => call.edit(Api::asm_drag),
+            "asm.joints" => call.read(Api::asm_joints),
+            "asm.interference" => call.edit(Api::asm_interference),
+            "asm.copy" => call.edit(Api::asm_copy),
+            "asm.pattern" => call.edit(Api::asm_pattern),
+
+            "drw.new" => call.edit(Api::drw_new),
+            "drw.sheet" => call.edit(Api::drw_sheet),
+            "drw.view_add" => call.edit(Api::drw_view_add),
+            "drw.view_set" => call.edit(Api::drw_view_set),
+            "drw.dim_add" => call.edit(Api::drw_dim_add),
+            "drw.dim_set" => call.edit(Api::drw_dim_set),
+            "drw.dim_text" => call.edit(Api::drw_dim_text),
+            "drw.note_add" => call.edit(Api::drw_note_add),
+            "drw.note_set" => call.edit(Api::drw_note_set),
+            "drw.delete" => call.edit(Api::drw_delete),
+            "drw.export" => call.read(Api::drw_export),
+            _ => fail!("未知のメソッド: {method}"),
+        }
+    }
+}
+
+/// 名前（文字列）を、決まった種類の値にする。
+fn one_of<T: DeserializeOwned>(what: &str, name: &str) -> Result<T> {
+    serde_json::from_value(name.into()).map_err(|_| Error(format!("未知の{what}: {name}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kernel::Kernel;
+    use serde_json::json;
+
+    fn call(api: &mut Api, method: &str, params: Value) -> Value {
+        serde_json::from_str(&api.call(method, params).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_part_is_built_and_undone_through_the_api() {
+        let mut api = Api::new(Workspace::new(Kernel::Prism));
+        let doc = call(&mut api, "doc.new", json!({}))["doc"].clone();
+        for (method, params) in [
+            ("ui.settings", json!({"show_volume": true})),
+            ("sketch.new", json!({"doc": doc, "plane": {"plane": "Front"}})),
+            (
+                "sketch.add",
+                json!({"doc": doc, "kind": "rect", "points": [[0, 0], [60, 30]]}),
+            ),
+            ("sketch.end", json!({"doc": doc})),
+        ] {
+            call(&mut api, method, params);
+        }
+        let extrude = json!({"doc": doc, "type": "extrude", "sketch": "Sketch1", "distance": 10});
+        let state = call(&mut api, "feature.add", extrude);
+        assert_eq!(state["created"], json!(["Extrude1"]));
+        assert!((state["volume"].as_f64().unwrap() - 18000.0).abs() < 1e-6);
+        let state = call(&mut api, "edit.undo", json!({"doc": doc}));
+        assert_eq!(state["tree"].as_array().unwrap().len(), 1);
+
+        assert!(api.call("doc.state", json!({"doc": "none"})).is_err());
+        assert!(api.call("doc.state", json!({"doc": doc, "bogus": 1})).is_err());
+    }
+
+    #[test]
+    fn parts_and_assemblies_have_variables() {
+        let mut api = Api::new(Workspace::new(Kernel::Prism));
+        for new in ["doc.new", "asm.new"] {
+            let doc = call(&mut api, new, json!({}))["doc"].clone();
+            let set = json!({"doc": doc, "name": "gap", "expr": "1 + 2"});
+            assert_eq!(call(&mut api, "variable.set", set)["undo"], "変数 gap");
+            let bad = json!({"doc": doc, "name": "gap", "expr": "1 +"});
+            assert!(api.call("variable.set", bad).is_err());
+        }
+    }
+
+    #[test]
+    fn a_window_hears_about_the_changes_of_others() {
+        let mut r = Revisions::default();
+        r.add(Some("a".into()));
+        r.add(Some("b".into()));
+        assert!(r.changed_by_others(0, Some("a")));
+        assert!(!r.changed_by_others(1, Some("b")));
+        assert!(!r.changed_by_others(2, None));
+        (0..Revisions::KEPT).for_each(|_| r.add(Some("a".into())));
+        assert!(!r.changed_by_others(2, Some("a")));
+        assert!(r.changed_by_others(1, Some("a"))); // もう記録が無い
+    }
+}

@@ -1,0 +1,268 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"Slab<1>\":{\"id\":\"Slab<1>\",\"source\":\"./Slab.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LaunchTable<1>\":{\"id\":\"LaunchTable<1>\",\"source\":\"./LaunchTable.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<1>\":{\"id\":\"TowerBay<1>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<2>\":{\"id\":\"TowerBay<2>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,4300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<3>\":{\"id\":\"TowerBay<3>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,8300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<4>\":{\"id\":\"TowerBay<4>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,12300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<5>\":{\"id\":\"TowerBay<5>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,16300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<6>\":{\"id\":\"TowerBay<6>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,20300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<7>\":{\"id\":\"TowerBay<7>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,24300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<8>\":{\"id\":\"TowerBay<8>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,28300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<9>\":{\"id\":\"TowerBay<9>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,32300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<10>\":{\"id\":\"TowerBay<10>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,36300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<11>\":{\"id\":\"TowerBay<11>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,40300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<12>\":{\"id\":\"TowerBay<12>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,44300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<13>\":{\"id\":\"TowerBay<13>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,48300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerBay<14>\":{\"id\":\"TowerBay<14>\",\"source\":\"./TowerBay.usda\",\"position\":[-8500.0,52300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TowerCore<1>\":{\"id\":\"TowerCore<1>\",\"source\":\"./TowerCore.usda\",\"position\":[-8500.0,300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CrewArm<1>\":{\"id\":\"CrewArm<1>\",\"source\":\"./CrewArm.usda\",\"position\":[0.0,44300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShipServiceArm<1>\":{\"id\":\"ShipServiceArm<1>\",\"source\":\"./ShipServiceArm.usda\",\"position\":[0.0,36300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BoosterServiceArm<1>\":{\"id\":\"BoosterServiceArm<1>\",\"source\":\"./BoosterServiceArm.usda\",\"position\":[0.0,24300.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TankOxygen<1>\":{\"id\":\"TankOxygen<1>\",\"source\":\"./TankOxygen.usda\",\"position\":[6800.0,300.0,-8700.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TankMethane<1>\":{\"id\":\"TankMethane<1>\",\"source\":\"./TankMethane.usda\",\"position\":[10800.0,300.0,-8700.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WaterTower<1>\":{\"id\":\"WaterTower<1>\",\"source\":\"./WaterTower.usda\",\"position\":[10400.0,300.0,-3600.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Pipes<1>\":{\"id\":\"Pipes<1>\",\"source\":\"./Pipes.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FloodLight<1>\":{\"id\":\"FloodLight<1>\",\"source\":\"./FloodLight.usda\",\"position\":[12300.0,300.0,12300.0],\"rotation\":[0.38268343236508984,0.0,-0.9238795325112867,0.0],\"fixed\":true},\"FloodLight<2>\":{\"id\":\"FloodLight<2>\",\"source\":\"./FloodLight.usda\",\"position\":[12300.0,300.0,-12300.0],\"rotation\":[0.9238795325112867,0.0,-0.3826834323650898,0.0],\"fixed\":true},\"FloodLight<3>\":{\"id\":\"FloodLight<3>\",\"source\":\"./FloodLight.usda\",\"position\":[-12300.0,300.0,12300.0],\"rotation\":[0.38268343236508984,0.0,0.9238795325112867,0.0],\"fixed\":true},\"FloodLight<4>\":{\"id\":\"FloodLight<4>\",\"source\":\"./FloodLight.usda\",\"position\":[-12300.0,300.0,-12300.0],\"rotation\":[0.9238795325112867,0.0,0.3826834323650898,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "Slab_1" (
+        prepend references = @./Slab.usda@
+    )
+    {
+        custom string agentcad:component = "Slab<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LaunchTable_1" (
+        prepend references = @./LaunchTable.usda@
+    )
+    {
+        custom string agentcad:component = "LaunchTable<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_1" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_2" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 4300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_3" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 8300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_4" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 12300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_5" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 16300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_6" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 20300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_7" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 24300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_8" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 28300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_9" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 32300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_10" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 36300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_11" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<11>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 40300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_12" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<12>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 44300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_13" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<13>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 48300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerBay_14" (
+        prepend references = @./TowerBay.usda@
+    )
+    {
+        custom string agentcad:component = "TowerBay<14>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 52300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TowerCore_1" (
+        prepend references = @./TowerCore.usda@
+    )
+    {
+        custom string agentcad:component = "TowerCore<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-8500, 300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CrewArm_1" (
+        prepend references = @./CrewArm.usda@
+    )
+    {
+        custom string agentcad:component = "CrewArm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 44300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShipServiceArm_1" (
+        prepend references = @./ShipServiceArm.usda@
+    )
+    {
+        custom string agentcad:component = "ShipServiceArm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 36300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BoosterServiceArm_1" (
+        prepend references = @./BoosterServiceArm.usda@
+    )
+    {
+        custom string agentcad:component = "BoosterServiceArm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 24300, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TankOxygen_1" (
+        prepend references = @./TankOxygen.usda@
+    )
+    {
+        custom string agentcad:component = "TankOxygen<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (6800, 300, -8700, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TankMethane_1" (
+        prepend references = @./TankMethane.usda@
+    )
+    {
+        custom string agentcad:component = "TankMethane<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (10800, 300, -8700, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WaterTower_1" (
+        prepend references = @./WaterTower.usda@
+    )
+    {
+        custom string agentcad:component = "WaterTower<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (10400, 300, -3600, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pipes_1" (
+        prepend references = @./Pipes.usda@
+    )
+    {
+        custom string agentcad:component = "Pipes<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FloodLight_1" (
+        prepend references = @./FloodLight.usda@
+    )
+    {
+        custom string agentcad:component = "FloodLight<1>"
+        matrix4d xformOp:transform = ( (-0.707106781, 0, 0.707106781, 0), (0, 1, 0, 0), (-0.707106781, 0, -0.707106781, 0), (12300, 300, 12300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FloodLight_2" (
+        prepend references = @./FloodLight.usda@
+    )
+    {
+        custom string agentcad:component = "FloodLight<2>"
+        matrix4d xformOp:transform = ( (0.707106781, 0, 0.707106781, 0), (0, 1, 0, 0), (-0.707106781, 0, 0.707106781, 0), (12300, 300, -12300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FloodLight_3" (
+        prepend references = @./FloodLight.usda@
+    )
+    {
+        custom string agentcad:component = "FloodLight<3>"
+        matrix4d xformOp:transform = ( (-0.707106781, 0, -0.707106781, 0), (0, 1, 0, 0), (0.707106781, 0, -0.707106781, 0), (-12300, 300, 12300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FloodLight_4" (
+        prepend references = @./FloodLight.usda@
+    )
+    {
+        custom string agentcad:component = "FloodLight<4>"
+        matrix4d xformOp:transform = ( (0.707106781, 0, -0.707106781, 0), (0, 1, 0, 0), (0.707106781, 0, 0.707106781, 0), (-12300, 300, -12300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

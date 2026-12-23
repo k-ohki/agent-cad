@@ -1,0 +1,2572 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"Shell<1>\":{\"id\":\"Shell<1>\",\"source\":\"../Unit/Shell.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<1>\":{\"id\":\"Finish<1>\",\"source\":\"../Unit/Finish.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<1>\":{\"id\":\"Ceiling<1>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<1>\":{\"id\":\"Windows<1>\",\"source\":\"../Unit/Windows.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<1>\":{\"id\":\"Doors<1>\",\"source\":\"../Unit/Doors.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<1>\":{\"id\":\"Kitchen<1>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<1>\":{\"id\":\"Wet<1>\",\"source\":\"../Unit/Wet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<1>\":{\"id\":\"Living<1>\",\"source\":\"../Unit/Living.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<1>\":{\"id\":\"Japanese<1>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<1>\":{\"id\":\"Bedrooms<1>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<1>\":{\"id\":\"Curtains<1>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<1>\":{\"id\":\"ShellR<1>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<1>\":{\"id\":\"FinishR<1>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<1>\":{\"id\":\"CeilingR<1>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<1>\":{\"id\":\"WindowsR<1>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<1>\":{\"id\":\"DoorsR<1>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<1>\":{\"id\":\"KitchenR<1>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<1>\":{\"id\":\"WetR<1>\",\"source\":\"../Unit/WetR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<1>\":{\"id\":\"LivingR<1>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<1>\":{\"id\":\"JapaneseR<1>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<1>\":{\"id\":\"BedroomsR<1>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<1>\":{\"id\":\"CurtainsR<1>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[7200.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<2>\":{\"id\":\"Shell<2>\",\"source\":\"../Unit/Shell.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<2>\":{\"id\":\"Finish<2>\",\"source\":\"../Unit/Finish.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<2>\":{\"id\":\"Ceiling<2>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<2>\":{\"id\":\"Windows<2>\",\"source\":\"../Unit/Windows.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<2>\":{\"id\":\"Doors<2>\",\"source\":\"../Unit/Doors.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<2>\":{\"id\":\"Kitchen<2>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<2>\":{\"id\":\"Wet<2>\",\"source\":\"../Unit/Wet.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<2>\":{\"id\":\"Living<2>\",\"source\":\"../Unit/Living.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<2>\":{\"id\":\"Japanese<2>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<2>\":{\"id\":\"Bedrooms<2>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<2>\":{\"id\":\"Curtains<2>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[14400.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<2>\":{\"id\":\"ShellR<2>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<2>\":{\"id\":\"FinishR<2>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<2>\":{\"id\":\"CeilingR<2>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<2>\":{\"id\":\"WindowsR<2>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<2>\":{\"id\":\"DoorsR<2>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<2>\":{\"id\":\"KitchenR<2>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<2>\":{\"id\":\"WetR<2>\",\"source\":\"../Unit/WetR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<2>\":{\"id\":\"LivingR<2>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<2>\":{\"id\":\"JapaneseR<2>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<2>\":{\"id\":\"BedroomsR<2>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<2>\":{\"id\":\"CurtainsR<2>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[21600.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Corridor1F<1>\":{\"id\":\"Corridor1F<1>\",\"source\":\"./Corridor1F.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Core<1>\":{\"id\":\"Core<1>\",\"source\":\"./Core.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<1>\":{\"id\":\"Stair<1>\",\"source\":\"./Stair.usda\",\"position\":[28850.0,0.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<2>\":{\"id\":\"Stair<2>\",\"source\":\"./Stair.usda\",\"position\":[-2800.0,0.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<3>\":{\"id\":\"Shell<3>\",\"source\":\"../Unit/Shell.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<3>\":{\"id\":\"Finish<3>\",\"source\":\"../Unit/Finish.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<3>\":{\"id\":\"Ceiling<3>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<3>\":{\"id\":\"Windows<3>\",\"source\":\"../Unit/Windows.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<3>\":{\"id\":\"Doors<3>\",\"source\":\"../Unit/Doors.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<3>\":{\"id\":\"Kitchen<3>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<3>\":{\"id\":\"Wet<3>\",\"source\":\"../Unit/Wet.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<3>\":{\"id\":\"Living<3>\",\"source\":\"../Unit/Living.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<3>\":{\"id\":\"Japanese<3>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<3>\":{\"id\":\"Bedrooms<3>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<3>\":{\"id\":\"Curtains<3>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<3>\":{\"id\":\"ShellR<3>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<3>\":{\"id\":\"FinishR<3>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<3>\":{\"id\":\"CeilingR<3>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<3>\":{\"id\":\"WindowsR<3>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<3>\":{\"id\":\"DoorsR<3>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<3>\":{\"id\":\"KitchenR<3>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<3>\":{\"id\":\"WetR<3>\",\"source\":\"../Unit/WetR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<3>\":{\"id\":\"LivingR<3>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<3>\":{\"id\":\"JapaneseR<3>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<3>\":{\"id\":\"BedroomsR<3>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<3>\":{\"id\":\"CurtainsR<3>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[7200.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<4>\":{\"id\":\"Shell<4>\",\"source\":\"../Unit/Shell.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<4>\":{\"id\":\"Finish<4>\",\"source\":\"../Unit/Finish.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<4>\":{\"id\":\"Ceiling<4>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<4>\":{\"id\":\"Windows<4>\",\"source\":\"../Unit/Windows.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<4>\":{\"id\":\"Doors<4>\",\"source\":\"../Unit/Doors.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<4>\":{\"id\":\"Kitchen<4>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<4>\":{\"id\":\"Wet<4>\",\"source\":\"../Unit/Wet.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<4>\":{\"id\":\"Living<4>\",\"source\":\"../Unit/Living.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<4>\":{\"id\":\"Japanese<4>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<4>\":{\"id\":\"Bedrooms<4>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<4>\":{\"id\":\"Curtains<4>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[14400.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<4>\":{\"id\":\"ShellR<4>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<4>\":{\"id\":\"FinishR<4>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<4>\":{\"id\":\"CeilingR<4>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<4>\":{\"id\":\"WindowsR<4>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<4>\":{\"id\":\"DoorsR<4>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<4>\":{\"id\":\"KitchenR<4>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<4>\":{\"id\":\"WetR<4>\",\"source\":\"../Unit/WetR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<4>\":{\"id\":\"LivingR<4>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<4>\":{\"id\":\"JapaneseR<4>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<4>\":{\"id\":\"BedroomsR<4>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<4>\":{\"id\":\"CurtainsR<4>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[21600.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Corridor<1>\":{\"id\":\"Corridor<1>\",\"source\":\"./Corridor.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Core<2>\":{\"id\":\"Core<2>\",\"source\":\"./Core.usda\",\"position\":[0.0,3000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<3>\":{\"id\":\"Stair<3>\",\"source\":\"./Stair.usda\",\"position\":[28850.0,3000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<4>\":{\"id\":\"Stair<4>\",\"source\":\"./Stair.usda\",\"position\":[-2800.0,3000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<5>\":{\"id\":\"Shell<5>\",\"source\":\"../Unit/Shell.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<5>\":{\"id\":\"Finish<5>\",\"source\":\"../Unit/Finish.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<5>\":{\"id\":\"Ceiling<5>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<5>\":{\"id\":\"Windows<5>\",\"source\":\"../Unit/Windows.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<5>\":{\"id\":\"Doors<5>\",\"source\":\"../Unit/Doors.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<5>\":{\"id\":\"Kitchen<5>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<5>\":{\"id\":\"Wet<5>\",\"source\":\"../Unit/Wet.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<5>\":{\"id\":\"Living<5>\",\"source\":\"../Unit/Living.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<5>\":{\"id\":\"Japanese<5>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<5>\":{\"id\":\"Bedrooms<5>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<5>\":{\"id\":\"Curtains<5>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<5>\":{\"id\":\"ShellR<5>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<5>\":{\"id\":\"FinishR<5>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<5>\":{\"id\":\"CeilingR<5>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<5>\":{\"id\":\"WindowsR<5>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<5>\":{\"id\":\"DoorsR<5>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<5>\":{\"id\":\"KitchenR<5>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<5>\":{\"id\":\"WetR<5>\",\"source\":\"../Unit/WetR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<5>\":{\"id\":\"LivingR<5>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<5>\":{\"id\":\"JapaneseR<5>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<5>\":{\"id\":\"BedroomsR<5>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<5>\":{\"id\":\"CurtainsR<5>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[7200.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<6>\":{\"id\":\"Shell<6>\",\"source\":\"../Unit/Shell.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<6>\":{\"id\":\"Finish<6>\",\"source\":\"../Unit/Finish.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<6>\":{\"id\":\"Ceiling<6>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<6>\":{\"id\":\"Windows<6>\",\"source\":\"../Unit/Windows.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<6>\":{\"id\":\"Doors<6>\",\"source\":\"../Unit/Doors.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<6>\":{\"id\":\"Kitchen<6>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<6>\":{\"id\":\"Wet<6>\",\"source\":\"../Unit/Wet.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<6>\":{\"id\":\"Living<6>\",\"source\":\"../Unit/Living.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<6>\":{\"id\":\"Japanese<6>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<6>\":{\"id\":\"Bedrooms<6>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<6>\":{\"id\":\"Curtains<6>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[14400.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<6>\":{\"id\":\"ShellR<6>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<6>\":{\"id\":\"FinishR<6>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<6>\":{\"id\":\"CeilingR<6>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<6>\":{\"id\":\"WindowsR<6>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<6>\":{\"id\":\"DoorsR<6>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<6>\":{\"id\":\"KitchenR<6>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<6>\":{\"id\":\"WetR<6>\",\"source\":\"../Unit/WetR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<6>\":{\"id\":\"LivingR<6>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<6>\":{\"id\":\"JapaneseR<6>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<6>\":{\"id\":\"BedroomsR<6>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<6>\":{\"id\":\"CurtainsR<6>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[21600.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Corridor<2>\":{\"id\":\"Corridor<2>\",\"source\":\"./Corridor.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Core<3>\":{\"id\":\"Core<3>\",\"source\":\"./Core.usda\",\"position\":[0.0,6000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<5>\":{\"id\":\"Stair<5>\",\"source\":\"./Stair.usda\",\"position\":[28850.0,6000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<6>\":{\"id\":\"Stair<6>\",\"source\":\"./Stair.usda\",\"position\":[-2800.0,6000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<7>\":{\"id\":\"Shell<7>\",\"source\":\"../Unit/Shell.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<7>\":{\"id\":\"Finish<7>\",\"source\":\"../Unit/Finish.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<7>\":{\"id\":\"Ceiling<7>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<7>\":{\"id\":\"Windows<7>\",\"source\":\"../Unit/Windows.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<7>\":{\"id\":\"Doors<7>\",\"source\":\"../Unit/Doors.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<7>\":{\"id\":\"Kitchen<7>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<7>\":{\"id\":\"Wet<7>\",\"source\":\"../Unit/Wet.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<7>\":{\"id\":\"Living<7>\",\"source\":\"../Unit/Living.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<7>\":{\"id\":\"Japanese<7>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<7>\":{\"id\":\"Bedrooms<7>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<7>\":{\"id\":\"Curtains<7>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<7>\":{\"id\":\"ShellR<7>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<7>\":{\"id\":\"FinishR<7>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<7>\":{\"id\":\"CeilingR<7>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<7>\":{\"id\":\"WindowsR<7>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<7>\":{\"id\":\"DoorsR<7>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<7>\":{\"id\":\"KitchenR<7>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<7>\":{\"id\":\"WetR<7>\",\"source\":\"../Unit/WetR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<7>\":{\"id\":\"LivingR<7>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<7>\":{\"id\":\"JapaneseR<7>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<7>\":{\"id\":\"BedroomsR<7>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<7>\":{\"id\":\"CurtainsR<7>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[7200.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<8>\":{\"id\":\"Shell<8>\",\"source\":\"../Unit/Shell.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<8>\":{\"id\":\"Finish<8>\",\"source\":\"../Unit/Finish.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<8>\":{\"id\":\"Ceiling<8>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<8>\":{\"id\":\"Windows<8>\",\"source\":\"../Unit/Windows.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<8>\":{\"id\":\"Doors<8>\",\"source\":\"../Unit/Doors.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<8>\":{\"id\":\"Kitchen<8>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<8>\":{\"id\":\"Wet<8>\",\"source\":\"../Unit/Wet.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<8>\":{\"id\":\"Living<8>\",\"source\":\"../Unit/Living.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<8>\":{\"id\":\"Japanese<8>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<8>\":{\"id\":\"Bedrooms<8>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<8>\":{\"id\":\"Curtains<8>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[14400.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<8>\":{\"id\":\"ShellR<8>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<8>\":{\"id\":\"FinishR<8>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<8>\":{\"id\":\"CeilingR<8>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<8>\":{\"id\":\"WindowsR<8>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<8>\":{\"id\":\"DoorsR<8>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<8>\":{\"id\":\"KitchenR<8>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<8>\":{\"id\":\"WetR<8>\",\"source\":\"../Unit/WetR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<8>\":{\"id\":\"LivingR<8>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<8>\":{\"id\":\"JapaneseR<8>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<8>\":{\"id\":\"BedroomsR<8>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<8>\":{\"id\":\"CurtainsR<8>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[21600.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Corridor<3>\":{\"id\":\"Corridor<3>\",\"source\":\"./Corridor.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Core<4>\":{\"id\":\"Core<4>\",\"source\":\"./Core.usda\",\"position\":[0.0,9000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<7>\":{\"id\":\"Stair<7>\",\"source\":\"./Stair.usda\",\"position\":[28850.0,9000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stair<8>\":{\"id\":\"Stair<8>\",\"source\":\"./Stair.usda\",\"position\":[-2800.0,9000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<9>\":{\"id\":\"Shell<9>\",\"source\":\"../Unit/Shell.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<9>\":{\"id\":\"Finish<9>\",\"source\":\"../Unit/Finish.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<9>\":{\"id\":\"Ceiling<9>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<9>\":{\"id\":\"Windows<9>\",\"source\":\"../Unit/Windows.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<9>\":{\"id\":\"Doors<9>\",\"source\":\"../Unit/Doors.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<9>\":{\"id\":\"Kitchen<9>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<9>\":{\"id\":\"Wet<9>\",\"source\":\"../Unit/Wet.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<9>\":{\"id\":\"Living<9>\",\"source\":\"../Unit/Living.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<9>\":{\"id\":\"Japanese<9>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<9>\":{\"id\":\"Bedrooms<9>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<9>\":{\"id\":\"Curtains<9>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<9>\":{\"id\":\"ShellR<9>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<9>\":{\"id\":\"FinishR<9>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<9>\":{\"id\":\"CeilingR<9>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<9>\":{\"id\":\"WindowsR<9>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<9>\":{\"id\":\"DoorsR<9>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<9>\":{\"id\":\"KitchenR<9>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<9>\":{\"id\":\"WetR<9>\",\"source\":\"../Unit/WetR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<9>\":{\"id\":\"LivingR<9>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<9>\":{\"id\":\"JapaneseR<9>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<9>\":{\"id\":\"BedroomsR<9>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<9>\":{\"id\":\"CurtainsR<9>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[7200.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shell<10>\":{\"id\":\"Shell<10>\",\"source\":\"../Unit/Shell.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<10>\":{\"id\":\"Finish<10>\",\"source\":\"../Unit/Finish.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Ceiling<10>\":{\"id\":\"Ceiling<10>\",\"source\":\"../Unit/Ceiling.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windows<10>\":{\"id\":\"Windows<10>\",\"source\":\"../Unit/Windows.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Doors<10>\":{\"id\":\"Doors<10>\",\"source\":\"../Unit/Doors.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Kitchen<10>\":{\"id\":\"Kitchen<10>\",\"source\":\"../Unit/Kitchen.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wet<10>\":{\"id\":\"Wet<10>\",\"source\":\"../Unit/Wet.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Living<10>\":{\"id\":\"Living<10>\",\"source\":\"../Unit/Living.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Japanese<10>\":{\"id\":\"Japanese<10>\",\"source\":\"../Unit/Japanese.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bedrooms<10>\":{\"id\":\"Bedrooms<10>\",\"source\":\"../Unit/Bedrooms.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Curtains<10>\":{\"id\":\"Curtains<10>\",\"source\":\"../Unit/Curtains.usda\",\"position\":[14400.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ShellR<10>\":{\"id\":\"ShellR<10>\",\"source\":\"../Unit/ShellR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinishR<10>\":{\"id\":\"FinishR<10>\",\"source\":\"../Unit/FinishR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CeilingR<10>\":{\"id\":\"CeilingR<10>\",\"source\":\"../Unit/CeilingR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WindowsR<10>\":{\"id\":\"WindowsR<10>\",\"source\":\"../Unit/WindowsR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorsR<10>\":{\"id\":\"DoorsR<10>\",\"source\":\"../Unit/DoorsR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KitchenR<10>\":{\"id\":\"KitchenR<10>\",\"source\":\"../Unit/KitchenR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WetR<10>\":{\"id\":\"WetR<10>\",\"source\":\"../Unit/WetR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LivingR<10>\":{\"id\":\"LivingR<10>\",\"source\":\"../Unit/LivingR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"JapaneseR<10>\":{\"id\":\"JapaneseR<10>\",\"source\":\"../Unit/JapaneseR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BedroomsR<10>\":{\"id\":\"BedroomsR<10>\",\"source\":\"../Unit/BedroomsR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CurtainsR<10>\":{\"id\":\"CurtainsR<10>\",\"source\":\"../Unit/CurtainsR.usda\",\"position\":[21600.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Corridor<4>\":{\"id\":\"Corridor<4>\",\"source\":\"./Corridor.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Core<5>\":{\"id\":\"Core<5>\",\"source\":\"./Core.usda\",\"position\":[0.0,12000.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TopGuard<1>\":{\"id\":\"TopGuard<1>\",\"source\":\"./TopGuard.usda\",\"position\":[28850.0,12000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TopGuard<2>\":{\"id\":\"TopGuard<2>\",\"source\":\"./TopGuard.usda\",\"position\":[-2800.0,12000.0,-12000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Facade<1>\":{\"id\":\"Facade<1>\",\"source\":\"./Facade.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Roof<1>\":{\"id\":\"Roof<1>\",\"source\":\"./Roof.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Entrance<1>\":{\"id\":\"Entrance<1>\",\"source\":\"./Entrance.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WestTower<1>\":{\"id\":\"WestTower<1>\",\"source\":\"./WestTower.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Site<1>\":{\"id\":\"Site<1>\",\"source\":\"./Site.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Oak<1>\":{\"id\":\"Oak<1>\",\"source\":\"./Oak.usda\",\"position\":[-7500.0,-150.0,4500.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Oak<2>\":{\"id\":\"Oak<2>\",\"source\":\"./Oak.usda\",\"position\":[35500.0,-150.0,3000.0],\"rotation\":[0.8338858220671682,0.0,0.5519369853120581,0.0],\"fixed\":true},\"Oak<3>\":{\"id\":\"Oak<3>\",\"source\":\"./Oak.usda\",\"position\":[-7000.0,-150.0,-17500.0],\"rotation\":[0.3907311284892737,0.0,0.9205048534524404,0.0],\"fixed\":true},\"Oak<4>\":{\"id\":\"Oak<4>\",\"source\":\"./Oak.usda\",\"position\":[37500.0,-150.0,-19500.0],\"rotation\":[-0.18223552549214753,0.0,0.9832549075639546,0.0],\"fixed\":true},\"Oak<5>\":{\"id\":\"Oak<5>\",\"source\":\"./Oak.usda\",\"position\":[14500.0,-150.0,11500.0],\"rotation\":[-0.6946583704589974,0.0,0.7193398003386511,0.0],\"fixed\":true},\"Oak<6>\":{\"id\":\"Oak<6>\",\"source\":\"./Oak.usda\",\"position\":[1500.0,-150.0,12000.0],\"rotation\":[-0.9762960071199334,0.0,0.21643961393810274,0.0],\"fixed\":true},\"Oak<7>\":{\"id\":\"Oak<7>\",\"source\":\"./Oak.usda\",\"position\":[27500.0,-150.0,12200.0],\"rotation\":[-0.9335804264972017,0.0,-0.3583679495453005,0.0],\"fixed\":true},\"Slim<1>\":{\"id\":\"Slim<1>\",\"source\":\"./Slim.usda\",\"position\":[8500.0,-150.0,10500.0],\"rotation\":[-0.5807029557109396,0.0,-0.8141155183563193,0.0],\"fixed\":true},\"Slim<2>\":{\"id\":\"Slim<2>\",\"source\":\"./Slim.usda\",\"position\":[21000.0,-150.0,10800.0],\"rotation\":[-0.03489949670250076,0.0,-0.9993908270190958,0.0],\"fixed\":true},\"Slim<3>\":{\"id\":\"Slim<3>\",\"source\":\"./Slim.usda\",\"position\":[35000.0,-150.0,-15000.0],\"rotation\":[0.522498564715949,0.0,-0.8526401643540921,0.0],\"fixed\":true},\"Slim<4>\":{\"id\":\"Slim<4>\",\"source\":\"./Slim.usda\",\"position\":[35600.0,-150.0,-12000.0],\"rotation\":[0.90630778703665,0.0,-0.4226182617406992,0.0],\"fixed\":true},\"Slim<5>\":{\"id\":\"Slim<5>\",\"source\":\"./Slim.usda\",\"position\":[36000.0,-150.0,-23000.0],\"rotation\":[0.9890158633619168,0.0,0.1478094111296109,0.0],\"fixed\":true},\"Slim<6>\":{\"id\":\"Slim<6>\",\"source\":\"./Slim.usda\",\"position\":[12500.0,-150.0,-15400.0],\"rotation\":[0.743144825477394,0.0,0.6691306063588585,0.0],\"fixed\":true},\"Slim<7>\":{\"id\":\"Slim<7>\",\"source\":\"./Slim.usda\",\"position\":[14800.0,-150.0,-15400.0],\"rotation\":[0.25038000405444194,0.0,0.9681476403781076,0.0],\"fixed\":true},\"Slim<8>\":{\"id\":\"Slim<8>\",\"source\":\"./Slim.usda\",\"position\":[22300.0,-150.0,-15400.0],\"rotation\":[-0.32556815445715703,0.0,0.9455185755993167,0.0],\"fixed\":true},\"Slim<9>\":{\"id\":\"Slim<9>\",\"source\":\"./Slim.usda\",\"position\":[-10000.0,-150.0,-34500.0],\"rotation\":[-0.7933533402912349,0.0,0.6087614290087211,0.0],\"fixed\":true},\"Oak<8>\":{\"id\":\"Oak<8>\",\"source\":\"./Oak.usda\",\"position\":[-4100.0,-150.0,-34800.0],\"rotation\":[-0.9975640502598243,0.0,0.06975647374412487,0.0],\"fixed\":true},\"Oak<9>\":{\"id\":\"Oak<9>\",\"source\":\"./Oak.usda\",\"position\":[1800.0,-150.0,-34500.0],\"rotation\":[-0.8703556959398999,0.0,-0.4924235601034667,0.0],\"fixed\":true},\"Slim<10>\":{\"id\":\"Slim<10>\",\"source\":\"./Slim.usda\",\"position\":[7700.0,-150.0,-34800.0],\"rotation\":[-0.45399049973954636,0.0,-0.8910065241883681,0.0],\"fixed\":true},\"Oak<10>\":{\"id\":\"Oak<10>\",\"source\":\"./Oak.usda\",\"position\":[13600.0,-150.0,-34500.0],\"rotation\":[0.11320321376790635,0.0,-0.9935718556765876,0.0],\"fixed\":true},\"Oak<11>\":{\"id\":\"Oak<11>\",\"source\":\"./Oak.usda\",\"position\":[19500.0,-150.0,-34800.0],\"rotation\":[0.6427876096865398,0.0,-0.7660444431189778,0.0],\"fixed\":true},\"Slim<11>\":{\"id\":\"Slim<11>\",\"source\":\"./Slim.usda\",\"position\":[25400.0,-150.0,-34500.0],\"rotation\":[0.9588197348681929,0.0,-0.2840153447039229,0.0],\"fixed\":true},\"Oak<12>\":{\"id\":\"Oak<12>\",\"source\":\"./Oak.usda\",\"position\":[31300.0,-150.0,-34800.0],\"rotation\":[0.9563047559630353,0.0,0.29237170472273727,0.0],\"fixed\":true},\"Oak<13>\":{\"id\":\"Oak<13>\",\"source\":\"./Oak.usda\",\"position\":[37200.0,-150.0,-34500.0],\"rotation\":[0.6360782202777642,0.0,0.7716245833877198,0.0],\"fixed\":true},\"Oak<14>\":{\"id\":\"Oak<14>\",\"source\":\"./Oak.usda\",\"position\":[-10500.0,-150.0,13500.0],\"rotation\":[0.10452846326765283,0.0,0.9945218953682734,0.0],\"fixed\":true},\"Slim<12>\":{\"id\":\"Slim<12>\",\"source\":\"./Slim.usda\",\"position\":[-10500.0,-150.0,8300.0],\"rotation\":[-0.46174861323503374,0.0,0.8870108331782218,0.0],\"fixed\":true},\"Oak<15>\":{\"id\":\"Oak<15>\",\"source\":\"./Oak.usda\",\"position\":[-10500.0,-150.0,3100.0],\"rotation\":[-0.8746197071393953,0.0,0.484809620246338,0.0],\"fixed\":true},\"Slim<13>\":{\"id\":\"Slim<13>\",\"source\":\"./Slim.usda\",\"position\":[41500.0,-150.0,13500.0],\"rotation\":[-0.996917333733128,0.0,-0.07845909572784478,0.0],\"fixed\":true},\"Oak<16>\":{\"id\":\"Oak<16>\",\"source\":\"./Oak.usda\",\"position\":[41500.0,-150.0,7000.0],\"rotation\":[-0.7880107536067215,0.0,-0.6156614753256588,0.0],\"fixed\":true},\"Slim<14>\":{\"id\":\"Slim<14>\",\"source\":\"./Slim.usda\",\"position\":[41500.0,-150.0,500.0],\"rotation\":[-0.3173046564050939,0.0,-0.9483236552061988,0.0],\"fixed\":true},\"Oak<17>\":{\"id\":\"Oak<17>\",\"source\":\"./Oak.usda\",\"position\":[41500.0,-150.0,-6000.0],\"rotation\":[0.2588190451025198,0.0,-0.9659258262890685,0.0],\"fixed\":true},\"Slim<15>\":{\"id\":\"Slim<15>\",\"source\":\"./Slim.usda\",\"position\":[41500.0,-150.0,-12500.0],\"rotation\":[0.7489557207890022,0.0,-0.6626200482157376,0.0],\"fixed\":true},\"Car_asm<1>\":{\"id\":\"Car_asm<1>\",\"source\":\"../SportsCar/Car_asm.usda\",\"position\":[4300.0,-136.0,-21050.0],\"rotation\":[6.123233995736766e-17,0.0,1.0,0.0],\"fixed\":true},\"Jet_asm<1>\":{\"id\":\"Jet_asm<1>\",\"source\":\"../FighterJet/Jet_asm.usda\",\"position\":[16800.0,2014.0,-20900.0],\"rotation\":[0.7071067811865476,0.0,-0.7071067811865475,0.0],\"fixed\":true},\"CarRed<1>\":{\"id\":\"CarRed<1>\",\"source\":\"./CarRed.usda\",\"position\":[24000.0,-144.0,-30500.0],\"rotation\":[0.7071067811865476,0.0,0.7071067811865475,0.0],\"fixed\":true},\"CarBlue<1>\":{\"id\":\"CarBlue<1>\",\"source\":\"./CarBlue.usda\",\"position\":[-9000.0,-144.0,-27600.0],\"rotation\":[0.7071067811865476,0.0,-0.7071067811865475,0.0],\"fixed\":true},\"CarSilver<1>\":{\"id\":\"CarSilver<1>\",\"source\":\"./CarSilver.usda\",\"position\":[36000.0,-144.0,-27600.0],\"rotation\":[0.7071067811865476,0.0,-0.7071067811865475,0.0],\"fixed\":true},\"CarWhite<1>\":{\"id\":\"CarWhite<1>\",\"source\":\"./CarWhite.usda\",\"position\":[33500.0,-144.0,-30500.0],\"rotation\":[0.7071067811865476,0.0,0.7071067811865475,0.0],\"fixed\":true},\"LaunchSite_asm<1>\":{\"id\":\"LaunchSite_asm<1>\",\"source\":\"../Rocket/LaunchSite_asm.usda\",\"position\":[59500.0,-150.0,-5000.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "Shell_1" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_1" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_1" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_1" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_1" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_1" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_1" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_1" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_1" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_1" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_1" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_1" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_1" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_1" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_1" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_1" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_1" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_1" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_1" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_1" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_1" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_1" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_2" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_2" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_2" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_2" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_2" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_2" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_2" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_2" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_2" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_2" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_2" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_2" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_2" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_2" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_2" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_2" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_2" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_2" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_2" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_2" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_2" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_2" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Corridor1F_1" (
+        prepend references = @./Corridor1F.usda@
+    )
+    {
+        custom string agentcad:component = "Corridor1F<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Core_1" (
+        prepend references = @./Core.usda@
+    )
+    {
+        custom string agentcad:component = "Core<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_1" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (28850, 0, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_2" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-2800, 0, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_3" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_3" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_3" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_3" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_3" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_3" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_3" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_3" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_3" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_3" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_3" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_3" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_3" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_3" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_3" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_3" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_3" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_3" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_3" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_3" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_3" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_3" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_4" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_4" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_4" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_4" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_4" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_4" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_4" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_4" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_4" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_4" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_4" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_4" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_4" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_4" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_4" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_4" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_4" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_4" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_4" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_4" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_4" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_4" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Corridor_1" (
+        prepend references = @./Corridor.usda@
+    )
+    {
+        custom string agentcad:component = "Corridor<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Core_2" (
+        prepend references = @./Core.usda@
+    )
+    {
+        custom string agentcad:component = "Core<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 3000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_3" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (28850, 3000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_4" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-2800, 3000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_5" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_5" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_5" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_5" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_5" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_5" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_5" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_5" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_5" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_5" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_5" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_5" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_5" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_5" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_5" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_5" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_5" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_5" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_5" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_5" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_5" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_5" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_6" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_6" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_6" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_6" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_6" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_6" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_6" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_6" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_6" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_6" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_6" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_6" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_6" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_6" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_6" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_6" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_6" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_6" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_6" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_6" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_6" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_6" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Corridor_2" (
+        prepend references = @./Corridor.usda@
+    )
+    {
+        custom string agentcad:component = "Corridor<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Core_3" (
+        prepend references = @./Core.usda@
+    )
+    {
+        custom string agentcad:component = "Core<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 6000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_5" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (28850, 6000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_6" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-2800, 6000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_7" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_7" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_7" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_7" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_7" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_7" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_7" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_7" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_7" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_7" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_7" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_7" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_7" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_7" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_7" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_7" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_7" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_7" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_7" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_7" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_7" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_7" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_8" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_8" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_8" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_8" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_8" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_8" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_8" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_8" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_8" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_8" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_8" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_8" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_8" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_8" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_8" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_8" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_8" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_8" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_8" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_8" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_8" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_8" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Corridor_3" (
+        prepend references = @./Corridor.usda@
+    )
+    {
+        custom string agentcad:component = "Corridor<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Core_4" (
+        prepend references = @./Core.usda@
+    )
+    {
+        custom string agentcad:component = "Core<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 9000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_7" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (28850, 9000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stair_8" (
+        prepend references = @./Stair.usda@
+    )
+    {
+        custom string agentcad:component = "Stair<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-2800, 9000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_9" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_9" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_9" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_9" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_9" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_9" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_9" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_9" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_9" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_9" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_9" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_9" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_9" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_9" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_9" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_9" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_9" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_9" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_9" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_9" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_9" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_9" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (7200, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shell_10" (
+        prepend references = @../Unit/Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_10" (
+        prepend references = @../Unit/Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_10" (
+        prepend references = @../Unit/Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_10" (
+        prepend references = @../Unit/Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_10" (
+        prepend references = @../Unit/Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_10" (
+        prepend references = @../Unit/Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_10" (
+        prepend references = @../Unit/Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_10" (
+        prepend references = @../Unit/Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_10" (
+        prepend references = @../Unit/Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_10" (
+        prepend references = @../Unit/Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_10" (
+        prepend references = @../Unit/Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (14400, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ShellR_10" (
+        prepend references = @../Unit/ShellR.usda@
+    )
+    {
+        custom string agentcad:component = "ShellR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinishR_10" (
+        prepend references = @../Unit/FinishR.usda@
+    )
+    {
+        custom string agentcad:component = "FinishR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CeilingR_10" (
+        prepend references = @../Unit/CeilingR.usda@
+    )
+    {
+        custom string agentcad:component = "CeilingR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WindowsR_10" (
+        prepend references = @../Unit/WindowsR.usda@
+    )
+    {
+        custom string agentcad:component = "WindowsR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorsR_10" (
+        prepend references = @../Unit/DoorsR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorsR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KitchenR_10" (
+        prepend references = @../Unit/KitchenR.usda@
+    )
+    {
+        custom string agentcad:component = "KitchenR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WetR_10" (
+        prepend references = @../Unit/WetR.usda@
+    )
+    {
+        custom string agentcad:component = "WetR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LivingR_10" (
+        prepend references = @../Unit/LivingR.usda@
+    )
+    {
+        custom string agentcad:component = "LivingR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "JapaneseR_10" (
+        prepend references = @../Unit/JapaneseR.usda@
+    )
+    {
+        custom string agentcad:component = "JapaneseR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BedroomsR_10" (
+        prepend references = @../Unit/BedroomsR.usda@
+    )
+    {
+        custom string agentcad:component = "BedroomsR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CurtainsR_10" (
+        prepend references = @../Unit/CurtainsR.usda@
+    )
+    {
+        custom string agentcad:component = "CurtainsR<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (21600, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Corridor_4" (
+        prepend references = @./Corridor.usda@
+    )
+    {
+        custom string agentcad:component = "Corridor<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Core_5" (
+        prepend references = @./Core.usda@
+    )
+    {
+        custom string agentcad:component = "Core<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 12000, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TopGuard_1" (
+        prepend references = @./TopGuard.usda@
+    )
+    {
+        custom string agentcad:component = "TopGuard<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (28850, 12000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TopGuard_2" (
+        prepend references = @./TopGuard.usda@
+    )
+    {
+        custom string agentcad:component = "TopGuard<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-2800, 12000, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Facade_1" (
+        prepend references = @./Facade.usda@
+    )
+    {
+        custom string agentcad:component = "Facade<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Roof_1" (
+        prepend references = @./Roof.usda@
+    )
+    {
+        custom string agentcad:component = "Roof<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Entrance_1" (
+        prepend references = @./Entrance.usda@
+    )
+    {
+        custom string agentcad:component = "Entrance<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WestTower_1" (
+        prepend references = @./WestTower.usda@
+    )
+    {
+        custom string agentcad:component = "WestTower<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Site_1" (
+        prepend references = @./Site.usda@
+    )
+    {
+        custom string agentcad:component = "Site<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_1" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-7500, -150, 4500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_2" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<2>"
+        matrix4d xformOp:transform = ( (0.390731128, 0, -0.920504853, 0), (0, 1, 0, 0), (0.920504853, 0, 0.390731128, 0), (35500, -150, 3000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_3" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<3>"
+        matrix4d xformOp:transform = ( (-0.69465837, 0, -0.7193398, 0), (0, 1, 0, 0), (0.7193398, 0, -0.69465837, 0), (-7000, -150, -17500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_4" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<4>"
+        matrix4d xformOp:transform = ( (-0.933580426, 0, 0.35836795, 0), (0, 1, 0, 0), (-0.35836795, 0, -0.933580426, 0), (37500, -150, -19500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_5" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<5>"
+        matrix4d xformOp:transform = ( (-0.034899497, 0, 0.999390827, 0), (0, 1, 0, 0), (-0.999390827, 0, -0.034899497, 0), (14500, -150, 11500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_6" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<6>"
+        matrix4d xformOp:transform = ( (0.906307787, 0, 0.422618262, 0), (0, 1, 0, 0), (-0.422618262, 0, 0.906307787, 0), (1500, -150, 12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_7" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<7>"
+        matrix4d xformOp:transform = ( (0.743144825, 0, -0.669130606, 0), (0, 1, 0, 0), (0.669130606, 0, 0.743144825, 0), (27500, -150, 12200, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_1" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<1>"
+        matrix4d xformOp:transform = ( (-0.325568154, 0, -0.945518576, 0), (0, 1, 0, 0), (0.945518576, 0, -0.325568154, 0), (8500, -150, 10500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_2" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<2>"
+        matrix4d xformOp:transform = ( (-0.99756405, 0, -0.069756474, 0), (0, 1, 0, 0), (0.069756474, 0, -0.99756405, 0), (21000, -150, 10800, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_3" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<3>"
+        matrix4d xformOp:transform = ( (-0.4539905, 0, 0.891006524, 0), (0, 1, 0, 0), (-0.891006524, 0, -0.4539905, 0), (35000, -150, -15000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_4" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<4>"
+        matrix4d xformOp:transform = ( (0.64278761, 0, 0.766044443, 0), (0, 1, 0, 0), (-0.766044443, 0, 0.64278761, 0), (35600, -150, -12000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_5" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<5>"
+        matrix4d xformOp:transform = ( (0.956304756, 0, -0.292371705, 0), (0, 1, 0, 0), (0.292371705, 0, 0.956304756, 0), (36000, -150, -23000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_6" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<6>"
+        matrix4d xformOp:transform = ( (0.104528463, 0, -0.994521895, 0), (0, 1, 0, 0), (0.994521895, 0, 0.104528463, 0), (12500, -150, -15400, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_7" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<7>"
+        matrix4d xformOp:transform = ( (-0.874619707, 0, -0.48480962, 0), (0, 1, 0, 0), (0.48480962, 0, -0.874619707, 0), (14800, -150, -15400, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_8" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<8>"
+        matrix4d xformOp:transform = ( (-0.788010754, 0, 0.615661475, 0), (0, 1, 0, 0), (-0.615661475, 0, -0.788010754, 0), (22300, -150, -15400, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_9" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<9>"
+        matrix4d xformOp:transform = ( (0.258819045, 0, 0.965925826, 0), (0, 1, 0, 0), (-0.965925826, 0, 0.258819045, 0), (-10000, -150, -34500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_8" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<8>"
+        matrix4d xformOp:transform = ( (0.990268069, 0, 0.139173101, 0), (0, 1, 0, 0), (-0.139173101, 0, 0.990268069, 0), (-4100, -150, -34800, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_9" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<9>"
+        matrix4d xformOp:transform = ( (0.515038075, 0, -0.857167301, 0), (0, 1, 0, 0), (0.857167301, 0, 0.515038075, 0), (1800, -150, -34500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_10" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<10>"
+        matrix4d xformOp:transform = ( (-0.587785252, 0, -0.809016994, 0), (0, 1, 0, 0), (0.809016994, 0, -0.587785252, 0), (7700, -150, -34800, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_10" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<10>"
+        matrix4d xformOp:transform = ( (-0.974370065, 0, 0.224951054, 0), (0, 1, 0, 0), (-0.224951054, 0, -0.974370065, 0), (13600, -150, -34500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_11" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<11>"
+        matrix4d xformOp:transform = ( (-0.173648178, 0, 0.984807753, 0), (0, 1, 0, 0), (-0.984807753, 0, -0.173648178, 0), (19500, -150, -34800, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_11" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<11>"
+        matrix4d xformOp:transform = ( (0.838670568, 0, 0.544639035, 0), (0, 1, 0, 0), (-0.544639035, 0, 0.838670568, 0), (25400, -150, -34500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_12" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<12>"
+        matrix4d xformOp:transform = ( (0.829037573, 0, -0.559192903, 0), (0, 1, 0, 0), (0.559192903, 0, 0.829037573, 0), (31300, -150, -34800, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_13" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<13>"
+        matrix4d xformOp:transform = ( (-0.190808995, 0, -0.981627183, 0), (0, 1, 0, 0), (0.981627183, 0, -0.190808995, 0), (37200, -150, -34500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_14" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<14>"
+        matrix4d xformOp:transform = ( (-0.978147601, 0, -0.207911691, 0), (0, 1, 0, 0), (0.207911691, 0, -0.978147601, 0), (-10500, -150, 13500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_12" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<12>"
+        matrix4d xformOp:transform = ( (-0.573576436, 0, 0.819152044, 0), (0, 1, 0, 0), (-0.819152044, 0, -0.573576436, 0), (-10500, -150, 8300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_15" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<15>"
+        matrix4d xformOp:transform = ( (0.529919264, 0, 0.848048096, 0), (0, 1, 0, 0), (-0.848048096, 0, 0.529919264, 0), (-10500, -150, 3100, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_13" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<13>"
+        matrix4d xformOp:transform = ( (0.987688341, 0, -0.156434465, 0), (0, 1, 0, 0), (0.156434465, 0, 0.987688341, 0), (41500, -150, 13500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_16" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<16>"
+        matrix4d xformOp:transform = ( (0.241921896, 0, -0.970295726, 0), (0, 1, 0, 0), (0.970295726, 0, 0.241921896, 0), (41500, -150, 7000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_14" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<14>"
+        matrix4d xformOp:transform = ( (-0.79863551, 0, -0.601815023, 0), (0, 1, 0, 0), (0.601815023, 0, -0.79863551, 0), (41500, -150, 500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Oak_17" (
+        prepend references = @./Oak.usda@
+    )
+    {
+        custom string agentcad:component = "Oak<17>"
+        matrix4d xformOp:transform = ( (-0.866025404, 0, 0.5, 0), (0, 1, 0, 0), (-0.5, 0, -0.866025404, 0), (41500, -150, -6000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Slim_15" (
+        prepend references = @./Slim.usda@
+    )
+    {
+        custom string agentcad:component = "Slim<15>"
+        matrix4d xformOp:transform = ( (0.121869343, 0, 0.992546152, 0), (0, 1, 0, 0), (-0.992546152, 0, 0.121869343, 0), (41500, -150, -12500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Car_asm_1" (
+        prepend references = @../SportsCar/Car_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Car_asm<1>"
+        matrix4d xformOp:transform = ( (-1, 0, -0, 0), (0, 1, 0, 0), (0, 0, -1, 0), (4300, -136, -21050, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Jet_asm_1" (
+        prepend references = @../FighterJet/Jet_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Jet_asm<1>"
+        matrix4d xformOp:transform = ( (0, 0, 1, 0), (0, 1, 0, 0), (-1, 0, 0, 0), (16800, 2014, -20900, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CarRed_1" (
+        prepend references = @./CarRed.usda@
+    )
+    {
+        custom string agentcad:component = "CarRed<1>"
+        matrix4d xformOp:transform = ( (0, 0, -1, 0), (0, 1, 0, 0), (1, 0, 0, 0), (24000, -144, -30500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CarBlue_1" (
+        prepend references = @./CarBlue.usda@
+    )
+    {
+        custom string agentcad:component = "CarBlue<1>"
+        matrix4d xformOp:transform = ( (0, 0, 1, 0), (0, 1, 0, 0), (-1, 0, 0, 0), (-9000, -144, -27600, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CarSilver_1" (
+        prepend references = @./CarSilver.usda@
+    )
+    {
+        custom string agentcad:component = "CarSilver<1>"
+        matrix4d xformOp:transform = ( (0, 0, 1, 0), (0, 1, 0, 0), (-1, 0, 0, 0), (36000, -144, -27600, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CarWhite_1" (
+        prepend references = @./CarWhite.usda@
+    )
+    {
+        custom string agentcad:component = "CarWhite<1>"
+        matrix4d xformOp:transform = ( (0, 0, -1, 0), (0, 1, 0, 0), (1, 0, 0, 0), (33500, -144, -30500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LaunchSite_asm_1" (
+        prepend references = @../Rocket/LaunchSite_asm.usda@
+    )
+    {
+        custom string agentcad:component = "LaunchSite_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (59500, -150, -5000, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

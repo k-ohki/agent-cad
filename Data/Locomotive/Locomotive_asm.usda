@@ -1,0 +1,322 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":32,\"variables\":{},\"components\":{\"Chassis<1>\":{\"id\":\"Chassis<1>\",\"source\":\"./Chassis.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Driver<1>\":{\"id\":\"Driver<1>\",\"source\":\"./Driver.usda\",\"position\":[100.0,44.0,0.0],\"rotation\":[0.9455185755993168,0.0,0.0,-0.3255681544571567],\"fixed\":false},\"Driver<2>\":{\"id\":\"Driver<2>\",\"source\":\"./Driver.usda\",\"position\":[0.0,44.0,0.0],\"rotation\":[0.9455185755993168,0.0,0.0,-0.3255681544571567],\"fixed\":false},\"Driver<3>\":{\"id\":\"Driver<3>\",\"source\":\"./Driver.usda\",\"position\":[-100.0,44.0,0.0],\"rotation\":[0.9455185755993168,0.0,0.0,-0.3255681544571567],\"fixed\":false},\"SideRod<1>\":{\"id\":\"SideRod<1>\",\"source\":\"./SideRod.usda\",\"position\":[15.760215072134438,31.686770493486833,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"MainRod<1>\":{\"id\":\"MainRod<1>\",\"source\":\"./MainRod.usda\",\"position\":[15.760215072134438,31.686770493486833,0.0],\"rotation\":[0.9988754238506482,0.0,0.0,0.04741189330946208],\"fixed\":false},\"Crosshead<1>\":{\"id\":\"Crosshead<1>\",\"source\":\"./Crosshead.usda\",\"position\":[145.1757642890656,44.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CylinderSet<1>\":{\"id\":\"CylinderSet<1>\",\"source\":\"./CylinderSet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Driver<4>\":{\"id\":\"Driver<4>\",\"source\":\"./Driver.usda\",\"position\":[100.0,44.0,0.0],\"rotation\":[5.5035262594648646e-17,0.898794046299167,0.43837114678907746,2.6842491087689912e-17],\"fixed\":false},\"Driver<5>\":{\"id\":\"Driver<5>\",\"source\":\"./Driver.usda\",\"position\":[0.0,44.0,0.0],\"rotation\":[5.5035262594648646e-17,0.898794046299167,0.43837114678907746,2.6842491087689912e-17],\"fixed\":false},\"Driver<6>\":{\"id\":\"Driver<6>\",\"source\":\"./Driver.usda\",\"position\":[-100.0,44.0,0.0],\"rotation\":[5.5035262594648646e-17,0.898794046299167,0.43837114678907746,2.6842491087689912e-17],\"fixed\":false},\"SideRod<2>\":{\"id\":\"SideRod<2>\",\"source\":\"./SideRod.usda\",\"position\":[12.313229506513165,59.76021507213444,0.0],\"rotation\":[6.123233995736766e-17,1.0,0.0,0.0],\"fixed\":false},\"MainRod<2>\":{\"id\":\"MainRod<2>\",\"source\":\"./MainRod.usda\",\"position\":[12.313229506513165,59.76021507213444,0.0],\"rotation\":[6.111932549666096e-17,0.9981543337918267,-0.06072829597967132,-3.7185356644588776e-18],\"fixed\":false},\"Crosshead<2>\":{\"id\":\"Crosshead<2>\",\"source\":\"./Crosshead.usda\",\"position\":[141.35436876403858,44.0,0.0],\"rotation\":[6.123233995736766e-17,1.0,0.0,0.0],\"fixed\":false},\"CylinderSetLeft<1>\":{\"id\":\"CylinderSetLeft<1>\",\"source\":\"./CylinderSetLeft.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"SmallWheel<1>\":{\"id\":\"SmallWheel<1>\",\"source\":\"./SmallWheel.usda\",\"position\":[163.0,20.0,0.0],\"rotation\":[0.9636304532086231,0.0,0.0,0.2672383760782569],\"fixed\":true},\"SmallWheel<2>\":{\"id\":\"SmallWheel<2>\",\"source\":\"./SmallWheel.usda\",\"position\":[163.0,20.0,0.0],\"rotation\":[5.900534750414269e-17,0.9636304532086231,0.2672383760782569,1.6363631093678696e-17],\"fixed\":true},\"SmallWheel<3>\":{\"id\":\"SmallWheel<3>\",\"source\":\"./SmallWheel.usda\",\"position\":[247.0,20.0,0.0],\"rotation\":[0.998134798421867,0.0,0.0,0.06104853953485688],\"fixed\":true},\"SmallWheel<4>\":{\"id\":\"SmallWheel<4>\",\"source\":\"./SmallWheel.usda\",\"position\":[247.0,20.0,0.0],\"rotation\":[6.11181293002464e-17,0.998134798421867,0.06104853953485688,3.738144926699157e-18],\"fixed\":true},\"SmallWheel<5>\":{\"id\":\"SmallWheel<5>\",\"source\":\"./SmallWheel.usda\",\"position\":[-178.0,20.0,0.0],\"rotation\":[0.9743700647852352,0.0,0.0,0.224951054343865],\"fixed\":true},\"SmallWheel<6>\":{\"id\":\"SmallWheel<6>\",\"source\":\"./SmallWheel.usda\",\"position\":[-178.0,20.0,0.0],\"rotation\":[5.966295905121187e-17,0.9743700647852352,0.224951054343865,1.3774279433351828e-17],\"fixed\":true},\"SmallWheel<7>\":{\"id\":\"SmallWheel<7>\",\"source\":\"./SmallWheel.usda\",\"position\":[-296.0,20.0,0.0],\"rotation\":[0.9993908270190958,0.0,0.0,0.03489949670250097],\"fixed\":true},\"SmallWheel<8>\":{\"id\":\"SmallWheel<8>\",\"source\":\"./SmallWheel.usda\",\"position\":[-296.0,20.0,0.0],\"rotation\":[6.119503887030809e-17,0.9993908270190958,0.03489949670250097,2.136977846428571e-18],\"fixed\":true},\"SmallWheel<9>\":{\"id\":\"SmallWheel<9>\",\"source\":\"./SmallWheel.usda\",\"position\":[-345.0,20.0,0.0],\"rotation\":[0.9914448613738104,0.0,0.0,0.13052619222005157],\"fixed\":true},\"SmallWheel<10>\":{\"id\":\"SmallWheel<10>\",\"source\":\"./SmallWheel.usda\",\"position\":[-345.0,20.0,0.0],\"rotation\":[6.070848880062641e-17,0.9914448613738104,0.13052619222005157,7.992424175358916e-18],\"fixed\":true},\"SmallWheel<11>\":{\"id\":\"SmallWheel<11>\",\"source\":\"./SmallWheel.usda\",\"position\":[-394.0,20.0,0.0],\"rotation\":[0.9743700647852352,0.0,0.0,0.224951054343865],\"fixed\":true},\"SmallWheel<12>\":{\"id\":\"SmallWheel<12>\",\"source\":\"./SmallWheel.usda\",\"position\":[-394.0,20.0,0.0],\"rotation\":[5.966295905121187e-17,0.9743700647852352,0.224951054343865,1.3774279433351828e-17],\"fixed\":true},\"SmallWheel<13>\":{\"id\":\"SmallWheel<13>\",\"source\":\"./SmallWheel.usda\",\"position\":[-443.0,20.0,0.0],\"rotation\":[0.9999619230641713,0.0,0.0,0.008726535498373935],\"fixed\":true},\"SmallWheel<14>\":{\"id\":\"SmallWheel<14>\",\"source\":\"./SmallWheel.usda\",\"position\":[-443.0,20.0,0.0],\"rotation\":[6.123000841748846e-17,0.9999619230641713,0.008726535498373935,5.343461882864696e-19],\"fixed\":true},\"Boiler<1>\":{\"id\":\"Boiler<1>\",\"source\":\"./Boiler.usda\",\"position\":[0.0,126.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Cab<1>\":{\"id\":\"Cab<1>\",\"source\":\"./Cab.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Tender<1>\":{\"id\":\"Tender<1>\",\"source\":\"./Tender.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Coal<1>\":{\"id\":\"Coal<1>\",\"source\":\"./Coal.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Track<1>\":{\"id\":\"Track<1>\",\"source\":\"./Track.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true}},\"mates\":{\"Mate1\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Right\"],[\"Driver<1>\",\"Origin\"]],\"value\":100.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate2\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"Driver<1>\",\"Origin\"]],\"value\":44.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate3\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"Driver<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate4\":{\"type\":\"concentric\",\"refs\":[[\"Driver<1>\",\"Extrude4/side/C2\"],[\"SideRod<1>\",\"Revolve1/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate5\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Right\"],[\"Driver<2>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate6\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"Driver<2>\",\"Origin\"]],\"value\":44.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate7\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"Driver<2>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate8\":{\"type\":\"concentric\",\"refs\":[[\"Driver<2>\",\"Extrude4/side/C2\"],[\"SideRod<1>\",\"Revolve3/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate9\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Right\"],[\"Driver<3>\",\"Origin\"]],\"value\":100.0,\"aligned\":true,\"sign\":-1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate10\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"Driver<3>\",\"Origin\"]],\"value\":44.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate11\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"Driver<3>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate12\":{\"type\":\"concentric\",\"refs\":[[\"Driver<3>\",\"Extrude4/side/C2\"],[\"SideRod<1>\",\"Revolve4/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate13\":{\"type\":\"concentric\",\"refs\":[[\"Driver<2>\",\"Extrude4/side/C2\"],[\"MainRod<1>\",\"Revolve1/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate14\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"MainRod<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate15\":{\"type\":\"concentric\",\"refs\":[[\"MainRod<1>\",\"Revolve2/side/L15\"],[\"Crosshead<1>\",\"Extrude3/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate16\":{\"type\":\"concentric\",\"refs\":[[\"CylinderSet<1>\",\"Revolve1/side/L11#2\"],[\"Crosshead<1>\",\"Revolve1/side/L11\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate17\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Right\"],[\"Driver<4>\",\"Origin\"]],\"value\":100.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate18\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"Driver<4>\",\"Origin\"]],\"value\":44.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate19\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"Driver<4>\",\"Front\"]],\"value\":null,\"aligned\":false,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate20\":{\"type\":\"concentric\",\"refs\":[[\"Driver<4>\",\"Extrude4/side/C2\"],[\"SideRod<2>\",\"Revolve1/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate21\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Right\"],[\"Driver<5>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate22\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"Driver<5>\",\"Origin\"]],\"value\":44.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate23\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"Driver<5>\",\"Front\"]],\"value\":null,\"aligned\":false,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate24\":{\"type\":\"concentric\",\"refs\":[[\"Driver<5>\",\"Extrude4/side/C2\"],[\"SideRod<2>\",\"Revolve3/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate25\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Right\"],[\"Driver<6>\",\"Origin\"]],\"value\":100.0,\"aligned\":true,\"sign\":-1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate26\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"Driver<6>\",\"Origin\"]],\"value\":44.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate27\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"Driver<6>\",\"Front\"]],\"value\":null,\"aligned\":false,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate28\":{\"type\":\"concentric\",\"refs\":[[\"Driver<6>\",\"Extrude4/side/C2\"],[\"SideRod<2>\",\"Revolve4/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate29\":{\"type\":\"concentric\",\"refs\":[[\"Driver<5>\",\"Extrude4/side/C2\"],[\"MainRod<2>\",\"Revolve1/side/L17\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate30\":{\"type\":\"coincident\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"MainRod<2>\",\"Front\"]],\"value\":null,\"aligned\":false,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate31\":{\"type\":\"concentric\",\"refs\":[[\"MainRod<2>\",\"Revolve2/side/L15\"],[\"Crosshead<2>\",\"Extrude3/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate32\":{\"type\":\"concentric\",\"refs\":[[\"CylinderSetLeft<1>\",\"Revolve1/side/L11#2\"],[\"Crosshead<2>\",\"Revolve1/side/L11\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null}}}"
+
+    def Xform "Chassis_1" (
+        prepend references = @./Chassis.usda@
+    )
+    {
+        custom string agentcad:component = "Chassis<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Driver_1" (
+        prepend references = @./Driver.usda@
+    )
+    {
+        custom string agentcad:component = "Driver<1>"
+        matrix4d xformOp:transform = ( (0.788010754, -0.615661475, 0, 0), (0.615661475, 0.788010754, 0, 0), (0, 0, 1, 0), (100, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Driver_2" (
+        prepend references = @./Driver.usda@
+    )
+    {
+        custom string agentcad:component = "Driver<2>"
+        matrix4d xformOp:transform = ( (0.788010754, -0.615661475, 0, 0), (0.615661475, 0.788010754, 0, 0), (0, 0, 1, 0), (0, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Driver_3" (
+        prepend references = @./Driver.usda@
+    )
+    {
+        custom string agentcad:component = "Driver<3>"
+        matrix4d xformOp:transform = ( (0.788010754, -0.615661475, 0, 0), (0.615661475, 0.788010754, 0, 0), (0, 0, 1, 0), (-100, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SideRod_1" (
+        prepend references = @./SideRod.usda@
+    )
+    {
+        custom string agentcad:component = "SideRod<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (15.760215072, 31.686770493, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MainRod_1" (
+        prepend references = @./MainRod.usda@
+    )
+    {
+        custom string agentcad:component = "MainRod<1>"
+        matrix4d xformOp:transform = ( (0.995504225, 0.09471715, 0, 0), (-0.09471715, 0.995504225, 0, 0), (0, 0, 1, 0), (15.760215072, 31.686770493, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Crosshead_1" (
+        prepend references = @./Crosshead.usda@
+    )
+    {
+        custom string agentcad:component = "Crosshead<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (145.175764289, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CylinderSet_1" (
+        prepend references = @./CylinderSet.usda@
+    )
+    {
+        custom string agentcad:component = "CylinderSet<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Driver_4" (
+        prepend references = @./Driver.usda@
+    )
+    {
+        custom string agentcad:component = "Driver<4>"
+        matrix4d xformOp:transform = ( (0.615661475, 0.788010754, 0, 0), (0.788010754, -0.615661475, 0, 0), (0, -0, -1, 0), (100, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Driver_5" (
+        prepend references = @./Driver.usda@
+    )
+    {
+        custom string agentcad:component = "Driver<5>"
+        matrix4d xformOp:transform = ( (0.615661475, 0.788010754, 0, 0), (0.788010754, -0.615661475, 0, 0), (0, -0, -1, 0), (0, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Driver_6" (
+        prepend references = @./Driver.usda@
+    )
+    {
+        custom string agentcad:component = "Driver<6>"
+        matrix4d xformOp:transform = ( (0.615661475, 0.788010754, 0, 0), (0.788010754, -0.615661475, 0, 0), (0, -0, -1, 0), (-100, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SideRod_2" (
+        prepend references = @./SideRod.usda@
+    )
+    {
+        custom string agentcad:component = "SideRod<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, -1, 0, 0), (0, -0, -1, 0), (12.313229507, 59.760215072, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MainRod_2" (
+        prepend references = @./MainRod.usda@
+    )
+    {
+        custom string agentcad:component = "MainRod<2>"
+        matrix4d xformOp:transform = ( (0.992624148, -0.121232424, 0, 0), (-0.121232424, -0.992624148, 0, 0), (-0, -0, -1, 0), (12.313229507, 59.760215072, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Crosshead_2" (
+        prepend references = @./Crosshead.usda@
+    )
+    {
+        custom string agentcad:component = "Crosshead<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, -1, 0, 0), (0, -0, -1, 0), (141.354368764, 44, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CylinderSetLeft_1" (
+        prepend references = @./CylinderSetLeft.usda@
+    )
+    {
+        custom string agentcad:component = "CylinderSetLeft<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_1" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<1>"
+        matrix4d xformOp:transform = ( (0.857167301, 0.515038075, 0, 0), (-0.515038075, 0.857167301, 0, 0), (0, 0, 1, 0), (163, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_2" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<2>"
+        matrix4d xformOp:transform = ( (0.857167301, 0.515038075, -0, 0), (0.515038075, -0.857167301, 0, 0), (0, -0, -1, 0), (163, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_3" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<3>"
+        matrix4d xformOp:transform = ( (0.992546152, 0.121869343, 0, 0), (-0.121869343, 0.992546152, 0, 0), (0, 0, 1, 0), (247, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_4" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<4>"
+        matrix4d xformOp:transform = ( (0.992546152, 0.121869343, 0, 0), (0.121869343, -0.992546152, 0, 0), (0, -0, -1, 0), (247, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_5" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<5>"
+        matrix4d xformOp:transform = ( (0.898794046, 0.438371147, 0, 0), (-0.438371147, 0.898794046, 0, 0), (0, 0, 1, 0), (-178, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_6" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<6>"
+        matrix4d xformOp:transform = ( (0.898794046, 0.438371147, 0, 0), (0.438371147, -0.898794046, 0, 0), (0, -0, -1, 0), (-178, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_7" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<7>"
+        matrix4d xformOp:transform = ( (0.99756405, 0.069756474, 0, 0), (-0.069756474, 0.99756405, 0, 0), (0, 0, 1, 0), (-296, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_8" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<8>"
+        matrix4d xformOp:transform = ( (0.99756405, 0.069756474, 0, 0), (0.069756474, -0.99756405, 0, 0), (0, -0, -1, 0), (-296, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_9" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<9>"
+        matrix4d xformOp:transform = ( (0.965925826, 0.258819045, 0, 0), (-0.258819045, 0.965925826, 0, 0), (0, 0, 1, 0), (-345, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_10" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<10>"
+        matrix4d xformOp:transform = ( (0.965925826, 0.258819045, 0, 0), (0.258819045, -0.965925826, 0, 0), (0, -0, -1, 0), (-345, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_11" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<11>"
+        matrix4d xformOp:transform = ( (0.898794046, 0.438371147, 0, 0), (-0.438371147, 0.898794046, 0, 0), (0, 0, 1, 0), (-394, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_12" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<12>"
+        matrix4d xformOp:transform = ( (0.898794046, 0.438371147, 0, 0), (0.438371147, -0.898794046, 0, 0), (0, -0, -1, 0), (-394, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_13" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<13>"
+        matrix4d xformOp:transform = ( (0.999847695, 0.017452406, 0, 0), (-0.017452406, 0.999847695, 0, 0), (0, 0, 1, 0), (-443, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SmallWheel_14" (
+        prepend references = @./SmallWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SmallWheel<14>"
+        matrix4d xformOp:transform = ( (0.999847695, 0.017452406, 0, 0), (0.017452406, -0.999847695, 0, 0), (0, -0, -1, 0), (-443, 20, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Boiler_1" (
+        prepend references = @./Boiler.usda@
+    )
+    {
+        custom string agentcad:component = "Boiler<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 126, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Cab_1" (
+        prepend references = @./Cab.usda@
+    )
+    {
+        custom string agentcad:component = "Cab<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Tender_1" (
+        prepend references = @./Tender.usda@
+    )
+    {
+        custom string agentcad:component = "Tender<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Coal_1" (
+        prepend references = @./Coal.usda@
+    )
+    {
+        custom string agentcad:component = "Coal<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Track_1" (
+        prepend references = @./Track.usda@
+    )
+    {
+        custom string agentcad:component = "Track<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

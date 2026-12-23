@@ -1,0 +1,6 @@
+{
+  "name": "AI アシスタント",
+  "command": ["{python}", "main.py"],
+  "methods": ["agent.settings", "agent.chat", "agent.poll", "agent.stop", "agent.reset"],
+  "panel": "panel.js"
+}

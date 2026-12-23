@@ -1,0 +1,34 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":3,\"variables\":{\"height\":\"470.0\"},\"components\":{\"BenchBase<1>\":{\"id\":\"BenchBase<1>\",\"source\":\"./BenchBase.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BenchSeat<1>\":{\"id\":\"BenchSeat<1>\",\"source\":\"./BenchSeat.usda\",\"position\":[0.0,470.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false}},\"mates\":{\"Mate1\":{\"type\":\"coincident\",\"refs\":[[\"BenchBase<1>\",\"Right\"],[\"BenchSeat<1>\",\"Right\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate2\":{\"type\":\"coincident\",\"refs\":[[\"BenchBase<1>\",\"Front\"],[\"BenchSeat<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate3\":{\"type\":\"distance\",\"refs\":[[\"BenchBase<1>\",\"Top\"],[\"BenchSeat<1>\",\"Top\"]],\"value\":470.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":\"height\",\"data\":null}}}"
+
+    def Xform "BenchBase_1" (
+        prepend references = @./BenchBase.usda@
+    )
+    {
+        custom string agentcad:component = "BenchBase<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BenchSeat_1" (
+        prepend references = @./BenchSeat.usda@
+    )
+    {
+        custom string agentcad:component = "BenchSeat<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 470, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

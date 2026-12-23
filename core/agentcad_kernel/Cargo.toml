@@ -1,0 +1,18 @@
+[package]
+name = "agentcad-kernel"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88" # solidcore が求める版
+publish = false
+description = "AgentCAD の形状カーネル（solidcore を包む薄い層）"
+
+[dependencies]
+agentcad-core = { path = "../agentcad_core" }
+# rev はそろえて固定する（上げると solidcore 全体の再ビルドになる）
+cad-values = { git = "https://github.com/tangency-labs/solidcore", rev = "4259cbefd255ba7c016455e6b6748419eec2fad6" }
+solidcore = { git = "https://github.com/tangency-labs/solidcore", rev = "4259cbefd255ba7c016455e6b6748419eec2fad6" }
+solidcore-convert = { git = "https://github.com/tangency-labs/solidcore", rev = "4259cbefd255ba7c016455e6b6748419eec2fad6" }
+solidcore-ops = { git = "https://github.com/tangency-labs/solidcore", rev = "4259cbefd255ba7c016455e6b6748419eec2fad6" }
+solidcore-record = { git = "https://github.com/tangency-labs/solidcore", rev = "4259cbefd255ba7c016455e6b6748419eec2fad6" }
+solidcore-step = { git = "https://github.com/tangency-labs/solidcore", rev = "4259cbefd255ba7c016455e6b6748419eec2fad6" }
+solidcore-tess = { git = "https://github.com/tangency-labs/solidcore", rev = "4259cbefd255ba7c016455e6b6748419eec2fad6" }

@@ -1,0 +1,20 @@
+# Python のコードの体裁と検査（pip install ruff）: `ruff format` と `ruff check`。テストの設定は core/pytest.ini
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["app", "scripts/*_probe_*.py", "scripts/step_probe.py"]   # 調査スクリプトは記録なので触らない
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "RUF100"]
+ignore = [
+    "E501",   # 長さは ruff format に任せる（日本語のコメントは半角の倍の幅で数えられる）
+    "E731",   # 短い座標変換は lambda で書く
+    "E741",   # l・O は幾何の式で使う
+    "C408",   # 描く内容の指定は dict(...) が読みやすい
+    "B905",   # zip の長さ違いは起きない所で使う
+]
+[tool.ruff.lint.per-file-ignores]
+"Data/**" = ["E402", "F401", "F821", "F841", "F403", "F405", "I001"]   # 作例を作る・撮るスクリプト（共通の道具を * で読む）
+
+[tool.ruff.lint.isort]
+known-first-party = ["agent", "agentcad"]

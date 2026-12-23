@@ -1,0 +1,2221 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"ActionRails<1>\":{\"id\":\"ActionRails<1>\",\"source\":\"./ActionRails.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<1>\":{\"id\":\"Hammer<1>\",\"source\":\"./Hammer.usda\",\"position\":[-614.1838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<1>\":{\"id\":\"Wippen<1>\",\"source\":\"./Wippen.usda\",\"position\":[-614.1838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<1>\":{\"id\":\"Damper<1>\",\"source\":\"./Damper.usda\",\"position\":[-592.9281673244463,927.7,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<2>\":{\"id\":\"Hammer<2>\",\"source\":\"./Hammer.usda\",\"position\":[-600.5838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<2>\":{\"id\":\"Wippen<2>\",\"source\":\"./Wippen.usda\",\"position\":[-600.5838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<2>\":{\"id\":\"Damper<2>\",\"source\":\"./Damper.usda\",\"position\":[-579.3281673244463,927.644,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<3>\":{\"id\":\"Hammer<3>\",\"source\":\"./Hammer.usda\",\"position\":[-586.9838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<3>\":{\"id\":\"Wippen<3>\",\"source\":\"./Wippen.usda\",\"position\":[-586.9838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<3>\":{\"id\":\"Damper<3>\",\"source\":\"./Damper.usda\",\"position\":[-565.7281673244463,927.5880000000001,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<4>\":{\"id\":\"Hammer<4>\",\"source\":\"./Hammer.usda\",\"position\":[-573.3838234914487,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<4>\":{\"id\":\"Wippen<4>\",\"source\":\"./Wippen.usda\",\"position\":[-573.3838234914487,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<4>\":{\"id\":\"Damper<4>\",\"source\":\"./Damper.usda\",\"position\":[-552.1281673244464,927.532,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<5>\":{\"id\":\"Hammer<5>\",\"source\":\"./Hammer.usda\",\"position\":[-559.7838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<5>\":{\"id\":\"Wippen<5>\",\"source\":\"./Wippen.usda\",\"position\":[-559.7838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<5>\":{\"id\":\"Damper<5>\",\"source\":\"./Damper.usda\",\"position\":[-538.5281673244464,927.476,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<6>\":{\"id\":\"Hammer<6>\",\"source\":\"./Hammer.usda\",\"position\":[-546.1838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<6>\":{\"id\":\"Wippen<6>\",\"source\":\"./Wippen.usda\",\"position\":[-546.1838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<6>\":{\"id\":\"Damper<6>\",\"source\":\"./Damper.usda\",\"position\":[-524.9281673244463,927.4200000000001,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<7>\":{\"id\":\"Hammer<7>\",\"source\":\"./Hammer.usda\",\"position\":[-532.5838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<7>\":{\"id\":\"Wippen<7>\",\"source\":\"./Wippen.usda\",\"position\":[-532.5838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<7>\":{\"id\":\"Damper<7>\",\"source\":\"./Damper.usda\",\"position\":[-511.3281673244463,927.364,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<8>\":{\"id\":\"Hammer<8>\",\"source\":\"./Hammer.usda\",\"position\":[-518.9838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<8>\":{\"id\":\"Wippen<8>\",\"source\":\"./Wippen.usda\",\"position\":[-518.9838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<8>\":{\"id\":\"Damper<8>\",\"source\":\"./Damper.usda\",\"position\":[-497.7281673244463,927.308,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<9>\":{\"id\":\"Hammer<9>\",\"source\":\"./Hammer.usda\",\"position\":[-505.3838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<9>\":{\"id\":\"Wippen<9>\",\"source\":\"./Wippen.usda\",\"position\":[-505.3838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<9>\":{\"id\":\"Damper<9>\",\"source\":\"./Damper.usda\",\"position\":[-484.1281673244464,927.2520000000001,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<10>\":{\"id\":\"Hammer<10>\",\"source\":\"./Hammer.usda\",\"position\":[-491.7838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<10>\":{\"id\":\"Wippen<10>\",\"source\":\"./Wippen.usda\",\"position\":[-491.7838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<10>\":{\"id\":\"Damper<10>\",\"source\":\"./Damper.usda\",\"position\":[-470.5281673244464,927.196,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<11>\":{\"id\":\"Hammer<11>\",\"source\":\"./Hammer.usda\",\"position\":[-478.18382349144855,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<11>\":{\"id\":\"Wippen<11>\",\"source\":\"./Wippen.usda\",\"position\":[-478.18382349144855,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<11>\":{\"id\":\"Damper<11>\",\"source\":\"./Damper.usda\",\"position\":[-456.92816732444635,927.14,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<12>\":{\"id\":\"Hammer<12>\",\"source\":\"./Hammer.usda\",\"position\":[-464.5838234914485,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<12>\":{\"id\":\"Wippen<12>\",\"source\":\"./Wippen.usda\",\"position\":[-464.5838234914485,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<12>\":{\"id\":\"Damper<12>\",\"source\":\"./Damper.usda\",\"position\":[-443.3281673244463,927.0840000000001,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<13>\":{\"id\":\"Hammer<13>\",\"source\":\"./Hammer.usda\",\"position\":[-450.98382349144856,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<13>\":{\"id\":\"Wippen<13>\",\"source\":\"./Wippen.usda\",\"position\":[-450.98382349144856,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<13>\":{\"id\":\"Damper<13>\",\"source\":\"./Damper.usda\",\"position\":[-429.72816732444636,927.028,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<14>\":{\"id\":\"Hammer<14>\",\"source\":\"./Hammer.usda\",\"position\":[-437.3838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<14>\":{\"id\":\"Wippen<14>\",\"source\":\"./Wippen.usda\",\"position\":[-437.3838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<14>\":{\"id\":\"Damper<14>\",\"source\":\"./Damper.usda\",\"position\":[-416.1281673244464,926.972,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<15>\":{\"id\":\"Hammer<15>\",\"source\":\"./Hammer.usda\",\"position\":[-423.7838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<15>\":{\"id\":\"Wippen<15>\",\"source\":\"./Wippen.usda\",\"position\":[-423.7838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<15>\":{\"id\":\"Damper<15>\",\"source\":\"./Damper.usda\",\"position\":[-402.5281673244464,926.916,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<16>\":{\"id\":\"Hammer<16>\",\"source\":\"./Hammer.usda\",\"position\":[-410.18382349144855,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<16>\":{\"id\":\"Wippen<16>\",\"source\":\"./Wippen.usda\",\"position\":[-410.18382349144855,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<16>\":{\"id\":\"Damper<16>\",\"source\":\"./Damper.usda\",\"position\":[-388.92816732444635,926.86,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<17>\":{\"id\":\"Hammer<17>\",\"source\":\"./Hammer.usda\",\"position\":[-396.5838234914485,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<17>\":{\"id\":\"Wippen<17>\",\"source\":\"./Wippen.usda\",\"position\":[-396.5838234914485,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<17>\":{\"id\":\"Damper<17>\",\"source\":\"./Damper.usda\",\"position\":[-375.3281673244463,926.804,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<18>\":{\"id\":\"Hammer<18>\",\"source\":\"./Hammer.usda\",\"position\":[-382.98382349144856,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<18>\":{\"id\":\"Wippen<18>\",\"source\":\"./Wippen.usda\",\"position\":[-382.98382349144856,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<18>\":{\"id\":\"Damper<18>\",\"source\":\"./Damper.usda\",\"position\":[-361.72816732444636,926.748,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<19>\":{\"id\":\"Hammer<19>\",\"source\":\"./Hammer.usda\",\"position\":[-369.3838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<19>\":{\"id\":\"Wippen<19>\",\"source\":\"./Wippen.usda\",\"position\":[-369.3838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<19>\":{\"id\":\"Damper<19>\",\"source\":\"./Damper.usda\",\"position\":[-348.1281673244464,926.692,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<20>\":{\"id\":\"Hammer<20>\",\"source\":\"./Hammer.usda\",\"position\":[-355.7838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<20>\":{\"id\":\"Wippen<20>\",\"source\":\"./Wippen.usda\",\"position\":[-355.7838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<20>\":{\"id\":\"Damper<20>\",\"source\":\"./Damper.usda\",\"position\":[-334.5281673244464,926.636,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<21>\":{\"id\":\"Hammer<21>\",\"source\":\"./Hammer.usda\",\"position\":[-342.18382349144855,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<21>\":{\"id\":\"Wippen<21>\",\"source\":\"./Wippen.usda\",\"position\":[-342.18382349144855,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<21>\":{\"id\":\"Damper<21>\",\"source\":\"./Damper.usda\",\"position\":[-320.92816732444635,926.58,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<22>\":{\"id\":\"Hammer<22>\",\"source\":\"./Hammer.usda\",\"position\":[-328.5838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<22>\":{\"id\":\"Wippen<22>\",\"source\":\"./Wippen.usda\",\"position\":[-328.5838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<22>\":{\"id\":\"Damper<22>\",\"source\":\"./Damper.usda\",\"position\":[-307.3281673244464,926.524,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<23>\":{\"id\":\"Hammer<23>\",\"source\":\"./Hammer.usda\",\"position\":[-314.98382349144856,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<23>\":{\"id\":\"Wippen<23>\",\"source\":\"./Wippen.usda\",\"position\":[-314.98382349144856,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<23>\":{\"id\":\"Damper<23>\",\"source\":\"./Damper.usda\",\"position\":[-293.72816732444636,926.4680000000001,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<24>\":{\"id\":\"Hammer<24>\",\"source\":\"./Hammer.usda\",\"position\":[-301.38382349144854,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<24>\":{\"id\":\"Wippen<24>\",\"source\":\"./Wippen.usda\",\"position\":[-301.38382349144854,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<24>\":{\"id\":\"Damper<24>\",\"source\":\"./Damper.usda\",\"position\":[-280.12816732444634,926.412,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<25>\":{\"id\":\"Hammer<25>\",\"source\":\"./Hammer.usda\",\"position\":[-287.7838234914486,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<25>\":{\"id\":\"Wippen<25>\",\"source\":\"./Wippen.usda\",\"position\":[-287.7838234914486,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<25>\":{\"id\":\"Damper<25>\",\"source\":\"./Damper.usda\",\"position\":[-266.5281673244464,926.356,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<26>\":{\"id\":\"Hammer<26>\",\"source\":\"./Hammer.usda\",\"position\":[-274.18382349144855,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<26>\":{\"id\":\"Wippen<26>\",\"source\":\"./Wippen.usda\",\"position\":[-274.18382349144855,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<26>\":{\"id\":\"Damper<26>\",\"source\":\"./Damper.usda\",\"position\":[-252.92816732444635,926.3000000000001,-605.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"Hammer<27>\":{\"id\":\"Hammer<27>\",\"source\":\"./Hammer.usda\",\"position\":[-257.231775292269,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<27>\":{\"id\":\"Wippen<27>\",\"source\":\"./Wippen.usda\",\"position\":[-257.231775292269,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<27>\":{\"id\":\"Damper<27>\",\"source\":\"./Damper.usda\",\"position\":[-264.5890717608664,899.85,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<28>\":{\"id\":\"Hammer<28>\",\"source\":\"./Hammer.usda\",\"position\":[-243.63177529226897,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<28>\":{\"id\":\"Wippen<28>\",\"source\":\"./Wippen.usda\",\"position\":[-243.63177529226897,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<28>\":{\"id\":\"Damper<28>\",\"source\":\"./Damper.usda\",\"position\":[-250.98907176086632,899.8450819672131,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<29>\":{\"id\":\"Hammer<29>\",\"source\":\"./Hammer.usda\",\"position\":[-230.03177529226895,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<29>\":{\"id\":\"Wippen<29>\",\"source\":\"./Wippen.usda\",\"position\":[-230.03177529226895,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<29>\":{\"id\":\"Damper<29>\",\"source\":\"./Damper.usda\",\"position\":[-237.3890717608663,899.8401639344263,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<30>\":{\"id\":\"Hammer<30>\",\"source\":\"./Hammer.usda\",\"position\":[-216.43177529226898,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<30>\":{\"id\":\"Wippen<30>\",\"source\":\"./Wippen.usda\",\"position\":[-216.43177529226898,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<30>\":{\"id\":\"Damper<30>\",\"source\":\"./Damper.usda\",\"position\":[-223.78907176086634,899.8352459016394,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<31>\":{\"id\":\"Hammer<31>\",\"source\":\"./Hammer.usda\",\"position\":[-202.83177529226896,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<31>\":{\"id\":\"Wippen<31>\",\"source\":\"./Wippen.usda\",\"position\":[-202.83177529226896,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<31>\":{\"id\":\"Damper<31>\",\"source\":\"./Damper.usda\",\"position\":[-210.1890717608663,899.8303278688525,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<32>\":{\"id\":\"Hammer<32>\",\"source\":\"./Hammer.usda\",\"position\":[-189.231775292269,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<32>\":{\"id\":\"Wippen<32>\",\"source\":\"./Wippen.usda\",\"position\":[-189.231775292269,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<32>\":{\"id\":\"Damper<32>\",\"source\":\"./Damper.usda\",\"position\":[-196.58907176086635,899.8254098360655,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<33>\":{\"id\":\"Hammer<33>\",\"source\":\"./Hammer.usda\",\"position\":[-175.63177529226897,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<33>\":{\"id\":\"Wippen<33>\",\"source\":\"./Wippen.usda\",\"position\":[-175.63177529226897,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<33>\":{\"id\":\"Damper<33>\",\"source\":\"./Damper.usda\",\"position\":[-182.98907176086632,899.8204918032787,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<34>\":{\"id\":\"Hammer<34>\",\"source\":\"./Hammer.usda\",\"position\":[-162.03177529226895,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<34>\":{\"id\":\"Wippen<34>\",\"source\":\"./Wippen.usda\",\"position\":[-162.03177529226895,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<34>\":{\"id\":\"Damper<34>\",\"source\":\"./Damper.usda\",\"position\":[-169.3890717608663,899.8155737704918,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<35>\":{\"id\":\"Hammer<35>\",\"source\":\"./Hammer.usda\",\"position\":[-148.43177529226898,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<35>\":{\"id\":\"Wippen<35>\",\"source\":\"./Wippen.usda\",\"position\":[-148.43177529226898,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<35>\":{\"id\":\"Damper<35>\",\"source\":\"./Damper.usda\",\"position\":[-155.78907176086634,899.8106557377049,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<36>\":{\"id\":\"Hammer<36>\",\"source\":\"./Hammer.usda\",\"position\":[-134.83177529226896,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<36>\":{\"id\":\"Wippen<36>\",\"source\":\"./Wippen.usda\",\"position\":[-134.83177529226896,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<36>\":{\"id\":\"Damper<36>\",\"source\":\"./Damper.usda\",\"position\":[-142.1890717608663,899.8057377049181,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<37>\":{\"id\":\"Hammer<37>\",\"source\":\"./Hammer.usda\",\"position\":[-121.231775292269,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<37>\":{\"id\":\"Wippen<37>\",\"source\":\"./Wippen.usda\",\"position\":[-121.231775292269,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<37>\":{\"id\":\"Damper<37>\",\"source\":\"./Damper.usda\",\"position\":[-128.58907176086635,899.8008196721312,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<38>\":{\"id\":\"Hammer<38>\",\"source\":\"./Hammer.usda\",\"position\":[-107.63177529226898,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<38>\":{\"id\":\"Wippen<38>\",\"source\":\"./Wippen.usda\",\"position\":[-107.63177529226898,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<38>\":{\"id\":\"Damper<38>\",\"source\":\"./Damper.usda\",\"position\":[-114.98907176086634,899.7959016393443,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<39>\":{\"id\":\"Hammer<39>\",\"source\":\"./Hammer.usda\",\"position\":[-94.03177529226902,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<39>\":{\"id\":\"Wippen<39>\",\"source\":\"./Wippen.usda\",\"position\":[-94.03177529226902,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<39>\":{\"id\":\"Damper<39>\",\"source\":\"./Damper.usda\",\"position\":[-101.38907176086637,899.7909836065573,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<40>\":{\"id\":\"Hammer<40>\",\"source\":\"./Hammer.usda\",\"position\":[-80.431775292269,818.0,-414.0],\"rotation\":[0.9935718556765875,-0.11320321376790672,0.0,0.0],\"fixed\":true},\"Wippen<40>\":{\"id\":\"Wippen<40>\",\"source\":\"./Wippen.usda\",\"position\":[-80.431775292269,742.0,-424.0],\"rotation\":[0.9996573249755574,-0.026176948307873156,0.0,0.0],\"fixed\":true},\"Damper<40>\":{\"id\":\"Damper<40>\",\"source\":\"./Damper.usda\",\"position\":[-87.78907176086635,906.7860655737705,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<41>\":{\"id\":\"Hammer<41>\",\"source\":\"./Hammer.usda\",\"position\":[-66.83177529226897,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<41>\":{\"id\":\"Wippen<41>\",\"source\":\"./Wippen.usda\",\"position\":[-66.83177529226897,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<41>\":{\"id\":\"Damper<41>\",\"source\":\"./Damper.usda\",\"position\":[-74.18907176086633,899.7811475409836,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<42>\":{\"id\":\"Hammer<42>\",\"source\":\"./Hammer.usda\",\"position\":[-53.23177529226895,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<42>\":{\"id\":\"Wippen<42>\",\"source\":\"./Wippen.usda\",\"position\":[-53.23177529226895,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<42>\":{\"id\":\"Damper<42>\",\"source\":\"./Damper.usda\",\"position\":[-60.589071760866304,899.7762295081967,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<43>\":{\"id\":\"Hammer<43>\",\"source\":\"./Hammer.usda\",\"position\":[-39.63177529226904,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<43>\":{\"id\":\"Wippen<43>\",\"source\":\"./Wippen.usda\",\"position\":[-39.63177529226904,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<43>\":{\"id\":\"Damper<43>\",\"source\":\"./Damper.usda\",\"position\":[-46.989071760866395,899.7713114754099,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<44>\":{\"id\":\"Hammer<44>\",\"source\":\"./Hammer.usda\",\"position\":[-26.031775292269018,818.0,-414.0],\"rotation\":[0.9935718556765875,-0.11320321376790672,0.0,0.0],\"fixed\":true},\"Wippen<44>\":{\"id\":\"Wippen<44>\",\"source\":\"./Wippen.usda\",\"position\":[-26.031775292269018,742.0,-424.0],\"rotation\":[0.9996573249755574,-0.026176948307873156,0.0,0.0],\"fixed\":true},\"Damper<44>\":{\"id\":\"Damper<44>\",\"source\":\"./Damper.usda\",\"position\":[-33.38907176086637,906.766393442623,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<45>\":{\"id\":\"Hammer<45>\",\"source\":\"./Hammer.usda\",\"position\":[-12.431775292268993,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<45>\":{\"id\":\"Wippen<45>\",\"source\":\"./Wippen.usda\",\"position\":[-12.431775292268993,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<45>\":{\"id\":\"Damper<45>\",\"source\":\"./Damper.usda\",\"position\":[-19.789071760866346,899.7614754098361,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<46>\":{\"id\":\"Hammer<46>\",\"source\":\"./Hammer.usda\",\"position\":[1.1682247077310297,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<46>\":{\"id\":\"Wippen<46>\",\"source\":\"./Wippen.usda\",\"position\":[1.1682247077310297,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<46>\":{\"id\":\"Damper<46>\",\"source\":\"./Damper.usda\",\"position\":[-6.189071760866323,899.7565573770491,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<47>\":{\"id\":\"Hammer<47>\",\"source\":\"./Hammer.usda\",\"position\":[14.768224707731052,818.0,-414.0],\"rotation\":[0.9935718556765875,-0.11320321376790672,0.0,0.0],\"fixed\":true},\"Wippen<47>\":{\"id\":\"Wippen<47>\",\"source\":\"./Wippen.usda\",\"position\":[14.768224707731052,742.0,-424.0],\"rotation\":[0.9996573249755574,-0.026176948307873156,0.0,0.0],\"fixed\":true},\"Damper<47>\":{\"id\":\"Damper<47>\",\"source\":\"./Damper.usda\",\"position\":[7.4109282391337,906.7516393442623,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<48>\":{\"id\":\"Hammer<48>\",\"source\":\"./Hammer.usda\",\"position\":[28.36822470773096,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<48>\":{\"id\":\"Wippen<48>\",\"source\":\"./Wippen.usda\",\"position\":[28.36822470773096,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<48>\":{\"id\":\"Damper<48>\",\"source\":\"./Damper.usda\",\"position\":[21.01092823913361,899.7467213114754,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<49>\":{\"id\":\"Hammer<49>\",\"source\":\"./Hammer.usda\",\"position\":[41.96822470773098,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<49>\":{\"id\":\"Wippen<49>\",\"source\":\"./Wippen.usda\",\"position\":[41.96822470773098,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<49>\":{\"id\":\"Damper<49>\",\"source\":\"./Damper.usda\",\"position\":[34.61092823913363,899.7418032786885,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<50>\":{\"id\":\"Hammer<50>\",\"source\":\"./Hammer.usda\",\"position\":[55.568224707731005,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<50>\":{\"id\":\"Wippen<50>\",\"source\":\"./Wippen.usda\",\"position\":[55.568224707731005,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<50>\":{\"id\":\"Damper<50>\",\"source\":\"./Damper.usda\",\"position\":[48.21092823913365,899.7368852459017,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<51>\":{\"id\":\"Hammer<51>\",\"source\":\"./Hammer.usda\",\"position\":[69.16822470773103,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<51>\":{\"id\":\"Wippen<51>\",\"source\":\"./Wippen.usda\",\"position\":[69.16822470773103,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<51>\":{\"id\":\"Damper<51>\",\"source\":\"./Damper.usda\",\"position\":[61.81092823913367,899.7319672131148,-575.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"Hammer<52>\":{\"id\":\"Hammer<52>\",\"source\":\"./Hammer.usda\",\"position\":[113.60000000000002,818.0,-414.0],\"rotation\":[0.9935718556765875,-0.11320321376790672,0.0,0.0],\"fixed\":true},\"Wippen<52>\":{\"id\":\"Wippen<52>\",\"source\":\"./Wippen.usda\",\"position\":[113.60000000000002,742.0,-424.0],\"rotation\":[0.9996573249755574,-0.026176948307873156,0.0,0.0],\"fixed\":true},\"Damper<52>\":{\"id\":\"Damper<52>\",\"source\":\"./Damper.usda\",\"position\":[113.60000000000002,906.7270491803279,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<53>\":{\"id\":\"Hammer<53>\",\"source\":\"./Hammer.usda\",\"position\":[127.19999999999993,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<53>\":{\"id\":\"Wippen<53>\",\"source\":\"./Wippen.usda\",\"position\":[127.19999999999993,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<53>\":{\"id\":\"Damper<53>\",\"source\":\"./Damper.usda\",\"position\":[127.19999999999993,899.7221311475411,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<54>\":{\"id\":\"Hammer<54>\",\"source\":\"./Hammer.usda\",\"position\":[140.79999999999995,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<54>\":{\"id\":\"Wippen<54>\",\"source\":\"./Wippen.usda\",\"position\":[140.79999999999995,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<54>\":{\"id\":\"Damper<54>\",\"source\":\"./Damper.usda\",\"position\":[140.79999999999995,899.7172131147541,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<55>\":{\"id\":\"Hammer<55>\",\"source\":\"./Hammer.usda\",\"position\":[154.39999999999998,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<55>\":{\"id\":\"Wippen<55>\",\"source\":\"./Wippen.usda\",\"position\":[154.39999999999998,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<55>\":{\"id\":\"Damper<55>\",\"source\":\"./Damper.usda\",\"position\":[154.39999999999998,899.7122950819672,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<56>\":{\"id\":\"Hammer<56>\",\"source\":\"./Hammer.usda\",\"position\":[168.0,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<56>\":{\"id\":\"Wippen<56>\",\"source\":\"./Wippen.usda\",\"position\":[168.0,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<56>\":{\"id\":\"Damper<56>\",\"source\":\"./Damper.usda\",\"position\":[168.0,899.7073770491803,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<57>\":{\"id\":\"Hammer<57>\",\"source\":\"./Hammer.usda\",\"position\":[181.60000000000002,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<57>\":{\"id\":\"Wippen<57>\",\"source\":\"./Wippen.usda\",\"position\":[181.60000000000002,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<57>\":{\"id\":\"Damper<57>\",\"source\":\"./Damper.usda\",\"position\":[181.60000000000002,899.7024590163935,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<58>\":{\"id\":\"Hammer<58>\",\"source\":\"./Hammer.usda\",\"position\":[195.19999999999993,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<58>\":{\"id\":\"Wippen<58>\",\"source\":\"./Wippen.usda\",\"position\":[195.19999999999993,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<58>\":{\"id\":\"Damper<58>\",\"source\":\"./Damper.usda\",\"position\":[195.19999999999993,899.6975409836066,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<59>\":{\"id\":\"Hammer<59>\",\"source\":\"./Hammer.usda\",\"position\":[208.79999999999995,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<59>\":{\"id\":\"Wippen<59>\",\"source\":\"./Wippen.usda\",\"position\":[208.79999999999995,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<59>\":{\"id\":\"Damper<59>\",\"source\":\"./Damper.usda\",\"position\":[208.79999999999995,899.6926229508197,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<60>\":{\"id\":\"Hammer<60>\",\"source\":\"./Hammer.usda\",\"position\":[222.39999999999998,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<60>\":{\"id\":\"Wippen<60>\",\"source\":\"./Wippen.usda\",\"position\":[222.39999999999998,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<60>\":{\"id\":\"Damper<60>\",\"source\":\"./Damper.usda\",\"position\":[222.39999999999998,899.6877049180329,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<61>\":{\"id\":\"Hammer<61>\",\"source\":\"./Hammer.usda\",\"position\":[236.0,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<61>\":{\"id\":\"Wippen<61>\",\"source\":\"./Wippen.usda\",\"position\":[236.0,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<61>\":{\"id\":\"Damper<61>\",\"source\":\"./Damper.usda\",\"position\":[236.0,899.682786885246,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<62>\":{\"id\":\"Hammer<62>\",\"source\":\"./Hammer.usda\",\"position\":[249.60000000000002,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<62>\":{\"id\":\"Wippen<62>\",\"source\":\"./Wippen.usda\",\"position\":[249.60000000000002,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<62>\":{\"id\":\"Damper<62>\",\"source\":\"./Damper.usda\",\"position\":[249.60000000000002,899.677868852459,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<63>\":{\"id\":\"Hammer<63>\",\"source\":\"./Hammer.usda\",\"position\":[263.19999999999993,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<63>\":{\"id\":\"Wippen<63>\",\"source\":\"./Wippen.usda\",\"position\":[263.19999999999993,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<63>\":{\"id\":\"Damper<63>\",\"source\":\"./Damper.usda\",\"position\":[263.19999999999993,899.6729508196721,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<64>\":{\"id\":\"Hammer<64>\",\"source\":\"./Hammer.usda\",\"position\":[276.79999999999995,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<64>\":{\"id\":\"Wippen<64>\",\"source\":\"./Wippen.usda\",\"position\":[276.79999999999995,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<64>\":{\"id\":\"Damper<64>\",\"source\":\"./Damper.usda\",\"position\":[276.79999999999995,899.6680327868853,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<65>\":{\"id\":\"Hammer<65>\",\"source\":\"./Hammer.usda\",\"position\":[290.4,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<65>\":{\"id\":\"Wippen<65>\",\"source\":\"./Wippen.usda\",\"position\":[290.4,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<65>\":{\"id\":\"Damper<65>\",\"source\":\"./Damper.usda\",\"position\":[290.4,899.6631147540984,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<66>\":{\"id\":\"Hammer<66>\",\"source\":\"./Hammer.usda\",\"position\":[304.0,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<66>\":{\"id\":\"Wippen<66>\",\"source\":\"./Wippen.usda\",\"position\":[304.0,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<66>\":{\"id\":\"Damper<66>\",\"source\":\"./Damper.usda\",\"position\":[304.0,899.6581967213115,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<67>\":{\"id\":\"Hammer<67>\",\"source\":\"./Hammer.usda\",\"position\":[317.6,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<67>\":{\"id\":\"Wippen<67>\",\"source\":\"./Wippen.usda\",\"position\":[317.6,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<67>\":{\"id\":\"Damper<67>\",\"source\":\"./Damper.usda\",\"position\":[317.6,899.6532786885247,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<68>\":{\"id\":\"Hammer<68>\",\"source\":\"./Hammer.usda\",\"position\":[331.19999999999993,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<68>\":{\"id\":\"Wippen<68>\",\"source\":\"./Wippen.usda\",\"position\":[331.19999999999993,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Damper<68>\":{\"id\":\"Damper<68>\",\"source\":\"./Damper.usda\",\"position\":[331.19999999999993,899.6483606557377,-575.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<69>\":{\"id\":\"Hammer<69>\",\"source\":\"./Hammer.usda\",\"position\":[344.79999999999995,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<69>\":{\"id\":\"Wippen<69>\",\"source\":\"./Wippen.usda\",\"position\":[344.79999999999995,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<70>\":{\"id\":\"Hammer<70>\",\"source\":\"./Hammer.usda\",\"position\":[358.4,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<70>\":{\"id\":\"Wippen<70>\",\"source\":\"./Wippen.usda\",\"position\":[358.4,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<71>\":{\"id\":\"Hammer<71>\",\"source\":\"./Hammer.usda\",\"position\":[396.0,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<71>\":{\"id\":\"Wippen<71>\",\"source\":\"./Wippen.usda\",\"position\":[396.0,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<72>\":{\"id\":\"Hammer<72>\",\"source\":\"./Hammer.usda\",\"position\":[409.6,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<72>\":{\"id\":\"Wippen<72>\",\"source\":\"./Wippen.usda\",\"position\":[409.6,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<73>\":{\"id\":\"Hammer<73>\",\"source\":\"./Hammer.usda\",\"position\":[423.19999999999993,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<73>\":{\"id\":\"Wippen<73>\",\"source\":\"./Wippen.usda\",\"position\":[423.19999999999993,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<74>\":{\"id\":\"Hammer<74>\",\"source\":\"./Hammer.usda\",\"position\":[436.79999999999995,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<74>\":{\"id\":\"Wippen<74>\",\"source\":\"./Wippen.usda\",\"position\":[436.79999999999995,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<75>\":{\"id\":\"Hammer<75>\",\"source\":\"./Hammer.usda\",\"position\":[450.4,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<75>\":{\"id\":\"Wippen<75>\",\"source\":\"./Wippen.usda\",\"position\":[450.4,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<76>\":{\"id\":\"Hammer<76>\",\"source\":\"./Hammer.usda\",\"position\":[464.0,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<76>\":{\"id\":\"Wippen<76>\",\"source\":\"./Wippen.usda\",\"position\":[464.0,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<77>\":{\"id\":\"Hammer<77>\",\"source\":\"./Hammer.usda\",\"position\":[477.5999999999999,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<77>\":{\"id\":\"Wippen<77>\",\"source\":\"./Wippen.usda\",\"position\":[477.5999999999999,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<78>\":{\"id\":\"Hammer<78>\",\"source\":\"./Hammer.usda\",\"position\":[491.20000000000005,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<78>\":{\"id\":\"Wippen<78>\",\"source\":\"./Wippen.usda\",\"position\":[491.20000000000005,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<79>\":{\"id\":\"Hammer<79>\",\"source\":\"./Hammer.usda\",\"position\":[504.79999999999995,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<79>\":{\"id\":\"Wippen<79>\",\"source\":\"./Wippen.usda\",\"position\":[504.79999999999995,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<80>\":{\"id\":\"Hammer<80>\",\"source\":\"./Hammer.usda\",\"position\":[518.3999999999999,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<80>\":{\"id\":\"Wippen<80>\",\"source\":\"./Wippen.usda\",\"position\":[518.3999999999999,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<81>\":{\"id\":\"Hammer<81>\",\"source\":\"./Hammer.usda\",\"position\":[532.0,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<81>\":{\"id\":\"Wippen<81>\",\"source\":\"./Wippen.usda\",\"position\":[532.0,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<82>\":{\"id\":\"Hammer<82>\",\"source\":\"./Hammer.usda\",\"position\":[545.5999999999999,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<82>\":{\"id\":\"Wippen<82>\",\"source\":\"./Wippen.usda\",\"position\":[545.5999999999999,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<83>\":{\"id\":\"Hammer<83>\",\"source\":\"./Hammer.usda\",\"position\":[559.2,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<83>\":{\"id\":\"Wippen<83>\",\"source\":\"./Wippen.usda\",\"position\":[559.2,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<84>\":{\"id\":\"Hammer<84>\",\"source\":\"./Hammer.usda\",\"position\":[572.8,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<84>\":{\"id\":\"Wippen<84>\",\"source\":\"./Wippen.usda\",\"position\":[572.8,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<85>\":{\"id\":\"Hammer<85>\",\"source\":\"./Hammer.usda\",\"position\":[586.3999999999999,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<85>\":{\"id\":\"Wippen<85>\",\"source\":\"./Wippen.usda\",\"position\":[586.3999999999999,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<86>\":{\"id\":\"Hammer<86>\",\"source\":\"./Hammer.usda\",\"position\":[600.0,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<86>\":{\"id\":\"Wippen<86>\",\"source\":\"./Wippen.usda\",\"position\":[600.0,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<87>\":{\"id\":\"Hammer<87>\",\"source\":\"./Hammer.usda\",\"position\":[613.5999999999999,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<87>\":{\"id\":\"Wippen<87>\",\"source\":\"./Wippen.usda\",\"position\":[613.5999999999999,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Hammer<88>\":{\"id\":\"Hammer<88>\",\"source\":\"./Hammer.usda\",\"position\":[627.2,818.0,-414.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Wippen<88>\":{\"id\":\"Wippen<88>\",\"source\":\"./Wippen.usda\",\"position\":[627.2,742.0,-424.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "ActionRails_1" (
+        prepend references = @./ActionRails.usda@
+    )
+    {
+        custom string agentcad:component = "ActionRails<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_1" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-614.183823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_1" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-614.183823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_1" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<1>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-592.928167324, 927.7, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_2" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-600.583823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_2" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-600.583823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_2" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<2>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-579.328167324, 927.644, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_3" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-586.983823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_3" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-586.983823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_3" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<3>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-565.728167324, 927.588, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_4" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-573.383823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_4" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-573.383823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_4" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<4>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-552.128167324, 927.532, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_5" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-559.783823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_5" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-559.783823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_5" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<5>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-538.528167324, 927.476, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_6" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-546.183823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_6" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-546.183823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_6" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<6>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-524.928167324, 927.42, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_7" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-532.583823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_7" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-532.583823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_7" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<7>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-511.328167324, 927.364, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_8" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-518.983823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_8" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-518.983823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_8" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<8>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-497.728167324, 927.308, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_9" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-505.383823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_9" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-505.383823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_9" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<9>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-484.128167324, 927.252, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_10" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-491.783823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_10" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-491.783823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_10" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<10>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-470.528167324, 927.196, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_11" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<11>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-478.183823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_11" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<11>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-478.183823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_11" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<11>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-456.928167324, 927.14, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_12" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<12>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-464.583823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_12" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<12>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-464.583823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_12" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<12>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-443.328167324, 927.084, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_13" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<13>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-450.983823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_13" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<13>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-450.983823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_13" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<13>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-429.728167324, 927.028, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_14" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<14>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-437.383823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_14" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<14>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-437.383823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_14" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<14>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-416.128167324, 926.972, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_15" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<15>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-423.783823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_15" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<15>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-423.783823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_15" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<15>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-402.528167324, 926.916, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_16" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<16>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-410.183823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_16" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<16>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-410.183823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_16" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<16>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-388.928167324, 926.86, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_17" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<17>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-396.583823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_17" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<17>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-396.583823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_17" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<17>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-375.328167324, 926.804, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_18" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<18>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-382.983823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_18" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<18>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-382.983823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_18" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<18>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-361.728167324, 926.748, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_19" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<19>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-369.383823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_19" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<19>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-369.383823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_19" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<19>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-348.128167324, 926.692, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_20" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<20>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-355.783823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_20" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<20>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-355.783823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_20" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<20>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-334.528167324, 926.636, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_21" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<21>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-342.183823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_21" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<21>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-342.183823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_21" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<21>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-320.928167324, 926.58, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_22" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<22>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-328.583823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_22" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<22>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-328.583823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_22" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<22>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-307.328167324, 926.524, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_23" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<23>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-314.983823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_23" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<23>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-314.983823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_23" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<23>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-293.728167324, 926.468, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_24" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<24>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-301.383823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_24" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<24>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-301.383823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_24" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<24>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-280.128167324, 926.412, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_25" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<25>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-287.783823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_25" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<25>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-287.783823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_25" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<25>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-266.528167324, 926.356, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_26" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<26>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-274.183823491, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_26" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<26>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-274.183823491, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_26" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<26>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (-252.928167324, 926.3, -605, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_27" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<27>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-257.231775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_27" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<27>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-257.231775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_27" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<27>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-264.589071761, 899.85, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_28" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<28>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-243.631775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_28" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<28>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-243.631775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_28" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<28>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-250.989071761, 899.845081967, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_29" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<29>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-230.031775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_29" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<29>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-230.031775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_29" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<29>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-237.389071761, 899.840163934, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_30" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<30>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-216.431775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_30" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<30>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-216.431775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_30" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<30>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-223.789071761, 899.835245902, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_31" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<31>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-202.831775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_31" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<31>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-202.831775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_31" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<31>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-210.189071761, 899.830327869, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_32" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<32>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-189.231775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_32" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<32>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-189.231775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_32" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<32>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-196.589071761, 899.825409836, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_33" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<33>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-175.631775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_33" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<33>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-175.631775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_33" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<33>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-182.989071761, 899.820491803, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_34" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<34>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-162.031775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_34" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<34>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-162.031775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_34" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<34>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-169.389071761, 899.81557377, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_35" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<35>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-148.431775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_35" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<35>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-148.431775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_35" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<35>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-155.789071761, 899.810655738, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_36" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<36>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-134.831775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_36" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<36>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-134.831775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_36" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<36>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-142.189071761, 899.805737705, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_37" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<37>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-121.231775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_37" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<37>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-121.231775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_37" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<37>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-128.589071761, 899.800819672, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_38" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<38>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-107.631775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_38" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<38>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-107.631775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_38" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<38>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-114.989071761, 899.795901639, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_39" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<39>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-94.031775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_39" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<39>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-94.031775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_39" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<39>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-101.389071761, 899.790983607, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_40" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<40>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.974370065, -0.224951054, 0), (0, 0.224951054, 0.974370065, 0), (-80.431775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_40" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<40>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.998629535, -0.052335956, 0), (0, 0.052335956, 0.998629535, 0), (-80.431775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_40" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<40>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-87.789071761, 906.786065574, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_41" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<41>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-66.831775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_41" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<41>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-66.831775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_41" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<41>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-74.189071761, 899.781147541, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_42" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<42>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-53.231775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_42" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<42>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-53.231775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_42" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<42>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-60.589071761, 899.776229508, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_43" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<43>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-39.631775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_43" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<43>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-39.631775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_43" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<43>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-46.989071761, 899.771311475, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_44" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<44>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.974370065, -0.224951054, 0), (0, 0.224951054, 0.974370065, 0), (-26.031775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_44" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<44>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.998629535, -0.052335956, 0), (0, 0.052335956, 0.998629535, 0), (-26.031775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_44" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<44>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-33.389071761, 906.766393443, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_45" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<45>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-12.431775292, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_45" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<45>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-12.431775292, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_45" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<45>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-19.789071761, 899.76147541, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_46" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<46>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1.168224708, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_46" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<46>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1.168224708, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_46" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<46>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (-6.189071761, 899.756557377, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_47" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<47>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.974370065, -0.224951054, 0), (0, 0.224951054, 0.974370065, 0), (14.768224708, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_47" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<47>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.998629535, -0.052335956, 0), (0, 0.052335956, 0.998629535, 0), (14.768224708, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_47" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<47>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (7.410928239, 906.751639344, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_48" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<48>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (28.368224708, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_48" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<48>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (28.368224708, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_48" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<48>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (21.010928239, 899.746721311, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_49" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<49>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (41.968224708, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_49" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<49>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (41.968224708, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_49" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<49>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (34.610928239, 899.741803279, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_50" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<50>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (55.568224708, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_50" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<50>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (55.568224708, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_50" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<50>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (48.210928239, 899.736885246, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_51" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<51>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (69.168224708, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_51" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<51>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (69.168224708, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_51" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<51>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (61.810928239, 899.731967213, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_52" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<52>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.974370065, -0.224951054, 0), (0, 0.224951054, 0.974370065, 0), (113.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_52" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<52>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.998629535, -0.052335956, 0), (0, 0.052335956, 0.998629535, 0), (113.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_52" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<52>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (113.6, 906.72704918, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_53" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<53>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (127.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_53" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<53>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (127.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_53" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<53>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (127.2, 899.722131148, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_54" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<54>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (140.8, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_54" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<54>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (140.8, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_54" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<54>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (140.8, 899.717213115, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_55" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<55>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (154.4, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_55" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<55>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (154.4, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_55" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<55>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (154.4, 899.712295082, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_56" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<56>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (168, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_56" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<56>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (168, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_56" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<56>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (168, 899.707377049, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_57" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<57>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (181.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_57" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<57>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (181.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_57" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<57>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (181.6, 899.702459016, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_58" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<58>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (195.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_58" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<58>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (195.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_58" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<58>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (195.2, 899.697540984, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_59" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<59>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (208.8, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_59" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<59>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (208.8, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_59" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<59>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (208.8, 899.692622951, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_60" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<60>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (222.4, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_60" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<60>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (222.4, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_60" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<60>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (222.4, 899.687704918, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_61" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<61>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (236, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_61" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<61>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (236, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_61" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<61>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (236, 899.682786885, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_62" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<62>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (249.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_62" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<62>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (249.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_62" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<62>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (249.6, 899.677868852, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_63" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<63>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (263.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_63" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<63>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (263.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_63" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<63>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (263.2, 899.67295082, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_64" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<64>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (276.8, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_64" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<64>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (276.8, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_64" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<64>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (276.8, 899.668032787, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_65" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<65>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (290.4, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_65" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<65>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (290.4, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_65" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<65>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (290.4, 899.663114754, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_66" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<66>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (304, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_66" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<66>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (304, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_66" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<66>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (304, 899.658196721, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_67" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<67>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (317.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_67" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<67>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (317.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_67" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<67>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (317.6, 899.653278689, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_68" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<68>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (331.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_68" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<68>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (331.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Damper_68" (
+        prepend references = @./Damper.usda@
+    )
+    {
+        custom string agentcad:component = "Damper<68>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (331.2, 899.648360656, -575, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_69" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<69>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (344.8, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_69" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<69>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (344.8, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_70" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<70>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (358.4, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_70" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<70>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (358.4, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_71" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<71>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (396, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_71" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<71>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (396, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_72" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<72>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (409.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_72" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<72>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (409.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_73" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<73>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (423.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_73" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<73>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (423.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_74" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<74>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (436.8, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_74" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<74>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (436.8, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_75" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<75>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (450.4, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_75" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<75>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (450.4, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_76" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<76>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (464, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_76" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<76>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (464, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_77" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<77>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (477.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_77" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<77>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (477.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_78" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<78>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (491.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_78" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<78>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (491.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_79" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<79>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (504.8, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_79" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<79>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (504.8, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_80" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<80>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (518.4, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_80" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<80>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (518.4, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_81" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<81>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (532, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_81" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<81>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (532, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_82" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<82>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (545.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_82" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<82>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (545.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_83" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<83>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (559.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_83" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<83>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (559.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_84" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<84>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (572.8, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_84" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<84>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (572.8, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_85" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<85>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (586.4, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_85" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<85>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (586.4, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_86" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<86>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (600, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_86" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<86>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (600, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_87" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<87>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (613.6, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_87" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<87>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (613.6, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Hammer_88" (
+        prepend references = @./Hammer.usda@
+    )
+    {
+        custom string agentcad:component = "Hammer<88>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (627.2, 818, -414, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wippen_88" (
+        prepend references = @./Wippen.usda@
+    )
+    {
+        custom string agentcad:component = "Wippen<88>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (627.2, 742, -424, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

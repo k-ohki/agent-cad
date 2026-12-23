@@ -1,0 +1,223 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"RingGear<1>\":{\"id\":\"RingGear<1>\",\"source\":\"./RingGear.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FrontHousing<1>\":{\"id\":\"FrontHousing<1>\",\"source\":\"./FrontHousing.usda\",\"position\":[0.0,0.0,142.8],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"OilSeal<1>\":{\"id\":\"OilSeal<1>\",\"source\":\"./OilSeal.usda\",\"position\":[0.0,0.0,170.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Adapter<1>\":{\"id\":\"Adapter<1>\",\"source\":\"./Adapter.usda\",\"position\":[0.0,0.0,-88.4],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"MotorCase<1>\":{\"id\":\"MotorCase<1>\",\"source\":\"./MotorCase.usda\",\"position\":[0.0,0.0,-156.39999999999998],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Stator<1>\":{\"id\":\"Stator<1>\",\"source\":\"./Stator.usda\",\"position\":[0.0,0.0,-238.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Windings<1>\":{\"id\":\"Windings<1>\",\"source\":\"./Windings.usda\",\"position\":[0.0,0.0,-238.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"RearCover<1>\":{\"id\":\"RearCover<1>\",\"source\":\"./RearCover.usda\",\"position\":[0.0,0.0,-374.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BallBearing60<1>\":{\"id\":\"BallBearing60<1>\",\"source\":\"./BallBearing60.usda\",\"position\":[0.0,0.0,146.1],\"rotation\":[0.7071067811865476,0.0,0.0,0.7071067811865475],\"fixed\":true},\"BallBearing60<2>\":{\"id\":\"BallBearing60<2>\",\"source\":\"./BallBearing60.usda\",\"position\":[0.0,0.0,173.7],\"rotation\":[0.7071067811865476,0.0,0.0,0.7071067811865475],\"fixed\":true},\"BallBearing16<1>\":{\"id\":\"BallBearing16<1>\",\"source\":\"./BallBearing16.usda\",\"position\":[0.0,0.0,-191.5],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BallBearing16<2>\":{\"id\":\"BallBearing16<2>\",\"source\":\"./BallBearing16.usda\",\"position\":[0.0,0.0,-520.4],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Rotor<1>\":{\"id\":\"Rotor<1>\",\"source\":\"./Rotor.usda\",\"position\":[0.0,0.0,-292.4],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"InputSun<1>\":{\"id\":\"InputSun<1>\",\"source\":\"./InputSun.usda\",\"position\":[0.0,0.0,-57.8],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Carrier1<1>\":{\"id\":\"Carrier1<1>\",\"source\":\"./Carrier1.usda\",\"position\":[0.0,0.0,-30.6],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"OutputShaft<1>\":{\"id\":\"OutputShaft<1>\",\"source\":\"./OutputShaft.usda\",\"position\":[0.0,0.0,51.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Planet1<1>\":{\"id\":\"Planet1<1>\",\"source\":\"./Planet1.usda\",\"position\":[33.75,0.0,-44.2],\"rotation\":[0.058144828910475684,0.0,0.0,0.9983081582712683],\"fixed\":true},\"Planet1<2>\":{\"id\":\"Planet1<2>\",\"source\":\"./Planet1.usda\",\"position\":[-16.874999999999993,29.228357377724805,-44.2],\"rotation\":[-0.8936326403234122,0.0,0.0,0.44879918020046233],\"fixed\":true},\"Planet1<3>\":{\"id\":\"Planet1<3>\",\"source\":\"./Planet1.usda\",\"position\":[-16.875000000000014,-29.228357377724794,-44.2],\"rotation\":[0.8354878114129367,0.0,0.0,0.5495089780708056],\"fixed\":true},\"Planet2<1>\":{\"id\":\"Planet2<1>\",\"source\":\"./Planet2.usda\",\"position\":[35.96573597694688,1.570297945152096,25.5],\"rotation\":[0.04361938736533601,0.0,0.0,0.9990482215818578],\"fixed\":true},\"Planet2<2>\":{\"id\":\"Planet2<2>\",\"source\":\"./Planet2.usda\",\"position\":[-1.570297945152092,35.96573597694688,25.5],\"rotation\":[-0.6755902076156602,0.0,0.0,0.7372773368101241],\"fixed\":true},\"Planet2<3>\":{\"id\":\"Planet2<3>\",\"source\":\"./Planet2.usda\",\"position\":[-35.96573597694688,-1.5702979451520898,25.5],\"rotation\":[0.9961946980917455,0.0,0.0,0.0871557427476577],\"fixed\":true},\"Planet2<4>\":{\"id\":\"Planet2<4>\",\"source\":\"./Planet2.usda\",\"position\":[1.5702979451520875,-35.96573597694688,25.5],\"rotation\":[0.6427876096865395,0.0,0.0,0.7660444431189779],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "RingGear_1" (
+        prepend references = @./RingGear.usda@
+    )
+    {
+        custom string agentcad:component = "RingGear<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FrontHousing_1" (
+        prepend references = @./FrontHousing.usda@
+    )
+    {
+        custom string agentcad:component = "FrontHousing<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 142.8, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "OilSeal_1" (
+        prepend references = @./OilSeal.usda@
+    )
+    {
+        custom string agentcad:component = "OilSeal<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 170, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Adapter_1" (
+        prepend references = @./Adapter.usda@
+    )
+    {
+        custom string agentcad:component = "Adapter<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -88.4, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MotorCase_1" (
+        prepend references = @./MotorCase.usda@
+    )
+    {
+        custom string agentcad:component = "MotorCase<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -156.4, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Stator_1" (
+        prepend references = @./Stator.usda@
+    )
+    {
+        custom string agentcad:component = "Stator<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -238, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windings_1" (
+        prepend references = @./Windings.usda@
+    )
+    {
+        custom string agentcad:component = "Windings<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -238, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "RearCover_1" (
+        prepend references = @./RearCover.usda@
+    )
+    {
+        custom string agentcad:component = "RearCover<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -374, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BallBearing60_1" (
+        prepend references = @./BallBearing60.usda@
+    )
+    {
+        custom string agentcad:component = "BallBearing60<1>"
+        matrix4d xformOp:transform = ( (0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 146.1, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BallBearing60_2" (
+        prepend references = @./BallBearing60.usda@
+    )
+    {
+        custom string agentcad:component = "BallBearing60<2>"
+        matrix4d xformOp:transform = ( (0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 173.7, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BallBearing16_1" (
+        prepend references = @./BallBearing16.usda@
+    )
+    {
+        custom string agentcad:component = "BallBearing16<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -191.5, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BallBearing16_2" (
+        prepend references = @./BallBearing16.usda@
+    )
+    {
+        custom string agentcad:component = "BallBearing16<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -520.4, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Rotor_1" (
+        prepend references = @./Rotor.usda@
+    )
+    {
+        custom string agentcad:component = "Rotor<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -292.4, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "InputSun_1" (
+        prepend references = @./InputSun.usda@
+    )
+    {
+        custom string agentcad:component = "InputSun<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -57.8, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Carrier1_1" (
+        prepend references = @./Carrier1.usda@
+    )
+    {
+        custom string agentcad:component = "Carrier1<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, -30.6, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "OutputShaft_1" (
+        prepend references = @./OutputShaft.usda@
+    )
+    {
+        custom string agentcad:component = "OutputShaft<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 51, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Planet1_1" (
+        prepend references = @./Planet1.usda@
+    )
+    {
+        custom string agentcad:component = "Planet1<1>"
+        matrix4d xformOp:transform = ( (-0.993238358, 0.116092914, 0, 0), (-0.116092914, -0.993238358, 0, 0), (0, 0, 1, 0), (33.75, 0, -44.2, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Planet1_2" (
+        prepend references = @./Planet1.usda@
+    )
+    {
+        custom string agentcad:component = "Planet1<2>"
+        matrix4d xformOp:transform = ( (0.597158592, -0.802123193, 0, 0), (0.802123193, 0.597158592, 0, 0), (0, 0, 1, 0), (-16.875, 29.228357378, -44.2, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Planet1_3" (
+        prepend references = @./Planet1.usda@
+    )
+    {
+        custom string agentcad:component = "Planet1<3>"
+        matrix4d xformOp:transform = ( (0.396079766, 0.918216107, 0, 0), (-0.918216107, 0.396079766, 0, 0), (0, 0, 1, 0), (-16.875, -29.228357378, -44.2, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Planet2_1" (
+        prepend references = @./Planet2.usda@
+    )
+    {
+        custom string agentcad:component = "Planet2<1>"
+        matrix4d xformOp:transform = ( (-0.996194698, 0.087155743, 0, 0), (-0.087155743, -0.996194698, 0, 0), (0, 0, 1, 0), (35.965735977, 1.570297945, 25.5, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Planet2_2" (
+        prepend references = @./Planet2.usda@
+    )
+    {
+        custom string agentcad:component = "Planet2<2>"
+        matrix4d xformOp:transform = ( (-0.087155743, -0.996194698, 0, 0), (0.996194698, -0.087155743, 0, 0), (0, 0, 1, 0), (-1.570297945, 35.965735977, 25.5, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Planet2_3" (
+        prepend references = @./Planet2.usda@
+    )
+    {
+        custom string agentcad:component = "Planet2<3>"
+        matrix4d xformOp:transform = ( (0.984807753, 0.173648178, 0, 0), (-0.173648178, 0.984807753, 0, 0), (0, 0, 1, 0), (-35.965735977, -1.570297945, 25.5, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Planet2_4" (
+        prepend references = @./Planet2.usda@
+    )
+    {
+        custom string agentcad:component = "Planet2<4>"
+        matrix4d xformOp:transform = ( (-0.173648178, 0.984807753, 0, 0), (-0.984807753, -0.173648178, 0, 0), (0, 0, 1, 0), (1.570297945, -35.965735977, 25.5, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

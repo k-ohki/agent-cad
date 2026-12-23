@@ -1,0 +1,52 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"Lyre<1>\":{\"id\":\"Lyre<1>\",\"source\":\"./Lyre.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Pedal<1>\":{\"id\":\"Pedal<1>\",\"source\":\"./Pedal.usda\",\"position\":[-68.0,98.0,-330.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Pedal<2>\":{\"id\":\"Pedal<2>\",\"source\":\"./Pedal.usda\",\"position\":[0.0,98.0,-330.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Pedal<3>\":{\"id\":\"Pedal<3>\",\"source\":\"./Pedal.usda\",\"position\":[68.0,98.0,-330.0],\"rotation\":[0.9986295347545739,0.05233595624294384,0.0,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "Lyre_1" (
+        prepend references = @./Lyre.usda@
+    )
+    {
+        custom string agentcad:component = "Lyre<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pedal_1" (
+        prepend references = @./Pedal.usda@
+    )
+    {
+        custom string agentcad:component = "Pedal<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-68, 98, -330, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pedal_2" (
+        prepend references = @./Pedal.usda@
+    )
+    {
+        custom string agentcad:component = "Pedal<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 98, -330, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pedal_3" (
+        prepend references = @./Pedal.usda@
+    )
+    {
+        custom string agentcad:component = "Pedal<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.994521895, 0.104528463, 0), (0, -0.104528463, 0.994521895, 0), (68, 98, -330, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

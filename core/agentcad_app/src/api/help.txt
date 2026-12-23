@@ -1,0 +1,344 @@
+# API のメソッドの引数と説明（api.help が返す）。
+# 行頭から始まる行がメソッドと引数（= の右は省いたときの値）、字下げした行がその説明。
+# どのメソッドにも付けられる引数: _client（呼んだ画面の印。ws.rev）、_mesh=false（返す状態のメッシュ・図面のビューの中身を省く。続けて何度も呼ぶスクリプト用）。
+
+kernel.info()
+    形状カーネルの名前と、使えるカーネル。
+
+api.help(method: str = null)
+    メソッドの引数と説明 [{method, params, text}]。method を省くと全部、書くとその名前で始まるもの。
+
+doc.list()
+    開いている文書の一覧 [{doc, name, path, modified, kind}]。kind: part / assembly / drawing。
+
+doc.new(name: str = "Part")
+    新しいパートを作る。
+
+doc.demo(kind: str = "plate")
+    動作確認用の部品。plate: 板 + ボス + 穴 + フィレット（幅は変数 width）。car: 車の形。
+
+doc.open(path: str)
+    ファイルを開く（.usda。.step / .stp / .stl / .3mf / .obj は参照用のボディとして取り込む）。
+
+doc.save(doc: str, path: str = null)
+    USD（.usda）で保存。戻り値 {path, saved（書いたファイル。アセンブリは部品も）}。
+
+doc.close(doc: str)
+    文書を閉じる（保存していない変更は失われる）。
+
+doc.export(doc: str, path: str, quality: str = "standard")
+    パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式を決める）。
+    quality: coarse / standard / fine（STEP は曲面のまま書くので関係ない）。
+    戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）}。
+
+doc.state(doc: str, mesh: bool = true, volume: bool = null)
+    文書の状態。mesh=false でメッシュを省く。volume=true で体積を載せる（省くと表示の設定に従う）。
+    パートの mesh.face_names・mesh.edge_names が、今ある面・エッジの名前の一覧。
+
+doc.faces(doc: str)
+    パートの面の形の一覧 [{name, kind: plane / cylinder / other, origin, direction, radius}]。
+    direction は平面なら法線、円筒なら軸の向き（origin は軸の上の点）。
+
+doc.clear(doc: str)
+    中身を空にする（スクリプトで作り直すとき）。ID・名前と、図面のモデル・用紙は残る。元に戻せる。
+
+doc.unsaved(doc: str = null)
+    閉じる前に保存を聞く文書（doc を省くと開いている全部）。部品も一緒に保存するアセンブリ・図面を先に並べる。
+
+doc.dont_ask(docs: list[str])
+    「保存しない」と答えた文書。このあと変えなければ、閉じるときにもう聞かない。
+
+recovery.list()
+    前に保存されずに終わった文書 [{time, name, path, kind}]（自動の回復用の保存）。
+
+recovery.restore()
+    それを全部、変更のある文書として開く。戻り値 {docs（使われるものが先）, notes（戻せなかったもの）}。
+
+recovery.discard()
+    それを戻さずに捨てる。
+
+ui.pick_path(mode: str, doc: str = null, ext: str = "usda")
+    OS のファイルダイアログでパスを選ぶ。戻り値 {path（取り消しは null）, available}。
+    ダイアログを出せない環境では available=false（画面はパスの入力欄に切り替える）。ext: usda / pdf / dxf / step / stl / 3mf / obj / glb（書き出し先）。
+
+ui.settings(show_volume: bool = null)
+    表示の設定を変えて、全部の設定を返す（引数なしなら読むだけ）。show_volume: 状態に体積を載せるか。
+
+variable.set(doc: str, name: str, expr: str = null)
+    変数（パート・アセンブリ）を作る・式を変える。expr を省くか空なら消す。
+
+edit.undo(doc: str)
+    元に戻す。
+
+edit.redo(doc: str)
+    やり直す。
+
+edit.group(doc: str, label: str = null)
+    ここから先の操作を、元に戻すときの 1 回分（名前は label）にまとめる。label を省くと、まとめるのを終える。
+
+ws.rev(since: int = 0, me: str = null)
+    変更の通し番号。others = since より後に、自分（me）以外のウィンドウが何か変えたか。
+
+ui.open_window(doc: str)
+    文書を新しいウィンドウで開く（一般的な 3D CAD のように部品・アセンブリごとのウィンドウ）。
+    Tauri では殻がウィンドウを作る。opened が false ならブラウザ側で window.open する。
+
+ui.progress()
+    時間のかかる処理（ファイルを開く）の進み具合 {title, step, done, total}。何もしていなければ null。
+    HTTP のロックの外で呼ばれるので、開いている途中でも返る。
+
+feature.add(doc: str, type: str, **params)
+    フィーチャーを作る。その type に関係ない引数は無視するが、どの type にも無い引数はエラー。
+    - extrude: sketch, distance, op（add / cut / common = 重なった所だけ残す / new）, end（blind / mid / through / through_both）, reverse, draft（壁の勾配。度）, draft_outward
+    - revolve: sketch, angle, axis_line（省くと、1 本だけの作図線）, op、sweep: sketch（断面）, path（経路のスケッチ）, op
+    - loft: sections（断面のスケッチの ID を、つなぐ順に。輪郭は 1 つずつ）, straight（直線でつなぐ。省くと、なめらか）, op
+    - rib: sketch（壁と壁の間に渡した開いた線）, thickness, reverse（材料の側）。線の両端はボディの壁まで延びる
+    - draft: faces（倒す面）, neutral（中立面。平面の参照）, angle, reverse（広げる）。中立面から離れるほど細くなる
+    - hole: sketch（点を置いたスケッチ）, kind（cbore / csink / clearance / tap / simple）, size（"M6" など）, end（blind / through）, depth
+    - fillet: edges, radius、chamfer: edges, distance、shell: faces（取り除く面）, thickness
+    - plane: base（平面の参照）, offset, reverse、mirror: seeds, plane（平面の参照）
+    - lpattern: seeds, direction, spacing, count、cpattern: seeds, axis, count, angle（seeds はフィーチャーの ID）
+
+feature.params(doc: str, id: str)
+    フィーチャーの寸法と設定（key は feature.edit・feature.set で使う名前）。
+
+feature.dims(doc: str, id: str)
+    3D に出す寸法: フィーチャー自身の寸法 dims（a・b = 測っている 2 点。無ければ文字だけ）と、使っているスケッチの寸法。
+
+feature.edit(doc: str, id: str, key: str, value: float = null, expr: str = null)
+    パラメータを数値か式で変更する。expr="" は式の解除。
+
+feature.set(doc: str, id: str, key: str, value, keep_view: bool = false)
+    数値以外の設定を変える: 押し出しの操作 op・押し出し状態 end・反転、パターンの向き・軸・元のフィーチャー、
+    参照平面の基準など（key は feature.params で見られる）。参照は {"plane"|"face"|"feature"|"axis"|"edge": 名前} の形。
+    keep_view: view.rollback の表示のまま変える（面・エッジを続けて選ぶとき）。
+
+feature.suppress(doc: str, id: str, value: bool = true)
+    抑制する・解除する（value=false）。
+
+feature.rename(doc: str, id: str, name: str)
+    ツリーに出す名前を変える（ID は変わらない）。
+
+feature.delete(doc: str, id: str)
+    フィーチャーを消す。
+
+feature.move(doc: str, id: str, index: int)
+    ツリーの中でフィーチャーを移す（index は移動後の位置）。依存が逆転したものはエラー表示になる。
+
+feature.reorder(doc: str, ids: list[str], before: str = null)
+    いくつかのフィーチャーを、並びを保ったまま before の前へまとめて移す（before を省くと最後）。スケッチとそれを使うフィーチャーを一緒に動かすとき。
+
+rollback.set(doc: str, index: int = null)
+    ロールバックバーを index の位置に置く（省くと最後）。
+
+view.rollback(doc: str, id: str = null)
+    表示だけを「フィーチャー id の直前」まで巻き戻す（id を省くと元に戻す）。保存・Undo の対象外。
+    既にあるフィーチャーの参照（面・エッジ）を選び直すとき、そのフィーチャーから見える形で選べるようにする
+    （後のフィーチャーが面を分けると名前が変わるため。一般的な 3D CAD のフィーチャー編集と同じ見せ方）。
+
+appearance.set(doc: str, color = null, feature: str = null, face: str = null, faces: list = null, features: list = null)
+    外観（色）。color: "#rrggbb"（null で外す）。対象: faces / face（面の永続名）> features / feature（ID）> 省略でパート全体。
+    優先は 面 > フィーチャー > パート。パターン・ミラーの複製は、自身に色が無ければ元の色を引き継ぐ。
+
+drw.new(model: str = null, size: str = "A3", landscape: bool = true, scale = null, standard: bool = true)
+    パートかアセンブリ model の図面を作る。scale を省くと、標準 3 面図が用紙に入るいちばん大きい縮尺。
+    standard=true なら標準 3 面図（正面・平面・右側面。第三角法）を置く。
+    model を省くと、白紙の図面（縮尺 1:1）。用紙には sketch.add などでそのまま描ける（下の「図面に描く」）。
+
+    図面に描く: sketch.* を図面の文書に使うと、用紙に直接描く。座標は実寸の mm、原点は用紙の中央で、シートの縮尺を掛けて出る。
+    寸法（sketch.dimension）はそのまま印刷され、値を変えると（sketch.dim_set）形も変わる。もう決まっている所に付けた寸法は、
+    測るだけの参照寸法（driven）になる。モデルを使う操作（sketch.convert・sketch.reference など）は使えない。
+
+drw.sheet(doc: str, size: str = null, landscape: bool = null, scale = null, title: str = null, number: str = null, material: str = null, author: str = null, centers: bool = null)
+    用紙（A4〜A0）・向き・縮尺（"1:2" か [1, 2]）・名称。number・material・author = 表題欄の図番・材質・作成者。
+    centers = 描いた円に中心マークを付けるか（既定は付ける）。
+
+drw.view_add(doc: str, orient: str = null, x: float = null, y: float = null, parent: str = null, side: str = null, standard: bool = false, section: dict = null, detail: dict = null, centers: bool = null)
+    モデルビュー（orient: front / back / top / bottom / right / left / iso）か、parent の side
+    （right / left / up / down）に置く投影図。standard=true なら標準 3 面図。
+    section = {"line": [[x, y], [x, y]], "uncut"?, "hatch"?} と side = 断面図（親の図の切断線を side の側から見る）、
+    detail = {"center": [x, y], "r"} = 詳細図。座標は親の図の座標（モデルの mm。用紙の位置からビューの位置を引いて縮尺で割る）。
+    centers = 中心線・中心マーク（省くと、パートの図面なら描く）。
+
+drw.view_set(doc: str, id: str, x: float = null, y: float = null, scale?, hidden: bool = null, centers: bool = null, plane: float = null, uncut: list[str] = null, hatch: float = null, radius: float = null)
+    ビューの位置（投影図は親とそろう方向へは動かない）・縮尺（null = シートの縮尺）・隠線・中心線の表示。
+    断面図は plane = 切る位置（見る人の向きの座標）・uncut = 切らない部品・hatch = ハッチングの間隔（用紙の mm。0 で描かない）、
+    詳細図は radius = 円の半径。
+
+drw.dim_add(doc: str, view: str, a: dict, b: dict = null, pos: list = null, dir: str = null)
+    寸法。a・b = {"src": "edge:名前@vertex|mid|center", "hint": [x, y, z]}。b を省いて a.src = "edge:名前"（円・円弧）なら
+    直径・半径。pos = 文字の位置（ビューの位置からの用紙の mm）。dir: h / v / aligned（省くと pos から決める）。
+
+drw.dim_set(doc: str, id: str, pos: list)
+    寸法の文字の位置を動かす。
+
+drw.dim_text(doc: str, id: str, prefix: str = null, suffix: str = null, tolerance: list[float] = null)
+    寸法の値の前後の文字（"4×"・" H7" など）と公差 [上, 下]（[0.1, -0.1] なら ±0.1、[] で消す）。渡したものだけが変わる。
+    ビューの寸法にも、描いた寸法にも使える。
+
+drw.delete(doc: str, ids: list[str])
+    ビュー・寸法・注記を消す。
+
+drw.export(doc: str, format: str, path: str, scale: str = "sheet")
+    PDF / DXF に書き出す。scale（DXF だけ）: "sheet" = 用紙どおり（mm）、"model" = 実寸（シートの縮尺で割る。図枠は出さない）。
+
+drw.note_add(doc: str, text: str, view: str = null, pos: list = null, h: float = 3.5, leader: list = null)
+    注記（自由な文字。室名など。改行できる）。pos = 文字の中心（ビューの位置からの用紙の mm）、h = 文字の高さ（mm）。
+    view を省くと用紙に付く（pos は用紙の左下からの mm）。leader = 引出線の先（矢印。pos と同じ座標）。
+    動かすのは drw.dim_set、消すのは drw.delete（寸法と同じ）。
+
+drw.note_set(doc: str, id: str, text: str = null, h: float = null, leader?)
+    注記の文字・高さ・引出線の先（null で引出線を消す）を変える。
+
+sketch.new(doc: str, plane: dict)
+    plane: {"plane": "Front"|"Top"|"Right"} / {"face": 面の永続名} / {"feature": 参照平面の ID}。
+
+sketch.begin(doc: str, id: str)
+    スケッチの編集を始める。
+
+sketch.end(doc: str)
+    スケッチの編集を終える。
+
+sketch.add(doc: str, kind: str, points: list, radius: float = null, construction: bool = false, sides: int = 6, relations: list = null, closed: bool = null, dims: list = null, text: str = null, font: str = null, height: float = 10, angle: float = 0, align: str = "left", style: str = null)
+    要素を追加する。points の各要素は [x, y]、既存の点 ID（その点を共有＝一致）、"ORIGIN"（原点）か、
+    スナップ {"on": 線・円, x, y} / {"mid": 線} / {"ext": ほかのスケッチ・モデルの要素, x, y}。
+    線は、ちょうど水平・垂直なら水平・垂直拘束を自動で付ける（画面がスナップした結果）。
+    kind: point / line / polyline（点の列。closed を省くと閉じる）/ rect / crect（中心, 角）/ circle / arc（中心, 始点, 終点）/ arc3（始点, 終点, 通る点）/
+    tarc（既存の線・円弧の端点, 終点。正接円弧）/ slot（中心 1, 中心 2, 幅を決める点）/ polygon（中心, 頂点。sides 角形）/
+    spline（通る点の列。なめらかな曲線。closed=true か、最初の点に戻ると閉じる）/ ellipse（中心, 長軸の端, 短軸の長さを決める点）/
+    text（1 行目の下端の、そろえる位置）。
+    text の引数: text（文字。改行できる）, font（書体の名前。省くと自動。一覧は sketch.fonts）, height（大文字の高さ）, angle（度）,
+    align（left / center / right）。押し出すと、文字の浮き彫り・彫り込みになる。
+    dims: 作った要素に付ける寸法。line = [長さ]、circle = [直径]、rect・crect = [横, 縦]。
+    construction=true で作図線（中心線）として作る（line / polyline / circle / arc / arc3）。
+    relations（line だけ）: 作図中の推測 [[種類, 相手], ...]。種類は perpendicular / parallel（相手は線）、tangent（相手は円弧・円）。
+    作った線が実際にそうなっているとき（角度の差が小さいとき）だけ拘束を付ける。
+    style（図面だけ）: 線の種類。visible 外形線（既定）/ thin 細線 / hidden かくれ線 / center 中心線 / phantom 想像線。
+
+sketch.text(doc: str, id: str, text: str = null, font: str = null, height: float = null, angle: float = null, align: str = null)
+    文字の要素を変える。渡したものだけが変わる。
+
+sketch.fonts()
+    文字に使える書体の名前の一覧。
+
+sketch.constrain(doc: str, type: str, refs: list[str], value: float = null)
+    拘束を追加する。参照の順は問わない（受け付ける順に並べ替える）。"ORIGIN" は原点。
+    一致は相手に合わせて 点-線上 / 点-円上 に、固定は線なら両端の固定にする。
+
+sketch.dimension(doc: str, refs: list[str], value: float = null, type: str = null, label: list[float] = null)
+    スマート寸法: 選んだ要素から寸法の種類を決める。値を省くと今の値で作る。
+    type: 線・2 点の向き（"hdistance" 水平 / "vdistance" 垂直 / 省略で平行）、円の "radius"（既定は円=直径・円弧=半径）。
+    label: 寸法の文字の位置（既定の位置からのずれ、スケッチ座標）。画面は置いた場所から計算して渡す。
+
+sketch.drag(doc: str, x: float, y: float, point: str = null, entity: str = null, grab: list[float] = null, final: bool = false)
+    ドラッグ。point: 点を (x, y) へ。entity: 線は掴んだ位置 grab からの移動量だけ平行移動、
+    円・円弧は (x, y) を通る大きさに。途中（final=false）は形だけ返し、最後に 1 操作として記録する。
+
+sketch.delete(doc: str, ids: list[str])
+    要素・拘束・寸法を消す。
+
+sketch.construction(doc: str, ids: list[str], value: bool = null)
+    作図線にする・戻す（value を省くと切り替え）。
+
+sketch.dim_set(doc: str, id: str, value: float)
+    図面に描いた寸法の値を変える（パートのスケッチの寸法は feature.edit）。
+
+sketch.style(doc: str, ids: list[str], style: str)
+    図面に描いた線の種類を変える（種類は sketch.add の style）。
+
+sketch.hatch(doc: str, id: str = null, x: float = null, y: float = null, angle: float = null, pitch: float = null)
+    図面のハッチング。(x, y) を囲む領域を斜線で塗る（中の閉じた線は抜ける。線を動かすと領域も変わる）。
+    id を渡すと、その角度（度）・間隔（用紙の mm）・位置を変える。消すのは sketch.delete。
+
+sketch.trim(doc: str, id: str, x: float, y: float)
+    (x, y) に近い側の、ほかの要素との交点までを切り取る。
+
+sketch.fillet(doc: str, radius: float, l1: str = null, l2: str = null, point: str = null)
+    角を丸める。線 2 本（l1, l2）か、角の点（point）で指定する。
+
+sketch.dim_label(doc: str, id: str, label: list[float])
+    寸法の文字の位置を変える（null で既定の位置）。
+
+sketch.convert(doc: str, edges: list[str], construction: bool = false)
+    エンティティ変換: モデルのエッジをスケッチ平面に投影して線・円・円弧を作り、エッジ上に固定する
+    （on_edge。モデルが変わると再生成で追従する）。変換できないエッジは warnings に入れる。
+
+sketch.reference(doc: str, source: str, x: float = null, y: float = null)
+    スマート寸法の相手に、スケッチの外（ほかのスケッチ・モデル）を使う。参照を表す要素を作って created で返す
+    （同じ参照がすでにあれば使い回す）。
+    - 点（"S:P"・"S:L@mid"・"edge:…@vertex|mid|center"）→ その位置に固定された点
+    - ほかのスケッチの線（"S:L"）→ 両端をその線の両端に固定した作図線。円・円弧（"S:C"）→ その中心の点
+    - モデルのエッジ（"edge:名前"）→ エンティティ変換と同じく投影して固定した作図線・作図円
+
+sketch.mirror(doc: str, ids: list[str], axis: str = null)
+    エンティティのミラー。axis を省くと、ids の中の作図線（1 本だけのとき）を軸にする。
+
+sketch.pattern(doc: str, ids: list[str], kind: str, count: int, spacing: float = 10.0, angle: float = 0.0, center: str | list = null, total: float = 360.0)
+    スケッチの直線パターン（kind="linear": count・spacing・angle）/ 円形パターン（kind="circular": count・total・center）。
+    center は点の ID か [x, y]。省くと原点。
+
+sketch.chamfer(doc: str, distance: float, l1: str = null, l2: str = null, point: str = null, distance2: float = null)
+    角を面取りする。線 2 本か角の点で指定。distance2 を省くと等距離。
+
+sketch.offset(doc: str, ids: list[str], distance: float, x: float = null, y: float = null, reverse: bool = false)
+    エンティティ オフセット。(x, y) を渡すとその点の側へ。寸法は 1 つを親にして残りが式で従う。
+
+sketch.extend(doc: str, id: str, x: float, y: float)
+    (x, y) に近い端を、次に当たる要素まで延ばす。
+
+sketch.visible(doc: str, feature: str, visible: bool)
+    スケッチの 3D 表示を切り替える（右クリック → 表示/非表示）。null で自動に戻す。Undo できる。
+
+asm.new(name: str = "Assembly")
+    新しいアセンブリを作る。
+
+asm.add(doc: str, part: str = null, path: str = null, position: list = null, rotation: list = null, fixed: bool = null, name: str = null)
+    パートかアセンブリ part（文書の ID）を部品として置く。path なら、そのファイルを開いて置く。
+    アセンブリは 1 つの固まりとして動く（サブアセンブリ）。中の部品の面は「<中の部品の ID>/<面の名前>」。rotation は向きの四元数 [w, x, y, z]。
+    fixed を省くと最初の 1 つだけ固定される。name は部品の名前（省くとパートの名前。「名前<番号>」が ID になる）。
+
+asm.mate(doc: str, type: str, a: list, b: list, value: float = null, expr: str = null, aligned: bool = null, pending: bool = false)
+    合致を付ける。距離・角度の値は式でもよい（expr。アセンブリの変数を使える）。pending=true は、画面の合致のパネルから（付けて部品を動かして見せ、
+    ポップアップで種類・値・向きを変えて ✓ / ✗）。種類の変更は asm.mate_set、✗ は asm.mate_cancel。
+
+asm.edit(doc: str, id: str, value: float = null, expr: str = null, flip: bool = false, suppressed: bool = null)
+    合致の値・式（空なら式をやめて、今の値にする）・向き（flip=true で反転）・抑制を変える。
+
+asm.fix(doc: str, comp: str, value: bool = true)
+    部品を固定する・解除する（value=false）。
+
+asm.hide(doc: str, comps: list[str], value: bool = true)
+    部品を画面から隠す・出す（value=false）。合致・干渉チェック・書き出しには入ったまま。
+
+asm.delete(doc: str, ids: list[str])
+    部品・合致を消す。
+
+asm.drag(doc: str, comp: str, position: list, final: bool = false)
+    部品のドラッグ。途中は姿勢だけ返し、最後に 1 操作として記録する。
+
+asm.joints(doc: str)
+    「動かしてみる」モードの動き: 固定されていない部品ごとに [{comp, origin, dir, slides}, …]（世界座標。先に並ぶものが既定）。
+    同心円の合致があれば軸のまわりの回転（slides=false）と軸に沿った動き（true）、平面の合致だけなら残っている直線の動き。
+    画面は部品をこの向きに動かすだけで、合致は解かない（ほかの合致・当たりは無視。モードを抜けると元に戻す）。
+
+asm.mate_options(doc: str, a: list, b: list)
+    選んだ 2 つに付けられる合致（ポップアップのボタン）と既定の種類、今の距離・角度。
+
+asm.mate_set(doc: str, id: str, type: str, a: list, b: list, value: float = null, expr: str = null, aligned: bool = null, pending: bool = false)
+    合致の種類・値・向きを変える（ID はそのまま）。pending=true（作ったばかりで ✓ を押す前）なら、
+    Undo は作成と合わせて 1 つ。付いている合致の編集（pending=false）は変更ごとに 1 つ。
+
+asm.mate_cancel(doc: str, id: str)
+    作ったばかりの合致を取り消す（✗）。部品も合致を付ける前の位置に戻る。
+
+asm.interference(doc: str)
+    部品どうしの干渉（食い込み）。表示用メッシュで調べる近似。
+
+asm.copy(doc: str, comp: str, offset: list = null)
+    部品を複製する（同じパートをもう 1 つ、少しずらして置く。合致は付けない）。
+
+asm.pattern(doc: str, comp: str, kind: str, ref: list = null, axis: str = null, count: int = 3, spacing: float = 20.0, angle: float = 360.0, flip: bool = false)
+    部品のパターン（一般的な 3D CAD の直線 / 円形パターン（部品））。種の部品と同じパートを count - 1 個置き、
+    種に「ロック」の合致でつなぐ（種を動かすとついてくる）。
+    kind = "linear": 方向は ref（平面の面なら法線、円筒・直線なら軸）か axis（"x" / "y" / "z"）、間隔 spacing。
+    kind = "circular": 軸は ref（円筒の面）か axis（原点を通る座標軸）、angle を count 等分（360 なら 1 周を等分）。

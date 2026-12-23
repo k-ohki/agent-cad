@@ -1,0 +1,16 @@
+[package]
+name = "agentcad-desktop"
+version = "0.1.0"
+description = "AgentCAD のデスクトップ版（本体を中で動かして、ウィンドウに画面を出す）"
+edition = "2021"
+rust-version = "1.92" # Tauri が求める版
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+agentcad-app = { path = "../../core/agentcad_app" }
+serde_json = "1"
+# 起動・ビルドは app フォルダで pnpm tauri dev / pnpm tauri build（README）
+tauri = { version = "2", features = [] }

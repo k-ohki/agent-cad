@@ -1,0 +1,250 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"Body<1>\":{\"id\":\"Body<1>\",\"source\":\"./Body.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinL<1>\":{\"id\":\"FinL<1>\",\"source\":\"./FinL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinR<1>\":{\"id\":\"FinR<1>\",\"source\":\"./FinR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Canopy<1>\":{\"id\":\"Canopy<1>\",\"source\":\"./Canopy.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CanopyFrame<1>\":{\"id\":\"CanopyFrame<1>\",\"source\":\"./CanopyFrame.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Cockpit<1>\":{\"id\":\"Cockpit<1>\",\"source\":\"./Cockpit.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Details<1>\":{\"id\":\"Details<1>\",\"source\":\"./Details.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Radome<1>\":{\"id\":\"Radome<1>\",\"source\":\"./Radome.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"AntiGlare<1>\":{\"id\":\"AntiGlare<1>\",\"source\":\"./AntiGlare.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinTextL<1>\":{\"id\":\"FinTextL<1>\",\"source\":\"./FinTextL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinTextR<1>\":{\"id\":\"FinTextR<1>\",\"source\":\"./FinTextR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WingEdgeL<1>\":{\"id\":\"WingEdgeL<1>\",\"source\":\"./WingEdgeL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WingEdgeR<1>\":{\"id\":\"WingEdgeR<1>\",\"source\":\"./WingEdgeR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WingMarkL<1>\":{\"id\":\"WingMarkL<1>\",\"source\":\"./WingMarkL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WingMarkR<1>\":{\"id\":\"WingMarkR<1>\",\"source\":\"./WingMarkR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinTipL<1>\":{\"id\":\"FinTipL<1>\",\"source\":\"./FinTipL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"FinTipR<1>\":{\"id\":\"FinTipR<1>\",\"source\":\"./FinTipR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"NoseGear<1>\":{\"id\":\"NoseGear<1>\",\"source\":\"./NoseGear.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"MainGearL<1>\":{\"id\":\"MainGearL<1>\",\"source\":\"./MainGearL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"MainGearR<1>\":{\"id\":\"MainGearR<1>\",\"source\":\"./MainGearR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Nozzle<1>\":{\"id\":\"Nozzle<1>\",\"source\":\"./Nozzle.usda\",\"position\":[980.0,-90.0,-7300.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Fan<1>\":{\"id\":\"Fan<1>\",\"source\":\"./Fan.usda\",\"position\":[1330.0,-440.0,1760.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TailplaneL<1>\":{\"id\":\"TailplaneL<1>\",\"source\":\"./TailplaneL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Nozzle<2>\":{\"id\":\"Nozzle<2>\",\"source\":\"./Nozzle.usda\",\"position\":[-980.0,-90.0,-7300.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Fan<2>\":{\"id\":\"Fan<2>\",\"source\":\"./Fan.usda\",\"position\":[-1330.0,-440.0,1760.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TailplaneR<1>\":{\"id\":\"TailplaneR<1>\",\"source\":\"./TailplaneR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "Body_1" (
+        prepend references = @./Body.usda@
+    )
+    {
+        custom string agentcad:component = "Body<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinL_1" (
+        prepend references = @./FinL.usda@
+    )
+    {
+        custom string agentcad:component = "FinL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinR_1" (
+        prepend references = @./FinR.usda@
+    )
+    {
+        custom string agentcad:component = "FinR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Canopy_1" (
+        prepend references = @./Canopy.usda@
+    )
+    {
+        custom string agentcad:component = "Canopy<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CanopyFrame_1" (
+        prepend references = @./CanopyFrame.usda@
+    )
+    {
+        custom string agentcad:component = "CanopyFrame<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Cockpit_1" (
+        prepend references = @./Cockpit.usda@
+    )
+    {
+        custom string agentcad:component = "Cockpit<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Details_1" (
+        prepend references = @./Details.usda@
+    )
+    {
+        custom string agentcad:component = "Details<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Radome_1" (
+        prepend references = @./Radome.usda@
+    )
+    {
+        custom string agentcad:component = "Radome<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "AntiGlare_1" (
+        prepend references = @./AntiGlare.usda@
+    )
+    {
+        custom string agentcad:component = "AntiGlare<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinTextL_1" (
+        prepend references = @./FinTextL.usda@
+    )
+    {
+        custom string agentcad:component = "FinTextL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinTextR_1" (
+        prepend references = @./FinTextR.usda@
+    )
+    {
+        custom string agentcad:component = "FinTextR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WingEdgeL_1" (
+        prepend references = @./WingEdgeL.usda@
+    )
+    {
+        custom string agentcad:component = "WingEdgeL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WingEdgeR_1" (
+        prepend references = @./WingEdgeR.usda@
+    )
+    {
+        custom string agentcad:component = "WingEdgeR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WingMarkL_1" (
+        prepend references = @./WingMarkL.usda@
+    )
+    {
+        custom string agentcad:component = "WingMarkL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WingMarkR_1" (
+        prepend references = @./WingMarkR.usda@
+    )
+    {
+        custom string agentcad:component = "WingMarkR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinTipL_1" (
+        prepend references = @./FinTipL.usda@
+    )
+    {
+        custom string agentcad:component = "FinTipL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "FinTipR_1" (
+        prepend references = @./FinTipR.usda@
+    )
+    {
+        custom string agentcad:component = "FinTipR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "NoseGear_1" (
+        prepend references = @./NoseGear.usda@
+    )
+    {
+        custom string agentcad:component = "NoseGear<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MainGearL_1" (
+        prepend references = @./MainGearL.usda@
+    )
+    {
+        custom string agentcad:component = "MainGearL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MainGearR_1" (
+        prepend references = @./MainGearR.usda@
+    )
+    {
+        custom string agentcad:component = "MainGearR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Nozzle_1" (
+        prepend references = @./Nozzle.usda@
+    )
+    {
+        custom string agentcad:component = "Nozzle<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (980, -90, -7300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Fan_1" (
+        prepend references = @./Fan.usda@
+    )
+    {
+        custom string agentcad:component = "Fan<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1330, -440, 1760, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TailplaneL_1" (
+        prepend references = @./TailplaneL.usda@
+    )
+    {
+        custom string agentcad:component = "TailplaneL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Nozzle_2" (
+        prepend references = @./Nozzle.usda@
+    )
+    {
+        custom string agentcad:component = "Nozzle<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-980, -90, -7300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Fan_2" (
+        prepend references = @./Fan.usda@
+    )
+    {
+        custom string agentcad:component = "Fan<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-1330, -440, 1760, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TailplaneR_1" (
+        prepend references = @./TailplaneR.usda@
+    )
+    {
+        custom string agentcad:component = "TailplaneR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

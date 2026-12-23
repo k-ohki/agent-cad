@@ -1,0 +1,808 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"KeyFirst<1>\":{\"id\":\"KeyFirst<1>\",\"source\":\"./KeyFirst.usda\",\"position\":[-599.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<1>\":{\"id\":\"KeySharp<1>\",\"source\":\"./KeySharp.usda\",\"position\":[-584.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<1>\":{\"id\":\"KeyB<1>\",\"source\":\"./KeyB.usda\",\"position\":[-575.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyC<1>\":{\"id\":\"KeyC<1>\",\"source\":\"./KeyC.usda\",\"position\":[-552.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<2>\":{\"id\":\"KeySharp<2>\",\"source\":\"./KeySharp.usda\",\"position\":[-542.7,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyD<1>\":{\"id\":\"KeyD<1>\",\"source\":\"./KeyD.usda\",\"position\":[-528.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<3>\":{\"id\":\"KeySharp<3>\",\"source\":\"./KeySharp.usda\",\"position\":[-514.8,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyE<1>\":{\"id\":\"KeyE<1>\",\"source\":\"./KeyE.usda\",\"position\":[-505.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyF<1>\":{\"id\":\"KeyF<1>\",\"source\":\"./KeyF.usda\",\"position\":[-481.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<4>\":{\"id\":\"KeySharp<4>\",\"source\":\"./KeySharp.usda\",\"position\":[-473.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyG<1>\":{\"id\":\"KeyG<1>\",\"source\":\"./KeyG.usda\",\"position\":[-458.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<5>\":{\"id\":\"KeySharp<5>\",\"source\":\"./KeySharp.usda\",\"position\":[-446.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyA<1>\":{\"id\":\"KeyA<1>\",\"source\":\"./KeyA.usda\",\"position\":[-434.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<6>\":{\"id\":\"KeySharp<6>\",\"source\":\"./KeySharp.usda\",\"position\":[-420.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<2>\":{\"id\":\"KeyB<2>\",\"source\":\"./KeyB.usda\",\"position\":[-411.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyC<2>\":{\"id\":\"KeyC<2>\",\"source\":\"./KeyC.usda\",\"position\":[-387.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<7>\":{\"id\":\"KeySharp<7>\",\"source\":\"./KeySharp.usda\",\"position\":[-378.2,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyD<2>\":{\"id\":\"KeyD<2>\",\"source\":\"./KeyD.usda\",\"position\":[-364.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<8>\":{\"id\":\"KeySharp<8>\",\"source\":\"./KeySharp.usda\",\"position\":[-350.3,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyE<2>\":{\"id\":\"KeyE<2>\",\"source\":\"./KeyE.usda\",\"position\":[-340.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyF<2>\":{\"id\":\"KeyF<2>\",\"source\":\"./KeyF.usda\",\"position\":[-317.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<9>\":{\"id\":\"KeySharp<9>\",\"source\":\"./KeySharp.usda\",\"position\":[-308.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyG<2>\":{\"id\":\"KeyG<2>\",\"source\":\"./KeyG.usda\",\"position\":[-293.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<10>\":{\"id\":\"KeySharp<10>\",\"source\":\"./KeySharp.usda\",\"position\":[-282.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyA<2>\":{\"id\":\"KeyA<2>\",\"source\":\"./KeyA.usda\",\"position\":[-270.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<11>\":{\"id\":\"KeySharp<11>\",\"source\":\"./KeySharp.usda\",\"position\":[-255.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<3>\":{\"id\":\"KeyB<3>\",\"source\":\"./KeyB.usda\",\"position\":[-246.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyC<3>\":{\"id\":\"KeyC<3>\",\"source\":\"./KeyC.usda\",\"position\":[-223.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<12>\":{\"id\":\"KeySharp<12>\",\"source\":\"./KeySharp.usda\",\"position\":[-213.7,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyD<3>\":{\"id\":\"KeyD<3>\",\"source\":\"./KeyD.usda\",\"position\":[-199.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<13>\":{\"id\":\"KeySharp<13>\",\"source\":\"./KeySharp.usda\",\"position\":[-185.8,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyE<3>\":{\"id\":\"KeyE<3>\",\"source\":\"./KeyE.usda\",\"position\":[-176.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyF<3>\":{\"id\":\"KeyF<3>\",\"source\":\"./KeyF.usda\",\"position\":[-152.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<14>\":{\"id\":\"KeySharp<14>\",\"source\":\"./KeySharp.usda\",\"position\":[-144.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyG<3>\":{\"id\":\"KeyG<3>\",\"source\":\"./KeyG.usda\",\"position\":[-129.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<15>\":{\"id\":\"KeySharp<15>\",\"source\":\"./KeySharp.usda\",\"position\":[-117.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyA<3>\":{\"id\":\"KeyA<3>\",\"source\":\"./KeyA.usda\",\"position\":[-105.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<16>\":{\"id\":\"KeySharp<16>\",\"source\":\"./KeySharp.usda\",\"position\":[-91.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<4>\":{\"id\":\"KeyB<4>\",\"source\":\"./KeyB.usda\",\"position\":[-82.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyC<4>\":{\"id\":\"KeyC<4>\",\"source\":\"./KeyC.usda\",\"position\":[-58.75,-10.481998061007516,-32.099086928429614],\"rotation\":[0.9997426093226983,0.022687333572781358,0.0,0.0],\"fixed\":true},\"KeySharp<17>\":{\"id\":\"KeySharp<17>\",\"source\":\"./KeySharp.usda\",\"position\":[-49.2,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyD<4>\":{\"id\":\"KeyD<4>\",\"source\":\"./KeyD.usda\",\"position\":[-35.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<18>\":{\"id\":\"KeySharp<18>\",\"source\":\"./KeySharp.usda\",\"position\":[-21.3,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyE<4>\":{\"id\":\"KeyE<4>\",\"source\":\"./KeyE.usda\",\"position\":[-11.75,-10.481998061007516,-32.099086928429614],\"rotation\":[0.9997426093226983,0.022687333572781358,0.0,0.0],\"fixed\":true},\"KeyF<4>\":{\"id\":\"KeyF<4>\",\"source\":\"./KeyF.usda\",\"position\":[11.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<19>\":{\"id\":\"KeySharp<19>\",\"source\":\"./KeySharp.usda\",\"position\":[20.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyG<4>\":{\"id\":\"KeyG<4>\",\"source\":\"./KeyG.usda\",\"position\":[35.25,-10.481998061007516,-32.099086928429614],\"rotation\":[0.9997426093226983,0.022687333572781358,0.0,0.0],\"fixed\":true},\"KeySharp<20>\":{\"id\":\"KeySharp<20>\",\"source\":\"./KeySharp.usda\",\"position\":[47.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyA<4>\":{\"id\":\"KeyA<4>\",\"source\":\"./KeyA.usda\",\"position\":[58.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<21>\":{\"id\":\"KeySharp<21>\",\"source\":\"./KeySharp.usda\",\"position\":[73.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<5>\":{\"id\":\"KeyB<5>\",\"source\":\"./KeyB.usda\",\"position\":[82.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyC<5>\":{\"id\":\"KeyC<5>\",\"source\":\"./KeyC.usda\",\"position\":[105.75,-10.481998061007516,-32.099086928429614],\"rotation\":[0.9997426093226983,0.022687333572781358,0.0,0.0],\"fixed\":true},\"KeySharp<22>\":{\"id\":\"KeySharp<22>\",\"source\":\"./KeySharp.usda\",\"position\":[115.3,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyD<5>\":{\"id\":\"KeyD<5>\",\"source\":\"./KeyD.usda\",\"position\":[129.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<23>\":{\"id\":\"KeySharp<23>\",\"source\":\"./KeySharp.usda\",\"position\":[143.2,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyE<5>\":{\"id\":\"KeyE<5>\",\"source\":\"./KeyE.usda\",\"position\":[152.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyF<5>\":{\"id\":\"KeyF<5>\",\"source\":\"./KeyF.usda\",\"position\":[176.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<24>\":{\"id\":\"KeySharp<24>\",\"source\":\"./KeySharp.usda\",\"position\":[185.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyG<5>\":{\"id\":\"KeyG<5>\",\"source\":\"./KeyG.usda\",\"position\":[199.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<25>\":{\"id\":\"KeySharp<25>\",\"source\":\"./KeySharp.usda\",\"position\":[211.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyA<5>\":{\"id\":\"KeyA<5>\",\"source\":\"./KeyA.usda\",\"position\":[223.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<26>\":{\"id\":\"KeySharp<26>\",\"source\":\"./KeySharp.usda\",\"position\":[238.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<6>\":{\"id\":\"KeyB<6>\",\"source\":\"./KeyB.usda\",\"position\":[246.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyC<6>\":{\"id\":\"KeyC<6>\",\"source\":\"./KeyC.usda\",\"position\":[270.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<27>\":{\"id\":\"KeySharp<27>\",\"source\":\"./KeySharp.usda\",\"position\":[279.8,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyD<6>\":{\"id\":\"KeyD<6>\",\"source\":\"./KeyD.usda\",\"position\":[293.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<28>\":{\"id\":\"KeySharp<28>\",\"source\":\"./KeySharp.usda\",\"position\":[307.7,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyE<6>\":{\"id\":\"KeyE<6>\",\"source\":\"./KeyE.usda\",\"position\":[317.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyF<6>\":{\"id\":\"KeyF<6>\",\"source\":\"./KeyF.usda\",\"position\":[340.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<29>\":{\"id\":\"KeySharp<29>\",\"source\":\"./KeySharp.usda\",\"position\":[349.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyG<6>\":{\"id\":\"KeyG<6>\",\"source\":\"./KeyG.usda\",\"position\":[364.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<30>\":{\"id\":\"KeySharp<30>\",\"source\":\"./KeySharp.usda\",\"position\":[376.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyA<6>\":{\"id\":\"KeyA<6>\",\"source\":\"./KeyA.usda\",\"position\":[387.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<31>\":{\"id\":\"KeySharp<31>\",\"source\":\"./KeySharp.usda\",\"position\":[402.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<7>\":{\"id\":\"KeyB<7>\",\"source\":\"./KeyB.usda\",\"position\":[411.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyC<7>\":{\"id\":\"KeyC<7>\",\"source\":\"./KeyC.usda\",\"position\":[434.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<32>\":{\"id\":\"KeySharp<32>\",\"source\":\"./KeySharp.usda\",\"position\":[444.3,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyD<7>\":{\"id\":\"KeyD<7>\",\"source\":\"./KeyD.usda\",\"position\":[458.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<33>\":{\"id\":\"KeySharp<33>\",\"source\":\"./KeySharp.usda\",\"position\":[472.2,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyE<7>\":{\"id\":\"KeyE<7>\",\"source\":\"./KeyE.usda\",\"position\":[481.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyF<7>\":{\"id\":\"KeyF<7>\",\"source\":\"./KeyF.usda\",\"position\":[505.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<34>\":{\"id\":\"KeySharp<34>\",\"source\":\"./KeySharp.usda\",\"position\":[514.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyG<7>\":{\"id\":\"KeyG<7>\",\"source\":\"./KeyG.usda\",\"position\":[528.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<35>\":{\"id\":\"KeySharp<35>\",\"source\":\"./KeySharp.usda\",\"position\":[540.5,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyA<7>\":{\"id\":\"KeyA<7>\",\"source\":\"./KeyA.usda\",\"position\":[552.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeySharp<36>\":{\"id\":\"KeySharp<36>\",\"source\":\"./KeySharp.usda\",\"position\":[567.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyB<8>\":{\"id\":\"KeyB<8>\",\"source\":\"./KeyB.usda\",\"position\":[575.75,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyLast<1>\":{\"id\":\"KeyLast<1>\",\"source\":\"./KeyLast.usda\",\"position\":[599.25,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "KeyFirst_1" (
+        prepend references = @./KeyFirst.usda@
+    )
+    {
+        custom string agentcad:component = "KeyFirst<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-599.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_1" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-584.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_1" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-575.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyC_1" (
+        prepend references = @./KeyC.usda@
+    )
+    {
+        custom string agentcad:component = "KeyC<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-552.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_2" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-542.7, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyD_1" (
+        prepend references = @./KeyD.usda@
+    )
+    {
+        custom string agentcad:component = "KeyD<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-528.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_3" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-514.8, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyE_1" (
+        prepend references = @./KeyE.usda@
+    )
+    {
+        custom string agentcad:component = "KeyE<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-505.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyF_1" (
+        prepend references = @./KeyF.usda@
+    )
+    {
+        custom string agentcad:component = "KeyF<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-481.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_4" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-473, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyG_1" (
+        prepend references = @./KeyG.usda@
+    )
+    {
+        custom string agentcad:component = "KeyG<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-458.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_5" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-446.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyA_1" (
+        prepend references = @./KeyA.usda@
+    )
+    {
+        custom string agentcad:component = "KeyA<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-434.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_6" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-420, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_2" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-411.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyC_2" (
+        prepend references = @./KeyC.usda@
+    )
+    {
+        custom string agentcad:component = "KeyC<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-387.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_7" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-378.2, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyD_2" (
+        prepend references = @./KeyD.usda@
+    )
+    {
+        custom string agentcad:component = "KeyD<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-364.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_8" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-350.3, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyE_2" (
+        prepend references = @./KeyE.usda@
+    )
+    {
+        custom string agentcad:component = "KeyE<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-340.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyF_2" (
+        prepend references = @./KeyF.usda@
+    )
+    {
+        custom string agentcad:component = "KeyF<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-317.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_9" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-308.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyG_2" (
+        prepend references = @./KeyG.usda@
+    )
+    {
+        custom string agentcad:component = "KeyG<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-293.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_10" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<10>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-282, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyA_2" (
+        prepend references = @./KeyA.usda@
+    )
+    {
+        custom string agentcad:component = "KeyA<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-270.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_11" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<11>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-255.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_3" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-246.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyC_3" (
+        prepend references = @./KeyC.usda@
+    )
+    {
+        custom string agentcad:component = "KeyC<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-223.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_12" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<12>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-213.7, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyD_3" (
+        prepend references = @./KeyD.usda@
+    )
+    {
+        custom string agentcad:component = "KeyD<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-199.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_13" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<13>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-185.8, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyE_3" (
+        prepend references = @./KeyE.usda@
+    )
+    {
+        custom string agentcad:component = "KeyE<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-176.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyF_3" (
+        prepend references = @./KeyF.usda@
+    )
+    {
+        custom string agentcad:component = "KeyF<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-152.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_14" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<14>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-144, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyG_3" (
+        prepend references = @./KeyG.usda@
+    )
+    {
+        custom string agentcad:component = "KeyG<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-129.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_15" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<15>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-117.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyA_3" (
+        prepend references = @./KeyA.usda@
+    )
+    {
+        custom string agentcad:component = "KeyA<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-105.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_16" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<16>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-91, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_4" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-82.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyC_4" (
+        prepend references = @./KeyC.usda@
+    )
+    {
+        custom string agentcad:component = "KeyC<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.99897057, 0.045362988, 0), (0, -0.045362988, 0.99897057, 0), (-58.75, -10.481998061, -32.099086928, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_17" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<17>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-49.2, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyD_4" (
+        prepend references = @./KeyD.usda@
+    )
+    {
+        custom string agentcad:component = "KeyD<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-35.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_18" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<18>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-21.3, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyE_4" (
+        prepend references = @./KeyE.usda@
+    )
+    {
+        custom string agentcad:component = "KeyE<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.99897057, 0.045362988, 0), (0, -0.045362988, 0.99897057, 0), (-11.75, -10.481998061, -32.099086928, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyF_4" (
+        prepend references = @./KeyF.usda@
+    )
+    {
+        custom string agentcad:component = "KeyF<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (11.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_19" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<19>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (20.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyG_4" (
+        prepend references = @./KeyG.usda@
+    )
+    {
+        custom string agentcad:component = "KeyG<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.99897057, 0.045362988, 0), (0, -0.045362988, 0.99897057, 0), (35.25, -10.481998061, -32.099086928, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_20" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<20>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (47, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyA_4" (
+        prepend references = @./KeyA.usda@
+    )
+    {
+        custom string agentcad:component = "KeyA<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (58.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_21" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<21>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (73.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_5" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (82.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyC_5" (
+        prepend references = @./KeyC.usda@
+    )
+    {
+        custom string agentcad:component = "KeyC<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.99897057, 0.045362988, 0), (0, -0.045362988, 0.99897057, 0), (105.75, -10.481998061, -32.099086928, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_22" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<22>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (115.3, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyD_5" (
+        prepend references = @./KeyD.usda@
+    )
+    {
+        custom string agentcad:component = "KeyD<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (129.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_23" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<23>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (143.2, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyE_5" (
+        prepend references = @./KeyE.usda@
+    )
+    {
+        custom string agentcad:component = "KeyE<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (152.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyF_5" (
+        prepend references = @./KeyF.usda@
+    )
+    {
+        custom string agentcad:component = "KeyF<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (176.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_24" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<24>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (185, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyG_5" (
+        prepend references = @./KeyG.usda@
+    )
+    {
+        custom string agentcad:component = "KeyG<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (199.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_25" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<25>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (211.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyA_5" (
+        prepend references = @./KeyA.usda@
+    )
+    {
+        custom string agentcad:component = "KeyA<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (223.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_26" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<26>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (238, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_6" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (246.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyC_6" (
+        prepend references = @./KeyC.usda@
+    )
+    {
+        custom string agentcad:component = "KeyC<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (270.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_27" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<27>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (279.8, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyD_6" (
+        prepend references = @./KeyD.usda@
+    )
+    {
+        custom string agentcad:component = "KeyD<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (293.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_28" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<28>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (307.7, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyE_6" (
+        prepend references = @./KeyE.usda@
+    )
+    {
+        custom string agentcad:component = "KeyE<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (317.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyF_6" (
+        prepend references = @./KeyF.usda@
+    )
+    {
+        custom string agentcad:component = "KeyF<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (340.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_29" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<29>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (349.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyG_6" (
+        prepend references = @./KeyG.usda@
+    )
+    {
+        custom string agentcad:component = "KeyG<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (364.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_30" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<30>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (376, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyA_6" (
+        prepend references = @./KeyA.usda@
+    )
+    {
+        custom string agentcad:component = "KeyA<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (387.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_31" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<31>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (402.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_7" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (411.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyC_7" (
+        prepend references = @./KeyC.usda@
+    )
+    {
+        custom string agentcad:component = "KeyC<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (434.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_32" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<32>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (444.3, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyD_7" (
+        prepend references = @./KeyD.usda@
+    )
+    {
+        custom string agentcad:component = "KeyD<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (458.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_33" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<33>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (472.2, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyE_7" (
+        prepend references = @./KeyE.usda@
+    )
+    {
+        custom string agentcad:component = "KeyE<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (481.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyF_7" (
+        prepend references = @./KeyF.usda@
+    )
+    {
+        custom string agentcad:component = "KeyF<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (505.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_34" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<34>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (514, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyG_7" (
+        prepend references = @./KeyG.usda@
+    )
+    {
+        custom string agentcad:component = "KeyG<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (528.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_35" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<35>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (540.5, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyA_7" (
+        prepend references = @./KeyA.usda@
+    )
+    {
+        custom string agentcad:component = "KeyA<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (552.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeySharp_36" (
+        prepend references = @./KeySharp.usda@
+    )
+    {
+        custom string agentcad:component = "KeySharp<36>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (567, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyB_8" (
+        prepend references = @./KeyB.usda@
+    )
+    {
+        custom string agentcad:component = "KeyB<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (575.75, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyLast_1" (
+        prepend references = @./KeyLast.usda@
+    )
+    {
+        custom string agentcad:component = "KeyLast<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (599.25, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

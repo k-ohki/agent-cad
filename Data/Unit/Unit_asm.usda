@@ -1,0 +1,115 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":40,\"variables\":{},\"components\":{\"Shell<1>\":{\"id\":\"Shell<1>\",\"source\":\"./Shell.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Finish<1>\":{\"id\":\"Finish<1>\",\"source\":\"./Finish.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Ceiling<1>\":{\"id\":\"Ceiling<1>\",\"source\":\"./Ceiling.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Windows<1>\":{\"id\":\"Windows<1>\",\"source\":\"./Windows.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Doors<1>\":{\"id\":\"Doors<1>\",\"source\":\"./Doors.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Kitchen<1>\":{\"id\":\"Kitchen<1>\",\"source\":\"./Kitchen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Wet<1>\":{\"id\":\"Wet<1>\",\"source\":\"./Wet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Living<1>\":{\"id\":\"Living<1>\",\"source\":\"./Living.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Japanese<1>\":{\"id\":\"Japanese<1>\",\"source\":\"./Japanese.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Bedrooms<1>\":{\"id\":\"Bedrooms<1>\",\"source\":\"./Bedrooms.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Curtains<1>\":{\"id\":\"Curtains<1>\",\"source\":\"./Curtains.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false}},\"mates\":{\"Mate1\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Finish<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate2\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Finish<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate3\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Finish<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate4\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Finish<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate5\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Ceiling<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate6\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Ceiling<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate7\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Ceiling<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate8\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Ceiling<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate9\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Windows<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate10\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Windows<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate11\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Windows<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate12\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Windows<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate13\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Doors<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate14\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Doors<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate15\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Doors<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate16\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Doors<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate17\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Kitchen<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate18\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Kitchen<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate19\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Kitchen<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate20\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Kitchen<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate21\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Wet<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate22\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Wet<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate23\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Wet<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate24\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Wet<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate25\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Living<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate26\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Living<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate27\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Living<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate28\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Living<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate29\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Japanese<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate30\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Japanese<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate31\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Japanese<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate32\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Japanese<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate33\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Bedrooms<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate34\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Bedrooms<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate35\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Bedrooms<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate36\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Bedrooms<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate37\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Top\"],[\"Curtains<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate38\":{\"type\":\"perpendicular\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Curtains<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate39\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Right\"],[\"Curtains<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate40\":{\"type\":\"coincident\",\"refs\":[[\"Shell<1>\",\"Front\"],[\"Curtains<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null}}}"
+
+    def Xform "Shell_1" (
+        prepend references = @./Shell.usda@
+    )
+    {
+        custom string agentcad:component = "Shell<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Finish_1" (
+        prepend references = @./Finish.usda@
+    )
+    {
+        custom string agentcad:component = "Finish<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Ceiling_1" (
+        prepend references = @./Ceiling.usda@
+    )
+    {
+        custom string agentcad:component = "Ceiling<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Windows_1" (
+        prepend references = @./Windows.usda@
+    )
+    {
+        custom string agentcad:component = "Windows<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Doors_1" (
+        prepend references = @./Doors.usda@
+    )
+    {
+        custom string agentcad:component = "Doors<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Kitchen_1" (
+        prepend references = @./Kitchen.usda@
+    )
+    {
+        custom string agentcad:component = "Kitchen<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Wet_1" (
+        prepend references = @./Wet.usda@
+    )
+    {
+        custom string agentcad:component = "Wet<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Living_1" (
+        prepend references = @./Living.usda@
+    )
+    {
+        custom string agentcad:component = "Living<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Japanese_1" (
+        prepend references = @./Japanese.usda@
+    )
+    {
+        custom string agentcad:component = "Japanese<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bedrooms_1" (
+        prepend references = @./Bedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "Bedrooms<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Curtains_1" (
+        prepend references = @./Curtains.usda@
+    )
+    {
+        custom string agentcad:component = "Curtains<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

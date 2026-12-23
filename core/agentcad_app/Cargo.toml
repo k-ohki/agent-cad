@@ -1,0 +1,32 @@
+[package]
+name = "agentcad-app"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+description = "AgentCAD の本体（スケッチ・フィーチャー・文書・図面・API）"
+
+[features]
+default = ["solidcore"]
+# 実カーネル。無ければ、数秒でビルドできる代わりに、押し出しだけの簡易カーネルになる
+solidcore = ["dep:agentcad-kernel", "dep:mimalloc"]
+
+[[bin]]
+name = "agentcad"
+path = "src/main.rs"
+
+[dependencies]
+agentcad-core = { path = "../agentcad_core" }
+agentcad-kernel = { path = "../agentcad_kernel", optional = true }
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+encoding_rs = "0.8"
+flate2 = "1"
+fontdb = "0.24.0"
+indexmap = { version = "2", features = ["serde"] }
+mimalloc = { version = "0.1", default-features = false, optional = true }
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+ttf-parser = "0.25.1"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

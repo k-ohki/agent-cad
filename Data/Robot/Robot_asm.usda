@@ -1,0 +1,169 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":32,\"variables\":{},\"components\":{\"Pelvis<1>\":{\"id\":\"Pelvis<1>\",\"source\":\"./Pelvis.usda\",\"position\":[0.0,787.2027974735408,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Torso<1>\":{\"id\":\"Torso<1>\",\"source\":\"./Torso.usda\",\"position\":[0.0,907.2027974735408,0.0],\"rotation\":[0.998134798421867,0.0,-0.06104853953485688,0.0],\"fixed\":false},\"Head<1>\":{\"id\":\"Head<1>\",\"source\":\"./Head.usda\",\"position\":[0.0,1339.2027974735408,0.0],\"rotation\":[0.9990482215818578,0.0,0.043619387365336,0.0],\"fixed\":false},\"Thigh<1>\":{\"id\":\"Thigh<1>\",\"source\":\"./Thigh.usda\",\"position\":[92.0,787.2027974735408,0.0],\"rotation\":[0.9636304532086231,-0.2672383760782569,0.0,0.0],\"fixed\":false},\"Shin<1>\":{\"id\":\"Shin<1>\",\"source\":\"./Shin.usda\",\"position\":[92.0,461.47922320673814,195.71446846582057],\"rotation\":[0.9996573249755574,0.026176948307873156,0.0,0.0],\"fixed\":false},\"Foot<1>\":{\"id\":\"Foot<1>\",\"source\":\"./Foot.usda\",\"position\":[92.0,82.00000000000006,175.82680509350192],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"Shoulder<1>\":{\"id\":\"Shoulder<1>\",\"source\":\"./Shoulder.usda\",\"position\":[220.3452456643735,1269.2027974735408,27.05499423594274],\"rotation\":[0.9641241799135145,0.25833629541114467,-0.058968360993947484,0.015800524707315144],\"fixed\":false},\"UpperArm<1>\":{\"id\":\"UpperArm<1>\",\"source\":\"./UpperArm.usda\",\"position\":[220.3452456643735,1269.2027974735408,27.05499423594274],\"rotation\":[0.959912411946458,0.2529133265476338,-0.07905541334833854,0.09139612828816546],\"fixed\":false},\"Forearm<1>\":{\"id\":\"Forearm<1>\",\"source\":\"./Forearm.usda\",\"position\":[279.5947906999265,1033.9779191298421,-102.49711119377265],\"rotation\":[0.9847582898425141,-0.12509236563717052,-0.10753649514211651,0.05512633543319393],\"fixed\":false},\"HandL<1>\":{\"id\":\"HandL<1>\",\"source\":\"./HandL.usda\",\"position\":[299.603510105968,798.1345554013504,-39.23133108350553],\"rotation\":[0.6852454890827367,-0.06039178618908071,-0.7153681617829833,0.12263704562606233],\"fixed\":false},\"Thigh<2>\":{\"id\":\"Thigh<2>\",\"source\":\"./Thigh.usda\",\"position\":[-92.0,787.2027974735408,0.0],\"rotation\":[0.9953961983671789,0.09584575252022398,0.0,0.0],\"fixed\":false},\"Shin<2>\":{\"id\":\"Shin<2>\",\"source\":\"./Shin.usda\",\"position\":[-92.0,414.18446776342853,-72.50741824308702],\"rotation\":[0.9271838545667874,0.374606593415912,0.0,0.0],\"fixed\":false},\"Foot<2>\":{\"id\":\"Foot<2>\",\"source\":\"./Foot.usda\",\"position\":[-92.0,140.8353436347411,-336.477599017506],\"rotation\":[0.9880557142773011,0.1540970651374401,0.0,0.0],\"fixed\":false},\"Shoulder<2>\":{\"id\":\"Shoulder<2>\",\"source\":\"./Shoulder.usda\",\"position\":[-220.3452456643735,1269.2027974735408,-27.05499423594274],\"rotation\":[0.9705562544876218,-0.23300994119483354,-0.05936176352790319,-0.014251498524586289],\"fixed\":false},\"UpperArm<2>\":{\"id\":\"UpperArm<2>\",\"source\":\"./UpperArm.usda\",\"position\":[-220.3452456643735,1269.2027974735408,-27.05499423594274],\"rotation\":[0.9664461937748055,-0.22763417902205696,-0.07746052030367866,-0.09035653199093513],\"fixed\":false},\"Forearm<2>\":{\"id\":\"Forearm<2>\",\"source\":\"./Forearm.usda\",\"position\":[-278.07180926857745,1027.192689756402,90.09342281349339],\"rotation\":[0.6927846974331914,-0.7112558807653234,-0.01678101096203122,-0.11782543337598077],\"fixed\":false},\"HandR<1>\":{\"id\":\"HandR<1>\",\"source\":\"./HandR.usda\",\"position\":[-323.91780174076774,1036.8788924864139,330.5707033430955],\"rotation\":[0.5414904936709665,-0.4691168864159432,0.43245841949311076,-0.5474459859683919],\"fixed\":false}},\"mates\":{\"Mate1\":{\"type\":\"concentric\",\"refs\":[[\"Pelvis<1>\",\"Revolve1/side/L16#2\"],[\"Torso<1>\",\"Extrude2/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate2\":{\"type\":\"distance\",\"refs\":[[\"Pelvis<1>\",\"Top\"],[\"Torso<1>\",\"Origin\"]],\"value\":120.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate3\":{\"type\":\"concentric\",\"refs\":[[\"Torso<1>\",\"Revolve6/side/L15\"],[\"Head<1>\",\"Revolve8/side/L18\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate4\":{\"type\":\"distance\",\"refs\":[[\"Torso<1>\",\"Top\"],[\"Head<1>\",\"Origin\"]],\"value\":432.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate5\":{\"type\":\"concentric\",\"refs\":[[\"Pelvis<1>\",\"Extrude1/side/C2\"],[\"Thigh<1>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate6\":{\"type\":\"distance\",\"refs\":[[\"Pelvis<1>\",\"Right\"],[\"Thigh<1>\",\"Origin\"]],\"value\":92.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate7\":{\"type\":\"concentric\",\"refs\":[[\"Thigh<1>\",\"Extrude4/side/C2\"],[\"Shin<1>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate8\":{\"type\":\"coincident\",\"refs\":[[\"Thigh<1>\",\"Right\"],[\"Shin<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate9\":{\"type\":\"concentric\",\"refs\":[[\"Shin<1>\",\"Extrude6/side/C2\"],[\"Foot<1>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate10\":{\"type\":\"coincident\",\"refs\":[[\"Shin<1>\",\"Right\"],[\"Foot<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate11\":{\"type\":\"concentric\",\"refs\":[[\"Torso<1>\",\"Extrude7/side/C2\"],[\"Shoulder<1>\",\"Extrude1/side/C2#2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate12\":{\"type\":\"distance\",\"refs\":[[\"Torso<1>\",\"Right\"],[\"Shoulder<1>\",\"Origin\"]],\"value\":222.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate13\":{\"type\":\"concentric\",\"refs\":[[\"Shoulder<1>\",\"Extrude3/side/C2#2\"],[\"UpperArm<1>\",\"Extrude1/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate14\":{\"type\":\"coincident\",\"refs\":[[\"Shoulder<1>\",\"Front\"],[\"UpperArm<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate15\":{\"type\":\"concentric\",\"refs\":[[\"UpperArm<1>\",\"Extrude3/side/C2\"],[\"Forearm<1>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate16\":{\"type\":\"coincident\",\"refs\":[[\"UpperArm<1>\",\"Right\"],[\"Forearm<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate17\":{\"type\":\"concentric\",\"refs\":[[\"Forearm<1>\",\"Revolve6/side/L16#2\"],[\"HandL<1>\",\"Revolve1/side/L11\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate18\":{\"type\":\"distance\",\"refs\":[[\"Forearm<1>\",\"Top\"],[\"HandL<1>\",\"Origin\"]],\"value\":245.0,\"aligned\":true,\"sign\":-1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate19\":{\"type\":\"concentric\",\"refs\":[[\"Pelvis<1>\",\"Extrude1/side/C2\"],[\"Thigh<2>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate20\":{\"type\":\"distance\",\"refs\":[[\"Pelvis<1>\",\"Right\"],[\"Thigh<2>\",\"Origin\"]],\"value\":92.0,\"aligned\":true,\"sign\":-1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate21\":{\"type\":\"concentric\",\"refs\":[[\"Thigh<2>\",\"Extrude4/side/C2\"],[\"Shin<2>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate22\":{\"type\":\"coincident\",\"refs\":[[\"Thigh<2>\",\"Right\"],[\"Shin<2>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate23\":{\"type\":\"concentric\",\"refs\":[[\"Shin<2>\",\"Extrude6/side/C2\"],[\"Foot<2>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate24\":{\"type\":\"coincident\",\"refs\":[[\"Shin<2>\",\"Right\"],[\"Foot<2>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate25\":{\"type\":\"concentric\",\"refs\":[[\"Torso<1>\",\"Extrude7/side/C2\"],[\"Shoulder<2>\",\"Extrude1/side/C2#2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate26\":{\"type\":\"distance\",\"refs\":[[\"Torso<1>\",\"Right\"],[\"Shoulder<2>\",\"Origin\"]],\"value\":222.0,\"aligned\":true,\"sign\":-1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate27\":{\"type\":\"concentric\",\"refs\":[[\"Shoulder<2>\",\"Extrude3/side/C2#2\"],[\"UpperArm<2>\",\"Extrude1/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate28\":{\"type\":\"coincident\",\"refs\":[[\"Shoulder<2>\",\"Front\"],[\"UpperArm<2>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate29\":{\"type\":\"concentric\",\"refs\":[[\"UpperArm<2>\",\"Extrude3/side/C2\"],[\"Forearm<2>\",\"Revolve1/side/L14\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate30\":{\"type\":\"coincident\",\"refs\":[[\"UpperArm<2>\",\"Right\"],[\"Forearm<2>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate31\":{\"type\":\"concentric\",\"refs\":[[\"Forearm<2>\",\"Revolve6/side/L16#2\"],[\"HandR<1>\",\"Revolve1/side/L11\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate32\":{\"type\":\"distance\",\"refs\":[[\"Forearm<2>\",\"Top\"],[\"HandR<1>\",\"Origin\"]],\"value\":245.0,\"aligned\":true,\"sign\":-1.0,\"suppressed\":false,\"expr\":null,\"data\":null}}}"
+
+    def Xform "Pelvis_1" (
+        prepend references = @./Pelvis.usda@
+    )
+    {
+        custom string agentcad:component = "Pelvis<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 787.202797474, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Torso_1" (
+        prepend references = @./Torso.usda@
+    )
+    {
+        custom string agentcad:component = "Torso<1>"
+        matrix4d xformOp:transform = ( (0.992546152, 0, 0.121869343, 0), (0, 1, 0, 0), (-0.121869343, 0, 0.992546152, 0), (0, 907.202797474, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Head_1" (
+        prepend references = @./Head.usda@
+    )
+    {
+        custom string agentcad:component = "Head<1>"
+        matrix4d xformOp:transform = ( (0.996194698, 0, -0.087155743, 0), (0, 1, 0, 0), (0.087155743, 0, 0.996194698, 0), (0, 1339.202797474, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Thigh_1" (
+        prepend references = @./Thigh.usda@
+    )
+    {
+        custom string agentcad:component = "Thigh<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.857167301, -0.515038075, 0), (0, 0.515038075, 0.857167301, 0), (92, 787.202797474, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shin_1" (
+        prepend references = @./Shin.usda@
+    )
+    {
+        custom string agentcad:component = "Shin<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.998629535, 0.052335956, 0), (0, -0.052335956, 0.998629535, 0), (92, 461.479223207, 195.714468466, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Foot_1" (
+        prepend references = @./Foot.usda@
+    )
+    {
+        custom string agentcad:component = "Foot<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (92, 82, 175.826805094, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shoulder_1" (
+        prepend references = @./Shoulder.usda@
+    )
+    {
+        custom string agentcad:component = "Shoulder<1>"
+        matrix4d xformOp:transform = ( (0.992546152, -0, 0.121869343, 0), (-0.060934672, 0.866025404, 0.496273076, 0), (-0.105541947, -0.5, 0.859570182, 0), (220.345245664, 1269.202797474, 27.054994236, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "UpperArm_1" (
+        prepend references = @./UpperArm.usda@
+    )
+    {
+        custom string agentcad:component = "UpperArm<1>"
+        matrix4d xformOp:transform = ( (0.970793979, 0.135476221, 0.198003143, 0), (-0.215452891, 0.855363194, 0.471098565, 0), (-0.105541947, -0.5, 0.859570182, 0), (220.345245664, 1269.202797474, 27.054994236, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Forearm_1" (
+        prepend references = @./Forearm.usda@
+    )
+    {
+        custom string agentcad:component = "Forearm<1>"
+        matrix4d xformOp:transform = ( (0.970793979, 0.135476221, 0.198003143, 0), (-0.081668242, 0.962625974, -0.258227674, 0), (-0.225586678, 0.234515302, 0.945575605, 0), (279.5947907, 1033.97791913, -102.497111194, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "HandL_1" (
+        prepend references = @./HandL.usda@
+    )
+    {
+        custom string agentcad:component = "HandL<1>"
+        matrix4d xformOp:transform = ( (-0.053582904, 0.254477687, 0.965593071, 0), (-0.081668242, 0.962625974, -0.258227674, 0), (-0.995218152, -0.092694878, -0.030797549, 0), (299.603510106, 798.134555401, -39.231331084, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Thigh_2" (
+        prepend references = @./Thigh.usda@
+    )
+    {
+        custom string agentcad:component = "Thigh<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.981627183, 0.190808995, 0), (0, -0.190808995, 0.981627183, 0), (-92, 787.202797474, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shin_2" (
+        prepend references = @./Shin.usda@
+    )
+    {
+        custom string agentcad:component = "Shin<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.7193398, 0.69465837, 0), (0, -0.69465837, 0.7193398, 0), (-92, 414.184467763, -72.507418243, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Foot_2" (
+        prepend references = @./Foot.usda@
+    )
+    {
+        custom string agentcad:component = "Foot<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.952508189, 0.304512972, 0), (0, -0.304512972, 0.952508189, 0), (-92, 140.835343635, -336.477599018, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shoulder_2" (
+        prepend references = @./Shoulder.usda@
+    )
+    {
+        custom string agentcad:component = "Shoulder<2>"
+        matrix4d xformOp:transform = ( (0.992546152, 0, 0.121869343, 0), (0.055327524, 0.891006524, -0.450606523, 0), (-0.10858638, 0.4539905, 0.884365097, 0), (-220.345245664, 1269.202797474, -27.054994236, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "UpperArm_2" (
+        prepend references = @./UpperArm.usda@
+    )
+    {
+        custom string agentcad:component = "UpperArm<2>"
+        matrix4d xformOp:transform = ( (0.97167113, -0.139384129, 0.19085932, 0), (0.209914777, 0.880036755, -0.425994244, 0), (-0.10858638, 0.4539905, 0.884365097, 0), (-220.345245664, 1269.202797474, -27.054994236, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Forearm_2" (
+        prepend references = @./Forearm.usda@
+    )
+    {
+        custom string agentcad:component = "Forearm<2>"
+        matrix4d xformOp:transform = ( (0.97167113, -0.139384129, 0.19085932, 0), (0.1871265, -0.039535521, -0.981539921, 0), (0.14435681, 0.98944884, -0.012333061, 0), (-278.071809269, 1027.192689756, 90.093422813, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "HandR_1" (
+        prepend references = @./HandR.usda@
+    )
+    {
+        custom string agentcad:component = "HandR<1>"
+        matrix4d xformOp:transform = ( (0.026565216, -0.998620689, 0.045288067, 0), (0.1871265, -0.039535521, -0.981539921, 0), (0.981976559, 0.034549417, 0.185818125, 0), (-323.917801741, 1036.878892486, 330.570703343, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

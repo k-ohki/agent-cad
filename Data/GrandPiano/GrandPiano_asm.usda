@@ -1,0 +1,187 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":8,\"variables\":{\"open\":\"34\"},\"components\":{\"Rim<1>\":{\"id\":\"Rim<1>\",\"source\":\"./Rim.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Frame<1>\":{\"id\":\"Frame<1>\",\"source\":\"./Frame.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Soundboard<1>\":{\"id\":\"Soundboard<1>\",\"source\":\"./Soundboard.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Plate<1>\":{\"id\":\"Plate<1>\",\"source\":\"./Plate.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"TuningPins<1>\":{\"id\":\"TuningPins<1>\",\"source\":\"./TuningPins.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Fallboard<1>\":{\"id\":\"Fallboard<1>\",\"source\":\"./Fallboard.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"StringsBass<1>\":{\"id\":\"StringsBass<1>\",\"source\":\"./StringsBass.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[0.9945218953682734,0.0,-0.10452846326765348,0.0],\"fixed\":true},\"StringsTenor<1>\":{\"id\":\"StringsTenor<1>\",\"source\":\"./StringsTenor.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[0.9986295347545739,0.0,0.05233595624294384,0.0],\"fixed\":true},\"StringsTreble<1>\":{\"id\":\"StringsTreble<1>\",\"source\":\"./StringsTreble.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Keyboard_asm<1>\":{\"id\":\"Keyboard_asm<1>\",\"source\":\"./Keyboard_asm.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Action_asm<1>\":{\"id\":\"Action_asm<1>\",\"source\":\"./Action_asm.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Lyre_asm<1>\":{\"id\":\"Lyre_asm<1>\",\"source\":\"./Lyre_asm.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Leg_asm<1>\":{\"id\":\"Leg_asm<1>\",\"source\":\"./Leg_asm.usda\",\"position\":[-640.0,0.0,-330.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Leg_asm<2>\":{\"id\":\"Leg_asm<2>\",\"source\":\"./Leg_asm.usda\",\"position\":[640.0,0.0,-330.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Leg_asm<3>\":{\"id\":\"Leg_asm<3>\",\"source\":\"./Leg_asm.usda\",\"position\":[-330.0,0.0,-2560.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Bench_asm<1>\":{\"id\":\"Bench_asm<1>\",\"source\":\"./Bench_asm.usda\",\"position\":[0.0,0.0,330.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Lid_asm<1>\":{\"id\":\"Lid_asm<1>\",\"source\":\"./Lid_asm.usda\",\"position\":[430.67546365327416,593.3240319928171,0.0],\"rotation\":[0.9563047559630354,0.0,0.0,0.29237170472273677],\"fixed\":false},\"Prop<1>\":{\"id\":\"Prop<1>\",\"source\":\"./Prop.usda\",\"position\":[39.23568868410564,1536.7187363976395,-895.0],\"rotation\":[0.9133119950111165,0.0,0.0,0.4072606042435412],\"fixed\":false},\"MusicRack_asm<1>\":{\"id\":\"MusicRack_asm<1>\",\"source\":\"./MusicRack_asm.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false}},\"mates\":{\"Mate1\":{\"type\":\"concentric\",\"refs\":[[\"Rim<1>\",\"Extrude4/side/C2\"],[\"Lid_asm<1>\",\"Lid<1>/Extrude2/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate2\":{\"type\":\"coincident\",\"refs\":[[\"Rim<1>\",\"Front\"],[\"Lid_asm<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate3\":{\"type\":\"angle\",\"refs\":[[\"Rim<1>\",\"Top\"],[\"Lid_asm<1>\",\"Top\"]],\"value\":34.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":\"open\",\"data\":null},\"Mate4\":{\"type\":\"concentric\",\"refs\":[[\"Rim<1>\",\"Extrude7/side/C2\"],[\"Prop<1>\",\"Extrude3/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate5\":{\"type\":\"distance\",\"refs\":[[\"Rim<1>\",\"Front\"],[\"Prop<1>\",\"Front\"]],\"value\":895.0,\"aligned\":true,\"sign\":-1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate6\":{\"type\":\"coincident\",\"refs\":[[\"Lid_asm<1>\",\"Lid<1>/Extrude1/start\"],[\"Prop<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate7\":{\"type\":\"coincident\",\"refs\":[[\"Rim<1>\",\"Right\"],[\"MusicRack_asm<1>\",\"Right\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate8\":{\"type\":\"coincident\",\"refs\":[[\"Rim<1>\",\"Top\"],[\"MusicRack_asm<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null}}}"
+
+    def Xform "Rim_1" (
+        prepend references = @./Rim.usda@
+    )
+    {
+        custom string agentcad:component = "Rim<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Frame_1" (
+        prepend references = @./Frame.usda@
+    )
+    {
+        custom string agentcad:component = "Frame<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Soundboard_1" (
+        prepend references = @./Soundboard.usda@
+    )
+    {
+        custom string agentcad:component = "Soundboard<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Plate_1" (
+        prepend references = @./Plate.usda@
+    )
+    {
+        custom string agentcad:component = "Plate<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "TuningPins_1" (
+        prepend references = @./TuningPins.usda@
+    )
+    {
+        custom string agentcad:component = "TuningPins<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Fallboard_1" (
+        prepend references = @./Fallboard.usda@
+    )
+    {
+        custom string agentcad:component = "Fallboard<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "StringsBass_1" (
+        prepend references = @./StringsBass.usda@
+    )
+    {
+        custom string agentcad:component = "StringsBass<1>"
+        matrix4d xformOp:transform = ( (0.978147601, 0, 0.207911691, 0), (0, 1, 0, 0), (-0.207911691, 0, 0.978147601, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "StringsTenor_1" (
+        prepend references = @./StringsTenor.usda@
+    )
+    {
+        custom string agentcad:component = "StringsTenor<1>"
+        matrix4d xformOp:transform = ( (0.994521895, 0, -0.104528463, 0), (0, 1, 0, 0), (0.104528463, 0, 0.994521895, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "StringsTreble_1" (
+        prepend references = @./StringsTreble.usda@
+    )
+    {
+        custom string agentcad:component = "StringsTreble<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Keyboard_asm_1" (
+        prepend references = @./Keyboard_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Keyboard_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Action_asm_1" (
+        prepend references = @./Action_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Action_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Lyre_asm_1" (
+        prepend references = @./Lyre_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Lyre_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Leg_asm_1" (
+        prepend references = @./Leg_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Leg_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-640, 0, -330, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Leg_asm_2" (
+        prepend references = @./Leg_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Leg_asm<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (640, 0, -330, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Leg_asm_3" (
+        prepend references = @./Leg_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Leg_asm<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-330, 0, -2560, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Bench_asm_1" (
+        prepend references = @./Bench_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Bench_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 330, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Lid_asm_1" (
+        prepend references = @./Lid_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Lid_asm<1>"
+        matrix4d xformOp:transform = ( (0.829037573, 0.559192903, 0, 0), (-0.559192903, 0.829037573, 0, 0), (0, 0, 1, 0), (430.675463653, 593.324031993, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Prop_1" (
+        prepend references = @./Prop.usda@
+    )
+    {
+        custom string agentcad:component = "Prop<1>"
+        matrix4d xformOp:transform = ( (0.6682776, 0.74391199, 0, 0), (-0.74391199, 0.6682776, 0, 0), (0, 0, 1, 0), (39.235688684, 1536.718736398, -895, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MusicRack_asm_1" (
+        prepend references = @./MusicRack_asm.usda@
+    )
+    {
+        custom string agentcad:component = "MusicRack_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

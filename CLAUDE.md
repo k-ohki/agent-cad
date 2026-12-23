@@ -1,0 +1,154 @@
+# AgentCAD — 引き継ぎメモ（新しいセッションは最初にこれを読む）
+
+フィーチャーベースのパラメトリック 3D CAD を自作している。利用者は 1 人（このリポジトリの持ち主）、ローカル実行のみ。
+**主目的は機械系 3D CAD の中核機能（スケッチ拘束ソルバ、フィーチャーツリー、アセンブリ合致）を自前で実装すること**。
+形状演算（BRep）は外部カーネル solidcore に任せ、`core/agentcad_kernel` から呼ぶ（D76）。
+**本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
+**操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
+
+最終更新: 2026-12-23（D1〜D117 まで実装・確認済み。中核の Rust 化は済んだ。`docs/PLAN.md` 6.1 章）
+
+## 作業環境（利用者の Windows PC の Claude Code）
+- リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
+- Rust（本体は 1.89 以上、殻は 1.92 以上）。ビルドはリポジトリの場所で `cargo build`（開発用。依存は最適化する）か `cargo build --release`。結果は `target/`
+- Python 3.12 の venv（numpy・pytest・ruff・playwright、AI には `plugins/ai/requirements.txt`）。以下の `python` はその venv のもの。
+  場所は PC ごとに違うので、最初に利用者に聞くか探す
+- Tauri: `cd app` → `pnpm install` → `pnpm tauri dev`。Rust の変更はその場でビルドして確かめる
+- 公開しない手元のもの（.gitignore 済み）: `Data/` の中の作業データ（写真から作った装置のモデルなど。作例の `Data/RadialEngine`・`PocketWatch`・`Locomotive`・`Orrery`・`Mansion`・`Unit`・`Robot`・`Gearbox`・`GrandPiano`・`SportsCar`・`FighterJet`・`Rocket` と `sample_kit.py`・`render_blender.py` だけは公開する）、`memo.txt`、
+  `*.bundle`、`*.lnk`、`agentcad.config.json`、`app/package-lock.json`
+- Git Bash の注意: ヒアドキュメント（`<<'EOF'`）の中でも `\\` が `\` に縮むことがある。バックスラッシュを含む Python は
+  Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
+
+## 引き継ぎ（2026-12-23 時点）
+- 状態: D1〜D117 実装済み。テストは Mac で全部通る（2026-12-23。`-m slow` と ui_smoke も）
+- **Windows での確認は当面保留**（利用者の決定）。Rust 化が済み Mac で確かめた時点にタグ `rust-core-mac-verified` を付けた。Windows で問題が出たら、まずこの版で切り分ける
+- 次の作業と順番: `docs/PLAN.md` 6 章の N1〜N8（すべて済み。次の候補はバックログから利用者と決める）
+- Python のモジュールのビルド（maturin）は要らなくなった。`agentcad.config.json` は AI が使う Python を指定するときだけ
+- カーネルの置き換え（usd-brep → solidcore。D76、`docs/HANDOFF_solidcore.md`）。Windows のデスクトップ版で動作を確認
+  （2026-12-22。サーバのログにエラーなし、車のデモの形状フィーチャーはすべて正常）。**利用者の確認待ち**: Windows でのテストの結果、
+  見た目の細部（面・エッジの分け方）、車のデモの速さ
+- 利用者の確認待ち: DXF の日本語（D60）、実際の AI の API（D67）、デスクトップ版での「動かしてみる」の体感と「その他の色…」（D69・D70）
+- ファイルの読み込み・書き出し（STL・3MF・OBJ。D71）を実装。**利用者の確認待ち**: 実際のスライサ・Blender で開けるか、
+  手元の STL を開いたときの面の分かれ方。STEP は D89 で実装（ほかの CAD とのやりとりは確認待ち）
+- GLB の書き出し（Blender でのレンダリング用。D74、2026-11-16）。**利用者の確認待ち**: Blender で読んだときの見え方（部品・色・
+  曲面のなめらかさ・稜線）、ui_smoke（GLB のボタンを足した）、実カーネルの部品での書き出し
+- 作例に残っている小さな問題（2026-12-23。直すかは利用者と決める）:
+  - `Data/FighterJet` の図面（`Jet_drawing`）で、翼の端の線が少し途切れている（平面図・等角投影図。翼端の覆いと翼が重なる所。原因は未調査）
+  - `Data/SportsCar` のつなぎ目に小さな重なりがある（干渉チェックで、ハンドルの軸と計器盤が約 103 cm³、車輪とそれを支える部品が 4〜16 cm³）
+- 次の候補: `docs/PLAN.md` 6 章。ほかに今回の作業で出たもの: 断面の切り口を部品・
+  フィーチャーの色で塗る（今はパートの色一色）
+
+## まず読む資料
+| ファイル | 内容 |
+|---|---|
+| `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
+| `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
+| `docs/DECISIONS.md` | 設計判断 D1〜D117 と理由、未解決の課題 |
+| `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
+| `docs/HANDOFF_solidcore.md` | solidcore への置き換えの経緯・ビルドの注意 |
+| `docs/USABILITY.md` | 使い勝手の確認項目と調査結果（手本の CAD との比較。セッションをまたいで積み上げる） |
+
+## 現在の状態（2026-11-14 の区切り）
+- 揃っているもの: 拘束ソルバ、スケッチ（作図ツール一式・スマート寸法・作図中の推測とスナップ・パターン・ミラー・オフセット・トリム・スプライン・楕円・文字・
+  エンティティ変換・外部参照）、フィーチャー（押し出し / カット・回転・スイープ・穴ウィザード・フィレット・面取り・シェル・
+  ロフト・リブ・抜き勾配・共通部分（積。D116）・参照平面・直線 / 円形パターン・ミラー）、式と変数、アセンブリ（サブアセンブリ・合致と式・干渉チェック・部品のパターン。D109〜D112）、評価（計測・質量特性）、
+  2 次元図面（PDF・DXF。用紙に直接描く 2 次元 CAD も。D115）、USD（.usda）保存、STL・3MF・OBJ の書き出しと読み込み（参照用のボディ。D71）、Blender でのレンダリング用の GLB の書き出し（D74）、STEP の読み書き（D89）、Tauri のデスクトップ版（文書ごとのウィンドウ）、断面表示（ハンドル付き）、
+  デモ部品（板・車）
+- すべて実カーネル（usd-brep）で確認済み。solidcore への置き換え後は実カーネルの 2 本のテストが全部通る（D76）。利用者の確認待ちは **DXF の日本語（Shift-JIS にした版。D60）** だけ
+- 性能の今の値（Mac、release、API 越し。`bench_regen.py` は毎回新しい寸法）: 車のデモの作成 0.30 秒・全体の再生成 0.30 秒・板 0.02 秒。以下は Python 版の本体のころの記録
+- アセンブリを開くと部品を並列に再生成する（D95）。マンションを開く時間 50.8 → 9.3 秒（Mac）
+- 性能（この PC、usd-brep）: 車のデモの作成 1.43 秒・全体の再生成 1.28 秒。残りの約 8 割はカーネルの中（D64・D65）。
+  solidcore はクラウド（4 コア）で 1.82 秒・1.71 秒。同じ Mac で比べると usd-brep 0.68 秒・0.61 秒 → solidcore 0.62 秒・0.56 秒 → 押し出しの高速化（D81）で 0.32 秒・0.25 秒（2026-12-22）。
+  この再生成は `bench_regen.py`（同じ 2 つの寸法の往復）の値で、毎回新しい寸法にすると 0.37 秒 → ブーリアンの高速化（D83）で 0.33 秒 → カーネル層の Rust 化（D84）で 0.29 秒
+- 外観（色）: パート・フィーチャー・面。右クリックの「外観」、API `appearance.set`（D69）
+- 体積など普段使わない計算は既定でオフ（ステータスバーの「体積」で切り替え。D66）
+- AI エージェント（D67）: 標準ツールバーの「AI」。Claude（既定 claude-opus-5-5、公式 SDK `anthropic`。`plugins/ai` のプラグイン）と
+  OpenAI 互換。テストは偽のモデル・偽の API サーバで確かめ、**実際の API では利用者のキーで確認待ち**。
+  AI の道具やシステムプロンプトを変えたら `plugins/ai/tests` と ui_smoke の scenario_agent を流す
+
+## フィーチャーを足すとき（D59）
+（パスは `core/agentcad_app/src` から）
+1. `part/features/` に構造体を書いて `Behavior` を実装し（`info()` に画面の名前と設定、必要なら hidden_dims / option_changed / dim_edited）、
+   `part/feature.rs` の `Kind` に足す
+2. `api/features.rs`: 作るときの既定値と検査、新しい設定・寸法の画面の名前（`option_label`・`dim_label`）。引数の説明は `api/help.txt`
+3. カーネルの新しい操作が要るなら `kernel/mod.rs` → `kernel/solidcore.rs`（と `agentcad_kernel/src/solid.rs`）。面の由来（`Origin`）も返す。
+   solidcore の関数は推測で書かず（ソースは `~/.cargo/git/checkouts/solidcore-*/4259cbe`）、テストで実際の振る舞いを確かめてから
+4. UI: `app/web/toolbar.js`（ボタンとアイコン）、`app.js`（押したときの `addFeature`）。右のパネルは設定から自動で出る
+5. テスト: カーネルの条件は `kernel/tests.rs`、API からの使い方は `core/tests/test_part_real_kernel.py`
+
+## 構成（どこに何があるか）
+```
+core/agentcad_core 拘束ソルバ（Rust。D94）: kinds.rs（残差の式の表）、dual.rs（自動微分）、linalg.rs、system.rs（求解・継続法（D113）・ドラッグ・診断）。ほかに hlr.rs（隠線処理）・polyline.rs（折れ線の当てはめ）・loops.rs・interference.rs（干渉チェック。D97）・naming.rs・usd.rs（D96）・bezier.rs（スプライン・楕円。D104）。必ず要る
+core/agentcad_kernel solidcore を包む（solid.rs: 立体と演算、origins.rs: 面の由来、view.rs・facemesh.rs: メッシュ、mitre.rs: 角のある経路）
+core/agentcad_app  本体（src/）
+  sketch/          スケッチ（entities.rs: 要素、constraints.rs: 拘束の種類の表、ops/: 作図・スマート寸法・トリム・ミラー・パターン・オフセット）
+  curves2.rs       平面の線分・円弧・スプライン（スケッチの編集とカーネルで共用）
+  lettering.rs     文字の輪郭（PC のフォントから。D105）
+  part/            フィーチャー（feature.rs: 種類と決まりごと、features/: 種類ごとの実装、holes.rs: 穴の規格、document.rs: 差分再生成・ロールバック・
+                   抑制・エラー隔離、appearance.rs: 色）
+  naming.rs        トポロジカルネーミング（永続名）と参照の解決（救済・候補提示）
+  kernel/          カーネルの入口（mod.rs）、solidcore.rs、prism.rs（押し出しのみの簡易形状）、meshbody.rs（取り込んだメッシュ。D71）
+  assembly/        アセンブリと合致（mates.rs: 種類と残差、mod.rs: 求解・ドラッグ・D99）
+  drawing/         2 次元図面（D60）: view.rs（投影・隠線）、section.rs（断面。D92）、draft.rs（用紙に描く線。D115）、region.rs（ハッチングの領域）、document.rs（シート・ビュー・寸法）、render.rs（描く要素の一覧）、pdf.rs・dxf.rs
+  history.rs・expr.rs・workspace.rs・usd.rs・exchange.rs・meshio/
+                   Undo/Redo、式・変数、開いている文書・保存、.usda、取り込み・書き出し（STEP は D89）、STL・3MF・OBJ・GLB
+  api/             API（mod.rs: メソッドの表、documents.rs・features.rs・sketch.rs・assembly.rs・drawing.rs、state.rs: 返す状態、help.txt: 説明、dialogs.rs）
+  recovery.rs        自動の回復用の保存（D114）
+  server.rs・launch.rs・plugins.rs
+                   HTTP サーバ、起動のしかた（ブラウザ版と殻で共用）、プラグイン
+core/tests         本体を起動して HTTP の API で確かめるテスト（Python）
+plugins/ai         AI アシスタント（D67）: agent/（設定・接続先・道具・会話、modeling.py: 形を Python で書く道具。作例と共用。D103）、web/（画面のパネル）、tests/
+app/package.json   tauri-cli（pnpm tauri dev / build）
+app/src-tauri      Tauri 2 の殻（src/main.rs: ウィンドウ、本体は同じプロセスの中で動く。D100、src/close.rs: 閉じる前の確認（D86）、起動画面 dist/index.html、icons。gen/ は生成物で無視）
+app/web            UI（外部ライブラリなし）。部品: viewer.js（自作 WebGL2。断面表示とハンドルも）、sketch.js・asm.js（編集器）、
+                   sketch_dims.js・sketch_tools.js・sketch_curves.js・vec2.js（スケッチの寸法の形・ツールの表・要素の折れ線・平面の計算。状態なし）、
+                   shortcuts.js（S のバー・Enter・スペース。D101）、tree_order.js（ツリーの入れ子とドラッグ。D102）、
+                   dim_label.js（寸法の描画と値の入力欄。スケッチと 3D の寸法で共用）、feature_dims.js（フィーチャーの寸法を 3D に出す。D88）、
+                   select.js（選択・計測の計算）、toolbar.js（ツールバーの DOM とアイコン）。画面: core.js（土台: DOM・RPC・状態 app・
+                   編集器の実体・ui 表）← save.js（保存と閉じる前の確認。D86）/ evaluate.js / sketch_ui.js / props.js / windows.js ← asm_ui.js・drawing_ui.js（図面。
+                   キャンバスは drawing.js）・agent_ui.js（AI パネル）← app.js（パートの画面・断面のパネル・起動）。下の層から上の層の関数を呼ぶときは core.js の ui 表を通す
+scripts            ui_smoke.py（ヘッドレス Chrome で UI を操作して検証）、agentcad.py（本体を起動して API を呼ぶ。テスト・作例で共用）、bench_regen.py（性能）、
+                   *_probe_*.py（カーネルの調査。以前のカーネル・Python 版の記録で、今は動かない）
+Data               公開する作例（RadialEngine・PocketWatch・Locomotive・Orrery・Mansion・Unit・Robot・Gearbox・GrandPiano・SportsCar・FighterJet・Rocket）と、作るための共通の道具
+                   sample_kit.py（D85。形を書く部分は plugins/ai/agent/modeling.py）、写真のように描く render_blender.py（Blender の中で動く。D90）
+run.bat            利用者用の起動（cargo run --release --）
+```
+設計の要点: 文書・操作・計算は本体（Rust）、UI は状態を持たず API の返す状態を描くだけ（D1・D98）。
+編集系 API は 1 回 = 1 トランザクション（Undo 1 回分）で文書の状態を返す。
+
+## solidcore の注意（D76）
+- 必要な Rust: カーネルは 1.88 以上、Tauri の殻は 1.92 以上（各 `Cargo.toml` の `rust-version`）
+- ビルド: 初回は solidcore 全体で約 20 分・並列 2 でメモリ最大約 8 GB（並列を増やすと OOM）。2 回目からは変えたクレートだけ。
+  型だけなら `cargo check` が約 4 分（クラウドの 4 コアで計測）。sccache と共有の CARGO_TARGET_DIR を使う
+- 円柱の側面が半分 2 枚、円が半円 2 本で来る → faces.rs・view.rs でまとめている
+- 面の由来はカーネルの印（provenance）を読む（D77）。重なった面・まとまった面は先のフィーチャーの名前
+- 角のある経路はスイープできない → agentcad_kernel の mitre.rs で区間に分け、solid.rs の sweep で留め継ぎに組み立てている
+- 調べるときは `Solid.describe()`（面の曲面とエッジの隣接面）
+
+## 作業の決まり
+- 確認方法（リポジトリの場所で。Python は上の venv）
+  - `cargo test -p agentcad-core -p agentcad-kernel -p agentcad-app`（solidcore 入り。`cargo test` だけではソルバとカーネル層のテストが流れない）と `cargo test --no-default-features`（簡易カーネル）。体裁は `cargo fmt`、`cargo clippy --all-targets`
+  - `cargo build` してから `cd core && python -m pytest -q`（作例をすべて開くのは `-m slow`。作例ごとに `-k Orrery` のように分けて並列に流す）。
+    使う実行ファイルは `target/` の release と debug の新しいほう（環境変数 `AGENTCAD_EXE` で選べる）
+  - AI: `python -m pytest -q plugins/ai/tests`
+  - `ruff format . && ruff check .`（設定は `pyproject.toml`。D79）
+  - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）
+  - 殻: `cargo build -p agentcad-desktop`（Rust 1.92 以上）
+  - 性能: ドラッグ 100ms 以内は `cargo test` で監視。再生成は `cargo build --release` のあと `python scripts/bench_regen.py`
+- git: 1 論点 1 コミット。仕様・判断・計画が変わるときは同じ変更で `docs/` も更新する。
+  コミットメッセージは英語、ドキュメントとコード内コメントは日本語
+- 新しい判断は `docs/DECISIONS.md` に D 番号を振って追記。計画と変更履歴は `docs/PLAN.md`
+- 使い勝手を調べた・直したら `docs/USABILITY.md` の表と「調査の記録」を更新する
+- 利用者への説明は日本語で簡潔に（利用者の希望）。報告には「確認できたこと / できていないこと」を明記する
+- 起動・ビルド用のバッチファイルや便利スクリプト・インストーラは作らない（利用者がコマンドを打つ。手順は README に書く）
+- README は英語版（`README.md`。GitHub で最初に出る）と日本語版（`README.ja.md`）の 2 つ。片方を変えたらもう片方も同じ内容に直す
+- 利用者に試してもらう手順は Windows のコマンドで書く。画面出力を `>` でファイルに向けない（スクリプトは自分でレポートを書く）
+
+## よく使う入口
+- 起動（利用者）: `run.bat --demo`（板のデモ）/ `run.bat --demo car`（車のデモ）。デスクトップ版は `cd app` → `pnpm tauri dev`
+- 起動（開発で画面だけ見る）: `cargo run --no-default-features -- --no-browser`
+- 保存形式: `docs/SPEC.md` 8 章（`.usda`。定義は `agentcad:definition` の JSON 文字列。旧 `.ucpart/.ucasm` は開くだけ）
+- API の一覧: `docs/SPEC.md` 9 章、実装は `core/agentcad_app/src/api/`、引数の説明は `api/help.txt`
+- API を画面の外（スクリプト・curl）から呼ぶときは `Content-Type: application/json` を付ける（無いと 403。D75）
+- 画面のデバッグ用フック: `window.__agentcad = { viewer, sketch, asm, drawing, app, refresh, ... }`
+- ツールバー（D53）: 画面の自動操作でタブ内のボタンを押すときは `scripts/ui_smoke.py` の `cmd()` を使う

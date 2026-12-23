@@ -1,0 +1,34 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":0,\"variables\":{},\"components\":{\"Pad_asm<1>\":{\"id\":\"Pad_asm<1>\",\"source\":\"./Pad_asm.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Rocket_asm<1>\":{\"id\":\"Rocket_asm<1>\",\"source\":\"./Rocket_asm.usda\",\"position\":[0.0,5900.0,0.0],\"rotation\":[0.7071067811865476,0.0,0.7071067811865475,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "Pad_asm_1" (
+        prepend references = @./Pad_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Pad_asm<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Rocket_asm_1" (
+        prepend references = @./Rocket_asm.usda@
+    )
+    {
+        custom string agentcad:component = "Rocket_asm<1>"
+        matrix4d xformOp:transform = ( (0, 0, -1, 0), (0, 1, 0, 0), (1, 0, 0, 0), (0, 5900, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}
