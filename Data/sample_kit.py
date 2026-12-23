@@ -120,7 +120,7 @@ SKIES = {
 
 def shoot(here, shots, out=None, size=(1600, 900)):
     """shots = [(画像の名前, 文書のファイル名, 設定), …]。設定: yaw, pitch, target, dist, sky（省くと画面ごと）、ortho、style、section、size。
-    文書が図面なら設定は使わず、図面の PDF も drawing.png にする。環境変数 SHOTS=名前,名前 で一部だけ。"""
+    文書が図面なら設定は使わず、図面の PDF も画像にする（ui_drawing なら drawing.png）。環境変数 SHOTS=名前,名前 で一部だけ。"""
     from playwright.sync_api import sync_playwright
 
     out = out or os.path.join(here, "screenshots")
@@ -155,7 +155,7 @@ def shoot(here, shots, out=None, size=(1600, 900)):
             pg.screenshot(path=os.path.join(out, name + ".png"))
             pg.context.close()
             if doc.endswith("_drawing"):
-                pdf_to_png(os.path.join(here, doc + ".pdf"), os.path.join(out, "drawing.png"), 3200)
+                pdf_to_png(os.path.join(here, doc + ".pdf"), os.path.join(out, name.removeprefix("ui_") + ".png"), 3200)
             print("撮影:", name, flush=True)
         b.close()
 
