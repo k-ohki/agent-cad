@@ -21,7 +21,9 @@
 
 ## 引き継ぎ（2026-12-24 時点）
 - 状態: D1〜D122 実装済み（カーネルの自前化は K4 のスイープまで。次は K5 のスプライン）。テストは Mac で全部通る（2026-12-24。`-m slow` と ui_smoke も）
-- **Windows での確認は当面保留**（利用者の決定）。Rust 化が済み Mac で確かめた時点にタグ `rust-core-mac-verified` を付けた。Windows で問題が出たら、まずこの版で切り分ける
+- Windows 実機（Windows 11、Rust 1.100.1 の MSVC、tauri-cli 2.13.1）で、`ac686ec` のビルドと起動を確認済み（2026-12-24、利用者）: 本体と殻のリリースビルド・
+  `pnpm tauri build`・板と車のデモ・デスクトップ版の起動と終了。Rust コードの修正は不要だった。**まだ流していない**: Windows での `cargo test`・Python のテスト・
+  ui_smoke・画面の操作・AI アシスタント。問題が出たら、Mac で確かめた時点のタグ `rust-core-mac-verified` で切り分ける
 - 次の作業と順番: `docs/PLAN.md` 6 章の N1〜N8（すべて済み。次の候補はバックログから利用者と決める）
 - Python のモジュールのビルド（maturin）は要らなくなった。`agentcad.config.json` は AI が使う Python を指定するときだけ
 - カーネルの置き換え（usd-brep → solidcore。D76、`docs/HANDOFF_solidcore.md`）。Windows のデスクトップ版で動作を確認
@@ -131,7 +133,7 @@ run.bat            利用者用の起動（cargo run --release --）
 - 確認方法（リポジトリの場所で。Python は上の venv）
   - `cargo test -p agentcad-core -p agentcad-brep -p agentcad-kernel -p agentcad-app`（solidcore 入り。自前のカーネルとの答え合わせは `cargo test -p agentcad-app agreement -- --ignored --nocapture`。`cargo test` だけではソルバとカーネル層のテストが流れない）と `cargo test --no-default-features`（簡易カーネル）。体裁は `cargo fmt`、`cargo clippy --all-targets`
   - `cargo build` してから `cd core && python -m pytest -q`（作例をすべて開くのは `-m slow`。作例ごとに `-k Orrery` のように分けて並列に流す）。
-    使う実行ファイルは `target/` の release と debug の新しいほう（環境変数 `AGENTCAD_EXE` で選べる）
+    使う実行ファイルは Cargo の出力先（`cargo metadata` に聞く）の release と debug の新しいほう（環境変数 `AGENTCAD_EXE` で選べる）
   - AI: `python -m pytest -q plugins/ai/tests`
   - `ruff format . && ruff check .`（設定は `pyproject.toml`。D79）
   - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）
