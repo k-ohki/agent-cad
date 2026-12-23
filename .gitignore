@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 node_modules/
 target/
+/dist/
 .venv/
 scripts/*_report.txt
 agentcad.config.json
