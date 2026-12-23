@@ -328,7 +328,8 @@ function renderTree(st) {
   let barPlaced = false;
   order.forEach((t) => {
     const parent = owner[t.id], kids = children[t.id], start = groupStart(st.tree, t, kids);
-    const open = kids && (app.treeOpen.has(t.id) || kids.some((k) => k.id === app.selected || k.id === st.sketch?.id));
+    const openKey = `${st.doc}/${t.id}`;                          // ID は文書ごとに同じ名前になる
+    const open = kids && (app.treeOpen.has(openKey) || kids.some((k) => k.id === app.selected || k.id === st.sketch?.id));
     if (parent && !order.isOpen?.has(parent)) return;
     if (open) (order.isOpen ||= new Set()).add(t.id);
     if (!parent && !barPlaced && start >= rb) { ol.append(rollbackBar()); barPlaced = true; }
@@ -350,7 +351,7 @@ function renderTree(st) {
       oncontextmenu: (e) => { e.preventDefault(); featureMenu(e, t); },
     }, kids ? el("span", { class: "fold", title: open ? "閉じる" : "使っているスケッチを出す", onclick: (e) => {
       e.stopPropagation();
-      if (open) { app.treeOpen.delete(t.id); if (kids.some((k) => k.id === app.selected)) app.selected = null; } else app.treeOpen.add(t.id);
+      if (open) { app.treeOpen.delete(openKey); if (kids.some((k) => k.id === app.selected)) app.selected = null; } else app.treeOpen.add(openKey);
       renderTree(app.state);
     } }, open ? "▾" : "▸") : null,
     el("span", { class: "ico" }, icon), el("span", { class: "name" }, prefix + t.name + (editing ? "（編集中）" : "")),

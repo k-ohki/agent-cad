@@ -40,6 +40,10 @@ export class SketchEditor {
     this.originId = sk.entities.find((e) => e.type === "point" && e.fixed && Math.abs(e.x) < 1e-12 && Math.abs(e.y) < 1e-12)?.id;
     if (!this.originId) this.E.ORIGIN = { id: "ORIGIN", type: "point", x: 0, y: 0, fixed: true, virtual: true };
     for (const h of sk.hatches || []) this.E[h.id] = { ...h, type: "hatch" };
+    // 取り消しなどで点が消えたら、作図の途中の要素は描き始めから。カーソルの吸い付いていた点も、次に動かすまで無し
+    const gone = (p) => typeof p === "string" && p !== "ORIGIN" && !this.E[p];
+    if (this.pending.some(gone)) this.pending = [];
+    if (gone(this.cursor)) this.cursor = null;
     for (const id of [...this.sel]) if (!this.E[id] && !sk.constraints.some((c) => c.id === id)) this.sel.delete(id);
     if (this.sel.has("ORIGIN") && this.originId) { this.sel.delete("ORIGIN"); this.sel.add(this.originId); }
     if (this.patternMode) {

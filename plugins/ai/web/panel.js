@@ -5,6 +5,8 @@ import { $, app, el, rpcRaw, toast } from "/core.js";
 const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe08a" stroke="#b7791f" d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/><path fill="#cfe0f7" stroke="#1e6fff" d="M17.5 13l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>`;
 let host = null;
 let next = 0, polling = false, pending = [], newModel = false, cfg = null, lastTool = null;
+let mine = false;                                                // 今の依頼を送ったウィンドウか（AI が画面を動かすのは、そのウィンドウだけ）
+const MINE = "agentcad-ai-mine";
 
 const MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2", "gpt-5", "gpt-5-mini", "llama3.1"];
 
@@ -19,7 +21,16 @@ export function init(h) {
   build();
   if (!host.running) return;                                     // まだ使っていない（呼ぶと AI のプロセスが起動する）
   rpcRaw("agent.poll", { since: 0 }).then((r) => {               // 読み直したときは、それまでの会話を出す
-    if (r.events.length) { $("#ai-log").replaceChildren(); next = 0; consume(r); if (r.running) poll(); }
+    if (!r.events.length) return;
+    $("#ai-log").replaceChildren();
+    // 新しいウィンドウは sessionStorage を引き継ぐことがあるので、読み直しのときだけ信じる
+    const reloaded = performance.getEntriesByType("navigation")[0]?.type === "reload";
+    mine = reloaded && sessionStorage.getItem(MINE) === "1";
+    consume(r, true);
+    if (!r.running) return;
+    const doc = r.events.findLast((e) => e.type === "doc")?.doc;  // 作業の途中で読み直したら、作っている文書に戻る
+    if (mine && doc) host.showDoc(doc).catch(() => {});
+    poll();
   }).catch(() => {});
 }
 
@@ -146,6 +157,7 @@ async function send() {
   try {
     await rpcRaw("agent.chat", { text, images: pending.map(({ media_type, data }) => ({ media_type, data })), doc: app.doc });
   } catch (e) { toast(e.message, true); if (/API キー/.test(e.message)) toggleSettings(true); return; }
+  mine = true; sessionStorage.setItem(MINE, "1");
   ta.value = ""; pending = []; drawAttach(); newModel = false;
   $("#ai-input").placeholder = "続けて頼めます";
   poll();
@@ -178,7 +190,9 @@ function busy(on) {
   $("#ai").classList.toggle("running", on);
 }
 
-async function consume(r) {
+/** 会話の経過を描く。past: 済んだ会話の読み直し（表示だけで、文書の切り替えや画面の操作はやり直さない）。 */
+async function consume(r, past = false) {
+  const act = mine && !past;
   const log = $("#ai-log");
   log.querySelector(".ai-empty")?.remove();
   for (const e of r.events) {
@@ -202,9 +216,9 @@ async function consume(r) {
       if (t) { if (e.is_error) t.classList.add("err"); t.append(el("pre", { class: e.is_error ? "err" : "" }, e.text)); }
       if (e.image) log.append(el("img", { class: "ai-render", src: e.image, title: "AI が確かめた画像" }));
     } else if (e.type === "doc") {
-      await host.showDoc(e.doc);
+      if (act) await host.showDoc(e.doc);
     } else if (e.type === "ui") {
-      try { await host.uiAction(e.action, e.args || {}); } catch (err) { toast(err.message, true); }
+      if (act) try { await host.uiAction(e.action, e.args || {}); } catch (err) { toast(err.message, true); }
     } else if (e.type === "error") {
       log.append(el("div", { class: "ai-msg error" }, e.message));
     }

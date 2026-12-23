@@ -19,8 +19,8 @@
 - Git Bash の注意: ヒアドキュメント（`<<'EOF'`）の中でも `\\` が `\` に縮むことがある。バックスラッシュを含む Python は
   Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
 
-## 引き継ぎ（2026-12-23 時点）
-- 状態: D1〜D118 実装済み。テストは Mac で通る（2026-12-23。`-m slow` も）。ただし ui_smoke は scenario_windows で落ちる（`docs/PLAN.md` 7 章。ほかの場面は通る）
+## 引き継ぎ（2026-12-24 時点）
+- 状態: D1〜D118 実装済み。テストは Mac で全部通る（2026-12-24。`-m slow` と ui_smoke も）
 - **Windows での確認は当面保留**（利用者の決定）。Rust 化が済み Mac で確かめた時点にタグ `rust-core-mac-verified` を付けた。Windows で問題が出たら、まずこの版で切り分ける
 - 次の作業と順番: `docs/PLAN.md` 6 章の N1〜N8（すべて済み。次の候補はバックログから利用者と決める）
 - Python のモジュールのビルド（maturin）は要らなくなった。`agentcad.config.json` は AI が使う Python を指定するときだけ
