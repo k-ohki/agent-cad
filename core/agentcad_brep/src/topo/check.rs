@@ -1,10 +1,11 @@
-//! 立体の検査。[`crate::body::Draft::finish`] が、できた形すべてにかける。
+//! 立体の検査。[`super::Draft::finish`] が、できた形すべてにかける。
 //!
 //! 演算の途中の間違いは、ずっと後の別の演算で変な形になって現れる。作った所で落とせば、原因の場所で分かる。
 
-use crate::body::{Body, Coedge, Draft};
-use crate::mass;
+use super::{Body, Coedge, Draft};
 use crate::math::*;
+use crate::query::locate::{Place, Scene};
+use crate::query::mass;
 
 /// 番号がどれも範囲の中にあるか。
 pub fn references(draft: &Draft) -> Result<(), String> {
@@ -86,23 +87,56 @@ fn edges_lie_on_faces(body: &Body, out: &mut Vec<String>) {
     }
 }
 
-/// 面が外を向いている（殻ごとの体積が正）。
+/// 面が外を向いている。
 fn encloses_material(body: &Body, out: &mut Vec<String>) {
-    for (i, shell) in body.shells().iter().enumerate() {
-        let volume = mass::shell_volume(body, shell);
-        if volume.is_nan() || volume <= 0.0 {
-            out.push(format!("殻 {i} が裏返っています（体積 {volume}）"));
+    if let Err(problem) = nesting(body) {
+        out.push(problem);
+    }
+}
+
+/// 固まりごとの殻の番号。先頭が外の殻（体積が正）、残りはその中の空洞の殻（体積が負）。
+pub fn nesting(body: &Body) -> Result<Vec<Vec<usize>>, String> {
+    let volumes: Vec<f64> = body
+        .shells()
+        .iter()
+        .map(|s| mass::shell_volume(body, s))
+        .collect();
+    let mut lumps: Vec<Vec<usize>> = Vec::new();
+    for (i, &volume) in volumes.iter().enumerate() {
+        if volume.is_nan() || volume == 0.0 {
+            return Err(format!("殻 {i} の体積が {volume} です"));
+        }
+        if volume > 0.0 {
+            lumps.push(vec![i]);
         }
     }
+    for i in (0..volumes.len()).filter(|&i| volumes[i] < 0.0) {
+        let face = &body.faces()[body.shells()[i][0].index()];
+        let inside = body.vertex(body.ends(face.loops[0][0])[0]);
+        // 囲んでいる殻のうち、いちばん小さいもの
+        let holds = |lump: &&mut Vec<usize>| {
+            let scene = Scene::of(body, &body.shells()[lump[0]]);
+            matches!(scene.locate(inside), Ok(Place::In))
+        };
+        let around = lumps
+            .iter_mut()
+            .filter(holds)
+            .min_by(|a, b| volumes[a[0]].total_cmp(&volumes[b[0]]));
+        match around {
+            Some(lump) => lump.push(i),
+            None => return Err(format!("殻 {i} が裏返っています")),
+        }
+    }
+    Ok(lumps)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::{EdgeId, VertexId};
     use super::*;
-    use crate::body::{EdgeId, VertexId};
     use crate::error::Error;
-    use crate::extrude::extrude;
-    use crate::section::{Region, Segment};
+    use crate::geom::section::{Region, Segment};
+    use crate::op::extrude::extrude;
 
     /// 一辺 1 の立方体の部品。
     fn cube() -> Draft {

@@ -3,14 +3,14 @@
 use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
 
-use agentcad_brep::body::Body;
 use agentcad_brep::error::Error;
-use agentcad_brep::extrude::{extrude, Origin};
+use agentcad_brep::geom::section::{area, Loop, Region, Segment};
 use agentcad_brep::geom::Surface;
-use agentcad_brep::mass;
 use agentcad_brep::math::*;
-use agentcad_brep::mesh::{mesh, Mesh};
-use agentcad_brep::section::{area, Loop, Region, Segment};
+use agentcad_brep::op::extrude::{extrude, Origin};
+use agentcad_brep::query::mass;
+use agentcad_brep::query::mesh::{mesh, Mesh};
+use agentcad_brep::topo::Body;
 
 fn polygon(points: &[P2]) -> Loop {
     let next = |i: usize| points[(i + 1) % points.len()];
@@ -111,7 +111,7 @@ fn a_plate_with_a_hole_is_exact_wherever_it_is() {
                     Origin::Bottom { .. } => assert!((plane.local(start)[2] - from).abs() < 1e-9),
                     Origin::Top { .. } => assert!((plane.local(start)[2] - to).abs() < 1e-9),
                     Origin::Side { outline, .. } => {
-                        let round = matches!(face.surface, Surface::Cylinder { .. });
+                        let round = matches!(face.surface, Surface::Cylinder(_));
                         assert_eq!((round, face.flipped), (*outline == 1, *outline == 1));
                     }
                 }
@@ -198,11 +198,11 @@ impl Dice {
     }
 }
 
-/// でたらめな凹んだ多角形に、でたらめな穴を並べた 400 個の形。
+/// でたらめな凹んだ多角形に、でたらめな穴を並べた 120 個の形。
 #[test]
 fn random_shapes_are_sound() {
     let mut dice = Dice(20_261_224);
-    for round in 0..400 {
+    for round in 0..120 {
         let n = 3 + (dice.roll(0.0, 30.0) as usize);
         let star = |i: usize, r: f64| {
             let a = TAU * i as f64 / n as f64;

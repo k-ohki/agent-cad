@@ -1,6 +1,6 @@
 //! 平面の断面。線分と円弧の閉じた輪と、輪が互いに離れているかの検査。
 
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::TAU;
 
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -238,10 +238,4 @@ fn validate_loop(outline: &Loop) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// 円弧を、弦の離れが `chord` 以下になるように分ける数。1 つの弦が見込む角は 15° まで。
-pub fn steps(radius: f64, sweep: f64, chord: f64) -> usize {
-    let most = 2.0 * (1.0 - (chord / radius).min(1.0)).acos();
-    (sweep.abs() / most.clamp(1e-3, PI / 12.0) - 1e-9).ceil().max(1.0) as usize
 }

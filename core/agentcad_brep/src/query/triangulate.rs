@@ -85,8 +85,20 @@ fn clip_ears(points: &[P2], mut ring: Vec<usize>) -> Vec<[usize; 3]> {
             let blocks = |j: usize| area(j) <= 0.0 && !t.contains(&ring[j]) && covers(points[ring[j]]);
             area(k) > 0.0 && !(0..n).any(blocks)
         };
-        // 前に切った所の続きから探す（同じ角を調べ直さない）
-        let from = |test: &dyn Fn(usize) -> bool| (0..n).map(|i| (k + i) % n).find(|&i| test(i));
+        // 前に切った所の両隣から探す（同じ角を調べ直さない）。どちらも切れるなら、切り口の短いほう。
+        // 片側だけを選び続けると、1 点に細長い三角形が集まる
+        let cut = |k: usize| {
+            let [a, _, c] = corner(k).map(|i| points[i]);
+            distance2(a, c)
+        };
+        let first = [k % n, (k + n - 1) % n];
+        let first = if cut(first[0]) <= cut(first[1]) {
+            first
+        } else {
+            [first[1], first[0]]
+        };
+        let order = |i: usize| if i < 2 { first[i] } else { (k + i - 1) % n };
+        let from = |test: &dyn Fn(usize) -> bool| (0..n).map(order).find(|&i| test(i));
         // 縁に触れるだけの角は許す → まっすぐな角（面積 0）を落とす → それも無ければ、いちばんましな角
         let found = from(&|i| is_ear(i, 0.0))
             .or_else(|| from(&|i| is_ear(i, f64::MIN_POSITIVE)))

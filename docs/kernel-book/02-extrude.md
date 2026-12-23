@@ -27,7 +27,7 @@
         下 i →
 ```
 
-コードも図のとおりです（`extrude.rs`）。
+コードも図のとおりです（`op/extrude.rs`）。
 
 ```rust
 forward(low[i]),            // 下を進み

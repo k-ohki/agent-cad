@@ -9,10 +9,14 @@
 //! 面は輪で縁取られ、輪はエッジを向きつきで使う（[`Coedge`]）。閉じた立体では、どのエッジもちょうど 2 回、
 //! 逆向きに使われる。この 1 つの決まりが、面のつながりのほとんどすべてを表す。
 
-use crate::check;
+pub mod check;
+
+use std::collections::HashMap;
+
 use crate::error::{Error, Result};
 use crate::geom::{Curve, Surface};
-use crate::math::P3;
+use crate::math::*;
+use crate::query::locate::Span;
 
 /// 番号の型。面の番号でエッジを引くような取り違えを、コンパイラに見つけさせる。
 macro_rules! id {
@@ -105,6 +109,16 @@ impl Body {
         &self.edges[id.index()]
     }
 
+    /// エッジを、縁の一部として。
+    pub fn span(&self, id: EdgeId) -> Span<'_> {
+        let e = self.edge(id);
+        Span {
+            curve: &e.curve,
+            range: e.range,
+            ends: e.ends.map(|v| self.vertex(v)),
+        }
+    }
+
     /// Coedge の進む向きでの、始点と終点。
     pub fn ends(&self, c: Coedge) -> [VertexId; 2] {
         let [a, b] = self.edge(c.edge).ends;
@@ -113,6 +127,36 @@ impl Body {
         } else {
             [b, a]
         }
+    }
+
+    /// 離れた固まりごとに分ける。2 つ目の値は、面ごとの元の番号。中の空洞は、囲んでいる固まりに付ける。
+    pub fn lumps(&self) -> Result<Vec<(Body, Vec<FaceId>)>> {
+        let part = |shells: Vec<usize>| {
+            let faces: Vec<FaceId> = shells
+                .iter()
+                .flat_map(|&s| self.shells[s].iter().copied())
+                .collect();
+            let (mut draft, mut edges, mut vertices) = (Draft::default(), HashMap::new(), HashMap::new());
+            for id in &faces {
+                let mut face = self.faces[id.index()].clone();
+                for c in face.loops.iter_mut().flatten() {
+                    c.edge = *edges.entry(c.edge).or_insert_with(|| {
+                        let e = self.edge(c.edge);
+                        let ends = e
+                            .ends
+                            .map(|v| *vertices.entry(v).or_insert_with(|| draft.vertex(self.vertex(v))));
+                        draft.edge(e.curve.clone(), e.range, ends)
+                    });
+                }
+                draft.faces.push(face);
+            }
+            Ok((draft.finish()?, faces))
+        };
+        check::nesting(self)
+            .map_err(Error::Broken)?
+            .into_iter()
+            .map(part)
+            .collect()
     }
 
     /// エッジごとの、両側の面。先が、エッジを正の向きに使う面。
@@ -207,24 +251,18 @@ fn shells(draft: &Draft) -> Vec<Vec<FaceId>> {
 impl std::fmt::Display for Body {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let point = |p: P3| {
-            let [x, y, z] = p.map(|v| (v * 1e3).round() / 1e3 + 0.0);
+            let [x, y, z] = p.map(tidy);
             format!("({x}, {y}, {z})")
         };
         for (i, &p) in self.vertices.iter().enumerate() {
             writeln!(f, "vertex {i}  {}", point(p))?;
         }
         for (i, e) in self.edges.iter().enumerate() {
-            let kind = match &e.curve {
-                Curve::Line { .. } => "line  ".to_string(),
-                Curve::Circle { radius, .. } => format!("circle r={radius}"),
-            };
-            writeln!(f, "edge {i}  {kind}  v{} -> v{}", e.ends[0].0, e.ends[1].0)?;
+            let kind = e.curve.describe();
+            writeln!(f, "edge {i}  {kind:<6}  v{} -> v{}", e.ends[0].0, e.ends[1].0)?;
         }
         for (i, face) in self.faces.iter().enumerate() {
-            let kind = match &face.surface {
-                Surface::Plane(_) => "plane".to_string(),
-                Surface::Cylinder { radius, .. } => format!("cylinder r={radius}"),
-            };
+            let kind = face.surface.describe();
             let sign = |c: &Coedge| format!("{}e{}", if c.forward { '+' } else { '-' }, c.edge.0);
             let loops = face.loops.iter().map(|l| {
                 let steps: Vec<String> = l.iter().map(sign).collect();

@@ -101,7 +101,7 @@ pub struct Cylinder {
 enum Raw {
     #[cfg(feature = "solidcore")]
     Solid(Box<agentcad_kernel::solid::Solid>),
-    Brep(Box<agentcad_brep::body::Body>),
+    Brep(Box<agentcad_brep::topo::Body>),
     /// 面のメッシュがそのまま形（簡易カーネル）
     Faces,
     Mesh(Triangles),
@@ -147,7 +147,7 @@ impl Shape {
         let measure = || match &self.raw {
             #[cfg(feature = "solidcore")]
             Raw::Solid(solid) => Ok(solid.volume()?),
-            Raw::Brep(body) => Ok(agentcad_brep::mass::volume(body)),
+            Raw::Brep(body) => Ok(agentcad_brep::query::mass::volume(body)),
             Raw::Faces => Ok(self.faces.iter().map(FaceMesh::volume_part).sum()),
             Raw::Mesh(mesh) => Ok(mesh.volume()),
         };

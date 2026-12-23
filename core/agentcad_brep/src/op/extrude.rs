@@ -1,10 +1,10 @@
 //! 押し出し。断面の要素 1 つから側面 1 枚、領域 1 つから端面 2 枚ができる。
 
-use crate::body::{Body, Coedge, Draft, EdgeId, VertexId};
 use crate::error::{Error, Result};
-use crate::geom::{Curve, Surface};
+use crate::geom::section::{validate, Loop, Region, Segment};
+use crate::geom::{Curve, Cylinder, Plane, Surface};
 use crate::math::*;
-use crate::section::{validate, Loop, Region, Segment};
+use crate::topo::{Body, Coedge, Draft, EdgeId, VertexId};
 
 /// 面の由来。永続名（スケッチの要素の名前など）は、呼ぶ側がこれをもとに付ける。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,9 +43,9 @@ pub fn extrude(plane: &Frame, regions: &[Region], from: f64, to: f64) -> Result<
             top.push(walls.high.iter().map(|&e| forward(e)).collect());
         }
         let below = Frame::new(plane.point([0.0; 2], from), plane.x, scale(plane.y, -1.0));
-        draft.face(Surface::Plane(below), false, bottom);
+        draft.face(Surface::Plane(Plane(below)), false, bottom);
         draft.face(
-            Surface::Plane(plane.moved_to(plane.point([0.0; 2], to))),
+            Surface::Plane(Plane(plane.moved_to(plane.point([0.0; 2], to)))),
             false,
             top,
         );
@@ -131,7 +131,7 @@ fn lifted(plane: &Frame, s: &Segment, height: f64) -> (Curve, (f64, f64)) {
             sweep,
         } => {
             let frame = plane.moved_to(plane.point(center, height));
-            (Curve::Circle { frame, radius }, (start, start + sweep))
+            (Curve::circle(&frame, radius), (start, start + sweep))
         }
     }
 }
@@ -142,7 +142,7 @@ fn swept(plane: &Frame, s: &Segment) -> (Surface, bool) {
         Segment::Line { start, end } => {
             let (a, b) = (plane.point(start, 0.0), plane.point(end, 0.0));
             let along = scale(sub(b, a), 1.0 / distance(a, b));
-            (Surface::Plane(Frame::new(a, along, plane.z)), false)
+            (Surface::Plane(Plane(Frame::new(a, along, plane.z))), false)
         }
         Segment::Arc {
             center,
@@ -151,7 +151,7 @@ fn swept(plane: &Frame, s: &Segment) -> (Surface, bool) {
             ..
         } => {
             let frame = plane.moved_to(plane.point(center, 0.0));
-            (Surface::Cylinder { frame, radius }, sweep < 0.0)
+            (Surface::Cylinder(Cylinder { frame, radius }), sweep < 0.0)
         }
     }
 }

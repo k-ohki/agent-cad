@@ -2,10 +2,10 @@
 //!
 //! 穴のあいた板を押し出し、できた位相・体積・メッシュを書き出す。読み物は `docs/kernel-book/`。
 
-use agentcad_brep::extrude::extrude;
+use agentcad_brep::geom::section::{Region, Segment};
 use agentcad_brep::math::Frame;
-use agentcad_brep::section::{Region, Segment};
-use agentcad_brep::{mass, mesh};
+use agentcad_brep::op::extrude::extrude;
+use agentcad_brep::query::{mass, mesh};
 use std::f64::consts::TAU;
 
 fn main() -> agentcad_brep::error::Result<()> {

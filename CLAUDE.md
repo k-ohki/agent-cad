@@ -80,7 +80,7 @@
 ## 構成（どこに何があるか）
 ```
 core/agentcad_core 拘束ソルバ（Rust。D94）: kinds.rs（残差の式の表）、dual.rs（自動微分）、linalg.rs、system.rs（求解・継続法（D113）・ドラッグ・診断）。ほかに hlr.rs（隠線処理）・polyline.rs（折れ線の当てはめ）・loops.rs・interference.rs（干渉チェック。D97）・naming.rs・usd.rs（D96）・bezier.rs（スプライン・楕円。D104）。必ず要る
-core/agentcad_brep  自前の形状カーネル（依存なし。D119）: math.rs・geom.rs・section.rs（幾何）、body.rs・check.rs（位相と検査）、mesh.rs・mass.rs、extrude.rs。本体との接続は agentcad_app の kernel/brep.rs
+core/agentcad_brep  自前の形状カーネル（依存なし。D119）: 層ごとのフォルダ geom/（曲線・曲面。種類ごとに 1 ファイル）・topo/（位相と検査）・query/（メッシュ・体積・位置）・op/（演算）。本体との接続は agentcad_app の kernel/brep.rs
 core/agentcad_kernel solidcore を包む（solid.rs: 立体と演算、origins.rs: 面の由来、view.rs・facemesh.rs: メッシュ、mitre.rs: 角のある経路）
 core/agentcad_app  本体（src/）
   sketch/          スケッチ（entities.rs: 要素、constraints.rs: 拘束の種類の表、ops/: 作図・スマート寸法・トリム・ミラー・パターン・オフセット）

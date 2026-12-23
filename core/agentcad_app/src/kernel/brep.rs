@@ -2,11 +2,11 @@
 //!
 //! 今できるのは、線・円弧の断面の押し出しだけ。ほかは「対応していません」と断る。
 
-use agentcad_brep::body::Body;
-use agentcad_brep::extrude::{self, Origin as Source};
+use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::math::Frame;
-use agentcad_brep::mesh::mesh;
-use agentcad_brep::section::{self, Region as Area};
+use agentcad_brep::op::extrude::{self, Origin as Source};
+use agentcad_brep::query::mesh::mesh;
+use agentcad_brep::topo::Body;
 
 use super::facemesh::{FaceMesh, TopoEdge};
 use super::profile::{outline, Loop, Profile, Region};
@@ -104,13 +104,13 @@ pub fn finer(body: &Body, chord: f64) -> Result<Vec<FaceMesh>> {
 
 /// 立体の大きさ（外接箱の対角）。円の途中も見る。
 fn size_of(body: &Body) -> f64 {
-    let quarters = |e: &agentcad_brep::body::Edge| [0.0, 0.25, 0.5, 0.75, 1.0].map(|s| e.point(s));
+    let quarters = |e: &agentcad_brep::topo::Edge| [0.0, 0.25, 0.5, 0.75, 1.0].map(|s| e.point(s));
     let (lo, hi) = bounds(body.edges().iter().flat_map(quarters));
     distance(lo, hi).max(1e-9)
 }
 
 /// 全体で点を共有するメッシュを、面ごとに分ける。
-fn split(whole: &agentcad_brep::mesh::Mesh) -> Vec<FaceMesh> {
+fn split(whole: &agentcad_brep::query::mesh::Mesh) -> Vec<FaceMesh> {
     let own = |triangles: &Vec<[usize; 3]>| {
         let mut used: Vec<usize> = triangles.iter().flatten().copied().collect();
         used.sort_unstable();
