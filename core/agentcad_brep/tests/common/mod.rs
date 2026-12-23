@@ -1,0 +1,103 @@
+//! テストで使う形と、突き合わせ。
+#![allow(dead_code)] // どのテストも、このうちの一部だけを使う
+
+use std::collections::HashMap;
+
+use agentcad_brep::geom::section::{Loop, Region, Segment};
+use agentcad_brep::math::*;
+use agentcad_brep::query::mass;
+use agentcad_brep::query::mesh::{mesh, Mesh};
+use agentcad_brep::topo::Body;
+
+pub fn polygon(points: &[P2]) -> Loop {
+    let next = |i: usize| points[(i + 1) % points.len()];
+    points
+        .iter()
+        .enumerate()
+        .map(|(i, &start)| Segment::Line { start, end: next(i) })
+        .collect()
+}
+
+pub fn rect([x, y]: P2, [w, h]: P2) -> Loop {
+    polygon(&[[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+}
+
+pub fn circle(center: P2, radius: f64, sweep: f64) -> Loop {
+    vec![Segment::Arc {
+        center,
+        radius,
+        start: 0.3,
+        sweep,
+    }]
+}
+
+pub fn solid(outer: Loop) -> Region {
+    Region { outer, holes: vec![] }
+}
+
+pub fn flat() -> Frame {
+    Frame::new([0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+}
+
+/// 原点から遠い、傾いた平面。
+pub fn tilted() -> Frame {
+    let (sin, cos) = 0.7f64.sin_cos();
+    Frame::new(
+        [1000.0, -2000.0, 500.0],
+        [cos, sin, 0.0],
+        [-sin * 0.6, cos * 0.6, 0.8],
+    )
+}
+
+/// 三角形の辺がどれも、両方の向きに同じ回数だけ使われる（水が漏れない）。
+pub fn assert_watertight(mesh: &Mesh) {
+    let mut uses: HashMap<(usize, usize), i32> = HashMap::new();
+    for &[a, b, c] in mesh.faces.iter().flatten() {
+        for (p, q) in [(a, b), (b, c), (c, a)] {
+            *uses.entry((p, q)).or_default() += 1;
+        }
+    }
+    for (&(p, q), &n) in &uses {
+        assert_eq!(Some(&n), uses.get(&(q, p)), "辺 {p}-{q}");
+    }
+}
+
+pub fn mesh_volume(mesh: &Mesh) -> f64 {
+    let from = mesh.points[0];
+    let part = |t: &[usize; 3]| {
+        let [a, b, c] = t.map(|i| sub(mesh.points[i], from));
+        dot(a, cross(b, c)) / 6.0
+    };
+    mesh.faces.iter().flatten().map(part).sum()
+}
+
+/// 体積（公式）= 断面積 × 高さ、メッシュは閉じていて、細かくすると体積が近づく。
+pub fn assert_sound(body: &Body, expected: f64) {
+    let volume = mass::volume(body);
+    assert!(
+        (volume - expected).abs() <= 1e-9 * expected,
+        "{volume} != {expected}"
+    );
+    let error = |chord: f64| {
+        let mesh = mesh(body, chord).unwrap_or_else(|e| panic!("{e}\n{body}"));
+        assert_watertight(&mesh);
+        (mesh_volume(&mesh) - expected).abs() / expected
+    };
+    let (coarse, fine) = (error(1e-1), error(1e-4));
+    assert!(
+        fine <= coarse + 1e-12 && fine < 1e-3 + 1e-2 / expected,
+        "{coarse} -> {fine}"
+    );
+}
+
+/// 決まった種から作る乱数（どの機械でも同じ形になる）。
+pub struct Dice(pub u64);
+
+impl Dice {
+    pub fn roll(&mut self, lo: f64, hi: f64) -> f64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        lo + (hi - lo) * (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+}

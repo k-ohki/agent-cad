@@ -82,6 +82,17 @@ impl Ring {
             / 2.0
     }
 
+    /// `ring` を点 `from` から 1 周した点を足す。始まりの点は、最後にもう一度入る。
+    fn follow(&mut self, ring: &Ring, from: usize, by: f64, period: f64) {
+        let n = ring.at.len();
+        for k in from..=from + n {
+            let gone = f64::from(ring.turns) * period * (k / n) as f64;
+            let [u, v] = ring.at[k % n];
+            self.at.push([u + by + gone, v]);
+            self.number.push(ring.number[k % n]);
+        }
+    }
+
     fn shifted(mut self, by: f64) -> Ring {
         self.at.iter_mut().for_each(|p| p[0] += by);
         self
@@ -126,9 +137,15 @@ impl Map {
                 rest.swap_remove(most.unwrap_or_default())
             }
             (Some(a), Some(b), Some(period)) if around.is_empty() && a.turns + b.turns == 0 => {
-                let (low, high) = if a.turns > 0 { (a, b) } else { (b, a) };
-                slit(low, high, &rest, period)
-                    .ok_or_else(|| Error::Broken("1 周する面を切り開けません".into()))?
+                let (mut low, high) = if a.turns > 0 { (a, b) } else { (b, a) };
+                loop {
+                    match slit(&low, &high, &rest, period) {
+                        Some(ring) => break ring,
+                        // 穴がほとんど 1 周していて、まっすぐ届かない。穴を下の縁につないで、そこから見る
+                        None => absorb(&mut low, &high, &mut rest, period)
+                            .ok_or_else(|| Error::Broken("1 周する面を切り開けません".into()))?,
+                    }
+                }
             }
             _ => return Err(Error::Broken("1 周する面の縁がそろっていません".into())),
         };
@@ -160,14 +177,47 @@ impl Map {
 }
 
 /// 1 周する帯を切り開いて 1 つの輪にする。下の縁を 1 周 → 切れ目 → 上の縁を 1 周 → 切れ目。
-fn slit(low: Ring, high: Ring, holes: &[Ring], period: f64) -> Option<Ring> {
-    // 下の点ごとに、いちばん横にずれない上の点を試す。穴に邪魔されてどれもだめなら、総当たり
-    let lap = |i: usize, j: usize| ((low.at[i][0] - high.at[j][0]) / period).round() * period;
-    let aside = |i: usize, j: usize| (low.at[i][0] - high.at[j][0] - lap(i, j)).abs();
-    let (n, m) = (low.at.len(), high.at.len());
+fn slit(low: &Ring, high: &Ring, holes: &[Ring], period: f64) -> Option<Ring> {
+    let walls: Vec<&Ring> = [low, high].into_iter().chain(holes).collect();
+    let (i, j, by) = sight(low, high, &walls, period)?;
+    let mut out = Ring {
+        at: vec![],
+        number: vec![],
+        turns: 0,
+    };
+    // 下は右へ、上は左へ 1 周する。始まりの点を、最後にもう一度置く
+    out.follow(low, i, 0.0, period);
+    out.follow(high, j, by + period, period);
+    Some(out)
+}
+
+/// 見える所にある穴を 1 つ、下の縁につなぐ。下の縁 → 橋 → 穴を 1 周 → 橋 → 下の縁の続き。
+fn absorb(low: &mut Ring, high: &Ring, holes: &mut Vec<Ring>, period: f64) -> Option<()> {
+    let walls: Vec<&Ring> = [&*low, high].into_iter().chain(&*holes).collect();
+    let found = |(h, hole): (usize, &Ring)| Some((h, sight(low, hole, &walls, period)?));
+    let (h, (i, j, by)) = holes.iter().enumerate().find_map(found)?;
+    let hole = holes.swap_remove(h);
+    let mut out = Ring {
+        at: low.at[..=i].to_vec(),
+        number: low.number[..=i].to_vec(),
+        turns: low.turns,
+    };
+    out.follow(&hole, j, by, period);
+    out.at.extend(&low.at[i..]);
+    out.number.extend(&low.number[i..]);
+    *low = out;
+    Some(())
+}
+
+/// 縁 a の点 i から、縁 b の点 j（u を `by` ずらした所）が、どの縁にもさえぎられずに見える組 (i, j, by)。
+fn sight(a: &Ring, b: &Ring, walls: &[&Ring], period: f64) -> Option<(usize, usize, f64)> {
+    let lap = |i: usize, j: usize| ((a.at[i][0] - b.at[j][0]) / period).round() * period;
+    let aside = |i: usize, j: usize| (a.at[i][0] - b.at[j][0] - lap(i, j)).abs();
+    let (n, m) = (a.at.len(), b.at.len());
+    // a の点ごとに、いちばん横にずれない b の点を試す。どれもだめなら、総当たり
     let nearest = |i: usize| (0..m).min_by(|&j, &k| aside(i, j).total_cmp(&aside(i, k)));
     let straight = (0..n).filter_map(|i| Some((i, nearest(i)?)));
-    let mut cuts = straight.chain((0..n).flat_map(|i| (0..m).map(move |j| (i, j))));
+    let mut pairs = straight.chain((0..n).flat_map(|i| (0..m).map(move |j| (i, j))));
     let crosses = |p: P2, q: P2, ring: &Ring| {
         let n = ring.at.len();
         (0..n).any(|i| {
@@ -182,26 +232,11 @@ fn slit(low: Ring, high: Ring, holes: &[Ring], period: f64) -> Option<Ring> {
             })
         })
     };
-    let (i, j) = cuts.find(|&(i, j)| {
-        let (p, q) = (low.at[i], [high.at[j][0] + lap(i, j), high.at[j][1]]);
-        p[1] < q[1] && ![&low, &high].into_iter().chain(holes).any(|r| crosses(p, q, r))
+    let (i, j) = pairs.find(|&(i, j)| {
+        let (p, q) = (a.at[i], [b.at[j][0] + lap(i, j), b.at[j][1]]);
+        p[1] < q[1] && !walls.iter().any(|r| crosses(p, q, r))
     })?;
-    let mut out = Ring {
-        at: vec![],
-        number: vec![],
-        turns: 0,
-    };
-    // 下は右へ、上は左へ 1 周する。始まりの点を、最後にもう一度置く
-    for (ring, from, by) in [(&low, i, 0.0), (&high, j, lap(i, j) + period)] {
-        let n = ring.at.len();
-        for k in from..=from + n {
-            let gone = f64::from(ring.turns) * period * (k / n) as f64;
-            let [u, v] = ring.at[k % n];
-            out.at.push([u + by + gone, v]);
-            out.number.push(ring.number[k % n]);
-        }
-    }
-    Some(out)
+    Some((i, j, lap(i, j)))
 }
 
 /// 2 つの線分が、端以外で交わるか触れるか。

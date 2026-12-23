@@ -301,6 +301,7 @@ fn filled(
             _ => Origin::New,
         })
         .collect();
+    rest.absorbed.clear();
     let touching = |made: &Made| {
         let own = made.history.iter().zip(made.shape.faces());
         let own = own.filter(|(o, _)| **o == Origin::Side(tag.into()));

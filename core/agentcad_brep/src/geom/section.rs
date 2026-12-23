@@ -1,4 +1,4 @@
-//! 平面の断面。線分と円弧の閉じた輪と、輪が互いに離れているかの検査。
+//! 平面の断面。線分と円弧の閉じた輪と、その検査。
 
 use std::f64::consts::TAU;
 
@@ -36,6 +36,27 @@ impl Segment {
                 let (sin, cos) = (start + sweep * t).sin_cos();
                 [x + radius * cos, y + radius * sin]
             }
+        }
+    }
+
+    /// t0 から t1 までの部分。
+    fn part(&self, t0: f64, t1: f64) -> Segment {
+        match *self {
+            Line { .. } => Line {
+                start: self.point(t0),
+                end: self.point(t1),
+            },
+            Arc {
+                center,
+                radius,
+                start,
+                sweep,
+            } => Arc {
+                center,
+                radius,
+                start: start + sweep * t0,
+                sweep: sweep * (t1 - t0),
+            },
         }
     }
 
@@ -179,7 +200,7 @@ pub fn area(outline: &Loop) -> f64 {
     outline.iter().map(part).sum()
 }
 
-/// 領域が押し出せる形か。輪は閉じ、自分ともほかの輪とも触れ合わず、向きがそろっていること。
+/// 領域の輪が形になるか。輪が閉じ、向きがそろっていること。
 pub fn validate(regions: &[Region]) -> Result<()> {
     if regions.is_empty() {
         return Err(Error::Invalid("断面がありません"));
@@ -192,15 +213,38 @@ pub fn validate(regions: &[Region]) -> Result<()> {
             }
         }
     }
-    let loops: Vec<&Loop> = regions.iter().flat_map(Region::loops).collect();
-    for (i, a) in loops.iter().enumerate() {
-        for b in &loops[i + 1..] {
-            if a.iter().any(|s| b.iter().any(|t| !touching(s, t).is_empty())) {
-                return Err(Error::Unsupported("重なる輪郭・接する輪郭"));
-            }
-        }
-    }
     Ok(())
+}
+
+/// 輪が、互いにも自分とも触れ合っていないか。
+pub fn is_simple(regions: &[Region]) -> bool {
+    let loops: Vec<&Loop> = regions.iter().flat_map(Region::loops).collect();
+    let touch = |a: &Loop, b: &Loop| a.iter().any(|s| b.iter().any(|t| !touching(s, t).is_empty()));
+    let apart =
+        |(i, a): (usize, &&Loop)| self_contacts(a).is_empty() && !loops[i + 1..].iter().any(|b| touch(a, b));
+    loops.iter().enumerate().all(apart)
+}
+
+/// 逆回りの輪。
+pub fn reversed(outline: &Loop) -> Loop {
+    let back = |s: &Segment| match *s {
+        Line { start, end } => Line {
+            start: end,
+            end: start,
+        },
+        Arc {
+            center,
+            radius,
+            start,
+            sweep,
+        } => Arc {
+            center,
+            radius,
+            start: start + sweep,
+            sweep: -sweep,
+        },
+    };
+    outline.iter().rev().map(back).collect()
 }
 
 fn validate_loop(outline: &Loop) -> Result<()> {
@@ -208,18 +252,22 @@ fn validate_loop(outline: &Loop) -> Result<()> {
     if n == 0 || outline.iter().any(|s| s.length() < TOLERANCE) {
         return Err(Error::Invalid("輪郭に長さが 0 の要素があります"));
     }
-    if n == 1 {
-        return match outline[0].is_circle() {
-            true => Ok(()),
-            false => Err(Error::Invalid("輪郭が閉じていません")),
-        };
+    let closed = match n {
+        1 => outline[0].is_circle(),
+        _ => (0..n).all(|i| distance2(outline[i].point(1.0), outline[(i + 1) % n].point(0.0)) <= TOLERANCE),
+    };
+    match closed {
+        true => Ok(()),
+        false => Err(Error::Invalid("輪郭が閉じていません")),
     }
+}
+
+/// 輪が自分と触れ合う所 (要素, その t)。隣とは、共有する端点でだけ触れてよい。
+fn self_contacts(outline: &Loop) -> Vec<(usize, f64)> {
+    let n = outline.len();
+    let mut out = Vec::new();
     for (i, a) in outline.iter().enumerate() {
-        if distance2(a.point(1.0), outline[(i + 1) % n].point(0.0)) > TOLERANCE {
-            return Err(Error::Invalid("輪郭が閉じていません"));
-        }
         for (j, b) in outline.iter().enumerate().skip(i + 1) {
-            // 隣とは、共有する端点でだけ触れてよい
             let shared: Vec<P2> = [(j == i + 1, a.point(1.0)), ((j + 1) % n == i, a.point(0.0))]
                 .into_iter()
                 .filter_map(|(next, p)| next.then_some(p))
@@ -231,11 +279,41 @@ fn validate_loop(outline: &Loop) -> Result<()> {
             } else {
                 0.0
             };
-            let apart = |&p: &P2| shared.iter().all(|&q| distance2(p, q) > 10.0 * TOLERANCE + blur);
-            if touching(a, b).iter().any(apart) {
-                return Err(Error::Unsupported("自分と交わる輪郭"));
+            for p in touching(a, b) {
+                if shared.iter().all(|&q| distance2(p, q) > 10.0 * TOLERANCE + blur) {
+                    out.extend([(i, a.closest(p)), (j, b.closest(p))]);
+                }
             }
         }
     }
-    Ok(())
+    out
+}
+
+/// 自分と触れ合わない輪に分けたもの。2 つ目の値は、要素ごとの元の番号。
+///
+/// 触れ合う点で要素を分け、たどりながら、前に通った点に戻るたびに、そこから先を 1 つの輪として切り離す。
+pub fn untangled(outline: &Loop) -> Vec<(Loop, Vec<usize>)> {
+    let contacts = self_contacts(outline);
+    if contacts.is_empty() {
+        return vec![(outline.clone(), (0..outline.len()).collect())];
+    }
+    let mut path: Vec<(Segment, usize)> = Vec::new();
+    let mut out = Vec::new();
+    for (i, s) in outline.iter().enumerate() {
+        let mut stops: Vec<f64> = contacts.iter().filter(|c| c.0 == i).map(|c| c.1).collect();
+        stops.extend([0.0, 1.0]);
+        stops.sort_by(f64::total_cmp);
+        stops.dedup_by(|b, a| distance2(s.point(*a), s.point(*b)) < 2.0 * TOLERANCE);
+        for w in stops.windows(2) {
+            path.push((s.part(w[0], w[1]), i));
+            let end = s.point(w[1]);
+            let back = path
+                .iter()
+                .position(|(q, _)| distance2(q.point(0.0), end) < 2.0 * TOLERANCE);
+            if let Some(from) = back {
+                out.push(path.drain(from..).unzip());
+            }
+        }
+    }
+    out
 }

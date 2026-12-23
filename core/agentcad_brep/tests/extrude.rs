@@ -1,94 +1,17 @@
 //! 押し出しを外から確かめる。正しさは、公式で求めた値・メッシュ・位相の 3 つの別の道で突き合わせる。
 
-use std::collections::HashMap;
+mod common;
+
 use std::f64::consts::{PI, TAU};
 
 use agentcad_brep::error::Error;
-use agentcad_brep::geom::section::{area, Loop, Region, Segment};
+use agentcad_brep::geom::section::{area, Region, Segment};
 use agentcad_brep::geom::Surface;
 use agentcad_brep::math::*;
 use agentcad_brep::op::extrude::{extrude, Origin};
 use agentcad_brep::query::mass;
-use agentcad_brep::query::mesh::{mesh, Mesh};
-use agentcad_brep::topo::Body;
-
-fn polygon(points: &[P2]) -> Loop {
-    let next = |i: usize| points[(i + 1) % points.len()];
-    points
-        .iter()
-        .enumerate()
-        .map(|(i, &start)| Segment::Line { start, end: next(i) })
-        .collect()
-}
-
-fn rect([x, y]: P2, [w, h]: P2) -> Loop {
-    polygon(&[[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
-}
-
-fn circle(center: P2, radius: f64, sweep: f64) -> Loop {
-    vec![Segment::Arc {
-        center,
-        radius,
-        start: 0.3,
-        sweep,
-    }]
-}
-
-fn solid(outer: Loop) -> Region {
-    Region { outer, holes: vec![] }
-}
-
-fn flat() -> Frame {
-    Frame::new([0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
-}
-
-/// 原点から遠い、傾いた平面。
-fn tilted() -> Frame {
-    let (sin, cos) = 0.7f64.sin_cos();
-    Frame::new(
-        [1000.0, -2000.0, 500.0],
-        [cos, sin, 0.0],
-        [-sin * 0.6, cos * 0.6, 0.8],
-    )
-}
-
-/// 三角形の辺がどれも、ちょうど 2 枚の三角形に逆向きで使われる（水が漏れない）。
-fn assert_watertight(mesh: &Mesh) {
-    let mut uses: HashMap<(usize, usize), i32> = HashMap::new();
-    for &[a, b, c] in mesh.faces.iter().flatten() {
-        for (p, q) in [(a, b), (b, c), (c, a)] {
-            *uses.entry((p, q)).or_default() += 1;
-        }
-    }
-    for (&(p, q), &n) in &uses {
-        assert_eq!((n, uses.get(&(q, p))), (1, Some(&1)), "辺 {p}-{q}");
-    }
-}
-
-fn mesh_volume(mesh: &Mesh) -> f64 {
-    let from = mesh.points[0];
-    let part = |t: &[usize; 3]| {
-        let [a, b, c] = t.map(|i| sub(mesh.points[i], from));
-        dot(a, cross(b, c)) / 6.0
-    };
-    mesh.faces.iter().flatten().map(part).sum()
-}
-
-/// 体積（公式）= 断面積 × 高さ、メッシュは閉じていて、細かくすると体積が近づく。
-fn assert_sound(body: &Body, expected: f64) {
-    let volume = mass::volume(body);
-    assert!(
-        (volume - expected).abs() <= 1e-9 * expected,
-        "{volume} != {expected}"
-    );
-    let error = |chord: f64| {
-        let mesh = mesh(body, chord).unwrap();
-        assert_watertight(&mesh);
-        (mesh_volume(&mesh) - expected).abs() / expected
-    };
-    let (coarse, fine) = (error(1e-1), error(1e-4));
-    assert!(fine <= coarse + 1e-12 && fine < 1e-3, "{coarse} -> {fine}");
-}
+use agentcad_brep::query::mesh::mesh;
+use common::*;
 
 #[test]
 fn a_plate_with_a_hole_is_exact_wherever_it_is() {
@@ -156,46 +79,56 @@ fn separate_regions_become_separate_shells() {
     assert_sound(&body, 3.0 + 3.0 * PI);
 }
 
-/// できないことは「まだできない」、作れない形は「おかしい」と、分けて断る。
+/// 重なる・接する・自分と交わる断面は、整理して 1 つの立体にする。
 #[test]
-fn refusals_say_whether_another_kernel_could_do_it() {
-    let try_on = |regions: &[Region]| extrude(&flat(), regions, 0.0, 1.0).map(|_| ()).unwrap_err();
-    let square = || solid(rect([0.0, 0.0], [10.0, 10.0]));
-    for at in [[5.0, 5.0], [10.0, 0.0], [10.0, 10.0]] {
-        // 重なる・辺で接する・角で接する
-        let error = try_on(&[square(), solid(rect(at, [10.0, 10.0]))]);
-        assert!(matches!(error, Error::Unsupported(_)), "{at:?}: {error:?}");
+fn untidy_outlines_are_tidied() {
+    let square = |at: P2| solid(rect(at, [10.0, 10.0]));
+    let made = |regions: &[Region]| extrude(&flat(), regions, 0.0, 1.0).unwrap();
+    // 重なる・辺で接する・角で接する
+    for (at, area, faces) in [
+        ([5.0, 5.0], 175.0, 10),
+        ([10.0, 0.0], 200.0, 6),
+        ([10.0, 10.0], 200.0, 12),
+    ] {
+        let (body, origins) = made(&[square([0.0, 0.0]), square(at)]);
+        assert_sound(&body, area);
+        assert_eq!((body.faces().len(), origins.len()), (faces, faces), "{at:?}");
     }
     let tangent = solid(circle([15.0, 5.0], 5.0, TAU));
-    assert!(matches!(try_on(&[square(), tangent]), Error::Unsupported(_)));
-
-    let bow = polygon(&[[0.0, 0.0], [4.0, 0.0], [0.0, 3.0], [4.0, 4.0]]);
+    assert_sound(&made(&[square([0.0, 0.0]), tangent]).0, 100.0 + 25.0 * PI);
+    // 外形に内側から接する穴
+    let holed = Region {
+        outer: rect([0.0, 0.0], [10.0, 10.0]),
+        holes: vec![circle([5.0, 2.0], 2.0, -TAU)],
+    };
+    let (body, origins) = made(&[holed]);
+    assert_sound(&body, 100.0 - 4.0 * PI);
+    let walls = origins
+        .iter()
+        .filter(|o| matches!(o, Origin::Side { outline: 1, .. }));
+    assert_eq!(walls.count(), 1);
+    // 8 の字: 裏返った側は捨てる。行って戻るひげは消える
+    let bow = polygon(&[[0.0, 0.0], [4.0, 0.0], [0.0, 3.0], [4.0, 4.0], [0.0, 4.0]]);
+    let (body, _) = made(&[solid(bow)]);
+    assert!(mass::volume(&body) > 0.0);
     let spike = polygon(&[[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [4.0, 1.0], [0.0, 1.0]]);
+    let (body, _) = made(&[solid(spike)]);
+    assert_sound(&body, 4.0);
+    assert_eq!(body.faces().len(), 6);
+}
+
+#[test]
+fn outlines_that_are_not_a_shape_are_refused() {
     let mut open = rect([0.0, 0.0], [1.0, 1.0]);
     open.pop();
     let backwards = polygon(&[[0.0, 0.0], [0.0, 1.0], [1.0, 1.0]]);
-    for outline in [bow, spike] {
-        assert!(matches!(try_on(&[solid(outline)]), Error::Unsupported(_)));
-    }
     for outline in [open, backwards] {
-        assert!(matches!(try_on(&[solid(outline)]), Error::Invalid(_)));
+        let error = extrude(&flat(), &[solid(outline)], 0.0, 1.0).unwrap_err();
+        assert!(matches!(error, Error::Invalid(_)));
     }
-    assert!(matches!(
-        extrude(&flat(), &[square()], 1.0, 1.0),
-        Err(Error::Invalid(_))
-    ));
-}
-
-/// 決まった種から作る乱数（どの機械でも同じ形になる）。
-struct Dice(u64);
-
-impl Dice {
-    fn roll(&mut self, lo: f64, hi: f64) -> f64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        lo + (hi - lo) * (self.0 >> 11) as f64 / (1u64 << 53) as f64
-    }
+    let square = solid(rect([0.0, 0.0], [10.0, 10.0]));
+    let flat_one = extrude(&flat(), &[square], 1.0, 1.0);
+    assert!(matches!(flat_one, Err(Error::Invalid(_))));
 }
 
 /// でたらめな凹んだ多角形に、でたらめな穴を並べた 120 個の形。

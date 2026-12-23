@@ -126,6 +126,7 @@ impl ExtrudeFeature {
             .kernel
             .boolean(Boolean::Union, &[&first.shape, &second.shape])?;
         both.history = traced_through(&both.history, &[&first, &second]);
+        both.absorbed.clear();
         Ok(both)
     }
 

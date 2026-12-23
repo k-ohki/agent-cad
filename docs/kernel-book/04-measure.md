@@ -92,4 +92,4 @@ chord 0.005: 98 points, 196 triangles
    1 つから測ります。体積は、どこから測っても同じだからです。
 </details>
 
-前: [3 検査](03-check.md) ／ [目次](README.md)
+前: [3 検査](03-check.md) ／ 次: [5 ブーリアン](05-boolean.md)

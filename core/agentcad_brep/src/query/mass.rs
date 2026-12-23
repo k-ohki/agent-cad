@@ -19,7 +19,7 @@ pub fn shell_volume(body: &Body, shell: &[FaceId]) -> f64 {
         let face = &body.faces()[f.index()];
         let along_edge = |c: &Coedge| {
             let e = body.edge(c.edge);
-            let around = integral(e.range, e.curve.is_periodic(), |t| {
+            let around = integral(e.range, e.curve.smooth_step(), |t| {
                 face.surface.flux(from, e.curve.point(t), e.curve.velocity(t))
             });
             if c.forward {
@@ -33,19 +33,15 @@ pub fn shell_volume(body: &Body, shell: &[FaceId]) -> f64 {
     shell.iter().map(flux).sum::<f64>() / 3.0
 }
 
-/// ガウスの求積法（8 点）。直線の上の多項式にはそのまま正確で、曲線は 45° ごとに分けると計算機の丸めまで合う。
-fn integral((from, to): (f64, f64), curved: bool, f: impl Fn(f64) -> f64) -> f64 {
+/// ガウスの求積法（8 点）。直線の上の多項式にはそのまま正確で、曲線は `step` ごとに分けると計算機の丸めまで合う。
+fn integral((from, to): (f64, f64), step: f64, f: impl Fn(f64) -> f64) -> f64 {
     const NODES: [(f64, f64); 4] = [
         (0.183_434_642_495_649_8, 0.362_683_783_378_362),
         (0.525_532_409_916_329, 0.313_706_645_877_887_3),
         (0.796_666_477_413_626_7, 0.222_381_034_453_374_48),
         (0.960_289_856_497_536_3, 0.101_228_536_290_376_26),
     ];
-    let pieces = if curved {
-        ((to - from).abs() / std::f64::consts::FRAC_PI_4).ceil().max(1.0)
-    } else {
-        1.0
-    };
+    let pieces = ((to - from).abs() / step).ceil().max(1.0);
     let half = (to - from) / pieces / 2.0;
     let piece = |i: usize| {
         let middle = from + half * (2 * i + 1) as f64;

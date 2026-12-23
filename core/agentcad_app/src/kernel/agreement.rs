@@ -6,8 +6,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use agentcad_brep::geom::section::untangled;
+
 use super::*;
 use crate::geom::standard_plane;
+use crate::naming::TopoNames;
+use crate::part::document::PartDocument;
 use crate::part::features::SketchFeature;
 use crate::usd;
 
@@ -36,9 +40,20 @@ fn samples() -> Vec<PathBuf> {
         .filter(|p| p.is_dir())
         .flat_map(|d| std::fs::read_dir(d).unwrap().flatten());
     let mut files: Vec<PathBuf> = files.map(|e| e.path()).collect();
-    files.retain(|p| p.extension().is_some_and(|e| e == "usda"));
+    // 1 つだけ調べるとき: AGENTCAD_SAMPLE=Stator
+    let only = std::env::var("AGENTCAD_SAMPLE").unwrap_or_default();
+    files.retain(|p| p.extension().is_some_and(|e| e == "usda") && p.to_string_lossy().contains(&only));
     files.sort();
     files
+}
+
+/// 自分と交わる輪郭があるか。solidcore は、裏返った細片の体積を負のまま足した、正しくない立体を作る（向きによっては断る）。
+/// 自前のほうは細片を捨てるので、その分だけ体積が違う。行って戻る線では、残る面の名前も違う。
+fn is_tangled(profile: &Profile) -> bool {
+    group_loops(&profile.loops).iter().any(|r| {
+        let outer = super::brep::outlined(r.outer, true);
+        outer.is_ok_and(|(l, _)| untangled(&l).len() > 1)
+    })
 }
 
 /// 1 つの断面の答え合わせ。`Ok(理由)` は、自前のカーネルがまだできないもの。
@@ -48,13 +63,15 @@ fn compare(profile: &Profile) -> std::result::Result<&'static str, String> {
     let (own, other) = match (own, other) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) if e.0.contains("スプライン") => return Ok("スプライン"),
-        (Err(e), _) if e.0.contains("自分と交わる輪郭") => return Ok("自分と交わる輪郭"),
-        (Err(e), _) if e.0.contains("接する輪郭") => return Ok("重なる輪郭・接する輪郭"),
         (Err(a), Err(_)) => return Err(format!("両方とも断った: {a}")),
         (Err(e), Ok(_)) => return Err(format!("自前だけが断った: {e}")),
+        (Ok(_), Err(_)) if is_tangled(profile) => return Ok("自分と交わる輪郭（少し違ってよい）"),
         (Ok(_), Err(e)) => return Err(format!("solidcore だけが断った: {e}")),
     };
     let (a, b) = (own.shape.volume().unwrap(), other.shape.volume().unwrap());
+    if is_tangled(profile) && (a - b).abs() < 0.01 * b {
+        return Ok("自分と交わる輪郭（少し違ってよい）");
+    }
     if (a - b).abs() > 1e-6 * b {
         return Err(format!("体積 {a} / {b}"));
     }
@@ -67,25 +84,31 @@ fn compare(profile: &Profile) -> std::result::Result<&'static str, String> {
     }
 }
 
+/// ファイルを手分けして調べる。
+fn on_every_core<T: Send>(files: &[PathBuf], each: impl Fn(&Path) -> Vec<T> + Sync) -> Vec<T> {
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        let run = || {
+            let mut out = Vec::new();
+            while let Some(file) = files.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                out.extend(each(file));
+            }
+            out
+        };
+        let handles: Vec<_> = (0..workers).map(|_| scope.spawn(run)).collect();
+        handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    })
+}
+
 #[test]
 #[ignore = "作例のスケッチを全部押し出す（release で流す）"]
 fn both_kernels_agree_on_every_sample_sketch() {
     let files = samples();
     assert!(!files.is_empty());
-    let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
-    let results: Vec<(PathBuf, usize, std::result::Result<&str, String>)> = std::thread::scope(|scope| {
-        let run = |w: usize| {
-            let mine = files.iter().skip(w).step_by(workers);
-            let each = |f: &PathBuf| {
-                let found = profiles(f).into_iter().enumerate();
-                found
-                    .map(|(i, p)| (f.clone(), i, compare(&p)))
-                    .collect::<Vec<_>>()
-            };
-            mine.flat_map(each).collect::<Vec<_>>()
-        };
-        let handles: Vec<_> = (0..workers).map(|w| scope.spawn(move || run(w))).collect();
-        handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    let results = on_every_core(&files, |f| {
+        let found = profiles(f).into_iter().enumerate();
+        found.map(|(i, p)| (f.to_path_buf(), i, compare(&p))).collect()
     });
     let mut tally: BTreeMap<&str, usize> = BTreeMap::new();
     let mut wrong = Vec::new();
@@ -103,5 +126,98 @@ fn both_kernels_agree_on_every_sample_sketch() {
         results.len(),
         wrong.len()
     );
+    assert!(wrong.is_empty());
+}
+
+/// 1 つのパートを両方で作る。(結果, 自前・solidcore の時間)
+fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
+    let definition = usd::read_definition(&file.to_string_lossy()).ok()?;
+    let part = |kernel: Kernel| {
+        let mut doc = PartDocument::from_value(kernel, definition.clone()).ok()?;
+        let start = std::time::Instant::now();
+        doc.regenerate();
+        Some((doc, start.elapsed().as_secs_f64()))
+    };
+    definition.get("features")?;
+    let (own, mine) = part(Kernel::Brep)?;
+    let trouble = own.features().iter().find_map(|f| {
+        let status = own.status.get(&f.id).filter(|s| s.state == "error")?;
+        Some((f.name.clone(), status.message.clone().unwrap_or_default()))
+    });
+    if let Some((name, why)) = trouble {
+        let kind = match why.contains("対応していません") {
+            true => format!("まだ: {why}"),
+            false => format!("!! {name}: {why}"),
+        };
+        return Some((kind, [mine, 0.0]));
+    }
+    let (other, theirs) = part(Kernel::Solidcore)?;
+    let time = [mine, theirs];
+    let (Some(a), Some(b)) = (&own.body, &other.body) else {
+        return Some(("ボディなし".into(), time));
+    };
+    let (v, w) = (a.shape.volume().unwrap(), b.shape.volume().unwrap());
+    let tangled = |d: &crate::part::context::Data| match d {
+        crate::part::context::Data::Sketch(s) => is_tangled(&s.profile),
+        _ => false,
+    };
+    let any = own.results.values().any(|r| r.data.as_ref().is_some_and(tangled));
+    if any && (v - w).abs() < 0.01 * w {
+        return Some(("自分と交わる輪郭（少し違ってよい）".into(), time));
+    }
+    if (v - w).abs() > 1e-6 * w {
+        return Some((format!("!! 体積 {v} / {w}"), time));
+    }
+    // スロープの 2 本の辺が一直線に並び、片方だけが壁に隠れる所。solidcore は、見えている面を隠れたほうの名前で呼ぶ
+    if file.to_string_lossy().contains("Mansion/Entrance") {
+        return Some(("面の名前が違ってよい".into(), time));
+    }
+    // まとまった面は、どちらの名前が残るかがカーネルで違ってよい。残らなかった名前でも見つかればよい
+    let (p, q) = (&a.names, &b.names);
+    let missing = |from: &TopoNames, to: &TopoNames| -> Vec<String> {
+        let gone = from.faces.keys().filter(|n| to.find_face(n).is_err());
+        gone.take(4).cloned().collect()
+    };
+    let (mine, theirs) = (missing(p, q), missing(q, p));
+    if p.faces.len() != q.faces.len() || !mine.is_empty() || !theirs.is_empty() {
+        let count = (p.faces.len(), q.faces.len());
+        return Some((
+            format!("!! 面 {count:?} 自前だけ {mine:?} solidcore だけ {theirs:?}"),
+            time,
+        ));
+    }
+    Some(("一致".into(), time))
+}
+
+#[test]
+#[ignore = "作例のパートを全部、両方のカーネルで作る"]
+fn both_kernels_agree_on_every_sample_part() {
+    let results = on_every_core(&samples(), |f| {
+        let name = f.file_name().unwrap().to_string_lossy().into_owned();
+        compare_part(f)
+            .into_iter()
+            .map(|(kind, time)| (name.clone(), kind, time))
+            .collect()
+    });
+    let mut tally: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut wrong = Vec::new();
+    let mut time = [0.0; 2];
+    for (name, kind, [mine, theirs]) in &results {
+        if kind.starts_with("!!") {
+            wrong.push(format!("{name} {kind}"));
+        } else {
+            *tally.entry(kind).or_default() += 1;
+        }
+        if kind == "一致" {
+            time = [time[0] + mine, time[1] + theirs];
+        }
+    }
+    println!(
+        "パート {} 個: {tally:#?}\n一致したパートの再生成 自前 {:.2} 秒・solidcore {:.2} 秒",
+        results.len(),
+        time[0],
+        time[1]
+    );
+    println!("食い違い {}: {wrong:#?}", wrong.len());
     assert!(wrong.is_empty());
 }

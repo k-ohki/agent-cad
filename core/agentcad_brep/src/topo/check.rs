@@ -36,12 +36,15 @@ pub fn problems(body: &Body) -> Vec<String> {
     out
 }
 
-/// エッジの端が、頂点の位置にある。
+/// エッジの端が頂点の位置にあり、間に長さがある。
 fn ends_meet_vertices(body: &Body, out: &mut Vec<String>) {
     for (i, e) in body.edges().iter().enumerate() {
         let off = |k: usize| distance(e.point(k as f64), body.vertex(e.ends[k]));
         if off(0).max(off(1)) > TOLERANCE {
             out.push(format!("エッジ {i} の端が頂点から離れています"));
+        }
+        if distance(e.point(0.0), e.point(0.5)) < TOLERANCE / 2.0 {
+            out.push(format!("エッジ {i} に長さがありません"));
         }
     }
 }
@@ -163,12 +166,15 @@ mod tests {
     fn every_kind_of_damage_is_found() {
         assert!(cube().finish().is_ok());
         type Damage = (&'static str, fn(&mut Draft));
-        let damages: [Damage; 7] = [
+        let damages: [Damage; 8] = [
             ("頂点がありません", |d| d.edges[0].ends[1] = VertexId(99)),
             ("のエッジがありません", |d| {
                 d.faces[0].loops[0][0].edge = EdgeId(99)
             }),
             ("頂点から離れています", |d| d.vertices[0][0] += 0.1),
+            ("長さがありません", |d| {
+                d.edges[0].range.1 = d.edges[0].range.0
+            }),
             ("使われ方が", |d| drop(d.faces.pop())),
             ("閉じていません", |d| d.faces[0].loops[0].swap(0, 1)),
             ("から離れています", |d| {

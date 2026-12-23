@@ -22,8 +22,6 @@ pub struct Hit {
     pub v: f64,
     /// 縁が右（u の増える向き）へ進んでいるか。面の内側は縁の左なので、右へ進む縁の上側が内側
     pub rightward: bool,
-    /// 縁の端から離れていて、どの縁を横切ったかがはっきりしているか
-    pub clear: bool,
 }
 
 impl Span<'_> {
@@ -59,10 +57,8 @@ impl Span<'_> {
             (self.range.1 - self.range.0).abs(),
             (self.range.1 - self.range.0).signum(),
         );
-        let first = self.curve.turns(n);
-        let mut at: Vec<f64> = first
-            .into_iter()
-            .flat_map(|t| [t, t + std::f64::consts::PI])
+        let turns = self.curve.turns(n).into_iter();
+        let mut at: Vec<f64> = turns
             .map(|t| self.curve.ahead(self.range, t))
             .filter(|&a| a > 0.0 && a < length)
             .collect();
@@ -79,7 +75,7 @@ impl Span<'_> {
             if (from.1 >= 0.0) != (to.1 >= 0.0) {
                 let t = match self.curve {
                     Curve::Line { .. } => from.0 + (to.0 - from.0) * from.1 / (from.1 - to.1),
-                    _ => bisect(|t| side(self.curve.point(t)), from.0, to.0),
+                    _ => bisect(|t| side(self.curve.point(t)), from.0, to.0, to.1 >= 0.0),
                 };
                 let q = self.curve.point(t);
                 // 1 周する曲面では、軸の向こう側の縦の線も同じ平面に乗る
@@ -87,7 +83,6 @@ impl Span<'_> {
                     out.push(Hit {
                         v: surface.uv(q)[1],
                         rightward: to.1 >= 0.0,
-                        clear: self.ends.iter().all(|&e| distance(e, q) > 20.0 * TOLERANCE),
                     });
                 }
             }
@@ -168,11 +163,15 @@ impl<'a> Scene<'a> {
         }
     }
 
+    /// 点の乗っている面。
+    pub fn under(&self, p: P3) -> Option<&Patch<'a>> {
+        self.patches
+            .iter()
+            .find(|f| f.bounds.holds(p) && f.surface.height(p).abs() < TOLERANCE && f.locate(p) != Place::Out)
+    }
+
     pub fn locate(&self, p: P3) -> Result<Place> {
-        let on = |f: &Patch| {
-            f.bounds.holds(p) && f.surface.height(p).abs() < TOLERANCE && f.locate(p) != Place::Out
-        };
-        if self.patches.iter().any(on) {
+        if self.under(p).is_some() {
             return Ok(Place::On);
         }
         // 縁や、面にすれすれの所に当たったら、別の向きでやり直す

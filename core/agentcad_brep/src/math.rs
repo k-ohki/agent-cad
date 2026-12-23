@@ -140,6 +140,13 @@ impl Bounds {
         (0..3).all(|k| self.lo[k] <= other.hi[k] + TOLERANCE && other.lo[k] <= self.hi[k] + TOLERANCE)
     }
 
+    /// 重なる所の中心と、そこから端までの長さ。
+    pub fn overlap(&self, other: &Bounds) -> (P3, f64) {
+        let lo = [0, 1, 2].map(|k| self.lo[k].max(other.lo[k]));
+        let hi = [0, 1, 2].map(|k| self.hi[k].min(other.hi[k]));
+        (scale(add(lo, hi), 0.5), distance(lo, hi) / 2.0)
+    }
+
     pub fn holds(&self, p: P3) -> bool {
         self.touches(&Bounds { lo: p, hi: p })
     }
@@ -163,9 +170,9 @@ pub fn widest_step(radius: f64, chord: f64) -> f64 {
     most.clamp(1e-3, std::f64::consts::PI / 12.0)
 }
 
-/// 符号の違う両端の間の零点。
-pub fn bisect(f: impl Fn(f64) -> f64, mut lo: f64, mut hi: f64) -> f64 {
-    let rising = f(hi) > 0.0;
+/// 両端の間の零点。`rising` は、lo から hi へ増えながら 0 を通るか。端がちょうど 0 のときは、丸めで符号が決まらないので、
+/// 呼ぶ側が渡す。
+pub fn bisect(f: impl Fn(f64) -> f64, mut lo: f64, mut hi: f64, rising: bool) -> f64 {
     for _ in 0..200 {
         let mid = (lo + hi) / 2.0;
         if mid == lo || mid == hi {

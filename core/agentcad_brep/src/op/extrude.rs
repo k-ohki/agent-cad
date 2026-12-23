@@ -1,9 +1,10 @@
 //! 押し出し。断面の要素 1 つから側面 1 枚、領域 1 つから端面 2 枚ができる。
 
 use crate::error::{Error, Result};
-use crate::geom::section::{validate, Loop, Region, Segment};
+use crate::geom::section::{area, is_simple, reversed, untangled, validate, Loop, Region, Segment};
 use crate::geom::{Curve, Cylinder, Plane, Surface};
 use crate::math::*;
+use crate::op::boolean::{boolean, Operation};
 use crate::topo::{Body, Coedge, Draft, EdgeId, VertexId};
 
 /// 面の由来。永続名（スケッチの要素の名前など）は、呼ぶ側がこれをもとに付ける。
@@ -27,6 +28,69 @@ pub fn extrude(plane: &Frame, regions: &[Region], from: f64, to: f64) -> Result<
         return Err(Error::Invalid("押し出しの厚さがありません"));
     }
     validate(regions)?;
+    match is_simple(regions) {
+        true => raise(plane, regions, from, to),
+        false => raise_each(plane, regions, from, to),
+    }
+}
+
+/// 輪が触れ合う・重なる・自分と交わる断面。触れ合わない輪に分けて 1 つずつ押し出し、外形どうしを合わせて穴を引く。
+fn raise_each(plane: &Frame, regions: &[Region], from: f64, to: f64) -> Result<(Body, Vec<Origin>)> {
+    let mut parts = Vec::new();
+    for (region, shape) in regions.iter().enumerate() {
+        let raise_loop = |outline: usize| {
+            let segments = shape
+                .loops()
+                .nth(outline)
+                .ok_or(Error::Invalid("輪がありません"))?;
+            let n = segments.len();
+            let named = |o: Origin, from: &[usize]| match o {
+                Origin::Bottom { .. } => Origin::Bottom { region },
+                Origin::Top { .. } => Origin::Top { region },
+                Origin::Side { segment, .. } => Origin::Side {
+                    region,
+                    outline,
+                    segment: if outline == 0 {
+                        from[segment]
+                    } else {
+                        n - 1 - from[segment]
+                    },
+                },
+            };
+            let around = if outline == 0 {
+                segments.clone()
+            } else {
+                reversed(segments)
+            };
+            let mut pieces = Vec::new();
+            for (outer, from_segment) in untangled(&around) {
+                // 交差の先で裏返った輪と、行って戻るだけの輪は、材料を囲んでいない
+                if area(&outer) > TOLERANCE {
+                    let (body, own) = raise(plane, &[Region { outer, holes: vec![] }], from, to)?;
+                    let own = own.into_iter().map(|o| named(o, &from_segment)).collect();
+                    pieces.push((body, own));
+                }
+            }
+            traced(Operation::Union, pieces)
+        };
+        let loops = (0..=shape.holes.len()).map(raise_loop).collect::<Result<_>>()?;
+        parts.push(traced(Operation::Cut, loops)?);
+    }
+    traced(Operation::Union, parts)
+}
+
+/// ブーリアンの結果の由来を、元の押し出しの由来に置き換える。
+fn traced(operation: Operation, parts: Vec<(Body, Vec<Origin>)>) -> Result<(Body, Vec<Origin>)> {
+    let (bodies, origins): (Vec<Body>, Vec<Vec<Origin>>) = parts.into_iter().unzip();
+    let origins = origins.concat();
+    let (body, sources) = boolean(operation, &bodies.iter().collect::<Vec<_>>())?;
+    let first = |s: &Vec<u32>| origins[s[0] as usize];
+    let origins = sources.iter().map(first).collect();
+    Ok((body, origins))
+}
+
+/// 輪が互いに離れている断面。
+fn raise(plane: &Frame, regions: &[Region], from: f64, to: f64) -> Result<(Body, Vec<Origin>)> {
     let (mut draft, mut origins) = (Draft::default(), Vec::new());
     for (region, shape) in regions.iter().enumerate() {
         let (mut bottom, mut top) = (Vec::new(), Vec::new());

@@ -9,11 +9,13 @@ mod curve;
 mod cylinder;
 pub mod meet;
 mod plane;
+mod saddle;
 pub mod section;
 
 pub use curve::Curve;
 pub use cylinder::Cylinder;
 pub use plane::Plane;
+pub use saddle::Saddle;
 
 use crate::math::*;
 

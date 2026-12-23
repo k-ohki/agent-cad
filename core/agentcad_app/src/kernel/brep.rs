@@ -1,16 +1,17 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧の断面の押し出しだけ。ほかは「対応していません」と断る。
+//! 今できるのは、線・円弧の断面の押し出しと、そのブーリアン。ほかは「対応していません」と断る。
 
 use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::math::Frame;
+use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::extrude::{self, Origin as Source};
 use agentcad_brep::query::mesh::mesh;
 use agentcad_brep::topo::Body;
 
 use super::facemesh::{FaceMesh, TopoEdge};
 use super::profile::{outline, Loop, Profile, Region};
-use super::{Origin, Raw, Shape, Tolerance, CHORD};
+use super::{Boolean, Origin, Raw, Shape, Sources, Tolerance, CHORD};
 use crate::curves2::Curve;
 use crate::error::{fail, Error, Result};
 use crate::geom::{bounds, distance};
@@ -22,7 +23,7 @@ impl From<agentcad_brep::error::Error> for Error {
 }
 
 /// 輪の要素と、要素ごとのスケッチの名前。
-fn outlined(l: &Loop, ccw: bool) -> Result<(section::Loop, Vec<String>)> {
+pub(super) fn outlined(l: &Loop, ccw: bool) -> Result<(section::Loop, Vec<String>)> {
     let mut out = (vec![], vec![]);
     for (segment, curve) in outline(l, ccw) {
         out.0.push(match curve {
@@ -71,6 +72,31 @@ pub fn extrude(profile: &Profile, regions: &[Region], length: f64) -> Result<(Sh
     };
     let origins = sources.iter().map(named).collect();
     Ok((shaped(body)?, origins))
+}
+
+fn body_of(shape: &Shape) -> Result<&Body> {
+    match &shape.raw {
+        Raw::Brep(body) => Ok(body),
+        _ => fail!("別のカーネルで作った形は使えません"),
+    }
+}
+
+pub fn boolean(op: Boolean, shapes: &[&Shape]) -> Result<(Shape, Sources)> {
+    let bodies: Vec<&Body> = shapes.iter().map(|s| body_of(s)).collect::<Result<_>>()?;
+    let operation = match op {
+        Boolean::Union => Operation::Union,
+        Boolean::Cut => Operation::Cut,
+        Boolean::Common => Operation::Common,
+    };
+    let (body, sources) = boolean::boolean(operation, &bodies)?;
+    Ok((shaped(body)?, sources))
+}
+
+pub fn lumps(shape: &Shape) -> Result<Vec<(Shape, Sources)>> {
+    let parts = body_of(shape)?.lumps()?.into_iter();
+    parts
+        .map(|(body, faces)| Ok((shaped(body)?, faces.iter().map(|f| vec![f.0]).collect())))
+        .collect()
 }
 
 /// 立体を、表示用のメッシュとエッジの付いた形にする。

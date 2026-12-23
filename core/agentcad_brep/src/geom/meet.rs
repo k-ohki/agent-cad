@@ -2,7 +2,7 @@
 //!
 //! 交わりは、果てのない曲面どうしの、果てのない曲線で答える。面の中に入る部分を選ぶのは、使う側の仕事。
 
-use super::{Curve, Cylinder, Form, Plane, Surface};
+use super::{Curve, Cylinder, Form, Plane, Saddle, Surface};
 use crate::error::{Error, Result};
 use crate::math::*;
 
@@ -16,21 +16,43 @@ pub enum Meet {
 
 use Meet::{Along, Same};
 
-pub fn meet(a: &Surface, b: &Surface) -> Result<Meet> {
-    match (a, b) {
-        (Surface::Plane(a), Surface::Plane(b)) => Ok(planes(a, b)),
-        (Surface::Plane(a), Surface::Cylinder(b)) | (Surface::Cylinder(b), Surface::Plane(a)) => {
-            Ok(Along(plane_and_cylinder(a, b)))
-        }
-        (Surface::Cylinder(a), Surface::Cylinder(b)) => cylinders(a, b),
+/// 交わりを使う範囲。平行かどうかは、この範囲の中で `TOLERANCE` より離れるかで決める。
+/// 向きのごくわずかな違い（1e-9 rad など）を、遠くの交線と取り違えないため。
+#[derive(Clone, Copy, Debug)]
+pub struct Near {
+    pub center: P3,
+    pub reach: f64,
+}
+
+impl Near {
+    fn is_parallel(&self, sine: f64) -> bool {
+        sine < PARALLEL || sine * self.reach < TOLERANCE / 2.0
+    }
+
+    /// 軸の上の、範囲の中心にいちばん近い点。
+    fn foot(&self, axis: &Frame) -> P3 {
+        along(axis.origin, axis.z, dot(sub(self.center, axis.origin), axis.z))
     }
 }
 
-fn planes(Plane(a): &Plane, b: &Plane) -> Meet {
+pub fn meet(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
+    match (a, b) {
+        (Surface::Plane(a), Surface::Plane(b)) => Ok(planes(a, b, near)),
+        (Surface::Plane(a), Surface::Cylinder(b)) | (Surface::Cylinder(b), Surface::Plane(a)) => {
+            Ok(Along(plane_and_cylinder(a, b, near)))
+        }
+        (Surface::Cylinder(a), Surface::Cylinder(b)) => cylinders(a, b, near),
+    }
+}
+
+fn planes(a: &Plane, b: &Plane, near: Near) -> Meet {
+    // a の上の、範囲の中心に近い点
+    let from = along(near.center, a.0.z, -a.height(near.center));
+    let Plane(a) = a;
     let direction = cross(a.z, b.0.z);
     let sine = norm(direction);
-    if sine < PARALLEL {
-        return match b.height(a.origin).abs() < TOLERANCE {
+    if near.is_parallel(sine) {
+        return match b.height(from).abs() < TOLERANCE {
             true => Same {
                 aligned: dot(a.z, b.0.z) > 0.0,
             },
@@ -40,17 +62,18 @@ fn planes(Plane(a): &Plane, b: &Plane) -> Meet {
     // a の中を、b へまっすぐ近づく
     let direction = scale(direction, 1.0 / sine);
     let toward = cross(direction, a.z);
-    let origin = along(a.origin, toward, -b.height(a.origin) / dot(toward, b.0.z));
+    let origin = along(from, toward, -b.height(from) / dot(toward, b.0.z));
     Along(vec![Curve::Line { origin, direction }])
 }
 
-fn plane_and_cylinder(plane: &Plane, cylinder: &Cylinder) -> Vec<Curve> {
+fn plane_and_cylinder(plane: &Plane, cylinder: &Cylinder, near: Near) -> Vec<Curve> {
     let (n, axis, r) = (plane.0.z, cylinder.frame.z, cylinder.radius);
-    let (lean, height) = (dot(n, axis), plane.height(cylinder.frame.origin));
-    if lean.abs() < PARALLEL {
+    let middle = near.foot(&cylinder.frame);
+    let (lean, height) = (dot(n, axis), plane.height(middle));
+    if near.is_parallel(lean.abs()) {
         // 軸に平行な平面: 0〜2 本の直線
-        let foot = along(cylinder.frame.origin, n, -height);
-        let side = cross(axis, n);
+        let foot = along(middle, n, -height);
+        let side = unit(cross(axis, n));
         let line = |w: f64| Curve::Line {
             origin: along(foot, side, w),
             direction: axis,
@@ -64,7 +87,7 @@ fn plane_and_cylinder(plane: &Plane, cylinder: &Cylinder) -> Vec<Curve> {
             vec![line(-half), line(half)]
         };
     }
-    let center = along(cylinder.frame.origin, axis, -height / lean);
+    let center = along(middle, axis, -height / lean);
     let across = cross(axis, n);
     let short = if norm(across) < PARALLEL {
         cylinder.frame.x // 軸に直角な平面: 円
@@ -78,10 +101,11 @@ fn plane_and_cylinder(plane: &Plane, cylinder: &Cylinder) -> Vec<Curve> {
     }]
 }
 
-fn cylinders(a: &Cylinder, b: &Cylinder) -> Result<Meet> {
-    let between = sub(b.frame.origin, a.frame.origin);
+fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Result<Meet> {
+    let from = near.foot(&a.frame);
+    let between = sub(near.foot(&b.frame), from);
     let turn = cross(a.frame.z, b.frame.z);
-    if norm(turn) < PARALLEL {
+    if near.is_parallel(norm(turn)) {
         let across = along(between, a.frame.z, -dot(between, a.frame.z));
         let d = norm(across);
         if d < TOLERANCE {
@@ -94,7 +118,7 @@ fn cylinders(a: &Cylinder, b: &Cylinder) -> Result<Meet> {
         let toward = scale(across, 1.0 / d);
         let x = (d * d + a.radius.powi(2) - b.radius.powi(2)) / (2.0 * d);
         let line = |y: f64| Curve::Line {
-            origin: along(along(a.frame.origin, toward, x), cross(a.frame.z, toward), y),
+            origin: along(along(from, toward, x), cross(a.frame.z, toward), y),
             direction: a.frame.z,
         };
         let (gap, nested) = (d - a.radius - b.radius, (a.radius - b.radius).abs() - d);
@@ -115,13 +139,16 @@ fn cylinders(a: &Cylinder, b: &Cylinder) -> Result<Meet> {
         // 同じ太さで軸が交わる: 2 つの軸の中間の平面で切った、2 つの楕円
         let n = unit(turn);
         let s = dot(cross(between, b.frame.z), n) / norm(turn);
-        let center = along(a.frame.origin, a.frame.z, s);
+        let center = along(from, a.frame.z, s);
         let cut = |middle: P3| {
             let plane = Plane(Frame::new(center, n, unit(middle)));
-            plane_and_cylinder(&plane, a)
+            plane_and_cylinder(&plane, a, near)
         };
         let (p, q) = (a.frame.z, b.frame.z);
         return Ok(Along([cut(add(p, q)), cut(sub(p, q))].concat()));
     }
-    Err(Error::Unsupported("太さの違う円筒が斜めに交わる形"))
+    match Saddle::between(a, b) {
+        Some(curves) => Ok(Along(curves.map(|s| Curve::Saddle(Box::new(s))).to_vec())),
+        None => Err(Error::Unsupported("円筒が別の円筒の縁をかすめる形")),
+    }
 }

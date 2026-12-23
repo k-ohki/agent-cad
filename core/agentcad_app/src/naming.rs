@@ -12,8 +12,10 @@
 //!
 //! 参照の解決（[`TopoNames::find_face`]・[`TopoNames::find_edge`]。フィーチャー・合致からの参照は必ずここを通す）
 //! 1. 完全一致
-//! 2. `#n` を無視して候補が 1 つだけなら、それを採用（分割が解消・発生した場合の救済）
-//! 3. それ以外はエラー（候補つき）
+//! 2. ほかの面と 1 枚にまとまって使われなくなった名前なら、まとまった面（同じ平面に並ぶ面など。どちらの名前が残るかは、
+//!    カーネルと面の順番で変わる）
+//! 3. `#n` を無視して候補が 1 つだけなら、それを採用（分割が解消・発生した場合の救済）
+//! 4. それ以外はエラー（候補つき）
 
 use std::collections::HashMap;
 
@@ -30,6 +32,9 @@ type Names = IndexMap<String, usize>;
 pub struct TopoNames {
     pub faces: Names,
     pub edges: Names,
+    /// まとまって使われなくなった名前
+    old_faces: Names,
+    old_edges: Names,
 }
 
 /// 見つかった面・エッジ。
@@ -60,7 +65,7 @@ pub fn base_name(name: &str) -> String {
     out
 }
 
-fn find<'a>(kind: &str, table: &'a Names, name: &str) -> Result<Resolved<'a>> {
+fn find<'a>(kind: &str, table: &'a Names, old: &Names, name: &str) -> Result<Resolved<'a>> {
     if let Some((name, &index)) = table.get_key_value(name) {
         let repaired = false;
         return Ok(Resolved {
@@ -68,6 +73,16 @@ fn find<'a>(kind: &str, table: &'a Names, name: &str) -> Result<Resolved<'a>> {
             name,
             repaired,
         });
+    }
+    if let Some(&index) = old.get(name) {
+        if let Some((name, _)) = table.iter().find(|(_, &i)| i == index) {
+            let repaired = false;
+            return Ok(Resolved {
+                index,
+                name,
+                repaired,
+            });
+        }
     }
     let base = base_name(name);
     let candidates: Vec<(&String, &usize)> = table.iter().filter(|(n, _)| base_name(n) == base).collect();
@@ -89,11 +104,11 @@ fn find<'a>(kind: &str, table: &'a Names, name: &str) -> Result<Resolved<'a>> {
 
 impl TopoNames {
     pub fn find_face(&self, name: &str) -> Result<Resolved<'_>> {
-        find("面", &self.faces, name)
+        find("面", &self.faces, &self.old_faces, name)
     }
 
     pub fn find_edge(&self, name: &str) -> Result<Resolved<'_>> {
-        find("エッジ", &self.edges, name)
+        find("エッジ", &self.edges, &self.old_edges, name)
     }
 
     /// 番号ごとの面の名前。
@@ -155,7 +170,53 @@ pub fn name_result(id: &str, made: &Made, inputs: &[&TopoNames]) -> TopoNames {
         .iter()
         .map(|e| edge_name(label[e.faces.0], label[e.faces.1]));
     let edges = numbered(between.collect(), |i| shape.edge_sort_key(i));
-    TopoNames { faces, edges }
+
+    // まとまって使われなくなった名前と、入力の側がもう覚えていたもの
+    let absorbed = made.absorbed.iter().map(|(i, o)| (*i, o, true));
+    let kept = made.history.iter().enumerate().map(|(i, o)| (i, o, false));
+    let mut old: Vec<(usize, String)> = Vec::new();
+    for (i, origin, gone) in kept.chain(absorbed) {
+        let Origin::Kept { input, face: f } = *origin else {
+            continue;
+        };
+        if let (true, Some(name)) = (gone, face(input, f)) {
+            old.push((i, name.to_owned()));
+        }
+        let before = inputs.get(input).map(|t| t.old_faces.iter());
+        old.extend(
+            before
+                .into_iter()
+                .flatten()
+                .filter(|(_, &g)| g == f)
+                .map(|(n, _)| (i, n.clone())),
+        );
+    }
+    let mut old_edges = Vec::new();
+    if !old.is_empty() {
+        let mut called: Vec<Vec<&str>> = label.iter().map(|&n| vec![n]).collect();
+        old.iter().for_each(|(i, name)| called[*i].push(name));
+        for (e, edge) in shape.edges().iter().enumerate() {
+            let (a, b) = (&called[edge.faces.0], &called[edge.faces.1]);
+            let pairs = a.iter().flat_map(|a| b.iter().map(move |b| (e, edge_name(a, b))));
+            old_edges.extend(pairs.skip(1));
+        }
+    }
+    TopoNames {
+        old_faces: unambiguous(old),
+        old_edges: unambiguous(old_edges),
+        faces,
+        edges,
+    }
+}
+
+/// 2 つ以上を指す名前は除く。
+fn unambiguous(names: Vec<(usize, String)>) -> Names {
+    let mut count: HashMap<String, usize> = HashMap::new();
+    names
+        .iter()
+        .for_each(|(_, n)| *count.entry(n.clone()).or_default() += 1);
+    let clear = names.into_iter().filter(|(_, n)| count[n] == 1);
+    clear.map(|(i, n)| (n, i)).collect()
 }
 
 #[cfg(test)]
@@ -165,7 +226,7 @@ mod tests {
     fn names(list: &[&str]) -> TopoNames {
         TopoNames {
             faces: list.iter().enumerate().map(|(i, n)| (n.to_string(), i)).collect(),
-            edges: Names::new(),
+            ..TopoNames::default()
         }
     }
 
@@ -173,6 +234,15 @@ mod tests {
     fn numbers_are_stripped_anywhere_in_a_name() {
         assert_eq!(base_name("E[A/side/L1#2|B/start]#3"), "E[A/side/L1|B/start]");
         assert_eq!(base_name("A#x#12"), "A#x");
+    }
+
+    #[test]
+    fn a_name_that_was_merged_away_still_finds_its_face() {
+        let mut t = names(&["A/end", "A/side/L1"]);
+        t.old_faces = [("A/side/L2".to_owned(), 1)].into_iter().collect();
+        let found = t.find_face("A/side/L2").unwrap();
+        assert_eq!((found.name, found.repaired), ("A/side/L1", false));
+        assert!(t.find_face("A/side/L3").is_err());
     }
 
     #[test]

@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-24（D1〜D119 まで実装・確認済み。中核の Rust 化は済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-24（D1〜D120 まで実装・確認済み。中核の Rust 化は済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -20,7 +20,7 @@
   Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
 
 ## 引き継ぎ（2026-12-24 時点）
-- 状態: D1〜D119 実装済み（D119 のカーネルの自前化は K1 まで。次は K2）。テストは Mac で全部通る（2026-12-24。`-m slow` と ui_smoke も）
+- 状態: D1〜D120 実装済み（カーネルの自前化は K2 のブーリアンまで。次は K3 の回転）。テストは Mac で全部通る（2026-12-24。`-m slow` と ui_smoke も）
 - **Windows での確認は当面保留**（利用者の決定）。Rust 化が済み Mac で確かめた時点にタグ `rust-core-mac-verified` を付けた。Windows で問題が出たら、まずこの版で切り分ける
 - 次の作業と順番: `docs/PLAN.md` 6 章の N1〜N8（すべて済み。次の候補はバックログから利用者と決める）
 - Python のモジュールのビルド（maturin）は要らなくなった。`agentcad.config.json` は AI が使う Python を指定するときだけ
@@ -43,7 +43,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D119 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D120 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計と計画（K1〜K9）。読み物は `docs/kernel-book/`（段階ごとに章を足す） |
 | `docs/HANDOFF_solidcore.md` | solidcore への置き換えの経緯・ビルドの注意 |
@@ -80,7 +80,7 @@
 ## 構成（どこに何があるか）
 ```
 core/agentcad_core 拘束ソルバ（Rust。D94）: kinds.rs（残差の式の表）、dual.rs（自動微分）、linalg.rs、system.rs（求解・継続法（D113）・ドラッグ・診断）。ほかに hlr.rs（隠線処理）・polyline.rs（折れ線の当てはめ）・loops.rs・interference.rs（干渉チェック。D97）・naming.rs・usd.rs（D96）・bezier.rs（スプライン・楕円。D104）。必ず要る
-core/agentcad_brep  自前の形状カーネル（依存なし。D119）: 層ごとのフォルダ geom/（曲線・曲面。種類ごとに 1 ファイル）・topo/（位相と検査）・query/（メッシュ・体積・位置）・op/（演算）。本体との接続は agentcad_app の kernel/brep.rs
+core/agentcad_brep  自前の形状カーネル（依存なし。D119）: 層ごとのフォルダ geom/（曲線・曲面。種類ごとに 1 ファイル）・topo/（位相と検査）・query/（メッシュ・体積・位置）・op/（演算。boolean/ は 1 段 = 1 ファイル。D120）。本体との接続は agentcad_app の kernel/brep.rs
 core/agentcad_kernel solidcore を包む（solid.rs: 立体と演算、origins.rs: 面の由来、view.rs・facemesh.rs: メッシュ、mitre.rs: 角のある経路）
 core/agentcad_app  本体（src/）
   sketch/          スケッチ（entities.rs: 要素、constraints.rs: 拘束の種類の表、ops/: 作図・スマート寸法・トリム・ミラー・パターン・オフセット）

@@ -1,6 +1,6 @@
 //! 平面。u・v は frame の x・y。
 
-use super::curve::solve_wave;
+use super::curve::{roots_around, solve_wave};
 use super::{Crossings, Curve, Form};
 use crate::math::*;
 
@@ -63,6 +63,7 @@ impl Form for Plane {
                     Crossings::At(solve_wave(a, b, -height, TOLERANCE * 1e-3))
                 }
             }
+            Curve::Saddle(_) => Crossings::At(roots_around(|t| self.height(curve.point(t)))),
         }
     }
 

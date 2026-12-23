@@ -79,6 +79,8 @@ pub enum Origin {
 pub struct Made {
     pub shape: Arc<Shape>,
     pub history: Vec<Origin>,
+    /// 1 枚にまとまって、名前に使われなかったほうの面 (結果の面, 由来)
+    pub absorbed: Vec<(usize, Origin)>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -395,7 +397,7 @@ impl Kernel {
         let (shape, sources) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::boolean(op, shapes)?,
-            Kernel::Brep => Kernel::unsupported("ブーリアン")?,
+            Kernel::Brep => brep::boolean(op, shapes)?,
             Kernel::Prism => {
                 if op != Boolean::Union {
                     fail!("簡易カーネルは和以外のブーリアンに対応していません（solidcore を使ってください）");
@@ -498,22 +500,22 @@ impl Kernel {
 
     /// 離れた固まりごとに分ける。由来は `made` のものを引き継ぐ。
     pub fn lumps(self, made: &Made) -> Result<Vec<Made>> {
-        match self {
+        let parts = match self {
             #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => {
-                let parts = solidcore::lumps(&made.shape)?;
-                if parts.is_empty() {
-                    return Ok(vec![made.clone()]);
-                }
-                let part = |(shape, sources): (Shape, Sources)| {
-                    let mut part = carried(shape, &sources, &[&made.shape]);
-                    part.history = traced_through(&part.history, &[made]);
-                    part
-                };
-                Ok(parts.into_iter().map(part).collect())
-            }
-            Kernel::Brep | Kernel::Prism => Ok(vec![made.clone()]),
+            Kernel::Solidcore => solidcore::lumps(&made.shape)?,
+            Kernel::Brep => brep::lumps(&made.shape)?,
+            Kernel::Prism => vec![],
+        };
+        if parts.is_empty() {
+            return Ok(vec![made.clone()]);
         }
+        let part = |(shape, sources): (Shape, Sources)| {
+            let mut part = carried(shape, &sources, &[&made.shape]);
+            part.history = traced_through(&part.history, &[made]);
+            part.absorbed.clear(); // 分けるだけなので、まとまる面は無い
+            part
+        };
+        Ok(parts.into_iter().map(part).collect())
     }
 
     // ------------------------------------------------------------ 取り込み・STEP（D71・D89）
@@ -572,6 +574,7 @@ impl Made {
         Made {
             shape: Arc::new(shape),
             history,
+            absorbed: vec![],
         }
     }
 
@@ -608,17 +611,22 @@ fn carried(mut shape: Shape, sources: &Sources, inputs: &[&Shape]) -> Made {
         .flat_map(|(input, s)| (0..s.faces.len()).map(move |face| (input, face)))
         .collect();
     let mut history = Vec::with_capacity(sources.len());
+    let mut absorbed = Vec::new();
     for (i, from) in sources.iter().enumerate() {
-        let Some(&(input, face)) = from.first().map(|&f| &faces[f as usize]) else {
+        let mut from = from.iter().map(|&f| faces[f as usize]);
+        let Some((input, face)) = from.next() else {
             history.push(Origin::New);
             continue;
         };
         history.push(Origin::Kept { input, face });
+        absorbed.extend(from.map(|(input, face)| (i, Origin::Kept { input, face })));
         if let Some(&c) = inputs[input].cylinders.get(&face) {
             shape.cylinders.insert(i, c);
         }
     }
-    Made::new(shape, history)
+    let mut made = Made::new(shape, history);
+    made.absorbed = absorbed;
+    made
 }
 
 /// 演算の結果の由来（入力の何番の面か）を、入力の面の由来に置き換える。
