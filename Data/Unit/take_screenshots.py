@@ -12,5 +12,6 @@ shoot(
     [
         ("ui_shell", "Shell", dict(yaw=-32, pitch=45, target=[3600, 600, -5000], dist=21000)),
         ("ui_drawing", "Unit_drawing", {}),
+        ("ui_corner_drawing", "Corner_drawing", {}),
     ],
 )

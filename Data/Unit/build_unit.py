@@ -70,10 +70,11 @@ ROOMS = [  # 室名、内法（面積の計算と床）、床の色、図面で�
 TATAMI = 1.62e6  # 1 畳（mm²）
 
 FLIP = False  # 左右を反転した住戸を作っているとき True
+WIDTH = W  # 作っている住戸の間口（角部屋 build_corner.py は広い）
 
 
 def X(x):
-    return W - x if FLIP else x
+    return WIDTH - x if FLIP else x
 
 
 def R(x0, p0, x1, p1, r=0):
@@ -153,9 +154,9 @@ class Room(Part):
         return self.revolve("y", pts, name, color, center=(X(x), -p))
 
 
-def new_part(api, name, flip):
-    global FLIP
-    FLIP = flip
+def new_part(api, name, flip, width=W):
+    global FLIP, WIDTH
+    FLIP, WIDTH = flip, width
     return Room(api, name + ("R" if flip else ""), COLORS)
 
 
@@ -232,39 +233,39 @@ def ceiling(api, flip):
 
 
 # ------------------------------------------------------------ 建具
+def across(p, axis, t0, t1, name, color, *rects):
+    """壁の厚みの向き（"z" = 東西に走る壁、"x" = 南北に走る壁）の押し出し。rects = (沿う位置 a0, y0, a1, y1)。"""
+    if axis == "z":
+        return p.extrude("z", -t1, -t0, name, color, *[rect(X(a0), y0, X(a1), y1) for a0, y0, a1, y1 in rects])
+    return p.slab_x(name, color, t0, t1, *[rect(y0, -a1, y1, -a0) for a0, y0, a1, y1 in rects])
+
+
+def sash(p, name, x0, x1, y0, y1, q0, n, axis="z", out=1):
+    """引き違い・片引きのサッシ。n = 障子の枚数。2 本の溝に交互に入る。q0 = 外の面、out = 室内の向き（+1 = 座標の増える側）。"""
+    at = lambda a, b: sorted((q0 + out * a, q0 + out * b))
+    across(p, axis, *at(20, 130), name + "の枠", "frame", (x0, y0, x1, y1), (x0 + 32, y0 + 28, x1 - 32, y1 - 28))
+    w = (x1 - x0 - 64 + 45 * (n - 1)) / n
+    for k in range(n):
+        a, z = x0 + 32 + (w - 45) * k, 60 + 34 * (k % 2)
+        across(p, axis, *at(z - 14, z + 14), f"{name}の障子 {k + 1}", "frame",
+               (a, y0 + 20, a + w, y1 - 20), (a + 45, y0 + 85, a + w - 45, y1 - 70))  # fmt: skip
+        across(p, axis, *at(z - 4, z + 4), f"{name}のガラス {k + 1}", "glass", (a + 40, y0 + 80, a + w - 40, y1 - 65))
+
+
+def lever(p, name, x, q, axis, y=1050):
+    """レバーハンドル（両面）。axis = 扉の厚みの向き。"""
+    for s in (-1, 1):
+        pts = [(-9, 0), (9, 0), (9, 40 * s), (115, 40 * s), (115, 58 * s), (-9, 58 * s)]
+        pts = [(x + a, q + b) if axis == "z" else (x + b, q + a) for a, b in pts]
+        p.box(f"{name}{'内' if s > 0 else '外'}", "steel", y - 9, y + 9, L(*pts))
+
+
 def windows(api, flip):
     p = new_part(api, "Windows", flip)
-
-    def sash(name, x0, x1, y0, y1, q0, n):
-        """引き違い・片引きのサッシ。n = 障子の枚数。2 本の溝に交互に入る。"""
-        z = lambda k: -(q0 + 60 + 34 * (k % 2))
-        p.extrude(
-            "z",
-            -(q0 + 130),
-            -(q0 + 20),
-            name + "の枠",
-            "frame",
-            rect(X(x0), y0, X(x1), y1),
-            rect(X(x0 + 32), y0 + 28, X(x1 - 32), y1 - 28),
-        )
-        w = (x1 - x0 - 64 + 45 * (n - 1)) / n
-        for k in range(n):
-            a = x0 + 32 + (w - 45) * k
-            p.extrude("z", z(k) - 14, z(k) + 14, f"{name}の障子 {k + 1}", "frame",
-                      rect(X(a), y0 + 20, X(a + w), y1 - 20), rect(X(a + 45), y0 + 85, X(a + w - 45), y1 - 70))  # fmt: skip
-            p.extrude(
-                "z",
-                z(k) - 4,
-                z(k) + 4,
-                f"{name}のガラス {k + 1}",
-                "glass",
-                rect(X(a + 40), y0 + 80, X(a + w - 40), y1 - 65),
-            )
-
-    sash("リビングの窓", 3000, 6700, FL, HEAD, 0, 4)
-    sash("和室の窓", 500, 2200, FL, HEAD, 0, 2)
-    sash("洋室 1 の窓", 800, 2400, 1000, HEAD, D - 180, 2)
-    sash("洋室 2 の窓", 5400, 6700, 1000, HEAD, D - 180, 2)
+    sash(p, "リビングの窓", 3000, 6700, FL, HEAD, 0, 4)
+    sash(p, "和室の窓", 500, 2200, FL, HEAD, 0, 2)
+    sash(p, "洋室 1 の窓", 800, 2400, 1000, HEAD, D - 180, 2)
+    sash(p, "洋室 2 の窓", 5400, 6700, 1000, HEAD, D - 180, 2)
     for i, (x0, x1) in enumerate(((760, 2440), (5360, 6740))):  # 廊下に面した窓の格子
         p.extrude(
             "z",
@@ -295,25 +296,18 @@ def windows(api, flip):
 def doors(api, flip):
     p = new_part(api, "Doors", flip)
 
-    def lever(name, x, q, axis, y=1050):
-        """レバーハンドル（両面）。axis = 扉の厚みの向き。"""
-        for s in (-1, 1):
-            pts = [(-9, 0), (9, 0), (9, 40 * s), (115, 40 * s), (115, 58 * s), (-9, 58 * s)]
-            pts = [(x + a, q + b) if axis == "z" else (x + b, q + a) for a, b in pts]
-            p.box(f"{name}{'内' if s > 0 else '外'}", "steel", y - 9, y + 9, L(*pts))
-
     # 開けたドア（壁に沿って 90°）: LDK・洋室 1・洋室 2。閉めたドア: 玄関・トイレ・物入
     p.box("LDK のドア", "door", FL + 8, HEAD - 5, R(3135, 4900, 3172, 5715))
     p.slab_x("LDK のドアのガラス", "glass", 3130, 3177, rect(FL + 250, -5600, HEAD - 150, -5380))
-    lever("LDK のドアの取っ手", 3153, 4960, "x")
+    lever(p, "LDK のドアの取っ手", 3153, 4960, "x")
     p.box("洋室 1 のドア", "door", FL + 8, HEAD - 5, R(2110, 8205, 2915, 8242))
-    lever("洋室 1 のドアの取っ手", 2150, 8223, "z")
+    lever(p, "洋室 1 のドアの取っ手", 2150, 8223, "z")
     p.box("洋室 2 のドア", "door", FL + 8, HEAD - 5, R(4185, 8405, 4990, 8442))
-    lever("洋室 2 のドアの取っ手", 4840, 8423, "z")
+    lever(p, "洋室 2 のドアの取っ手", 4840, 8423, "z")
     p.box("トイレのドア", "door", FL + 8, HEAD - 5, R(4105, 7395, 4142, 8105))
-    lever("トイレのドアの取っ手", 4123, 7450, "x")
+    lever(p, "トイレのドアの取っ手", 4123, 7450, "x")
     p.box("物入のドア", "door", FL + 8, HEAD - 5, R(4105, 6405, 4142, 7095))
-    lever("物入のドアの取っ手", 4123, 6450, "x")
+    lever(p, "物入のドアの取っ手", 4123, 6450, "x")
     p.box("洗面所の引き戸", "door", FL + 8, HEAD - 5, R(2862, 6745, 2896, 7295))
     p.box("食品庫の引き戸", "door", FL + 8, HEAD - 5, R(5510, 6160, 6260, 6194))
     # 玄関ドア: 縦の化粧溝とプッシュプルの取っ手
@@ -466,14 +460,15 @@ def wet(api, flip):
 
 
 # ------------------------------------------------------------ 家具
-def wave(x0, x1, q, n, sag=30, t=10):
-    """カーテンのひだ（円弧をつないだ波）。"""
+def wave(x0, x1, q, n, sag=30, t=10, axis="z"):
+    """カーテンのひだ（円弧をつないだ波）。axis = 掛ける壁の向き。"""
+    at = (lambda a, b: (X(a), -b)) if axis == "z" else (lambda a, b: (X(b), -a))
     xs = [x0 + (x1 - x0) * k / n for k in range(n + 1)]
     run = lambda xs, q, s: [
-        via((X((a + b) / 2), -(q + s * sag * (-1) ** (round((min(a, b) - x0) / (x1 - x0) * n)))), (X(b), -q))
+        via(at((a + b) / 2, q + s * sag * (-1) ** (round((min(a, b) - x0) / (x1 - x0) * n))), at(b, q))
         for a, b in zip(xs, xs[1:])
     ]
-    return chain((X(x0), -q), *run(xs, q, 1), (X(x1), -(q + t)), *run(xs[::-1], q + t, 1))
+    return chain(at(x0, q), *run(xs, q, 1), at(x1, q + t), *run(xs[::-1], q + t, 1))
 
 
 def chair(p, name, x, q, face, seat="leather"):
@@ -636,7 +631,11 @@ def bed(p, name, x0, q0, x1, q1, head, blanket, n):
     else:
         p.box(f"{name}のヘッドボード", "walnut", FL + 80, FL + 900, R(x0 - 15, q1 - 12, x1 + 15, q1 + 30, 8))
         p.soft(f"{name}の掛け布団", blanket, x0 - 10, q0 - 5, x1 + 10, q1 - 620, FL + 250, FL + 485, 70, 45)
-        p.soft(f"{name}の枕", "white", x0 + 130, q1 - 480, x1 - 130, q1 - 70, FL + 425, FL + 540, 70, 50)
+        w = (x1 - x0 - 80) / n
+        for i in range(n):
+            a = x0 + 40 + w * i
+            label = f"{name}の枕" + (f" {i + 1}" if n > 1 else "")
+            p.soft(label, "white", a + 90, q1 - 480, a + w - 90, q1 - 70, FL + 425, FL + 540, 70, 50)
 
 
 def bedrooms(api, flip):

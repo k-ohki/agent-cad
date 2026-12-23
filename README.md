@@ -188,7 +188,7 @@ A gear pair for each planet sets how fast it orbits.
 </table>
 
 **Five-storey apartment building with 20 units**<br>
-The furnished unit below is actually stacked in it. <a href="Data/Mansion/check_walk.py">check_walk.py</a> checks that people can walk through the stairs, corridors and rooms.
+The two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. <a href="Data/Mansion/check_walk.py">check_walk.py</a> checks that people can walk through the stairs, corridors and rooms.
 
 <table>
 <tr>
@@ -209,26 +209,47 @@ The furnished unit below is actually stacked in it. <a href="Data/Mansion/check_
 <td valign="top" width="25%"><a href="Data/Mansion/screenshots/ui_assembly.png"><img src="docs/images/thumbs/mansion_ui_assembly.webp" width="200" loading="lazy" alt="Five-storey apartment building with 20 units: The assembly in the application"></a><br>The assembly in the application</td>
 <td valign="top" width="25%"><a href="Data/Mansion/screenshots/drawing.png"><img src="docs/images/thumbs/mansion_drawing.webp" width="200" loading="lazy" alt="Five-storey apartment building with 20 units: General drawing: plan with grid lines, stair section, elevations"></a><br>General drawing: plan with grid lines, stair section, elevations</td>
 </tr>
+<tr>
+<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m11_plan.jpg"><img src="docs/images/thumbs/mansion_m11_plan.webp" width="200" loading="lazy" alt="Five-storey apartment building with 20 units: Rooms of one floor, from above"></a><br>Rooms of one floor, from above</td>
+<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m12_isometric.jpg"><img src="docs/images/thumbs/mansion_m12_isometric.webp" width="200" loading="lazy" alt="Five-storey apartment building with 20 units: All rooms of one floor"></a><br>All rooms of one floor</td>
+</tr>
 </table>
 
-**One apartment unit (three bedrooms)**<br>
+**Middle apartment unit (three bedrooms)**<br>
 With storage, bathroom, kitchen and furniture.
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): Cutaway"></a><br>Cutaway</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u7_plan.jpg"><img src="docs/images/thumbs/unit_u7_plan.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): From above"></a><br>From above</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u2_living.jpg"><img src="docs/images/thumbs/unit_u2_living.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): Living and dining area"></a><br>Living and dining area</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u3_north.jpg"><img src="docs/images/thumbs/unit_u3_north.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): Bedrooms and bathroom"></a><br>Bedrooms and bathroom</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): Cutaway"></a><br>Cutaway</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u7_plan.jpg"><img src="docs/images/thumbs/unit_u7_plan.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): From above"></a><br>From above</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u2_living.jpg"><img src="docs/images/thumbs/unit_u2_living.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): Living and dining area"></a><br>Living and dining area</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u3_north.jpg"><img src="docs/images/thumbs/unit_u3_north.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): Bedrooms and bathroom"></a><br>Bedrooms and bathroom</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u4_living_room.jpg"><img src="docs/images/thumbs/unit_u4_living_room.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): Living room, looking to the balcony"></a><br>Living room, looking to the balcony</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u5_kitchen.jpg"><img src="docs/images/thumbs/unit_u5_kitchen.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): Kitchen and hallway"></a><br>Kitchen and hallway</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u6_bedroom.jpg"><img src="docs/images/thumbs/unit_u6_bedroom.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): Bedroom"></a><br>Bedroom</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_shell.png"><img src="docs/images/thumbs/unit_ui_shell.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): The shell part"></a><br>The shell part</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u4_living_room.jpg"><img src="docs/images/thumbs/unit_u4_living_room.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): Living room, looking to the balcony"></a><br>Living room, looking to the balcony</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u5_kitchen.jpg"><img src="docs/images/thumbs/unit_u5_kitchen.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): Kitchen and hallway"></a><br>Kitchen and hallway</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u6_bedroom.jpg"><img src="docs/images/thumbs/unit_u6_bedroom.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): Bedroom"></a><br>Bedroom</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_shell.png"><img src="docs/images/thumbs/unit_ui_shell.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): The shell part"></a><br>The shell part</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/drawing.png"><img src="docs/images/thumbs/unit_drawing.webp" width="200" loading="lazy" alt="One apartment unit (three bedrooms): Floor plan with room sizes and areas"></a><br>Floor plan with room sizes and areas</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/drawing.png"><img src="docs/images/thumbs/unit_drawing.webp" width="200" loading="lazy" alt="Middle apartment unit (three bedrooms): Floor plan with room sizes and areas"></a><br>Floor plan with room sizes and areas</td>
+</tr>
+</table>
+
+**Corner apartment unit (four bedrooms)**<br>
+At both ends of each floor, with windows and small balconies on the side as well.
+
+<table>
+<tr>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="200" loading="lazy" alt="Corner apartment unit (four bedrooms): Cutaway"></a><br>Cutaway</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c4_plan.jpg"><img src="docs/images/thumbs/unit_c4_plan.webp" width="200" loading="lazy" alt="Corner apartment unit (four bedrooms): From above"></a><br>From above</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c2_living.jpg"><img src="docs/images/thumbs/unit_c2_living.webp" width="200" loading="lazy" alt="Corner apartment unit (four bedrooms): Living and dining area, and kitchen"></a><br>Living and dining area, and kitchen</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c3_bedrooms.jpg"><img src="docs/images/thumbs/unit_c3_bedrooms.webp" width="200" loading="lazy" alt="Corner apartment unit (four bedrooms): Bedrooms along the side"></a><br>Bedrooms along the side</td>
+</tr>
+<tr>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c5_living_room.jpg"><img src="docs/images/thumbs/unit_c5_living_room.webp" width="200" loading="lazy" alt="Corner apartment unit (four bedrooms): Living and dining area"></a><br>Living and dining area</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c6_kitchen.jpg"><img src="docs/images/thumbs/unit_c6_kitchen.webp" width="200" loading="lazy" alt="Corner apartment unit (four bedrooms): Kitchen counter"></a><br>Kitchen counter</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/corner_drawing.png"><img src="docs/images/thumbs/unit_corner_drawing.webp" width="200" loading="lazy" alt="Corner apartment unit (four bedrooms): Floor plan with room sizes and areas"></a><br>Floor plan with room sizes and areas</td>
 </tr>
 </table>
 

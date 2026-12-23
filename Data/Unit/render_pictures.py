@@ -40,9 +40,17 @@ ROOM = {  # 住戸とマンションで共通の質感
     "#e8edf0": [1, 0.03],
     "#7fb3c4": [0, 0.03, {"glass": 0.9, "ior": 1.33}],
 }
-PARTS = ["Shell", "Finish", "Windows", "Doors", "Kitchen", "Wet", "Living", "Japanese", "Bedrooms", "Curtains"]
+NAMES = ["Shell", "Finish", "Windows", "Doors", "Kitchen", "Wet", "Living", "Japanese", "Bedrooms", "Curtains"]
+PARTS = [corner + n + r for corner in ("", "Corner") for n in NAMES for r in ("", "R")]
 CUT = {"normal": [0, 1, 0], "offset": 2050, "only": PARTS, "color": "#4a4e54"}
-DOLL = dict(materials=ROOM, hide=["Ceiling"], cut=CUT, floor=-200, floor_color="#c9c6c0", bevel=3)
+DOLL = dict(
+    materials=ROOM,
+    hide=["Ceiling", "CornerCeiling", "CornerCeilingR"],
+    cut=CUT,
+    floor=-200,
+    floor_color="#c9c6c0",
+    bevel=3,
+)
 ROOM_LIGHT = dict(materials=ROOM, sun=[28, 34], lens=20, bevel=3, exposure=2.6, ground=[-6500, "#7c8a62"])
 
 if __name__ == "__main__":
@@ -68,5 +76,20 @@ if __name__ == "__main__":
                 "Unit_asm",
                 dict(eye=[2700, 1500, -8350], target=[900, 850, -11200], **{**ROOM_LIGHT, "exposure": 1.2}),
             ),
+            # 角部屋（4LDK。東の端の住戸 = 横の窓とバルコニーが東）
+            (
+                "c1_isometric",
+                "CornerR_asm",
+                dict(yaw=33, pitch=50, target=[3900, 0, -6300], dist=41000, size=[1700, 1600], **DOLL),
+            ),
+            ("c2_living", "CornerR_asm", dict(yaw=28, pitch=42, target=[3400, 300, -2600], dist=15500, **DOLL)),
+            ("c3_bedrooms", "CornerR_asm", dict(yaw=118, pitch=48, target=[4900, 300, -9300], dist=22000, **DOLL)),
+            (
+                "c4_plan",
+                "CornerR_asm",
+                dict(yaw=0, pitch=89.9, target=[3800, 0, -6350], dist=68000, lens=130, size=[1000, 1900], **DOLL),
+            ),
+            ("c5_living_room", "CornerR_asm", dict(eye=[600, 1500, -2450], target=[5000, 1000, -900], **ROOM_LIGHT)),
+            ("c6_kitchen", "CornerR_asm", dict(eye=[3100, 1500, -500], target=[5100, 1050, -3700], **ROOM_LIGHT)),
         ],
     )

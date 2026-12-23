@@ -185,7 +185,7 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 </table>
 
 **5 階建て・20 戸のマンション**<br>
-下の住戸を家具ごと実際に積んである。階段・廊下・部屋を歩いて通れることは <a href="Data/Mansion/check_walk.py">check_walk.py</a> で確かめている。
+下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは <a href="Data/Mansion/check_walk.py">check_walk.py</a> で確かめている。
 
 <table>
 <tr>
@@ -206,26 +206,47 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 <td valign="top" width="25%"><a href="Data/Mansion/screenshots/ui_assembly.png"><img src="docs/images/thumbs/mansion_ui_assembly.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
 <td valign="top" width="25%"><a href="Data/Mansion/screenshots/drawing.png"><img src="docs/images/thumbs/mansion_drawing.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 一般図（通り芯つきの平面図・階段の断面図・立面図）"></a><br>一般図（通り芯つきの平面図・階段の断面図・立面図）</td>
 </tr>
+<tr>
+<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m11_plan.jpg"><img src="docs/images/thumbs/mansion_m11_plan.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 1 フロアの部屋だけを真上から"></a><br>1 フロアの部屋だけを真上から</td>
+<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m12_isometric.jpg"><img src="docs/images/thumbs/mansion_m12_isometric.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 1 フロアの部屋だけの見取り図"></a><br>1 フロアの部屋だけの見取り図</td>
+</tr>
 </table>
 
-**マンションの住戸（3LDK）**<br>
+**マンションの中央の住戸（3LDK）**<br>
 収納・水まわり・家具まで入っている。
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: 見取り図"></a><br>見取り図</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u7_plan.jpg"><img src="docs/images/thumbs/unit_u7_plan.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: 真上から"></a><br>真上から</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u2_living.jpg"><img src="docs/images/thumbs/unit_u2_living.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: LDK"></a><br>LDK</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u3_north.jpg"><img src="docs/images/thumbs/unit_u3_north.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: 洋室と水まわり"></a><br>洋室と水まわり</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 見取り図"></a><br>見取り図</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u7_plan.jpg"><img src="docs/images/thumbs/unit_u7_plan.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 真上から"></a><br>真上から</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u2_living.jpg"><img src="docs/images/thumbs/unit_u2_living.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: LDK"></a><br>LDK</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u3_north.jpg"><img src="docs/images/thumbs/unit_u3_north.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 洋室と水まわり"></a><br>洋室と水まわり</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u4_living_room.jpg"><img src="docs/images/thumbs/unit_u4_living_room.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: リビングからバルコニー"></a><br>リビングからバルコニー</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u5_kitchen.jpg"><img src="docs/images/thumbs/unit_u5_kitchen.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: キッチンと玄関への廊下"></a><br>キッチンと玄関への廊下</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u6_bedroom.jpg"><img src="docs/images/thumbs/unit_u6_bedroom.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: 洋室"></a><br>洋室</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_shell.png"><img src="docs/images/thumbs/unit_ui_shell.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: 躯体のパート"></a><br>躯体のパート</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u4_living_room.jpg"><img src="docs/images/thumbs/unit_u4_living_room.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: リビングからバルコニー"></a><br>リビングからバルコニー</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u5_kitchen.jpg"><img src="docs/images/thumbs/unit_u5_kitchen.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: キッチンと玄関への廊下"></a><br>キッチンと玄関への廊下</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/u6_bedroom.jpg"><img src="docs/images/thumbs/unit_u6_bedroom.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 洋室"></a><br>洋室</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_shell.png"><img src="docs/images/thumbs/unit_ui_shell.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 躯体のパート"></a><br>躯体のパート</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/drawing.png"><img src="docs/images/thumbs/unit_drawing.webp" width="200" loading="lazy" alt="マンションの住戸（3LDK）: 平面詳細図（部屋の寸法・面積表）"></a><br>平面詳細図（部屋の寸法・面積表）</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/drawing.png"><img src="docs/images/thumbs/unit_drawing.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 平面詳細図（部屋の寸法・面積表）"></a><br>平面詳細図（部屋の寸法・面積表）</td>
+</tr>
+</table>
+
+**マンションの角部屋（4LDK）**<br>
+各階の両端の住戸。横にも窓と小さなバルコニーがある。
+
+<table>
+<tr>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 見取り図"></a><br>見取り図</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c4_plan.jpg"><img src="docs/images/thumbs/unit_c4_plan.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 真上から"></a><br>真上から</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c2_living.jpg"><img src="docs/images/thumbs/unit_c2_living.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: LD と台所"></a><br>LD と台所</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c3_bedrooms.jpg"><img src="docs/images/thumbs/unit_c3_bedrooms.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 横に並ぶ洋室"></a><br>横に並ぶ洋室</td>
+</tr>
+<tr>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c5_living_room.jpg"><img src="docs/images/thumbs/unit_c5_living_room.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: LD"></a><br>LD</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/c6_kitchen.jpg"><img src="docs/images/thumbs/unit_c6_kitchen.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 対面の台所"></a><br>対面の台所</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/corner_drawing.png"><img src="docs/images/thumbs/unit_corner_drawing.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 平面詳細図（部屋の寸法・面積表）"></a><br>平面詳細図（部屋の寸法・面積表）</td>
 </tr>
 </table>
 

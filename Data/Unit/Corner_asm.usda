@@ -1,0 +1,115 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/1"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/1\",\"seq\":40,\"variables\":{},\"components\":{\"CornerShell<1>\":{\"id\":\"CornerShell<1>\",\"source\":\"./CornerShell.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerFinish<1>\":{\"id\":\"CornerFinish<1>\",\"source\":\"./CornerFinish.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerCeiling<1>\":{\"id\":\"CornerCeiling<1>\",\"source\":\"./CornerCeiling.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerWindows<1>\":{\"id\":\"CornerWindows<1>\",\"source\":\"./CornerWindows.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerDoors<1>\":{\"id\":\"CornerDoors<1>\",\"source\":\"./CornerDoors.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerKitchen<1>\":{\"id\":\"CornerKitchen<1>\",\"source\":\"./CornerKitchen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerWet<1>\":{\"id\":\"CornerWet<1>\",\"source\":\"./CornerWet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerLiving<1>\":{\"id\":\"CornerLiving<1>\",\"source\":\"./CornerLiving.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerJapanese<1>\":{\"id\":\"CornerJapanese<1>\",\"source\":\"./CornerJapanese.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerBedrooms<1>\":{\"id\":\"CornerBedrooms<1>\",\"source\":\"./CornerBedrooms.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"CornerCurtains<1>\":{\"id\":\"CornerCurtains<1>\",\"source\":\"./CornerCurtains.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false}},\"mates\":{\"Mate1\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerFinish<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate2\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerFinish<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate3\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerFinish<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate4\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerFinish<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate5\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerCeiling<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate6\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerCeiling<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate7\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerCeiling<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate8\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerCeiling<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate9\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerWindows<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate10\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerWindows<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate11\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerWindows<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate12\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerWindows<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate13\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerDoors<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate14\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerDoors<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate15\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerDoors<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate16\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerDoors<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate17\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerKitchen<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate18\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerKitchen<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate19\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerKitchen<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate20\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerKitchen<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate21\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerWet<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate22\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerWet<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate23\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerWet<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate24\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerWet<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate25\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerLiving<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate26\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerLiving<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate27\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerLiving<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate28\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerLiving<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate29\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerJapanese<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate30\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerJapanese<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate31\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerJapanese<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate32\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerJapanese<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate33\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerBedrooms<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate34\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerBedrooms<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate35\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerBedrooms<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate36\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerBedrooms<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate37\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Top\"],[\"CornerCurtains<1>\",\"Top\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate38\":{\"type\":\"perpendicular\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerCurtains<1>\",\"Front\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate39\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Right\"],[\"CornerCurtains<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate40\":{\"type\":\"coincident\",\"refs\":[[\"CornerShell<1>\",\"Front\"],[\"CornerCurtains<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null}}}"
+
+    def Xform "CornerShell_1" (
+        prepend references = @./CornerShell.usda@
+    )
+    {
+        custom string agentcad:component = "CornerShell<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerFinish_1" (
+        prepend references = @./CornerFinish.usda@
+    )
+    {
+        custom string agentcad:component = "CornerFinish<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerCeiling_1" (
+        prepend references = @./CornerCeiling.usda@
+    )
+    {
+        custom string agentcad:component = "CornerCeiling<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerWindows_1" (
+        prepend references = @./CornerWindows.usda@
+    )
+    {
+        custom string agentcad:component = "CornerWindows<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerDoors_1" (
+        prepend references = @./CornerDoors.usda@
+    )
+    {
+        custom string agentcad:component = "CornerDoors<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerKitchen_1" (
+        prepend references = @./CornerKitchen.usda@
+    )
+    {
+        custom string agentcad:component = "CornerKitchen<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerWet_1" (
+        prepend references = @./CornerWet.usda@
+    )
+    {
+        custom string agentcad:component = "CornerWet<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerLiving_1" (
+        prepend references = @./CornerLiving.usda@
+    )
+    {
+        custom string agentcad:component = "CornerLiving<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerJapanese_1" (
+        prepend references = @./CornerJapanese.usda@
+    )
+    {
+        custom string agentcad:component = "CornerJapanese<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerBedrooms_1" (
+        prepend references = @./CornerBedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "CornerBedrooms<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerCurtains_1" (
+        prepend references = @./CornerCurtains.usda@
+    )
+    {
+        custom string agentcad:component = "CornerCurtains<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

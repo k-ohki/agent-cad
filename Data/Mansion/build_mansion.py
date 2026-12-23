@@ -1,10 +1,11 @@
 """マンション（5 階建て・1 フロア 4 戸・全 20 戸）と敷地を作る。住戸は Data/Unit の部品をそのまま 20 戸分積む。
+1 フロアは、両端が横にも窓のある角部屋（4LDK。build_corner.py）、中央の 2 戸が 3LDK（build_unit.py）。
 
-    python Data/Unit/build_unit.py && python Data/Mansion/build_mansion.py
+    python Data/Unit/build_unit.py && python Data/Unit/build_corner.py && python Data/Mansion/build_mansion.py
 
 X = 間口（東が +）、Y = 高さ（各階のスラブの上が 3000 の倍数）、Z = 奥行き（+Z が南）。単位 mm。平面の座標は住戸と同じ (x, p)、Z = -p。
-南から順に、バルコニー（p < 0）・住戸（0〜12000）・外廊下（12000〜13600）・前庭と駐車場・道路。
-各階の外廊下の東の端に玄関ホールとつながるエレベーターと階段、西の端に 2 つ目の避難階段。どちらの階段も外廊下に直接出る。
+南から順に、バルコニー（p < 0）・住戸（0〜12000）・外廊下（12000〜13600）・前庭と駐車場・道路。奥行きの長い角部屋は南へ張り出す。
+建物は上から見て左右対称。外廊下の両端に、1 階の玄関とつながるエレベーターと階段がある（西は東の鏡像。どちらの階段も外廊下に直接出る）。
 """
 
 import os
@@ -15,20 +16,34 @@ UNIT = os.path.join(HERE, "..", "Unit")
 sys.path[:0] = [os.path.join(HERE, ".."), UNIT]
 from sample_kit import *
 
+import build_corner as K
 import build_unit as U
-from build_unit import BAL, STORY, C, L, R, Room, W
+from build_unit import BAL, STORY, C, L, R, Room, W, X
 
-UNITS, FLOORS = 4, 5
-LEN, TOP = W * UNITS, STORY * FLOORS
+FLOORS = 5
+#: 西から順に (住戸の種類, 西の端の x, 左右を反転するか)
+PLAN = [(K, 0, False), (U, K.W, True), (U, K.W + W, False), (K, K.W + 2 * W, True)]
+UNITS = len(PLAN)
+LEN, TOP = 2 * (K.W + W), STORY * FLOORS
+OUT = K.D - U.D  # 角部屋が南へ張り出す長さ
+SPLIT = [o for _, o, _ in PLAN] + [LEN]  # 戸境の芯（両端は外面）
+FRONT = [
+    ((K.SIDE, K.W), -OUT),
+    ((K.W, LEN - K.W), 0),
+    ((LEN - K.W, LEN - K.SIDE), -OUT),
+]  # 南のバルコニー: x の範囲と、サッシの p
 P0, P1 = U.D, U.D + 1600  # 外廊下（柱・手すりの内側で 1480）
 # 階段（1 層分）: 蹴上 3000 / 18 = 166.7、踏面 270、幅 1200、踊り場 1300。原点 = 外廊下の縁の西の角、+Z が南
 RISERS, TREAD, WIDE, GAP, REST = 9, 270, 1200, 100, 1300
 RUN = TREAD * (RISERS - 1)
 STAIR_W, STAIR_D = 2 * WIDE + GAP, RUN + REST
-EAST, WEST = LEN + 50, -2800  # 階段の原点の x
-EV0, EV1 = 31500, 33600  # エレベーターの昇降路の内側
-CORE = 33800  # 東の端
-WEND = WEST - 100  # 外廊下の西の端
+COURT = 1500  # 角部屋の横の窓と、階段室とのあき
+HALL = LEN + COURT  # 東の玄関ホールの西の端
+EAST = HALL + 50  # 東の階段の原点の x
+WEST = LEN - EAST - STAIR_W  # 西の階段の西の端（東の鏡像）
+EV0, EV1 = HALL + 2700, HALL + 4800  # エレベーターの昇降路の内側
+CORE = HALL + 5000  # 東の端
+WEND = LEN - CORE  # 西の端
 GROUND = -150  # 地面
 
 COLORS = {
@@ -39,15 +54,27 @@ COLORS = {
 }  # fmt: skip
 
 
-def part(api, name):
-    U.FLIP = False
-    return Room(api, name, COLORS)
+def part(api, name, flip=False, width=LEN):
+    """flip なら左右の鏡像（名前の終わりが R）。width = 折り返す幅（既定は建物の全長）。"""
+    U.FLIP, U.WIDTH = flip, width
+    return Room(api, name + ("R" if flip else ""), COLORS)
+
+
+def at(k, x, p):
+    """西から k 番目の住戸の中の点 (x, p) の、建物での位置。"""
+    unit, o, flip = PLAN[k]
+    return o + (unit.W - x if flip else x), p - (unit.D - U.D)
+
+
+def area(k, x0, p0, x1, p1):
+    """西から k 番目の住戸の中の矩形。"""
+    return R(*at(k, x0, p0), *at(k, x1, p1))
 
 
 # ------------------------------------------------------------ 階段・外廊下・昇降路
-def stair(api):
+def stair(api, flip):
     """階段の 1 層分: 下の外廊下 → 南へ上る → 踊り場 → 北へ上る → 上の外廊下。"""
-    p = part(api, "Stair")
+    p = part(api, "Stair", flip, STAIR_W)
     h = STORY / 2 / RISERS
     mid = STORY / 2
     up = [q for k in range(1, RISERS) for q in ((k * h, (k - 1) * TREAD), (k * h, k * TREAD))]
@@ -108,174 +135,151 @@ def stair(api):
     return p
 
 
-def top_guard(api):
-    """最上階で、上りの無い側（階段の西半分）をふさぐ手すり。"""
-    p = part(api, "TopGuard")
-    p.box("支柱", "frame", 0, 1150, *[rect(x - 15, 20, x + 15, 50) for x in (20, 400, 790, 1185)])
+def top_guard(api, flip):
+    """最上階で、上りの無い側（階段の建物寄りの半分）をふさぐ手すり。"""
+    p = part(api, "TopGuard", flip, STAIR_W)
+    p.box("支柱", "frame", 0, 1150, *[R(x - 15, -50, x + 15, -20) for x in (20, 400, 790, 1185)])
     p.slab_x("笠木", "frame", 0, WIDE + 60, rect(1140, 10, 1180, 60))
     p.slab_x("格子", "frame", 0, WIDE + 60, *[rect(y, 28, y + 12, 42) for y in range(120, 1130, 110)])
     return p
 
 
 def corridor(api, ground):
-    """外廊下の 1 層分。1 階は手すりの西の端を開けて、避難階段から外へ出られるようにする。"""
+    """外廊下の 1 層分。1 階の両端は玄関へ開く。"""
     p = part(api, "Corridor1F" if ground else "Corridor")
+    both = lambda x0, q0, x1, q1: (R(x0, q0, x1, q1), R(LEN - x1, q0, LEN - x0, q1))  # 東の端の矩形と、西の鏡像
     p.box("外廊下の床", "concrete", -200, 0, R(WEND, P0, CORE, P1))
-    p.box("防滑のシート", "deck", -5, 4, R(WEND + 60, P0 + 60, CORE - 60, P1 - 260))
-    # 手すり: 腰壁のパネルと笠木。東の端は玄関ホール（1 階は出入口）
-    n = 9
-    pitch = (LEN - WEND) / n
-    p.box(
-        "手すりのパネル",
-        "panel",
-        60,
-        1050,
-        *[R(WEND + pitch * i + 20, P1 - 90, WEND + pitch * (i + 1) - 20, P1 - 20) for i in range(n)],
-    )
-    p.box(
-        "手すりの支柱",
-        "frame",
-        0,
-        1130,
-        *[R(WEND + pitch * i - 20, P1 - 130, WEND + pitch * i + 20, P1 - 80) for i in range(1, n + 1)],
-    )
-    p.slab_x("手すりの笠木", "frame", WEND, LEN + 20, rect(1120, -P1 + 30, 1165, -P1 + 130))
+    p.box("防滑のシート", "deck", -5, 4, R(WEND + 210, P0 + 60, CORE - 210, P1 - 260))
+    # 手すり: 腰壁のパネルと笠木。両端は玄関ホール（1 階は出入口）
+    n, x0 = 8, LEN - HALL
+    pitch = (HALL - x0) / n
+    panels = [R(x0 + pitch * i + 20, P1 - 90, x0 + pitch * (i + 1) - 20, P1 - 20) for i in range(n)]
+    p.box("手すりのパネル", "panel", 60, 1050, *panels)
+    posts = [R(x0 + pitch * i - 20, P1 - 130, x0 + pitch * i + 20, P1 - 80) for i in range(n + 1)]
+    p.box("手すりの支柱", "frame", 0, 1130, *posts)
+    p.slab_x("手すりの笠木", "frame", x0 - 20, HALL + 20, rect(1120, -P1 + 30, 1165, -P1 + 130))
     if not ground:
-        p.box("ホールのガラスの手すり", "glass", 60, 1125, R(LEN + 40, P1 - 65, CORE - 210, P1 - 53))
-        p.slab_x("ホールの笠木", "frame", LEN + 20, CORE - 200, rect(1120, -P1 + 30, 1165, -P1 + 130))
-        p.box("西の端のパネル", "panel", 60, 1050, R(WEND + 20, P0 + 20, WEND + 90, P1 - 110))
-        p.box("西の端の笠木", "frame", 1120, 1165, R(WEND, P0, WEND + 100, P1 - 20))
-    # 天井灯（上の階のスラブの下）と住戸番号の板
-    xs = [W * k + (W - 3550 if k % 2 else 3550) for k in range(UNITS)]
-    p.box("天井灯", "lamp", STORY - 235, STORY - 200, *[C(x, P0 + 800, 110) for x in (*xs, WEST + 1250, 30100, 32500)])
+        p.box("ホールのガラスの手すり", "glass", 60, 1125, *both(HALL + 40, P1 - 65, CORE - 210, P1 - 53))
+        p.box("ホールの笠木", "frame", 1120, 1165, *both(HALL + 20, P1 - 130, CORE - 200, P1 - 30))
+    # 角部屋の横のあき（中庭）に面した所の手すり
+    a, b = LEN + 5, HALL - 155
+    p.box("中庭の手すりのパネル", "panel", 60, 1050, *both(a + 20, P0 + 25, b - 20, P0 + 85))
+    p.box("中庭の手すりの笠木", "frame", 1120, 1165, *both(a, P0 + 5, b, P0 + 105))
     p.box(
-        "住戸番号",
-        "sign",
-        1450,
-        1570,
-        *[
-            R(W * k + (W - 2960 if k % 2 else 2840), P0 - 5, W * k + (W - 2840 if k % 2 else 2960), P0 + 14)
-            for k in range(UNITS)
-        ],
+        "中庭の手すりの支柱", "frame", 0, 1130, *both(a, P0 + 35, a + 40, P0 + 75), *both(b - 40, P0 + 35, b, P0 + 75)
     )
+    # 天井灯（上の階のスラブの下。角部屋は玄関先の上）と住戸番号の板
+    lamps = [at(k, 6200, 12800) if unit is K else at(k, 3550, U.D + 800) for k, (unit, _, _) in enumerate(PLAN)]
+    lamps += [(x, P0 + 800) for e in (LEN - 2500, HALL + 1300, EV0 + 1000) for x in (e, LEN - e)]
+    p.box("天井灯", "lamp", STORY - 235, STORY - 200, *[C(x, q, 110) for x, q in lamps])
+    plates = [
+        area(k, 5325, 11980, 5344, 12100) if unit is K else area(k, 2840, U.D - 5, 2960, U.D + 14)
+        for k, (unit, _, _) in enumerate(PLAN)
+    ]
+    p.box("住戸番号", "sign", 1450, 1570, *plates)
     return p
 
 
-def core(api):
-    """東の端の 1 層分: 階段室とエレベーターの昇降路の壁。北（外廊下）側が開いている。"""
-    p = part(api, "Core")
+def core(api, flip):
+    """建物の端の 1 層分: 階段室とエレベーターの昇降路の壁。北（外廊下）側が開いている。"""
+    p = part(api, "Core", flip)
     south = P0 - STAIR_D
-    walls = [(LEN, south - 200, CORE, south), (EAST + STAIR_W, south - 200, EV0, P0), (EV1, south - 200, CORE, P1),
+    walls = [(HALL - 150, south - 200, CORE, south), (HALL - 150, south - 200, HALL, P0), (EAST + STAIR_W, south - 200, EV0, P0), (EV1, south - 200, CORE, P1),
              (EV0, 9600, EV1, 9750), (EAST + STAIR_W, P0 - 150, CORE, P0)]  # fmt: skip
     p.box("壁", "facade", -200, STORY - 200, *[L(*q) for q in U.outline(walls)])
-    p.cut("z", -P0 - 5, -P0 + 155, "エレベーターの出入口", rect(EV0 + 600, 0, EV0 + 1500, 2100))
-    p.cut("z", -south - 5, -south + 205, "階段室の窓", rect(EAST + 400, 1700, EAST + STAIR_W - 400, 2700))
+    p.cut("z", -P0 - 5, -P0 + 155, "エレベーターの出入口", rect(X(EV0 + 600), 0, X(EV0 + 1500), 2100))
+    p.cut("z", -south - 5, -south + 205, "階段室の窓", rect(X(EAST + 400), 1700, X(EAST + STAIR_W - 400), 2700))
     p.extrude(
-        "z", -south + 80, -south + 95, "階段室の窓のガラス", "glass", rect(EAST + 395, 1695, EAST + STAIR_W - 395, 2705)
+        "z",
+        -south + 80,
+        -south + 95,
+        "階段室の窓のガラス",
+        "glass",
+        rect(X(EAST + 395), 1695, X(EAST + STAIR_W - 395), 2705),
     )
     p.extrude("z", -P0 - 30, -P0 + 140, "エレベーターの枠", "steel",
-              poly((EV0 + 560, 0), (EV0 + 560, 2140), (EV0 + 1540, 2140), (EV0 + 1540, 0), (EV0 + 1490, 0), (EV0 + 1490, 2090), (EV0 + 610, 2090), (EV0 + 610, 0)))  # fmt: skip
+              poly((X(EV0 + 560), 0), (X(EV0 + 560), 2140), (X(EV0 + 1540), 2140), (X(EV0 + 1540), 0), (X(EV0 + 1490), 0), (X(EV0 + 1490), 2090), (X(EV0 + 610), 2090), (X(EV0 + 610), 0)))  # fmt: skip
     p.extrude(
         "z",
         -P0 + 60,
         -P0 + 80,
         "エレベーターの扉",
         "steel",
-        rect(EV0 + 600, 5, EV0 + 1047, 2095),
-        rect(EV0 + 1053, 5, EV0 + 1500, 2095),
+        rect(X(EV0 + 600), 5, X(EV0 + 1047), 2095),
+        rect(X(EV0 + 1053), 5, X(EV0 + 1500), 2095),
     )
-    p.extrude("z", -P0 - 12, -P0 + 5, "呼びボタン", "sign", rect(EV0 + 1650, 950, EV0 + 1740, 1200))
-    p.extrude("z", -P0 - 16, -P0 - 8, "ボタンの灯", "lamp", circle(EV0 + 1695, 1110, 16), circle(EV0 + 1695, 1040, 16))
-    return p
-
-
-def west_tower(api):
-    """西の避難階段を囲む縦のルーバーと柱。南と西を囲い、北（外廊下）へ開く。"""
-    p = part(api, "WestTower")
-    x0, south = WEST - 100, P0 - STAIR_D
-    top = TOP - STORY + 2600
-    p.box(
-        "柱",
-        "frame",
-        GROUND - 100,
-        top + 300,
-        *[R(x, q, x + 150, q + 150) for x in (x0 - 60, -350) for q in (south - 200, P0 - 250)],
-    )
-    p.box("梁", "frame", top + 100, top + 300, R(x0 - 60, south - 200, -200, P0 + 100))
-    for f in range(FLOORS - 1):
-        y = STORY * f + STORY / 2
-        p.box(f"踊り場の受け {f + 1}", "frame", y - 330, y - 185, R(x0 - 40, south - 120, -210, south - 30))
-    p.box(
-        "ルーバー（西）",
-        "soffit",
-        200,
-        top + 110,
-        *[R(x0 - 40, south + 60 + 150 * k, x0 + 10, south + 105 + 150 * k) for k in range(1, 21)],
-    )
-    p.box(
-        "ルーバー（南）",
-        "soffit",
-        200,
-        top + 110,
-        *[R(x0 + 170 + 150 * k, south - 190, x0 + 215 + 150 * k, south - 140) for k in range(16)],
+    p.extrude("z", -P0 - 12, -P0 + 5, "呼びボタン", "sign", rect(X(EV0 + 1650), 950, X(EV0 + 1740), 1200))
+    p.extrude(
+        "z", -P0 - 16, -P0 - 8, "ボタンの灯", "lamp", circle(X(EV0 + 1695), 1110, 16), circle(X(EV0 + 1695), 1040, 16)
     )
     return p
 
 
 # ------------------------------------------------------------ 外観
 def facade(api):
-    """外壁の仕上げ: 妻壁のタイル、南面を囲む白い枠、バルコニーの鼻先・軒裏・隔て板。"""
+    """外壁の仕上げ: 角部屋の横と張り出しの壁のタイル、バルコニーの鼻先・軒裏・隔て板。"""
     p = part(api, "Facade")
-    p.box("西の妻壁", "brick", GROUND - 100, TOP, R(-200, -BAL - 100, 0, P0 - 5))
-    p.box("東の妻壁", "brick", GROUND - 100, TOP, R(LEN, -BAL - 100, LEN + 200, P0 - STAIR_D - 200))
-    e = p.box("バルコニーの鼻先", "facade", -230, 45, R(0, -BAL - 60, LEN, -BAL))
-    p.linear(e, "y", STORY, FLOORS, "鼻先の配列")
-    s = p.box("バルコニーの軒裏", "soffit", STORY - 215, STORY - 200, R(0, -BAL, LEN, -10))
-    p.linear(s, "y", STORY, FLOORS, "軒裏の配列")
-    d = p.box("隔て板", "panel", 60, 1950, *[R(W * k - 15, -BAL + 100, W * k + 15, -10) for k in range(1, UNITS)])
+    for k, side in ((0, "西"), (UNITS - 1, "東")):
+        tiles = [
+            area(k, K.SIDE - 30, -BAL - 70, K.SIDE, 2195),
+            area(k, -30, 4920, 0, 10020),
+        ]  # リビングの横・洋室 2 と 3 の横
+        p.box(f"{side}のタイル", "brick", GROUND - 100, TOP - 200, *tiles)
+        for name in ("リビングの横の窓", "洋室 3 の窓", "洋室 2 の窓"):
+            _, x, _, a0, a1, y0, y1 = K.OPENINGS[name]
+            (u0, q0), (u1, q1) = at(k, x - 40, a0), at(k, x + 5, a1)
+            rows = [rect(STORY * f + y0, -q1, STORY * f + y1, -q0) for f in range(FLOORS)]
+            p.hole_x(f"{side}の{name}の抜き", u0, u1, *rows)
+        # 中央の住戸のバルコニーより先に出た戸境の壁
+        p.box(
+            f"{side}の張り出しのタイル",
+            "brick",
+            GROUND - 100,
+            TOP - 200,
+            area(k, K.W, -BAL - 70, K.W + 30, OUT - BAL - 65),
+        )
+    for i, ((x0, x1), q) in enumerate(FRONT):
+        n = f" {i + 1}"
+        e = p.box("バルコニーの鼻先" + n, "facade", -230, 45, R(x0, q - BAL - 60, x1, q - BAL))
+        p.linear(e, "y", STORY, FLOORS, "鼻先の配列" + n)
+        s = p.box("バルコニーの軒裏" + n, "soffit", STORY - 215, STORY - 200, R(x0 + 110, q - BAL, x1 - 110, q - 10))
+        p.linear(s, "y", STORY, FLOORS, "軒裏の配列" + n)
+        p.box("基礎の立ち上がり" + n, "concrete", GROUND - 100, -200, R(x0, q - BAL, x1, q - BAL + 200))
+    d = p.box("隔て板", "panel", 60, 1950, R(LEN / 2 - 15, -BAL + 100, LEN / 2 + 15, -10))
     p.linear(d, "y", STORY, FLOORS, "隔て板の配列")
-    p.box("基礎の立ち上がり", "concrete", GROUND - 100, -200, R(0, -BAL, LEN, -BAL + 200), R(0, P1 - 200, LEN, P1 - 5))
+    p.box("北の基礎の立ち上がり", "concrete", GROUND - 100, -200, R(0, P1 - 200, LEN, P1 - 5))
     return p
+
+
+def crown(d):
+    """住戸の上の屋根の輪郭（南へ張り出す角部屋に沿う）。d = 外へ広げる長さ。"""
+    a, b = K.W + d, LEN - K.W - d
+    deep, mid = -OUT - BAL - d, -BAL - d
+    return L(
+        (-d, deep),
+        (a, deep),
+        (a, mid),
+        (b, mid),
+        (b, deep),
+        (LEN + d, deep),
+        (LEN + d, P0 + min(d, 30) - 30),
+        (-d, P0 + min(d, 30) - 30),
+    )
 
 
 def roof(api):
     p = part(api, "Roof")
-    p.box(
-        "屋根のスラブ",
-        "facade",
-        TOP,
-        TOP + 220,
-        L(
-            (-200, -BAL - 100),
-            (LEN + 200, -BAL - 100),
-            (LEN + 200, 5000),
-            (CORE, 5000),
-            (CORE, P1),
-            (WEND, P1),
-            (WEND, P0 - 5),
-            (-200, P0 - 5),
-        ),
-    )
-    p.box(
-        "パラペット",
-        "facade",
-        TOP + 210,
-        TOP + 750,
-        R(-200, -BAL - 100, LEN + 200, P0),
-        R(0, -BAL + 100, LEN, P0 - 200),
-    )
-    p.box(
-        "笠木",
-        "frame",
-        TOP + 740,
-        TOP + 780,
-        R(-230, -BAL - 130, LEN + 230, P0 + 30),
-        R(20, -BAL + 120, LEN - 20, P0 - 220),
-    )
-    p.box("屋上の防水", "roof", TOP + 200, TOP + 240, R(0, -BAL + 100, LEN, P0 - 200))
-    p.box("塔屋", "facade", TOP + 210, TOP + 3000, R(EAST + STAIR_W, 8340, CORE, P0))
-    p.box("塔屋の笠木", "frame", TOP + 2990, TOP + 3070, R(EAST + STAIR_W - 60, 8280, CORE + 60, P0 + 60))
-    rows = [(2000, 1700), (2000, 4100), (2000, 6500)]
+    p.box("屋根のスラブ", "facade", TOP - 200, TOP + 220, crown(100))
+    a, south = HALL - 150, P0 - STAIR_D - 200
+    p.box("外廊下と階段室の屋根", "facade", TOP - 200, TOP + 220,
+          L((LEN - a, P0 - 5), (a, P0 - 5), (a, south), (CORE, south), (CORE, P1), (WEND, P1), (WEND, south), (LEN - a, south)))  # fmt: skip
+    p.box("パラペット", "facade", TOP + 210, TOP + 750, crown(100), crown(-100))
+    p.box("笠木", "frame", TOP + 740, TOP + 780, crown(130), crown(-120))
+    p.box("屋上の防水", "roof", TOP + 200, TOP + 240, crown(-100))
+    for side, x0, x1 in (("東", EAST + STAIR_W, CORE), ("西", WEND, WEST)):
+        p.box(f"{side}の塔屋", "facade", TOP + 210, TOP + 3000, R(x0, 8340, x1, P0))
+        p.box(f"{side}の塔屋の笠木", "frame", TOP + 2990, TOP + 3070, R(x0 - 60, 8280, x1 + 60, P0 + 60))
+    rows = [(2800, 900), (2800, 3300), (2800, 5700)]
     for i, (x, q) in enumerate(rows):
         s = p.slab_x(
             f"太陽光パネル {i + 1}",
@@ -292,14 +296,20 @@ def roof(api):
             poly((TOP + 230, -q - 60), (TOP + 440, -q - 60), (TOP + 850, -q - 900), (TOP + 230, -q - 900)),
         )
         p.linear([s, f], "x", 1720, 14, f"太陽光パネルの列 {i + 1}")
-    p.box("換気の筒", "steel", TOP + 230, TOP + 700, *[C(W * k + 3550, 9600, 110) for k in range(UNITS)])
+    p.box(
+        "換気の筒",
+        "steel",
+        TOP + 230,
+        TOP + 700,
+        *[C(*(at(k, 5250, 11500) if unit is K else at(k, 3550, 9600)), 110) for k, (unit, _, _) in enumerate(PLAN)],
+    )
     return p
 
 
-def entrance(api):
+def entrance(api, flip):
     """1 階の玄関まわり: 風除室・庇・郵便受け・スロープ。"""
-    p = part(api, "Entrance")
-    x0, x1, q0, q1 = LEN + 150, CORE - 150, P1, P1 + 2300
+    p = part(api, "Entrance", flip)
+    x0, x1, q0, q1 = HALL + 150, CORE - 150, P1, P1 + 2300
     p.box("風除室の床", "stone", -200, 2, R(x0 - 250, q0, x1 + 250, q1 + 900))
     p.box("庇", "facade", 2720, 2990, R(x0 - 500, q0, x1 + 500, q1 + 1300))
     p.box("庇の軒裏", "soffit", 2700, 2725, R(x0 - 460, q0 + 20, x1 + 460, q1 + 1260))
@@ -333,8 +343,8 @@ def entrance(api):
         2703,
         *[C(x, q, 70) for x in (x0 + 900, x1 - 900) for q in (q0 + 700, q0 + 1700, q1 + 800)],
     )
-    # 郵便受け（住戸 20 戸分）とオートロックの盤
-    p.box("郵便受けの箱", "sign", 650, 1980, R(x1 - 370, q0 + 250, x1 - 40, q0 + 1700))
+    # 郵便受け（近い側の 10 戸分）とオートロックの盤
+    p.box("郵便受けの箱", "sign", 650, 1980, R(x1 - 370, q0 + 250, x1 - 40, q0 + 994))
     p.slab_x(
         "郵便受けの扉",
         "steel",
@@ -342,7 +352,7 @@ def entrance(api):
         x1 - 365,
         *[
             rect(690 + 250 * j, -(q0 + 270 + 353 * i + 340), 925 + 250 * j, -(q0 + 270 + 353 * i))
-            for i in range(4)
+            for i in range(2)
             for j in range(5)
         ],
     )
@@ -393,9 +403,11 @@ def site(api):
     p.box("地面", "lawn", g - 400, g, R(x0, -16000, x1, ROAD[1] + 3000))
     p.box("前面道路", "asphalt", g - 50, g + 6, R(x0, ROAD[0], x1, ROAD[1]))
     p.box("歩道", "paving", g - 50, g + 20, R(x0, ROAD[0] - 2200, x1, ROAD[0]), R(x0, ROAD[1], x1, ROAD[1] + 2000))
-    p.box("アプローチ", "paving", g - 50, g + 20, R(LEN + 100, P1 + 5000 - 20, CORE - 100, ROAD[0] - 2190))
-    p.box("避難路", "paving", g - 50, g + 20, R(WEND - 1700, 8000, WEND - 100, ROAD[0] - 2190))
-    p.box("避難階段の床", "paving", g - 50, -5, R(WEND - 110, 8300, -210, P0 - 5))
+    for x in (HALL + 100, LEN - CORE + 100):
+        n = "東" if x > 0 else "西"
+        p.box(f"{n}のアプローチ", "paving", g - 50, g + 20, R(x, P1 + 5000 - 20, x + CORE - HALL - 200, ROAD[0] - 2190))
+    floor = [R(x, P0 - STAIR_D + 10, x + STAIR_W + 40, P0 - 5) for x in (EAST - 40, WEST)]
+    p.box("階段の下の床", "paving", g - 50, -5, *floor)
     p.box(
         "発射台への通路",
         "asphalt",
@@ -425,7 +437,11 @@ def site(api):
         "line",
         g,
         g + 12,
-        *[R(LEN + 400 + 900 * k, ROAD[0] + 300, LEN + 850 + 900 * k, ROAD[1] - 300) for k in range(5)],
+        *[
+            R(x + 900 * k, ROAD[0] + 300, x + 450 + 900 * k, ROAD[1] - 300)
+            for x in (HALL + 475, LEN - CORE + 475)
+            for k in range(5)
+        ],
     )
     # 生け垣: 専用庭の境と、駐車場と住棟の間
     p.box(
@@ -433,8 +449,8 @@ def site(api):
         "hedge",
         g - 20,
         g + 1300,
-        R(-600, -7600, LEN + 600, -6900, 100),
-        *[R(W * k - 250, -6950, W * k + 250, -BAL - 500, 60) for k in range(UNITS + 1)],
+        R(-600, -9600, LEN + 600, -8900, 100),
+        *[R(x - 250, -8950, x + 250, -OUT - BAL - 400, 60) for x in SPLIT],
     )
     p.box("前庭の生け垣", "hedge", g - 20, g + 900, R(200, 16800, 26600, 17600, 100))
     p.box(
@@ -443,10 +459,14 @@ def site(api):
         g - 20,
         g + 25,
         *[
-            R(W * k + a, -BAL - 900 - 750 * j, W * k + a + 900, -BAL - 300 - 750 * j, 60)
-            for k in range(UNITS)
-            for a in (3200,)
-            for j in range(4)
+            R(x - 450, q - 900 - 750 * j, x + 450, q - 300 - 750 * j, 60)
+            for x, q, n in (
+                (at(0, 5700, 0)[0], -OUT - BAL, 4),
+                (K.W + W - 2350, -BAL, 7),
+                (K.W + W + 2350, -BAL, 7),
+                (at(3, 5700, 0)[0], -OUT - BAL, 4),
+            )
+            for j in range(n)
         ],
     )
     # 自転車置き場（外廊下の前）と、ごみ置き場
@@ -575,19 +595,19 @@ def stack(a, P, floors):
     """住戸・外廊下・階段・昇降路を積む。floors = 階の番号（0 から）の並び。"""
     for f in floors:
         y = STORY * f
-        for k in range(UNITS):
-            for n in U.NAMES:
-                a.place(P[n + ("R" if k % 2 else "")], (W * k, y, 0))
+        for unit, o, flip in PLAN:
+            for n in unit.NAMES:
+                a.place(P[n + ("R" if flip else "")], (o, y, unit.D - U.D))
         a.place(P["Corridor" if f else "Corridor1F"], (0, y, 0))
-        a.place(P["Core"], (0, y, 0))
-        for x in (EAST, WEST):
-            a.place(P["Stair" if f < FLOORS - 1 else "TopGuard"], (x, y, -P0))
+        for r, x in (("", EAST), ("R", WEST)):
+            a.place(P["Core" + r], (0, y, 0))
+            a.place(P[("Stair" if f < FLOORS - 1 else "TopGuard") + r], (x, y, -P0))
 
 
 def main():
     api = new_api()
     P = make_parts(api, HERE, [
-        stair, top_guard, (corridor, False), (corridor, True), core, west_tower, facade, roof, entrance, site,
+        *[(f, flip) for f in (stair, top_guard, core, entrance) for flip in (False, True)], (corridor, False), (corridor, True), facade, roof, site,
         (tree, "Oak", 1.25, OAK, "foliage"), (tree, "Slim", 1.0, SLIM, "foliage2"), *[(car, n, c) for n, c in CARS.items()],
     ])  # fmt: skip
     units, sport, jet, rocket = (
@@ -596,7 +616,7 @@ def main():
         Parts(api, os.path.join(HERE, "..", "FighterJet")),
         Parts(api, os.path.join(HERE, "..", "Rocket")),
     )
-    P.update({n + s: units[n + s] for n in U.NAMES for s in ("", "R")})
+    P.update({n + s: units[n + s] for n in U.NAMES + K.NAMES for s in ("", "R")})
     # 基準階（平面図と、間取りを見せる絵のため）・建物だけ・敷地を含む全体
     plan = Asm(api, "Floor_asm")
     stack(plan, P, [1])
@@ -604,28 +624,28 @@ def main():
     for name in ("Building_asm", "Mansion_asm"):
         a = Asm(api, name)
         stack(a, P, range(FLOORS))
-        for n in ("Facade", "Roof", "Entrance", "WestTower"):
+        for n in ("Facade", "Roof", "Entrance", "EntranceR"):
             a.place(P[n])
         if name == "Mansion_asm":
             a.place(P["Site"])
             for i, (n, x, q) in enumerate((
-                ("Oak", -7500, -4500), ("Oak", 35500, -3000), ("Oak", -7000, 17500), ("Oak", 37500, 19500), ("Oak", 14500, -11500),
+                ("Oak", -4500, -5000), ("Oak", 34100, -5000), ("Oak", -9800, 17500), ("Oak", 40500, 19500), ("Oak", 14500, -11500),
                 ("Oak", 1500, -12000), ("Oak", 27500, -12200), ("Slim", 8500, -10500), ("Slim", 21000, -10800),
-                ("Slim", 35000, 15000), ("Slim", 35600, 12000), ("Slim", 36000, 23000), ("Slim", 12500, 15400),
+                ("Slim", 38200, 15600), ("Slim", 38700, 11800), ("Slim", 38400, 23300), ("Slim", 12500, 15400),
                 ("Slim", 14800, 15400), ("Slim", 22300, 15400),
                 *(("Oak" if i % 3 else "Slim", -10000 + 5900 * i, ROAD[1] + 2500 + 300 * (i % 2)) for i in range(9)),
                 *(("Slim" if i % 2 else "Oak", -10500, -13500 + 5200 * i) for i in range(3)),
-                *(("Oak" if i % 2 else "Slim", 41500, -13500 + 6500 * i) for i in range(5)),
+                *(("Oak" if i % 2 else "Slim", 42800, -13500 + 6500 * i) for i in range(5)),
             )):  # fmt: skip
                 a.place(P[n], (x, GROUND, -q), turn("y", 67 * i))
             # 駐車場には、スポーツカーと、区画 8 台分を占めた戦闘機（遊び心）。住民の車は道路へ
             a.place(sport["Car_asm"], (4300, GROUND + 14, -21050), turn("y", 180))
             a.place(jet["Jet_asm"], (16800, GROUND + 14 + 2150, -20900), turn("y", -90))
             for n, x, q, deg in (
-                ("CarRed", 24000, 30500, 90),
+                ("CarRed", 20000, 30500, 90),
                 ("CarBlue", -9000, 27600, -90),
-                ("CarSilver", 36000, 27600, -90),
-                ("CarWhite", 33500, 30500, 90),
+                ("CarSilver", 40000, 27600, -90),
+                ("CarWhite", 28800, 30500, 90),
             ):
                 a.place(P[n], (x, GROUND + 6, -q), turn("y", deg))
             # 東隣に、再利用ロケットの発射台（遊び心）。炎は南北へ抜けるので、建物には当たらない

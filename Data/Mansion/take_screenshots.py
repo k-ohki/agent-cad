@@ -10,7 +10,7 @@ from sample_kit import shoot
 shoot(
     HERE,
     [
-        ("ui_assembly", "Mansion_asm", dict(yaw=-32, pitch=14, target=[15200, 6500, -6000], dist=62000)),
+        ("ui_assembly", "Mansion_asm", dict(yaw=-32, pitch=14, target=[14800, 6500, -4500], dist=68000)),
         ("ui_drawing", "Mansion_drawing", {}),
     ],
 )

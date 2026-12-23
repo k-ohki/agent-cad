@@ -13,6 +13,7 @@ from collections import deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(HERE, "..", "Unit")]
+import build_corner as K
 import build_mansion as M
 import build_unit as U
 from sample_kit import *
@@ -90,27 +91,27 @@ def main():
     asm = api.call("doc.state", doc=doc)
     shapes = {n: (m := decode_mesh(p))["positions"][m["indices"]] for n, p in asm["parts"].items()}
     x0, z0 = M.WEND - 500.0, -M.P1 - 500.0
-    grid = np.zeros((int((M.CORE + 500 - x0) / CELL), int((2500 - z0) / CELL)), bool)
+    grid = np.zeros((int((M.CORE + 500 - x0) / CELL), int((M.OUT + 2500 - z0) / CELL)), bool)
     steps = np.zeros(grid.shape, bool)  # 階段の 2 段目まで（高さ 400 未満）は上がれるものとして、共用部だけを写す
     for c in asm["components"]:
         cid = c["id"]
-        if cid.split("<")[0] in ("Doors", "DoorsR"):
+        if cid.split("<")[0] in ("Doors", "DoorsR", "CornerDoors", "CornerDoorsR"):
             continue
         t = shapes[c["source"]] + c["position"]
         t[:, :, 1] -= M.STORY  # 基準階は 2 階の高さにある
         fill(grid, t, x0, z0)
-        if cid.split("<")[0] in ("Stair", "Core", "Corridor", "Shell", "ShellR"):
+        if cid.split("<")[0] in ("Stair", "Core", "Corridor", "Shell", "ShellR", "CornerShell", "CornerShellR"):
             fill(steps, t, x0, z0, 400.0)
     at = lambda x, p: (int((x - x0) / CELL), int((-p - z0) / CELL))
     free = ~grow(grid, BODY / 2)
     seen = reach(free, at(M.EV0 + 1050, M.P0 + 700))
     climb = reach(~grow(steps, BODY / 2), at(M.EV0 + 1050, M.P0 + 700))
     goals = {}
-    for k in range(M.UNITS):
-        for name, _, _, _, spot in U.ROOMS:
+    for k, (unit, _, _) in enumerate(M.PLAN):
+        for name, _, _, _, spot in unit.ROOMS:
             if spot:
-                goals[f"{k + 1} 号室 {name}"] = (M.W * k + (M.W - spot[0] if k % 2 else spot[0]), spot[1])
-    stairs = {"東の階段": M.EAST + 600, "西の避難階段": M.WEST + 600}  # 上りの 1 段目に、外廊下から立てる
+                goals[f"{k + 1} 号室 {name}"] = M.at(k, *spot)
+    stairs = {"東の階段": M.EAST + 600, "西の階段": M.WEST + M.STAIR_W - 600}  # 上りの 1 段目に、外廊下から立てる
     bad = [n for n, (x, p) in goals.items() if not seen[at(x, p)]]
     bad += [n for n, x in stairs.items() if not climb[at(x, M.P0 - 200)]]
     goals.update(stairs)
@@ -128,9 +129,10 @@ def main():
         (f"階段と踊り場の幅 {M.WIDE}・{M.REST}（1200 以上）", min(M.WIDE, M.REST) >= 1200),
         (f"階段の頭上 {head:.0f}（2100 以上）", head >= 2100),
         (f"外廊下の有効幅 {M.P1 - M.P0 - 130}（1200 以上）", M.P1 - M.P0 - 130 >= 1200),
-        ("住戸の廊下の幅 1100（780 以上）", 4100 - 3000 >= 780),
-        ("出入口の幅 " + "・".join(str(o[4] - o[3]) for n, o in U.OPENINGS.items() if "入口" in n or n == "玄関") + "（700 以上）",
-         all(o[4] - o[3] >= 700 for n, o in U.OPENINGS.items() if "入口" in n or n == "玄関")),
+        ("住戸の廊下の幅 1100・角部屋 1000（780 以上）", min(4100 - 3000, 4750 - 3750) >= 780),
+        *((f"{label}の出入口の幅 " + "・".join(str(w) for w in widths) + "（700 以上）", min(widths) >= 700)
+          for label, unit in (("3LDK", U), ("角部屋", K))
+          for widths in [[o[4] - o[3] for n, o in unit.OPENINGS.items() if "入口" in n or n in ("玄関", "勝手口")]]),
     ]  # fmt: skip
     for text, ok in checks:
         print("○" if ok else "×", text)

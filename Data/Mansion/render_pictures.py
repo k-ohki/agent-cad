@@ -46,7 +46,15 @@ DAY = dict(materials=LOOK, sun=[-38, 42], bevel=4, ground=[-600, "#a3a69a"], exp
 DUSK = dict(materials=LOOK, sun=[-75, 3], sun_power=0.6, sun_color=[1.0, 0.62, 0.4], sky_power=0.1, bevel=4, ground=[-600, "#a3a69a"], exposure=1.3, size=[1800, 1100])  # fmt: skip
 LIT = {**LOOK, "#fbfaf6": [0, 0.8, {"emit": 1.6}], "#fff1d6": [0, 0.5, {"emit": 30}]}  # 室内の明かり
 OPEN = {"offset": 6000 + 2050, "normal": [0, 1, 0], "only": ["*"], "color": "#4a4e54"}
-SIDE = {"offset": 31270, "normal": [1, 0, 0], "only": ["*"], "color": "#a8553f"}
+ROOMS = dict(
+    materials=LOOK,
+    hide=["Ceiling", "CornerCeiling"],
+    cut={**OPEN, "offset": 3000 + 2050},
+    floor=2800,
+    floor_color="#c9c6c0",
+    bevel=3,
+)
+SIDE = {"offset": 33570, "normal": [1, 0, 0], "only": ["*"], "color": "#a8553f"}
 
 if __name__ == "__main__":
     render(
@@ -55,22 +63,33 @@ if __name__ == "__main__":
             (
                 "m1_south",
                 "Mansion_asm",
-                dict(yaw=-32, pitch=6, target=[15200, 7300, -5000], dist=58000, lens=42, **DAY),
+                dict(yaw=-32, pitch=6, target=[14800, 7300, -3500], dist=64000, lens=42, **DAY),
             ),
             (
                 "m2_north",
                 "Mansion_asm",
-                dict(yaw=146, pitch=21, target=[17500, 5000, -12500], dist=62000, lens=42, **{**DAY, "sun": [118, 40]}),
+                dict(yaw=146, pitch=21, target=[15500, 5000, -12500], dist=66000, lens=42, **{**DAY, "sun": [118, 40]}),
             ),
             (
                 "m3_floor",
                 "Mansion_asm",
-                dict(yaw=-24, pitch=50, target=[15400, 6000, -5400], dist=58000, lens=50, cut=OPEN, **DAY),
+                dict(yaw=-24, pitch=50, target=[14800, 6000, -4600], dist=66000, lens=50, cut=OPEN, **DAY),
+            ),
+            # 部屋だけ（敷地と上下の階を除いた 1 フロア）
+            (
+                "m11_plan",
+                "Floor_asm",
+                dict(yaw=0, pitch=89.9, target=[14800, 3000, -4400], dist=172000, lens=130, size=[1800, 960], **ROOMS),
+            ),
+            (
+                "m12_isometric",
+                "Floor_asm",
+                dict(yaw=-28, pitch=48, target=[14300, 3000, -5200], dist=91000, size=[1800, 1250], **ROOMS),
             ),
             (
                 "m4_dusk",
                 "Mansion_asm",
-                dict(yaw=-24, pitch=5, target=[14600, 7000, -3000], dist=52000, lens=38, **{**DUSK, "materials": LIT}),
+                dict(yaw=-24, pitch=5, target=[14800, 7000, -2500], dist=56000, lens=38, **{**DUSK, "materials": LIT}),
             ),
             (
                 "m5_stair",
@@ -78,7 +97,7 @@ if __name__ == "__main__":
                 dict(
                     yaw=98,
                     pitch=9,
-                    target=[31000, 8000, -11200],
+                    target=[33300, 8000, -11200],
                     dist=33000,
                     lens=50,
                     cut=SIDE,
@@ -88,7 +107,7 @@ if __name__ == "__main__":
             (
                 "m6_entrance",
                 "Mansion_asm",
-                dict(eye=[27600, 1500, -26500], target=[30300, 3000, -14500], lens=28, **{**DAY, "sun": [150, 40]}),
+                dict(eye=[29900, 1500, -26500], target=[32600, 3000, -14500], lens=28, **{**DAY, "sun": [150, 40]}),
             ),
             (
                 "m7_parking",
