@@ -2,6 +2,6 @@
 name = "agentcad-brep"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"
+rust-version.workspace = true
 publish = false
 description = "AgentCAD の自前の形状カーネル（BRep）。ほかのクレートに依存しない。設計は docs/KERNEL.md"

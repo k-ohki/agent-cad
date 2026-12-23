@@ -2,7 +2,7 @@
 name = "agentcad-kernel"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88" # solidcore が求める版
+rust-version.workspace = true
 publish = false
 description = "AgentCAD の形状カーネル（solidcore を包む薄い層）"
 

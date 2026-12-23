@@ -257,7 +257,7 @@ fn spans(loops: &[[P2; 2]], v: &[f64]) -> Vec<(usize, usize, usize)> {
     let mut out = Vec::new();
     for (row, hits) in rows.iter_mut().enumerate() {
         hits.sort_by(|a, b| a.0.total_cmp(&b.0));
-        out.extend(hits.chunks_exact(2).map(|h| (row, h[0].1, h[1].1)));
+        out.extend(hits.as_chunks().0.iter().map(|[from, to]| (row, from.1, to.1)));
     }
     out
 }

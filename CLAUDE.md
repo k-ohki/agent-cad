@@ -10,7 +10,7 @@
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
-- Rust（本体は 1.89 以上、殻は 1.92 以上）。ビルドはリポジトリの場所で `cargo build`（開発用。依存は最適化する）か `cargo build --release`。結果は `target/`
+- Rust 1.100 以上（古ければ `rustup update stable`）。ビルドはリポジトリの場所で `cargo build`（開発用。依存は最適化する）か `cargo build --release`。結果は `target/`
 - Python 3.12 の venv（numpy・pytest・ruff・playwright、AI には `plugins/ai/requirements.txt`）。以下の `python` はその venv のもの。
   場所は PC ごとに違うので、最初に利用者に聞くか探す
 - Tauri: `cd app` → `pnpm install` → `pnpm tauri dev`。Rust の変更はその場でビルドして確かめる
@@ -119,7 +119,7 @@ run.bat            利用者用の起動（cargo run --release --）
 編集系 API は 1 回 = 1 トランザクション（Undo 1 回分）で文書の状態を返す。
 
 ## solidcore の注意（D76）
-- 必要な Rust: カーネルは 1.88 以上、Tauri の殻は 1.92 以上（各 `Cargo.toml` の `rust-version`）
+- 必要な Rust は 1 か所で決める（ルートの `Cargo.toml` の `workspace.package.rust-version`。solidcore は 1.88、Tauri は 1.92 以上を求める）
 - ビルド: 初回は solidcore 全体で約 20 分・並列 2 でメモリ最大約 8 GB（並列を増やすと OOM）。2 回目からは変えたクレートだけ。
   型だけなら `cargo check` が約 4 分（クラウドの 4 コアで計測）。sccache と共有の CARGO_TARGET_DIR を使う
 - 円柱の側面が半分 2 枚、円が半円 2 本で来る → faces.rs・view.rs でまとめている
@@ -135,7 +135,7 @@ run.bat            利用者用の起動（cargo run --release --）
   - AI: `python -m pytest -q plugins/ai/tests`
   - `ruff format . && ruff check .`（設定は `pyproject.toml`。D79）
   - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）
-  - 殻: `cargo build -p agentcad-desktop`（Rust 1.92 以上）
+  - 殻: `cargo build -p agentcad-desktop`
   - 性能: ドラッグ 100ms 以内は `cargo test` で監視。再生成は `cargo build --release` のあと `python scripts/bench_regen.py`
 - git: 1 論点 1 コミット。仕様・判断・計画が変わるときは同じ変更で `docs/` も更新する。
   コミットメッセージは英語、ドキュメントとコード内コメントは日本語

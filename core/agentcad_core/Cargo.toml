@@ -2,6 +2,6 @@
 name = "agentcad-core"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"
+rust-version.workspace = true
 publish = false
 description = "AgentCAD の中核の計算（拘束ソルバ・隠線処理など）。ほかのクレートに依存しない"

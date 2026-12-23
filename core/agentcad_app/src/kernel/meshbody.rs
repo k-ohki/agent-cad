@@ -74,7 +74,7 @@ impl Triangles {
 
     pub fn decode(text: &str) -> Result<Triangles> {
         let raw = unpack(text)?;
-        let words: Vec<[u8; 4]> = raw.chunks_exact(4).map(|c| [c[0], c[1], c[2], c[3]]).collect();
+        let words: &[[u8; 4]] = raw.as_chunks().0;
         let count = |i: usize| words.get(i).map(|w| u32::from_le_bytes(*w) as usize);
         let (Some(n), Some(m), true) = (count(1), count(2), raw.starts_with(MAGIC)) else {
             fail!("メッシュのデータが壊れています");
@@ -83,8 +83,8 @@ impl Triangles {
             fail!("メッシュのデータが壊れています");
         }
         let (pos, tri) = words[3..].split_at(3 * n);
-        let pos = pos.chunks_exact(3);
-        let tri = tri.chunks_exact(3);
+        let pos = pos.as_chunks::<3>().0.iter();
+        let tri = tri.as_chunks::<3>().0.iter();
         let mesh = Triangles {
             pos: pos
                 .map(|p| [0, 1, 2].map(|k| f32::from_le_bytes(p[k]) as f64))

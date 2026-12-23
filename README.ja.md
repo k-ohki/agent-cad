@@ -315,7 +315,7 @@ python Data/RadialEngine/render_pictures.py    :: 写真のような絵（Blende
 - 開発の引き継ぎ: [CLAUDE.md](CLAUDE.md)
 
 ## 必要なもの
-- [Rust](https://rustup.rs/) 1.89 以上（デスクトップ版は 1.92 以上。古ければ `rustup update stable`）と C コンパイラ（Windows は Visual Studio の C++ ビルドツール、macOS は Xcode のコマンドラインツール）
+- [Rust](https://rustup.rs/) 1.100 以上（古ければ `rustup update stable`）と C コンパイラ（Windows は Visual Studio の C++ ビルドツール、macOS は Xcode のコマンドラインツール）
 - Python 3.12 は、AI アシスタント・テスト・作例を作るスクリプトを使うときだけ
 - Windows と macOS で開発しています。本体を Rust にしてからの確認は macOS だけですが、Windows・Linux でも同じ手順のはずです
 
@@ -411,7 +411,7 @@ ruff check .. && ruff format --check ..
 ツールバーの「表示方向」からも選べます）。
 
 ## デスクトップ版（Tauri）
-ブラウザの代わりに専用のウィンドウで動かせます。必要なもの: Node.js、[pnpm](https://pnpm.io/ja/)、[Rust](https://rustup.rs/) 1.92 以上、Visual Studio の C++ ビルドツール。
+ブラウザの代わりに専用のウィンドウで動かせます。必要なもの: Node.js、[pnpm](https://pnpm.io/ja/)、[Rust](https://rustup.rs/) 1.100 以上、Visual Studio の C++ ビルドツール。
 
 ```
 cd app

@@ -320,7 +320,7 @@ The other samples have their own `build_*.py` in each folder.
 - Developer handover notes: [CLAUDE.md](CLAUDE.md) (Japanese)
 
 ## Requirements
-- [Rust](https://rustup.rs/) 1.89 or later, 1.92 or later for the desktop version (update with `rustup update stable`), and a C compiler (Visual Studio C++ build tools on Windows, Xcode command line tools on macOS)
+- [Rust](https://rustup.rs/) 1.100 or later (update with `rustup update stable`), and a C compiler (Visual Studio C++ build tools on Windows, Xcode command line tools on macOS)
 - Python 3.12 only for the AI assistant, the tests and the scripts that build the samples
 - Developed on Windows and macOS. Since the move to Rust it has been checked on macOS only; the same steps should work on Windows and Linux
 
@@ -418,7 +418,7 @@ When running in a browser, Ctrl+1–8 may be taken by the browser's tab switchin
 and the same views are available from 「表示方向」 on the toolbar).
 
 ## Desktop version (Tauri)
-Runs in its own window instead of a browser. Requirements: Node.js, [pnpm](https://pnpm.io/), [Rust](https://rustup.rs/) 1.92 or later, and the Visual
+Runs in its own window instead of a browser. Requirements: Node.js, [pnpm](https://pnpm.io/), [Rust](https://rustup.rs/) 1.100 or later, and the Visual
 Studio C++ build tools.
 
 ```

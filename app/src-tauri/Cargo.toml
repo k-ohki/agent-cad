@@ -3,7 +3,7 @@ name = "agentcad-desktop"
 version = "0.1.0"
 description = "AgentCAD のデスクトップ版（本体を中で動かして、ウィンドウに画面を出す）"
 edition = "2021"
-rust-version = "1.92" # Tauri が求める版
+rust-version.workspace = true
 publish = false
 
 [build-dependencies]

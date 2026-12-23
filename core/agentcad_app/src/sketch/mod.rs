@@ -328,8 +328,8 @@ impl Sketch {
         let e = &self.entities[id];
         let (is_circle, points) = (matches!(e, Entity::Circle { .. }), e.points());
         let points: Vec<String> = points.into_iter().map(String::from).collect();
-        for (p, at) in points.iter().zip(g.chunks_exact(2)) {
-            self.move_point(p, [at[0], at[1]]);
+        for (p, at) in points.iter().zip(g.as_chunks().0) {
+            self.move_point(p, *at);
         }
         let radius = match (is_circle, g) {
             (true, &[_, _, r]) => r,

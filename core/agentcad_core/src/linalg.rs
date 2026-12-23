@@ -3,7 +3,7 @@
 pub fn dot(a: &[f64], b: &[f64]) -> f64 {
     // 4 本に分けて足す（1 本だと、コンパイラが足す順序を変えられず SIMD にならない）
     let (mut s, n) = ([0.0; 4], a.len() / 4 * 4);
-    for (x, y) in a[..n].chunks_exact(4).zip(b[..n].chunks_exact(4)) {
+    for (x, y) in a[..n].as_chunks::<4>().0.iter().zip(b[..n].as_chunks::<4>().0) {
         for i in 0..4 {
             s[i] += x[i] * y[i];
         }

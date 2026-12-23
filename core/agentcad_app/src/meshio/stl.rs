@@ -28,7 +28,7 @@ pub fn read(bytes: &[u8], name: &str) -> Result<Vec<MeshObject>> {
         let count = numbers.len() / 9;
         MeshObject {
             name: name.into(),
-            pos: numbers.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect(),
+            pos: numbers.as_chunks().0.to_vec(),
             tri: (0..count).map(|i| [3 * i, 3 * i + 1, 3 * i + 2]).collect(),
             ..MeshObject::default()
         }
@@ -39,9 +39,11 @@ pub fn read(bytes: &[u8], name: &str) -> Result<Vec<MeshObject>> {
         // テキストの STL が偶然この長さになることは、まず無い
         if records.len() == RECORD * count {
             let vertices = records
-                .chunks_exact(RECORD)
-                .flat_map(|r| r[12..48].chunks_exact(4));
-            let number = |b: &[u8]| f64::from(f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+                .as_chunks::<RECORD>()
+                .0
+                .iter()
+                .flat_map(|r| r[12..48].as_chunks().0);
+            let number = |b: &[u8; 4]| f64::from(f32::from_le_bytes(*b));
             return Ok(vec![object(vertices.map(number).collect())]);
         }
     }
