@@ -37,6 +37,8 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 <tr>
 <td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_assembly.png"><img src="docs/images/thumbs/rocket_ui_assembly.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: アプリで開いた発射台"></a><br>アプリで開いた発射台</td>
 <td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_ship.png"><img src="docs/images/thumbs/rocket_ui_ship.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: アプリで開いた宇宙船"></a><br>アプリで開いた宇宙船</td>
+<td valign="top" width="25%"><a href="Data/Rocket/screenshots/drawing.png"><img src="docs/images/thumbs/rocket_drawing.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: ロケットの全体図（三面図・部品表）"></a><br>ロケットの全体図（三面図・部品表）</td>
+<td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_drawing.png"><img src="docs/images/thumbs/rocket_ui_drawing.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: アプリの図面の画面"></a><br>アプリの図面の画面</td>
 </tr>
 </table>
 

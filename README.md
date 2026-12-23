@@ -40,6 +40,8 @@ A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns o
 <tr>
 <td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_assembly.png"><img src="docs/images/thumbs/rocket_ui_assembly.webp" width="200" loading="lazy" alt="Reusable rocket and launch pad (an original design): The launch site in the application"></a><br>The launch site in the application</td>
 <td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_ship.png"><img src="docs/images/thumbs/rocket_ui_ship.webp" width="200" loading="lazy" alt="Reusable rocket and launch pad (an original design): The ship in the application"></a><br>The ship in the application</td>
+<td valign="top" width="25%"><a href="Data/Rocket/screenshots/drawing.png"><img src="docs/images/thumbs/rocket_drawing.webp" width="200" loading="lazy" alt="Reusable rocket and launch pad (an original design): General drawing of the rocket with a parts list"></a><br>General drawing of the rocket with a parts list</td>
+<td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_drawing.png"><img src="docs/images/thumbs/rocket_ui_drawing.webp" width="200" loading="lazy" alt="Reusable rocket and launch pad (an original design): The drawing in the application"></a><br>The drawing in the application</td>
 </tr>
 </table>
 
