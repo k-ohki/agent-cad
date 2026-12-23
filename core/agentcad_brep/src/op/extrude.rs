@@ -1,8 +1,10 @@
 //! 押し出し。断面の要素 1 つから側面 1 枚、領域 1 つから端面 2 枚ができる。
 
+use std::f64::consts::TAU;
+
 use crate::error::{Error, Result};
 use crate::geom::section::{Loop, Region, Segment};
-use crate::geom::{Curve, Cylinder, Plane, Surface};
+use crate::geom::{Curve, Cylinder, Extruded, Plane, Spline, Surface};
 use crate::math::*;
 use crate::op::outline::{backward, forward, solid_from, Made, Origin};
 use crate::topo::{Draft, EdgeId, VertexId};
@@ -115,6 +117,13 @@ pub(super) fn lifted(plane: &Frame, s: &Segment, height: f64) -> (Curve, (f64, f
             let frame = plane.moved_to(plane.point(center, height));
             (Curve::circle(&frame, radius), (start, start + sweep))
         }
+        Segment::Spline(ref chain) => {
+            let spline = Spline {
+                plane: plane.moved_to(plane.point([0.0; 2], height)),
+                chain: chain.clone(),
+            };
+            (Curve::Spline(Box::new(spline)), (0.0, TAU))
+        }
     }
 }
 
@@ -134,6 +143,10 @@ pub(super) fn swept(plane: &Frame, s: &Segment) -> (Surface, bool) {
         } => {
             let frame = plane.moved_to(plane.point(center, 0.0));
             (Surface::Cylinder(Cylinder { frame, radius }), sweep < 0.0)
+        }
+        Segment::Spline(ref chain) => {
+            let (frame, chain) = (*plane, chain.clone());
+            (Surface::Extruded(Extruded { frame, chain }), false)
         }
     }
 }

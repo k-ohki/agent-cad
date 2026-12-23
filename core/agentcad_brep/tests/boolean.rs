@@ -360,6 +360,59 @@ fn round_shape(dice: &mut Dice, snap: bool) -> Body {
     }
 }
 
+/// でたらめな、スプラインの断面の押し出しと回転。
+fn smooth_shape(dice: &mut Dice, snap: bool) -> Body {
+    let mut at = |lo: f64, hi: f64| roll(dice, snap, lo, hi);
+    let center = [at(-3.0, 3.0), at(-3.0, 3.0), at(-3.0, 3.0)];
+    let axis = if snap {
+        let mut axis = [0.0; 3];
+        axis[(at(0.0, 2.9) as usize).min(2)] = 1.0;
+        axis
+    } else {
+        unit([at(-1.0, 1.0), at(-1.0, 1.0), at(0.1, 1.0)])
+    };
+    let x = sideways(axis);
+    let kind = at(0.0, 3.99) as usize;
+    let radii: [f64; 6] = std::array::from_fn(|_| at(2.0, 5.0));
+    let turned = |outline| {
+        let up = [[0.0, 0.0], [0.0, 1.0]];
+        let frame = Frame::new(center, x, axis);
+        revolve(&frame, &[solid(outline)], up, TAU).unwrap().0
+    };
+    let [a, b, c, d, e, _] = radii;
+    match kind {
+        0 | 1 => {
+            let outline = match kind {
+                0 => blob([0.0, 0.0], &radii),
+                _ => arch(
+                    &[[a, -3.0], [b, -1.0], [c, 1.0], [d, 3.0]],
+                    &[[-e, 3.0], [-e, -3.0]],
+                ),
+            };
+            let frame = Frame::new(center, x, cross(axis, x));
+            extrude(&frame, &[solid(outline)], -b, c).unwrap().0
+        }
+        // 両端が軸に着く（極）
+        2 => turned(arch(&[[0.0, -a], [b, -1.0], [c, 1.0], [0.0, d]], &[])),
+        // 縦にも 1 周する輪
+        _ => turned(blob([a + 4.0, 0.0], &[b, c, d, e].map(|r| r / 2.0))),
+    }
+}
+
+/// 種 `seed` の列の、スプラインの形と、ほかの形の組。
+fn smooth_pairs(seed: u64) -> impl Iterator<Item = (usize, Body, Body)> {
+    let mut dice = Dice(seed * 7919 + 29);
+    (0..).map(move |round| {
+        let snap = round % 2 == 0;
+        let a = smooth_shape(&mut dice, snap);
+        let b = match round % 3 {
+            0 => smooth_shape(&mut dice, snap),
+            _ => round_shape(&mut dice, snap),
+        };
+        (round, a, b)
+    })
+}
+
 /// 種 `seed` の列の、`round` 番目の組。
 fn round_pairs(seed: u64) -> impl Iterator<Item = (usize, Body, Body)> {
     let mut dice = Dice(seed * 7919 + 13);
@@ -382,11 +435,11 @@ fn assert_mesh_fits(body: &Body) {
     );
 }
 
-/// 丸い形の組。1 つ失敗しても止まらず、失敗した組を全部並べる。広く調べるときは種を増やす: `AGENTCAD_SEEDS=60`
-#[test]
-fn volumes_add_up_for_round_shapes() {
-    let seeds = std::env::var("AGENTCAD_SEEDS").ok().and_then(|n| n.parse().ok());
-    let seeds: u64 = seeds.unwrap_or(6);
+/// 種ごとに 30 組ずつ、式が成り立つことを確かめる。1 つ失敗しても止まらず、失敗した組を全部並べる。
+/// 広く調べるときは種を増やす: `AGENTCAD_SEEDS=60`
+fn assert_all_add_up<I: Iterator<Item = (usize, Body, Body)>>(pairs: impl Fn(u64) -> I + Sync, seeds: u64) {
+    let wider = std::env::var("AGENTCAD_SEEDS").ok().and_then(|n| n.parse().ok());
+    let seeds: u64 = wider.unwrap_or(seeds);
     let next = AtomicU64::new(0);
     let run = || {
         let (mut refused, mut failed) = (Vec::new(), Vec::new());
@@ -395,7 +448,7 @@ fn volumes_add_up_for_round_shapes() {
             if seed >= seeds {
                 return (refused, failed);
             }
-            for (round, a, b) in round_pairs(seed).take(30) {
+            for (round, a, b) in pairs(seed).take(30) {
                 let name = format!("{seed}/{round}");
                 match std::panic::catch_unwind(|| assert_adds_up(&name, &a, &b, assert_mesh_fits)) {
                     Ok(0) => {}
@@ -414,6 +467,16 @@ fn volumes_add_up_for_round_shapes() {
     println!("断った組 {refused:?}");
     assert!(failed.is_empty(), "失敗した組 {failed:?}");
     assert!(refused.len() as u64 <= 1 + seeds / 5, "{refused:?}");
+}
+
+#[test]
+fn volumes_add_up_for_round_shapes() {
+    assert_all_add_up(round_pairs, 6);
+}
+
+#[test]
+fn volumes_add_up_for_smooth_shapes() {
+    assert_all_add_up(smooth_pairs, 4);
 }
 
 /// 一度は失敗した組。どれも、まれな置き方で見つかった。
@@ -446,6 +509,26 @@ fn stubborn_pairs_of_round_shapes() {
         for (seed, round, why) in PAIRS {
             scope.spawn(move || {
                 let (_, a, b) = round_pairs(seed).nth(round).unwrap();
+                let name = format!("{seed}/{round}（{why}）");
+                assert_eq!(assert_adds_up(&name, &a, &b, assert_mesh_fits), 0, "{name}");
+            });
+        }
+    });
+}
+
+/// 以前に失敗した、スプラインの形の組。
+#[test]
+fn stubborn_pairs_of_smooth_shapes() {
+    const PAIRS: [(u64, usize, &str); 4] = [
+        (0, 24, "8 の字の交点と、横へ見る高さがちょうど同じ"),
+        (22, 24, "交線の枝が浅く交差し、隣の枝へ乗り移りやすい"),
+        (11, 12, "交線が、くびれから出て同じくびれへ戻る"),
+        (8, 8, "縦にも 1 周する面に、切れ込みが 1 つだけ付く"),
+    ];
+    std::thread::scope(|scope| {
+        for (seed, round, why) in PAIRS {
+            scope.spawn(move || {
+                let (_, a, b) = smooth_pairs(seed).nth(round).unwrap();
                 let name = format!("{seed}/{round}（{why}）");
                 assert_eq!(assert_adds_up(&name, &a, &b, assert_mesh_fits), 0, "{name}");
             });

@@ -9,13 +9,14 @@
 //! | 斜めの線 | 円すい |
 //! | 軸の上に中心のある円弧 | 球 |
 //! | ほかの円弧 | トーラス |
+//! | スプライン | スプラインを回した面 |
 //! | 軸の上の線 | 何もできない（軸に沿って中が詰まっている） |
 
 use std::f64::consts::TAU;
 
 use crate::error::{Error, Result};
 use crate::geom::section::{Region, Segment, View};
-use crate::geom::{Cone, Curve, Cylinder, Plane, Sphere, Surface, Torus};
+use crate::geom::{Cone, Curve, Cylinder, Plane, Revolved, Sphere, Spline, Surface, Torus};
 use crate::math::*;
 use crate::op::outline::{backward, forward, solid_from, Made, Origin};
 use crate::topo::{Coedge, Draft, EdgeId, VertexId};
@@ -78,7 +79,7 @@ impl Turn {
                 let (moved, number) = self.view.outline(segments);
                 if moved
                     .iter()
-                    .any(|s| [0.0, 0.25, 0.5, 0.75].iter().any(|&t| s.point(t)[0] < -TOLERANCE))
+                    .any(|s| (0..32).any(|k| s.point(f64::from(k) / 32.0)[0] < -TOLERANCE))
                 {
                     return Err(Error::Invalid("断面が回転軸をまたいでいます"));
                 }
@@ -116,7 +117,7 @@ impl Turn {
 
     fn walls(&self, draft: &mut Draft, outline: &[Segment]) -> Result<Walls> {
         let n = outline.len();
-        let is_ring = matches!(outline, [s] if s.is_circle());
+        let is_ring = matches!(outline, [s] if s.is_ring());
         let corners: Vec<P2> = outline.iter().map(|s| s.point(0.0)).collect();
         let on_axis = |i: usize| corners[i % n][0] < TOLERANCE;
         // 角ごとの、始まりと終わりの頂点。軸の上の角は動かないので同じ点。1 周で軸の上なら、頂点は要らない
@@ -216,6 +217,11 @@ impl Turn {
                 let frame = Frame::new(place(center), out, up);
                 (Curve::circle(&frame, radius), (start, start + sweep))
             }
+            Segment::Spline(ref chain) => {
+                let plane = Frame::new(self.frame.origin, out, up);
+                let chain = chain.clone();
+                (Curve::Spline(Box::new(Spline { plane, chain })), (0.0, TAU))
+            }
         }
     }
 }
@@ -265,6 +271,7 @@ pub(super) fn swept(f: &Frame, s: &Segment) -> (Surface, bool) {
             };
             (surface, sweep < 0.0)
         }
+        Segment::Spline(ref chain) => (Surface::Revolved(Revolved::new(*f, chain.clone())), false),
     }
 }
 

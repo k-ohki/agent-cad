@@ -97,6 +97,17 @@ fn along_curve(board: &mut Board, pair: [usize; 2], curve: &Curve) {
             stops.push((0.0, board.lines.node(curve.point(0.0))));
         }
         stops.push((stops[0].0 + TAU, stops[0].1));
+    } else if curve.returns() {
+        // 両端が同じ点なので、パラメータからは片方しか出てこない
+        let end = curve.point(0.0);
+        if let Some(i) = stops
+            .iter()
+            .position(|s| distance(board.lines.nodes[s.1], end) < JOINT)
+        {
+            let (_, n) = stops.remove(i);
+            stops.insert(0, (0.0, n));
+            stops.push((TAU, n));
+        }
     }
     for w in stops.windows(2) {
         let ((from, a), (to, b)) = (w[0], w[1]);

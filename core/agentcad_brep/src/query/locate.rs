@@ -18,6 +18,9 @@ pub struct Span<'a> {
     pub ends: [P3; 2],
 }
 
+/// 高さの表を作るときの、縁の分け方。
+const STEPS: usize = 32;
+
 /// 縦の線が縁を横切る所。
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
@@ -68,14 +71,19 @@ impl Span<'_> {
         at.into_iter().map(move |a| self.range.0 + sign * a)
     }
 
+    /// 等間隔に [`STEPS`] に分けた所の高さ。[`Span::levels`] に渡す。
+    pub fn heights(&self, surface: &Surface) -> Vec<f64> {
+        let at = |i: usize| surface.uv(self.point(i as f64 / STEPS as f64))[1];
+        (0..=STEPS).map(at).collect()
+    }
+
     /// 高さ v の横の線との交わり: (u, 縁が上へ進んでいるか)。縦にも 1 周する曲面だけで使う。
-    pub fn levels(&self, surface: &Surface, v: f64) -> Vec<(f64, bool)> {
-        const PIECES: usize = 32;
+    pub fn levels(&self, surface: &Surface, heights: &[f64], v: f64) -> Vec<(f64, bool)> {
         let level = |s: f64| difference(surface.uv(self.point(s))[1], v, surface.lap());
-        let at = |i: usize| i as f64 / PIECES as f64;
+        let at = |i: usize| i as f64 / STEPS as f64;
         let mut out = Vec::new();
-        for i in 0..PIECES {
-            let (a, b) = (level(at(i)), level(at(i + 1)));
+        for i in 0..STEPS {
+            let [a, b] = [heights[i], heights[i + 1]].map(|h| difference(h, v, surface.lap()));
             // 裏側で −π から π へ飛ぶ所は、横切りではない
             if (a > 0.0) != (b > 0.0) && (a - b).abs() < 2.0 {
                 let s = bisect(level, at(i), at(i + 1), b > 0.0);
@@ -92,6 +100,9 @@ impl Span<'_> {
         let side = |q: P3| dot(sub(q, p), right);
         let mut from = (self.range.0, side(self.ends[0]));
         corners.push(self.ends[0]);
+        if self.curve.is_beside(p, right) {
+            return;
+        }
         let turns = self.turns(right).map(|t| (t, self.curve.point(t)));
         let stops = turns.map(|(t, q)| {
             corners.push(q);
@@ -104,8 +115,7 @@ impl Span<'_> {
                     _ => bisect(|t| side(self.curve.point(t)), from.0, to.0, to.1 >= 0.0),
                 };
                 let q = self.curve.point(t);
-                // 1 周する曲面では、軸の向こう側の縦の線も同じ平面に乗る
-                if surface.period().is_none() || dot(surface.rightward(q), surface.rightward(p)) > 0.0 {
+                if surface.is_above(p, q) {
                     out.push(Hit {
                         v: surface.uv(q)[1],
                         rightward: to.1 >= 0.0,
@@ -222,7 +232,11 @@ impl<'a> Patch<'a> {
         let surface = self.surface;
         let [u, v] = surface.uv(p);
         let mut nearest: Option<(f64, bool)> = None;
-        for (w, rising) in self.spans.iter().flat_map(|s| s.levels(surface, v)) {
+        for (w, rising) in self
+            .spans
+            .iter()
+            .flat_map(|s| s.levels(surface, &s.heights(surface), v))
+        {
             let ahead = (w - u).rem_euclid(surface.period().unwrap_or(f64::MAX));
             if nearest.is_none_or(|(best, _)| ahead < best) {
                 nearest = Some((ahead, rising));

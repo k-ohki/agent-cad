@@ -1,4 +1,5 @@
-"""自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は押し出し・回転・スイープとブーリアン。"""
+"""自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は、線・円弧・スプラインの断面の
+押し出し・回転・スイープとブーリアン。"""
 
 import math
 
@@ -84,6 +85,25 @@ def test_a_bent_pipe_through_the_api():
     assert st["volume"] == pytest.approx(math.pi * 4 * 50, rel=1e-9)
     names = set(st["mesh"]["face_names"])
     assert {"Sweep1/start", "Sweep1/end", "Sweep1/side/C2"} <= names and len(names) == 4
+
+
+def test_a_spline_outline_through_the_api():
+    """閉じたスプラインの柱に、縦と横から丸い穴をあける。"""
+    shapes = ("spline", [[0, 0], [20, -4], [30, 10], [15, 18], [0, 0]]), ("circle", [[15, 8], [18, 8]])
+    call = sketched(App("brep"), *shapes)
+    st = call("feature.add", type="extrude", sketch="Sketch1", distance=5)
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    five = st["volume"]
+    assert five > 0 and {"Extrude1/start", "Extrude1/end"} < set(st["mesh"]["face_names"])
+    st = call("feature.edit", id="Extrude1", key="distance", value=10)
+    assert st["volume"] == pytest.approx(2 * five, rel=1e-9)
+    # 横から切り抜いた分だけ減る
+    call("sketch.new", plane={"plane": "Front"})
+    call("sketch.add", kind="circle", points=[[15, 5], [17, 5]])
+    call("sketch.end")
+    st = call("feature.add", type="extrude", sketch="Sketch2", distance=100, op="cut", end="mid")
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    assert 2 * five - math.pi * 4 * 24 < st["volume"] < 2 * five - math.pi * 4 * 8
 
 
 def test_what_it_cannot_do_yet_is_an_error_not_a_wrong_shape():

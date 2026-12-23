@@ -7,7 +7,9 @@
 //! どの点も前後の面の両方に必ず乗るので、すき間も段もできない。
 
 use super::section::Segment;
-use super::{Curve, Surface};
+use super::Chain;
+use super::{Curve, Spline, Surface};
+use crate::error::{Error, Result};
 use crate::math::*;
 
 /// 経路の要素 1 つを、果てなく延ばした線。
@@ -25,22 +27,14 @@ pub enum Guide {
     },
 }
 
-fn dot2(a: P2, b: P2) -> f64 {
-    a[0] * b[0] + a[1] * b[1]
-}
-
-fn moved(p: P2, d: P2, t: f64) -> P2 {
-    [p[0] + d[0] * t, p[1] + d[1] * t]
-}
-
 /// 左へ 90° 回す。
 fn left_of([x, y]: P2) -> P2 {
     [-y, x]
 }
 
 impl Guide {
-    pub fn of(s: &Segment) -> Guide {
-        match *s {
+    pub fn of(s: &Segment) -> Result<Guide> {
+        Ok(match *s {
             Segment::Line { start, end } => Guide::Line {
                 from: start,
                 along: sub2(end, start).map(|v| v / distance2(start, end)),
@@ -55,7 +49,8 @@ impl Guide {
                 radius,
                 side: sweep.signum(),
             },
-        }
+            Segment::Spline(_) => return Err(Error::Unsupported("スプラインの経路に沿ったスイープ")),
+        })
     }
 
     /// 線の上（かオフセットの上）の点での、左の向き。
@@ -64,7 +59,7 @@ impl Guide {
             Guide::Line { along, .. } => left_of(along),
             Guide::Arc { center, side, .. } => {
                 let d = sub2(center, p);
-                d.map(|v| v * side / d[0].hypot(d[1]))
+                d.map(|v| v * side / norm2(d))
             }
         }
     }
@@ -111,12 +106,12 @@ impl Corner {
         // 丸めで落ちる桁を減らすため、2 乗の差は和と差の積で求める
         let half = |r: f64, h: f64| ((r - h) * (r + h)).max(0.0).sqrt();
         match self.guides {
-            [Guide::Line { .. }, Guide::Line { .. }] => Some(moved(self.at, self.slide(self.at), a)),
+            [Guide::Line { .. }, Guide::Line { .. }] => Some(along2(self.at, self.slide(self.at), a)),
             [Guide::Line { from, along }, Guide::Arc { center, radius, side }]
             | [Guide::Arc { center, radius, side }, Guide::Line { from, along }] => {
                 let up = left_of(along);
                 let (r, h) = (radius - side * a, dot2(sub2(from, center), up) + a);
-                (r >= h.abs()).then(|| moved(moved(center, up, h), along, self.side * half(r, h.abs())))
+                (r >= h.abs()).then(|| along2(along2(center, up, h), along, self.side * half(r, h.abs())))
             }
             [Guide::Arc {
                 center: c,
@@ -131,7 +126,7 @@ impl Corner {
                 let toward = sub2(d, c).map(|v| v / gap);
                 let x = (gap + (r - q) * (r + q) / gap) / 2.0;
                 let up = left_of(toward);
-                (r >= x.abs()).then(|| moved(moved(c, toward, x), up, self.side * half(r, x.abs())))
+                (r >= x.abs()).then(|| along2(along2(c, toward, x), up, self.side * half(r, x.abs())))
             }
         }
     }
@@ -163,7 +158,7 @@ impl Mitre {
         if let [Guide::Line { .. }, Guide::Line { .. }] = corner.guides {
             let slide = corner.slide(corner.at);
             return Curve::Ellipse {
-                center: plane.point(moved(corner.at, slide, center[0]), center[1]),
+                center: plane.point(along2(corner.at, slide, center[0]), center[1]),
                 x: scale(sub(plane.point(slide, 0.0), plane.origin), radius),
                 y: scale(plane.z, radius),
             };
@@ -175,6 +170,20 @@ impl Mitre {
             radius,
             surfaces,
         }))
+    }
+
+    /// 断面のスプラインが、直線どうしの角に作る縁。角を 2 等分する平面の上で、横に伸ばしたスプラインになる。
+    pub fn spline(plane: &Frame, corner: &Corner, chain: &Chain) -> Option<Curve> {
+        let [Guide::Line { .. }, Guide::Line { .. }] = corner.guides else {
+            return None;
+        };
+        let slide = corner.slide(corner.at);
+        let longer = norm2(slide);
+        let across = scale(sub(plane.point(slide, 0.0), plane.origin), 1.0 / longer);
+        Some(Curve::Spline(Box::new(Spline {
+            plane: Frame::new(plane.point(corner.at, 0.0), across, plane.z),
+            chain: chain.mapped(|[a, h]| [longer * a, h]),
+        })))
     }
 
     pub fn surfaces(&self) -> &[Surface; 2] {

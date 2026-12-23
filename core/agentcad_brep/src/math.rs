@@ -72,6 +72,19 @@ pub fn cross2(a: P2, b: P2) -> f64 {
     a[0] * b[1] - a[1] * b[0]
 }
 
+pub fn dot2(a: P2, b: P2) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+
+pub fn norm2(a: P2) -> f64 {
+    a[0].hypot(a[1])
+}
+
+/// a から d の向きへ t 進んだ点。
+pub fn along2(a: P2, d: P2, t: f64) -> P2 {
+    [a[0] + d[0] * t, a[1] + d[1] * t]
+}
+
 pub fn distance2(a: P2, b: P2) -> f64 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
@@ -173,19 +186,58 @@ pub fn widest_step(radius: f64, chord: f64) -> f64 {
     most.clamp(1e-3, std::f64::consts::PI / 12.0)
 }
 
+/// ガウスの求積法（8 点）。15 次までの多項式なら、計算機の丸めまで正確。
+pub fn gauss((from, to): (f64, f64), f: impl Fn(f64) -> f64) -> f64 {
+    const NODES: [(f64, f64); 4] = [
+        (0.183_434_642_495_649_8, 0.362_683_783_378_362),
+        (0.525_532_409_916_329, 0.313_706_645_877_887_3),
+        (0.796_666_477_413_626_7, 0.222_381_034_453_374_48),
+        (0.960_289_856_497_536_3, 0.101_228_536_290_376_26),
+    ];
+    let (middle, half) = ((from + to) / 2.0, (to - from) / 2.0);
+    let pair = |&(x, w): &(f64, f64)| w * (f(middle - half * x) + f(middle + half * x));
+    NODES.iter().map(pair).sum::<f64>() * half
+}
+
 /// 両端の間の零点。`rising` は、lo から hi へ増えながら 0 を通るか。端がちょうど 0 のときは、丸めで符号が決まらないので、
 /// 呼ぶ側が渡す。
+///
+/// 区間を必ず縮めながら、両端の値を結ぶ直線で見当を付ける（ITP 法）。なめらかな式なら 10 回ほど、悪くても二分法の回数で済む。
 pub fn bisect(f: impl Fn(f64) -> f64, mut lo: f64, mut hi: f64, rising: bool) -> f64 {
-    for _ in 0..200 {
-        let mid = (lo + hi) / 2.0;
-        if mid == lo || mid == hi {
-            break;
-        }
-        if (f(mid) > 0.0) == rising {
-            hi = mid;
+    let g = |t: f64| if rising { f(t) } else { -f(t) };
+    let slack = 4.0 * f64::EPSILON * lo.abs().max(hi.abs()).max(1e-3);
+    let whole = (hi - lo).abs();
+    let (mut a, mut b) = (g(lo).min(0.0), g(hi).max(0.0));
+    // 残りの回数で slack まで縮められる幅。これより中央から離れない
+    let mut leash = whole.max(slack);
+    while leash > slack && (hi - lo).abs() > slack {
+        let (width, middle) = ((hi - lo).abs(), (lo + hi) / 2.0);
+        let chord = if b - a > 0.0 {
+            (lo * b - hi * a) / (b - a)
         } else {
-            lo = mid;
+            middle
+        };
+        // 直線の見当は、いつも同じ側の端に寄りやすいので、中央へ少し戻す
+        let back = (0.2 * width * width / whole).max(slack / 2.0);
+        let toward = (middle - chord).signum();
+        let guess = if back < (middle - chord).abs() {
+            chord + toward * back
+        } else {
+            middle
+        };
+        let reach = (leash - width / 2.0).max(0.0);
+        let at = if (guess - middle).abs() <= reach {
+            guess
+        } else {
+            middle - toward * reach
+        };
+        let value = g(at);
+        if value > 0.0 {
+            (hi, b) = (at, value);
+        } else {
+            (lo, a) = (at, value);
         }
+        leash /= 2.0;
     }
     (lo + hi) / 2.0
 }

@@ -3,8 +3,11 @@
 //! 交わりは、果てのない曲面どうしの、果てのない曲線で答える。面の中に入る部分を選ぶのは、使う側の仕事。
 
 use super::traced::trace;
-use super::{coaxial, Cone, Curve, Cylinder, Form, Plane, Saddle, Surface, Torus};
-use crate::error::Result;
+use super::{
+    coaxial, Cone, Crossings, Curve, Cylinder, Extruded, Form, Plane, Revolved, Saddle, Spline, Surface,
+    Torus,
+};
+use crate::error::{Error, Result};
 use crate::math::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -54,6 +57,18 @@ pub fn meet(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
                 (Surface::Plane(p), Surface::Torus(t)) | (Surface::Torus(t), Surface::Plane(p)) => {
                     plane_along_torus(p, t)
                 }
+                (Surface::Plane(p), Surface::Revolved(r)) | (Surface::Revolved(r), Surface::Plane(p)) => {
+                    plane_along_revolved(p, r)
+                }
+                (Surface::Plane(p), Surface::Extruded(e)) | (Surface::Extruded(e), Surface::Plane(p)) => {
+                    Some(plane_and_extruded(p, e, near))
+                }
+                (Surface::Cylinder(c), Surface::Extruded(e))
+                | (Surface::Extruded(e), Surface::Cylinder(c)) => cylinder_beside_extruded(c, e, near),
+                (Surface::Extruded(a), Surface::Extruded(b)) => match extruded_side_by_side(a, b, near)? {
+                    Some(found) => return Ok(found),
+                    None => None,
+                },
                 _ => None,
             };
             by_formula.map_or_else(|| along_both(a, b, near), |curves| Ok(Along(curves)))
@@ -69,7 +84,7 @@ fn along_both(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
     let size = |s: &Surface| s.bounds().map_or(f64::INFINITY, |b| distance(b.lo, b.hi));
     let (a, b) = if size(b) < size(a) { (b, a) } else { (a, b) };
     let mut lines = a.net(near.center, reach);
-    lines.retain(|l| !matches!(b.crossings(l), super::Crossings::Within));
+    lines.retain(|l| !matches!(b.crossings(l), Crossings::Within));
     trace(a, b, &lines, near.center, reach).map(Along)
 }
 
@@ -138,6 +153,91 @@ fn plane_along_torus(plane: &Plane, torus: &Torus) -> Option<Vec<Curve>> {
         };
         vec![circle(out), circle(scale(out, -1.0))]
     })
+}
+
+/// 軸を含む平面で切った回転面は、母線とその鏡映し。ほかの平面では `None`。
+fn plane_along_revolved(plane: &Plane, surface: &Revolved) -> Option<Vec<Curve>> {
+    let (n, f) = (plane.0.z, &surface.frame);
+    let far = surface.bounds().map_or(1.0, |b| distance(b.lo, b.hi));
+    let is_along =
+        dot(n, f.z).abs() * far < TOLERANCE / 2.0 && plane.height(f.origin).abs() < TOLERANCE / 2.0;
+    is_along.then(|| {
+        let out = unit(cross(f.z, n));
+        vec![surface.meridian(out), surface.meridian(scale(out, -1.0))]
+    })
+}
+
+fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Vec<Curve> {
+    let (n, f) = (plane.0.z, &wall.frame);
+    let lean = dot(n, f.z);
+    if near.is_parallel(lean.abs()) {
+        // 掃いた向きに平行な平面: 直線
+        let flat = [dot(n, f.x), dot(n, f.y)];
+        let size = norm2(flat);
+        let foot = along(near.center, n, -plane.height(near.center));
+        let foot = along(foot, f.z, -dot(sub(foot, f.origin), f.z));
+        let on = wall
+            .chain
+            .on_line(flat.map(|v| v / size), dot(n, sub(foot, f.origin)) / size);
+        return on.into_iter().map(|x| wall.upright(x)).collect();
+    }
+    // 制御点を、掃いた向きに平面の上へ移す
+    let place = |p: P2| {
+        let q = f.point(p, 0.0);
+        along(q, f.z, -plane.height(q) / lean)
+    };
+    let foot = place(wall.chain.point(0.0));
+    let on = plane.0.moved_to(foot);
+    let chain = wall.chain.mapped(|p| {
+        let [x, y, _] = on.local(place(p));
+        [x, y]
+    });
+    vec![Curve::Spline(Box::new(Spline { plane: on, chain }))]
+}
+
+/// 向きの平行な円筒。ほかの向きでは `None`。
+fn cylinder_beside_extruded(cylinder: &Cylinder, wall: &Extruded, near: Near) -> Option<Vec<Curve>> {
+    let f = &wall.frame;
+    near.is_parallel(norm(cross(cylinder.frame.z, f.z))).then(|| {
+        let ([x, y, _], r) = (f.local(near.foot(&cylinder.frame)), cylinder.radius);
+        let on = wall
+            .chain
+            .on_conic([[1.0 / r, 0.0], [0.0, 1.0 / r]], [-x / r, -y / r], r);
+        on.into_iter().map(|x| wall.upright(x)).collect()
+    })
+}
+
+/// 向きの平行な、掃いた面どうし。ほかの向きでは `None`。
+fn extruded_side_by_side(a: &Extruded, b: &Extruded, near: Near) -> Result<Option<Meet>> {
+    if !near.is_parallel(norm(cross(a.frame.z, b.frame.z))) {
+        return Ok(None);
+    }
+    let level = near.foot(&a.frame);
+    let other = b.chain.mapped(|p| {
+        let q = b.frame.point(p, 0.0);
+        let q = along(
+            q,
+            b.frame.z,
+            dot(sub(level, q), a.frame.z) / dot(a.frame.z, b.frame.z),
+        );
+        let [x, y, _] = a.frame.local(q);
+        [x, y]
+    });
+    let (own_on, on_own) = (a.chain.lies_on(&other), other.lies_on(&a.chain));
+    if own_on || on_own {
+        let p = match own_on {
+            true => a.point([0.0, 0.0]),
+            false => b.point([0.0, 0.0]),
+        };
+        return Ok(Some(Same {
+            aligned: dot(a.normal(p), b.normal(p)) > 0.0,
+        }));
+    }
+    let at = a
+        .chain
+        .meets(&other)
+        .ok_or(Error::Unsupported("スプラインの面が途中まで重なる形"))?;
+    Ok(Some(Along(at.into_iter().map(|(x, _)| a.upright(x)).collect())))
 }
 
 fn planes(a: &Plane, b: &Plane, near: Near) -> Meet {

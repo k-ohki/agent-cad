@@ -1,12 +1,13 @@
-//! 平面の断面。線分と円弧の閉じた輪と、その検査。
+//! 平面の断面。線分・円弧・スプラインの閉じた輪と、その検査。
 
 use std::f64::consts::TAU;
 
+use super::Chain;
 use crate::error::{Error, Result};
 use crate::math::*;
 
 /// 断面の要素。向きを持つ（t = 0 が始点、1 が終点）。
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Segment {
     Line {
         start: P2,
@@ -19,9 +20,10 @@ pub enum Segment {
         start: f64,
         sweep: f64,
     },
+    Spline(Chain),
 }
 
-use Segment::{Arc, Line};
+use Segment::{Arc, Line, Spline};
 
 impl Segment {
     pub fn point(&self, t: f64) -> P2 {
@@ -36,6 +38,7 @@ impl Segment {
                 let (sin, cos) = (start + sweep * t).sin_cos();
                 [x + radius * cos, y + radius * sin]
             }
+            Spline(ref c) => c.point(c.span() * t),
         }
     }
 
@@ -57,6 +60,7 @@ impl Segment {
                 start: start + sweep * t0,
                 sweep: sweep * (t1 - t0),
             },
+            Spline(ref c) => Spline(c.part(c.span() * t0, c.span() * t1)),
         }
     }
 
@@ -83,25 +87,45 @@ impl Segment {
                     sweep: if by.is_mirrored() { -sweep } else { sweep },
                 }
             }
+            Spline(ref c) => Spline(c.seen(by)),
         }
     }
 
-    pub fn is_circle(&self) -> bool {
-        matches!(self, Arc { sweep, .. } if sweep.abs() >= TAU - 1e-12)
+    /// 1 つで輪になる要素（円か、なめらかに閉じたスプライン）か。
+    pub fn is_ring(&self) -> bool {
+        match self {
+            Line { .. } => false,
+            Arc { sweep, .. } => sweep.abs() >= TAU - 1e-12,
+            Spline(c) => c.is_closed(),
+        }
     }
 
     fn length(&self) -> f64 {
         match *self {
             Line { start, end } => distance2(start, end),
             Arc { radius, sweep, .. } => radius * sweep.abs(),
+            Spline(ref c) => c.length(),
+        }
+    }
+
+    /// 進む向き。
+    fn tangent(&self, t: f64) -> P2 {
+        match *self {
+            Line { start, end } => sub2(end, start).map(|v| v / distance2(start, end)),
+            Arc { start, sweep, .. } => {
+                let (sin, cos) = (start + sweep * t).sin_cos();
+                [-sin * sweep.signum(), cos * sweep.signum()]
+            }
+            Spline(ref c) => c.tangent(c.span() * t),
         }
     }
 
     /// 進む向きの曲がり方（左へ曲がるなら正）。
-    fn curvature(&self) -> f64 {
+    fn curvature(&self, t: f64) -> f64 {
         match *self {
             Line { .. } => 0.0,
             Arc { radius, sweep, .. } => sweep.signum() / radius,
+            Spline(ref c) => c.curvature(c.span() * t),
         }
     }
 
@@ -114,6 +138,7 @@ impl Segment {
                 radius: r,
                 ..
             } => ([x - r, y - r], [x + r, y + r]),
+            Spline(ref c) => c.bounds(),
         }
     }
 
@@ -135,6 +160,7 @@ impl Segment {
                     false => 1.0,
                 }
             }
+            Spline(ref c) => c.parameter(p) / c.span(),
         }
     }
 
@@ -175,8 +201,8 @@ impl View {
 /// 最短距離は必ずこのどれかで起きる。
 fn encounters(a: &Segment, b: &Segment) -> Vec<P2> {
     let mut at = vec![a.point(0.0), a.point(1.0), b.point(0.0), b.point(1.0)];
-    match (*a, *b) {
-        (Line { start: p, end: q }, Line { start: r, end: s }) => {
+    match (a, b) {
+        (&Line { start: p, end: q }, &Line { start: r, end: s }) => {
             let (d, e) = (sub2(q, p), sub2(s, r));
             let turn = cross2(d, e);
             if turn.abs() > 1e-12 * distance2(p, q) * distance2(r, s) {
@@ -184,8 +210,8 @@ fn encounters(a: &Segment, b: &Segment) -> Vec<P2> {
                 at.push([p[0] + t * d[0], p[1] + t * d[1]]);
             }
         }
-        (Line { start, end }, Arc { center, radius, .. })
-        | (Arc { center, radius, .. }, Line { start, end }) => {
+        (&Line { start, end }, &Arc { center, radius, .. })
+        | (&Arc { center, radius, .. }, &Line { start, end }) => {
             let length = distance2(start, end);
             let d = sub2(end, start).map(|v| v / length);
             let v = sub2(center, start);
@@ -194,10 +220,10 @@ fn encounters(a: &Segment, b: &Segment) -> Vec<P2> {
             at.extend([t - half, t, t + half].map(|t| [start[0] + t * d[0], start[1] + t * d[1]]));
         }
         (
-            Arc {
+            &Arc {
                 center: c, radius: r, ..
             },
-            Arc {
+            &Arc {
                 center: e, radius: s, ..
             },
         ) => {
@@ -209,6 +235,31 @@ fn encounters(a: &Segment, b: &Segment) -> Vec<P2> {
                 let on = |x: f64, y: f64| [c[0] + x * u[0] - y * u[1], c[1] + x * u[1] + y * u[0]];
                 at.extend([on(x, y), on(x, -y), on(r, 0.0), on(-r, 0.0)]);
             } // 同じ中心なら、端点を見れば足りる
+        }
+        (Spline(c), &Line { start, end }) | (&Line { start, end }, Spline(c)) => {
+            let d = sub2(end, start).map(|v| v / distance2(start, end));
+            let n = [d[1], -d[0]];
+            at.extend(c.on_line(n, dot2(n, start)).into_iter().map(|x| c.point(x)));
+        }
+        (
+            Spline(c),
+            &Arc {
+                center, radius: r, ..
+            },
+        )
+        | (
+            &Arc {
+                center, radius: r, ..
+            },
+            Spline(c),
+        ) => {
+            let on = c.on_conic([[1.0 / r, 0.0], [0.0, 1.0 / r]], center.map(|v| -v / r), r);
+            at.extend(on.into_iter().map(|x| c.point(x)));
+        }
+        (Spline(c), Spline(d)) => {
+            // 重なって続くときは空のまま: 端が相手の上にあるので、端点を見れば足りる
+            let found = c.meets(d).unwrap_or_default().into_iter();
+            at.extend(found.map(|(x, _)| c.point(x)));
         }
     }
     at
@@ -249,6 +300,7 @@ pub fn area(outline: &Loop) -> f64 {
             Line { .. } => chord,
             // 弦と円弧の間の弓形
             Arc { radius, sweep, .. } => chord + radius * radius * (sweep - sweep.sin()) / 2.0,
+            Spline(ref c) => c.area(),
         }
     };
     outline.iter().map(part).sum()
@@ -297,6 +349,7 @@ pub fn reversed(outline: &Loop) -> Loop {
             start: start + sweep,
             sweep: -sweep,
         },
+        Spline(ref c) => Spline(c.reversed()),
     };
     outline.iter().rev().map(back).collect()
 }
@@ -307,7 +360,7 @@ fn validate_loop(outline: &Loop) -> Result<()> {
         return Err(Error::Invalid("輪郭に長さが 0 の要素があります"));
     }
     let closed = match n {
-        1 => outline[0].is_circle(),
+        1 => outline[0].is_ring(),
         _ => (0..n).all(|i| distance2(outline[i].point(1.0), outline[(i + 1) % n].point(0.0)) <= TOLERANCE),
     };
     match closed {
@@ -321,26 +374,45 @@ fn self_contacts(outline: &Loop) -> Vec<(usize, f64)> {
     let n = outline.len();
     let mut out = Vec::new();
     for (i, a) in outline.iter().enumerate() {
+        if let Spline(c) = a {
+            let own = c.own_crossings().unwrap_or_default().into_iter();
+            out.extend(own.flat_map(|(x, y)| [(i, x / c.span()), (i, y / c.span())]));
+        }
         for (j, b) in outline.iter().enumerate().skip(i + 1) {
-            let shared: Vec<P2> = [(j == i + 1, a.point(1.0)), ((j + 1) % n == i, a.point(0.0))]
-                .into_iter()
-                .filter_map(|(next, p)| next.then_some(p))
-                .collect();
-            // なめらかにつながる線と円弧は、つなぎ目の近くでも TOLERANCE より近い。その長さは曲がり方の差で決まる
-            let bend = (a.curvature() - b.curvature()).abs();
-            let blur = if bend > 0.0 {
-                (8.0 * TOLERANCE / bend).sqrt()
-            } else {
-                0.0
-            };
+            // 隣と共有する点と、そのまわりの、離れて見えなくてよい長さ
+            let mut shared: Vec<(P2, f64)> = Vec::new();
+            for (is_next, t, u) in [(j == i + 1, 1.0, 0.0), ((j + 1) % n == i, 0.0, 1.0)] {
+                if is_next {
+                    shared.push((a.point(t), blur((a, t), (b, u))));
+                }
+            }
             for p in touching(a, b) {
-                if shared.iter().all(|&q| distance2(p, q) > 10.0 * TOLERANCE + blur) {
+                if shared
+                    .iter()
+                    .all(|&(q, blur)| distance2(p, q) > 10.0 * TOLERANCE + blur)
+                {
                     out.extend([(i, a.closest(p)), (j, b.closest(p))]);
                 }
             }
         }
     }
     out
+}
+
+/// 続く 2 つの要素（a の `t` と b の `u` がつなぎ目）が、つなぎ目の近くで `TOLERANCE` より近いままでいる長さ。
+fn blur((a, t): (&Segment, f64), (b, u): (&Segment, f64)) -> f64 {
+    let fold = cross2(a.tangent(t), b.tangent(u)).abs();
+    let bend = (a.curvature(t) - b.curvature(u)).abs();
+    // 折れていれば角度で、なめらかなら曲がり方の差で離れていく
+    let by_fold = 4.0 * TOLERANCE / fold.max(1e-300);
+    let by_bend = (8.0 * TOLERANCE / bend.max(1e-300)).sqrt();
+    let shorter = a.length().min(b.length());
+    match (a, b) {
+        // 曲がり方までそろうスプラインでは、もっと先まで近い
+        (Spline(_), _) | (_, Spline(_)) => by_bend.min(0.05 * shorter).max(0.01 * shorter).min(by_fold),
+        _ if bend == 0.0 => 0.0,
+        _ => by_bend,
+    }
 }
 
 /// 自分と触れ合わない輪に分けたもの。2 つ目の値は、要素ごとの元の番号。
@@ -357,7 +429,8 @@ pub fn untangled(outline: &Loop) -> Vec<(Loop, Vec<usize>)> {
         let mut stops: Vec<f64> = contacts.iter().filter(|c| c.0 == i).map(|c| c.1).collect();
         stops.extend([0.0, 1.0]);
         stops.sort_by(f64::total_cmp);
-        stops.dedup_by(|b, a| distance2(s.point(*a), s.point(*b)) < 2.0 * TOLERANCE);
+        // 1 本の中で交差する曲線は、同じ点を離れた 2 か所で通る
+        stops.dedup_by(|b, a| *b - *a < 1e-3 && distance2(s.point(*a), s.point(*b)) < 2.0 * TOLERANCE);
         for w in stops.windows(2) {
             path.push((s.part(w[0], w[1]), i));
             let end = s.point(w[1]);

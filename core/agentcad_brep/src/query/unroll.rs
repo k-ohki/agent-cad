@@ -339,12 +339,14 @@ impl Sheet<'_> {
                     let y = self.poles[k].ok_or_else(broken)?;
                     let number = points.len();
                     points.push(self.face.surface.point(self.view.uv([0.0, y])));
+                    let turns = if k == 0 { 1 } else { -1 };
                     // 向かいの縁と同じ所に点を置くと、極に集まる三角形がきれいに並ぶ
                     let mut at: Vec<P2> = match like {
-                        Some(ring) => ring.at.iter().rev().map(|p| [p[0], y]).collect(),
+                        Some(ring) => one_way(ring.at.iter().rev().map(|p| p[0]), f64::from(turns), period)
+                            .map(|x| [x, y])
+                            .collect(),
                         None => self.steps(period).map(|x| [x, y]).collect(),
                     };
-                    let turns = if k == 0 { 1 } else { -1 };
                     if like.is_none() && k == 1 {
                         at.reverse();
                     }
@@ -565,6 +567,19 @@ fn winds_around(ring: &[P2], p: P2) -> bool {
         (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
     });
     crossed.count() % 2 == 1
+}
+
+/// 横の位置のうち、`sign` の向きへ 1 周の中で進むものだけ。縁が行って戻る所は飛ばす。
+fn one_way(at: impl Iterator<Item = f64>, sign: f64, period: f64) -> impl Iterator<Item = f64> {
+    let mut reach: Option<(f64, f64)> = None;
+    at.filter(move |&x| {
+        let ahead = |from: f64| (x - from) * sign;
+        let is_next = reach.is_none_or(|(first, last)| ahead(last) > 1e-9 && ahead(first) < period - 1e-9);
+        if is_next {
+            reach = Some((reach.map_or(x, |r| r.0), x));
+        }
+        is_next
+    })
 }
 
 /// 角度の差を −π 以上 π 未満にする（1 周しない向きでは、そのまま）。

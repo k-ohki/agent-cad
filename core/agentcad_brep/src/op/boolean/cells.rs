@@ -62,9 +62,17 @@ fn arrange(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<(Vec
         .iter()
         .map(|l| l.iter().map(|&h| lines.span(h).0).collect())
         .collect();
+    let heights = match surface.lap() {
+        Some(_) => shape
+            .iter()
+            .map(|l| l.iter().map(|s| s.heights(surface)).collect())
+            .collect(),
+        None => vec![],
+    };
     let view = View {
         surface,
         loops: &shape,
+        heights,
     };
     // 最後の 1 つは、下の極。縁が通らない極は 1 つのセルにしか入らないので、極が見える輪はどれも同じ組になる
     let pole = loops.len();
@@ -172,7 +180,8 @@ fn link_around(view: &View, groups: &mut Groups, inside: &mut [Widest]) {
                 groups.join(i, seen.what.unwrap_or(i));
             }
         }
-        let Some((_, from)) = inside[i] else { continue };
+        let Some((_, middle)) = inside[i] else { continue };
+        let from = view.off_corners(middle);
         for j in 0..n {
             if groups.0[i] == groups.0[j] {
                 continue;
@@ -219,6 +228,8 @@ struct Seen {
 struct View<'a> {
     surface: &'a Surface,
     loops: &'a [Vec<Span<'a>>],
+    /// 縦にも 1 周する曲面だけ: 縁ごとの高さの表
+    heights: Vec<Vec<Vec<f64>>>,
 }
 
 /// 縁の上の点 p で、どれだけ右（u の増える向き）へ進んでいるか（−1〜1）。
@@ -281,6 +292,12 @@ impl View<'_> {
         let (what, end) = match nearest {
             Some((i, hit)) if hit.rightward != up => (Some(i), hit.v),
             Some(_) => return None,
+            // 1 周しても何も無ければ、自分の反対側に着く（両側に面のある刻みだけが、そうなる）
+            None if surface.lap().is_some() => {
+                let is_own = |s: &Span| own.is_some_and(|o| std::ptr::eq(o, s));
+                let ring = self.loops.iter().position(|l| l.iter().any(is_own))?;
+                (Some(ring), if up { v - slack } else { v + slack })
+            }
             None => (self.at_pole(u, up), surface.poles()[usize::from(up)]?),
         };
         let reach = away(end);
@@ -345,27 +362,60 @@ impl View<'_> {
         })
     }
 
+    /// 輪 i が高さ v を横切る所。
+    fn levels(&self, i: usize, v: f64) -> impl Iterator<Item = (f64, bool)> + '_ {
+        let spans = self.loops[i].iter().zip(&self.heights[i]);
+        spans.flat_map(move |(s, heights)| s.levels(self.surface, heights, v))
+    }
+
     /// 同じ高さを (左, 右) へ、輪に当たらずに進める角度。
     fn clear_width(&self, p: P3) -> (f64, f64) {
         let [u, v] = self.surface.uv(p);
-        let levels = self
-            .loops
-            .iter()
-            .flatten()
-            .flat_map(|s| s.levels(self.surface, v));
+        let levels = (0..self.loops.len()).flat_map(|i| self.levels(i, v));
         let right = levels.map(|(w, _)| (w - u).rem_euclid(TAU));
         right.fold((TAU, TAU), |(l, r), ahead| (l.min(TAU - ahead), r.min(ahead)))
     }
 
-    /// 同じ高さを横へ見る（`right` なら右へ）。
+    /// 高さ v に、輪の角があるか。
+    fn has_corner(&self, v: f64) -> bool {
+        let lap = self.surface.lap().unwrap_or(f64::INFINITY);
+        let near = 20.0 * TOLERANCE / self.surface.climb();
+        self.heights.iter().flatten().any(|h| {
+            let off = (h[0] - v).abs();
+            off.min((lap - off).abs()) < near
+        })
+    }
+
+    /// 縦の線に沿って少し動かして、どの輪の角とも高さの違う点にする（横へ見るときの出発点）。
+    fn off_corners(&self, p: P3) -> P3 {
+        let [u, v] = self.surface.uv(p);
+        let tries = [
+            (true, 0.0),
+            (true, 0.37),
+            (false, 0.37),
+            (true, 0.83),
+            (false, 0.83),
+        ];
+        let moved = tries.into_iter().find_map(|(up, share)| {
+            let room = self.look(p, up, None)?.gap / self.surface.climb();
+            let w = if up { v + share * room } else { v - share * room };
+            (!self.has_corner(w)).then(|| self.surface.point([u, w]))
+        });
+        moved.unwrap_or(p)
+    }
+
+    /// 同じ高さを横へ見る（`right` なら右へ）。輪の角に当たると、どの輪か決まらないので `None`。
     fn look_aside(&self, p: P3, right: bool) -> Option<Seen> {
         let surface = self.surface;
         let [u, v] = surface.uv(p);
+        if self.has_corner(v) {
+            return None;
+        }
         let sign = if right { 1.0 } else { -1.0 };
         let slack = TOLERANCE / surface.around(v);
         let mut nearest: Option<(f64, bool, usize)> = None;
-        for (i, spans) in self.loops.iter().enumerate() {
-            for (w, rising) in spans.iter().flat_map(|s| s.levels(surface, v)) {
+        for i in 0..self.loops.len() {
+            for (w, rising) in self.levels(i, v) {
                 let ahead = (sign * (w - u)).rem_euclid(TAU);
                 if ahead < slack || ahead > TAU - slack {
                     continue;

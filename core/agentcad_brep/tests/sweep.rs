@@ -62,15 +62,16 @@ impl Pen {
     /// 経路の始まりに立てた断面 (左へ, 上へ) を掃引する。
     fn sweep(&self, regions: &[Region]) -> Result<Body> {
         let ground = tilted();
-        let first = self.path[0];
+        let first = &self.path[0];
         let (p, q) = (first.point(0.0), first.point(1e-7));
         let ahead = unit(sub(ground.point(q, 0.0), ground.point(p, 0.0)));
-        let ahead = match first {
+        let ahead = match *first {
             Segment::Line { .. } => ahead,
             Segment::Arc { center, sweep: s, .. } => unit(cross(
                 ground.z,
                 scale(sub(ground.point(p, 0.0), ground.point(center, 0.0)), s.signum()),
             )),
+            Segment::Spline(_) => panic!("経路にスプラインは使わない"),
         };
         let left = cross(ground.z, ahead);
         let plane = Frame::new(ground.point(p, 0.0), left, ground.z);

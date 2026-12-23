@@ -26,11 +26,11 @@ pub fn sweep(plane: &Frame, regions: &[Region], ground: &Frame, path: &[Segment]
     let Some(first) = path.first() else {
         return Err(Error::Invalid("経路がありません"));
     };
-    let start = station(ground, first, 0.0);
+    let start = station(ground, first, 0.0)?;
     let view = facing(plane, &start, regions)?;
     let steps = joined(path)?;
     if let [ring @ Segment::Arc { center, sweep, .. }] = steps.as_slice() {
-        if ring.is_circle() {
+        if ring.is_ring() {
             // 端の無い円の経路は、回転そのもの
             let hub = ground.point(*center, 0.0);
             let axis = [hub, along(hub, ground.z, sweep.signum())].map(|p| {
@@ -45,11 +45,11 @@ pub fn sweep(plane: &Frame, regions: &[Region], ground: &Frame, path: &[Segment]
 }
 
 /// 経路の要素の上の点に立つ座標系: x は左、y は上、z は進む向き。
-fn station(ground: &Frame, step: &Segment, t: f64) -> Frame {
+fn station(ground: &Frame, step: &Segment, t: f64) -> Result<Frame> {
     let p = step.point(t);
-    let [x, y] = Guide::of(step).left(p);
+    let [x, y] = Guide::of(step)?.left(p);
     let left = add(scale(ground.x, x), scale(ground.y, y));
-    Frame::new(ground.point(p, 0.0), left, ground.z)
+    Ok(Frame::new(ground.point(p, 0.0), left, ground.z))
 }
 
 /// 断面を、経路の始まりに立って (左へ, 上へ) で見る見方。
@@ -76,6 +76,9 @@ fn spread(regions: &[Region], view: &View) -> [f64; 2] {
     for s in regions.iter().flat_map(|r| &r.outer) {
         let s = s.seen(view);
         let mut at = vec![s.point(0.0)[0], s.point(1.0)[0]];
+        if let Segment::Spline(chain) = &s {
+            at.extend(chain.turns([1.0, 0.0]).into_iter().map(|x| chain.point(x)[0]));
+        }
         if let Segment::Arc {
             center,
             radius,
@@ -108,7 +111,7 @@ fn joined(path: &[Segment]) -> Result<Vec<Segment>> {
     for s in path {
         let both = out.last().and_then(|last| extended(last, s));
         out.truncate(out.len() - usize::from(both.is_some()));
-        out.push(both.unwrap_or(*s));
+        out.push(both.unwrap_or_else(|| s.clone()));
     }
     if out.len() > 1 && is_closed(&out) {
         if let Some(both) = extended(&out[out.len() - 1], &out[0]) {
@@ -129,21 +132,21 @@ fn extended(a: &Segment, b: &Segment) -> Option<Segment> {
     if distance2(a.point(1.0), b.point(0.0)) > SAME {
         return None;
     }
-    match (*a, *b) {
-        (Segment::Line { start, end }, Segment::Line { end: last, .. }) => {
+    match (a, b) {
+        (&Segment::Line { start, end }, &Segment::Line { end: last, .. }) => {
             let (d, e) = (sub2(end, start), sub2(last, start));
             let off = cross2(d, e) / distance2(start, last);
             let ahead = d[0] * (e[0] - d[0]) + d[1] * (e[1] - d[1]);
             (off.abs() < SAME && ahead > 0.0).then_some(Segment::Line { start, end: last })
         }
         (
-            Segment::Arc {
+            &Segment::Arc {
                 center,
                 radius,
                 start,
                 sweep,
             },
-            Segment::Arc {
+            &Segment::Arc {
                 center: c,
                 radius: r,
                 sweep: more,
@@ -184,20 +187,20 @@ struct Route<'a> {
 impl<'a> Route<'a> {
     fn new(ground: &'a Frame, steps: Vec<Segment>, [right, left]: [f64; 2]) -> Result<Route<'a>> {
         let n = steps.len();
-        let guides: Vec<Guide> = steps.iter().map(Guide::of).collect();
+        let guides: Vec<Guide> = steps.iter().map(Guide::of).collect::<Result<_>>()?;
         let is_closed = n > 1 && is_closed(&steps);
         let reach = right.abs().max(left.abs());
         let joint = |k: usize| {
             let (before, after) = ((k + n - 1) % n, k % n);
             if !is_closed && (k == 0 || k == n) {
                 let (step, t) = if k == 0 { (0, 0.0) } else { (n - 1, 1.0) };
-                return Ok(Joint::Square(station(ground, &steps[step], t)));
+                return Ok(Joint::Square(station(ground, &steps[step], t)?));
             }
             let at = steps[after].point(0.0);
             let [l, m] = [before, after].map(|i| guides[i].left(at));
             let (sine, cosine) = (cross2(l, m), l[0] * m[0] + l[1] * m[1]);
             if cosine > 0.0 && sine.abs() * reach < TOLERANCE / 2.0 {
-                return Ok(Joint::Square(station(ground, &steps[after], 0.0)));
+                return Ok(Joint::Square(station(ground, &steps[after], 0.0)?));
             }
             // 折れ角の半分の余弦が 0.05 = 折り返しまで約 6°
             if cosine < 2.0 * 0.05 * 0.05 - 1.0 {
@@ -306,6 +309,7 @@ impl<'a> Route<'a> {
                         false => Err(short()),
                     }
                 }
+                Segment::Spline(_) => Err(Error::Unsupported("スプラインの経路に沿ったスイープ")),
             }
         };
         self.steps.iter().enumerate().map(shift).collect()
@@ -342,9 +346,9 @@ impl<'a> Route<'a> {
     }
 
     /// k 番目の区間で、断面の要素が描く曲面と、裏返しか。
-    fn swept(&self, k: usize, s: &Segment) -> (Surface, bool) {
-        match self.guides[k] {
-            Guide::Line { .. } => extrude::swept(&station(self.ground, &self.steps[k], 0.0), s),
+    fn swept(&self, k: usize, s: &Segment) -> Result<(Surface, bool)> {
+        Ok(match self.guides[k] {
+            Guide::Line { .. } => extrude::swept(&station(self.ground, &self.steps[k], 0.0)?, s),
             Guide::Arc { center, radius, side } => {
                 // 中心から外へ測り直す。左へ曲がる経路では左右が入れ替わる
                 let outward = View {
@@ -352,25 +356,25 @@ impl<'a> Route<'a> {
                     x: [-side, 0.0],
                     y: [0.0, 1.0],
                 };
-                let (seen, _) = outward.outline(&vec![*s]);
+                let (seen, _) = outward.outline(&vec![s.clone()]);
                 let axis = self.ground.moved_to(self.ground.point(center, 0.0));
                 revolve::swept(&axis, &seen[0])
             }
-        }
+        })
     }
 
     fn walls(&self, draft: &mut Draft, outline: &Loop) -> Result<Walls> {
         let (n, m) = (outline.len(), self.steps.len());
-        let is_ring = matches!(outline.as_slice(), [s] if s.is_circle());
+        let is_ring = matches!(outline.as_slice(), [s] if s.is_ring());
         let corners: Vec<P2> = outline.iter().map(|s| s.point(0.0)).collect();
         // 経路の平面に平行な要素の面は、経路がどう曲がっても 1 枚の平面
         let is_level = |s: &Segment| match *s {
             Segment::Line { start, end } => (end[1] - start[1]).abs() < TOLERANCE / 2.0,
-            Segment::Arc { .. } => false,
+            _ => false,
         };
         let sides: Vec<Vec<(Surface, bool)>> = (0..m)
             .map(|k| outline.iter().map(|s| self.swept(k, s)).collect())
-            .collect();
+            .collect::<Result<_>>()?;
 
         let mut ends: Vec<Vec<VertexId>> = Vec::new();
         let mut rims: Vec<Vec<Option<EdgeId>>> = Vec::new();
@@ -474,6 +478,13 @@ impl<'a> Route<'a> {
             let surfaces = [before.clone(), after.clone()];
             let curve = Mitre::curve(self.ground, corner, center, radius, surfaces);
             return Ok((curve, (start, start + sweep)));
+        }
+        if let Segment::Spline(chain) = s {
+            let curve = Mitre::spline(self.ground, corner, chain);
+            let curve = curve.ok_or(Error::Unsupported(
+                "円弧の経路の角での、スプラインの断面のスイープ",
+            ))?;
+            return Ok((curve, (0.0, TAU)));
         }
         let (a, middle, b) = (place(0.0)?, place(0.5)?, place(1.0)?);
         let length = distance(a, b);

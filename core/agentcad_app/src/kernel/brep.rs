@@ -1,8 +1,9 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧の断面の押し出し・回転・スイープと、そのブーリアン。ほかは「対応していません」と断る。
+//! 今できるのは、線・円弧・スプラインの断面の押し出し・回転・スイープと、そのブーリアン。ほかは「対応していません」と断る。
 
 use agentcad_brep::geom::section::{self, Region as Area};
+use agentcad_brep::geom::Chain;
 use agentcad_brep::math::Frame;
 use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
@@ -23,49 +24,55 @@ impl From<agentcad_brep::error::Error> for Error {
     }
 }
 
-fn plain(curve: Curve) -> Result<section::Segment> {
-    Ok(match curve {
-        Curve::Line { start, end } => section::Segment::Line { start, end },
+/// カーネルの断面の要素にしたもの。スプラインは、向きの折れる所で分ける。
+fn plain(curve: Curve) -> Vec<section::Segment> {
+    match curve {
+        Curve::Line { start, end } => vec![section::Segment::Line { start, end }],
         Curve::Arc {
             center,
             radius,
             start_angle: start,
             sweep,
-        } => section::Segment::Arc {
+        } => vec![section::Segment::Arc {
             center,
             radius,
             start,
             sweep,
-        },
-        Curve::Spline(_) => fail!("自前のカーネルはまだスプラインに対応していません"),
-    })
+        }],
+        Curve::Spline(points) => {
+            let runs = Chain::smooth_runs(&points).into_iter();
+            runs.map(section::Segment::Spline).collect()
+        }
+    }
 }
 
 /// 輪の要素と、要素ごとのスケッチの名前。
-pub(super) fn outlined(l: &Loop, ccw: bool) -> Result<(section::Loop, Vec<String>)> {
+pub(super) fn outlined(l: &Loop, ccw: bool) -> (section::Loop, Vec<String>) {
     let mut out = (vec![], vec![]);
     for (segment, curve) in outline(l, ccw) {
-        out.0.push(plain(curve)?);
-        out.1.push(segment.tag.clone());
+        for part in plain(curve) {
+            out.0.push(part);
+            out.1.push(segment.tag.clone());
+        }
     }
-    Ok(out)
+    out
 }
 
 /// スケッチの要素の名前。[領域][輪][要素]
 type Names = Vec<Vec<Vec<String>>>;
 
 /// 断面の領域と、その要素の名前。
-fn areas(regions: &[Region]) -> Result<(Vec<Area>, Names)> {
+fn areas(regions: &[Region]) -> (Vec<Area>, Names) {
     let (mut areas, mut names) = (vec![], vec![]);
     for region in regions {
-        let (outer, first) = outlined(region.outer, true)?;
+        let (outer, first) = outlined(region.outer, true);
         let holes = region.holes.iter().map(|h| outlined(h, false));
-        let (holes, mut rest): (Vec<_>, Vec<_>) = holes.collect::<Result<Vec<_>>>()?.into_iter().unzip();
+        let (holes, mut rest): (Vec<_>, Vec<_>) = holes.unzip();
         rest.insert(0, first);
         areas.push(Area { outer, holes });
         names.push(rest);
     }
-    Ok((areas, names))
+    (areas, names)
 }
 
 fn frame(profile: &Profile) -> Frame {
@@ -88,7 +95,7 @@ fn named(sources: &[Source], names: &[Vec<Vec<String>>], ends: [&'static str; 2]
 }
 
 pub fn extrude(profile: &Profile, regions: &[Region], length: f64) -> Result<(Shape, Vec<Origin>)> {
-    let (areas, names) = areas(regions)?;
+    let (areas, names) = areas(regions);
     let (body, sources) = extrude::extrude(&frame(profile), &areas, length.min(0.0), length.max(0.0))?;
     // スケッチの平面に残るほうの端面が "start"
     let ends = if length > 0.0 {
@@ -105,16 +112,13 @@ pub fn revolve(
     axis: [P2; 2],
     degrees: f64,
 ) -> Result<(Shape, Vec<Origin>)> {
-    let (areas, names) = areas(regions)?;
+    let (areas, names) = areas(regions);
     let (body, sources) = revolve::revolve(&frame(profile), &areas, axis, degrees.to_radians())?;
     Ok((shaped(body)?, named(&sources, &names, ["start", "end"])))
 }
 
 pub fn sweep(profile: &Profile, regions: &[Region], path: &Profile) -> Result<(Shape, Vec<Origin>)> {
-    let steps = path
-        .segments()
-        .map(|s| plain(s.curve()))
-        .collect::<Result<Vec<_>>>()?;
+    let steps: Vec<_> = path.segments().flat_map(|s| plain(s.curve())).collect();
     let Some(first) = steps.first() else {
         fail!("スイープ: 経路がありません");
     };
@@ -123,7 +127,7 @@ pub fn sweep(profile: &Profile, regions: &[Region], path: &Profile) -> Result<(S
     let mut plane = frame(profile);
     let shift = sub(ground.point(first.point(0.0), 0.0), profile.center());
     plane.origin = add(plane.origin, shift);
-    let (areas, names) = areas(regions)?;
+    let (areas, names) = areas(regions);
     let (body, sources) = sweep::sweep(&plane, &areas, &ground, &steps)?;
     Ok((shaped(body)?, named(&sources, &names, ["start", "end"])))
 }

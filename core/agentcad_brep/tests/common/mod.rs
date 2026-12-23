@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use agentcad_brep::geom::section::{Loop, Region, Segment};
+use agentcad_brep::geom::Chain;
 use agentcad_brep::math::*;
 use agentcad_brep::query::mass;
 use agentcad_brep::query::mesh::{mesh, Mesh};
@@ -29,6 +30,43 @@ pub fn circle(center: P2, radius: f64, sweep: f64) -> Loop {
         start: 0.3,
         sweep,
     }]
+}
+
+/// 点を順に通る、なめらかな曲線の制御点（各点での向きは、前後の点を結ぶ向き）。
+pub fn through(points: &[P2], closed: bool) -> Vec<P2> {
+    let n = points.len();
+    let at = |i: isize| match closed {
+        true => points[i.rem_euclid(n as isize) as usize],
+        false => points[i.clamp(0, n as isize - 1) as usize],
+    };
+    let slope = |i: isize| sub2(at(i + 1), at(i - 1)).map(|v| v / 6.0);
+    let mut out = vec![points[0]];
+    for i in 0..if closed { n } else { n - 1 } as isize {
+        let (a, b) = (at(i), at(i + 1));
+        out.extend([along2(a, slope(i), 1.0), along2(b, slope(i + 1), -1.0), b]);
+    }
+    out
+}
+
+/// 中心のまわりを 1 周する、なめらかな輪。`radii` は等しい角度ごとの半径。
+pub fn blob(center: P2, radii: &[f64]) -> Loop {
+    let point = |(i, r): (usize, &f64)| {
+        let (sin, cos) = (std::f64::consts::TAU * i as f64 / radii.len() as f64).sin_cos();
+        [center[0] + r * cos, center[1] + r * sin]
+    };
+    let points: Vec<P2> = radii.iter().enumerate().map(point).collect();
+    vec![Segment::Spline(Chain::new(through(&points, true)))]
+}
+
+/// 点を順に通るなめらかな曲線を、直線の列 `back` で始まりへ戻した輪。
+pub fn arch(points: &[P2], back: &[P2]) -> Loop {
+    let mut out = vec![Segment::Spline(Chain::new(through(points, false)))];
+    let corners = [&points[points.len() - 1..], back, &points[..1]].concat();
+    out.extend(corners.windows(2).map(|w| Segment::Line {
+        start: w[0],
+        end: w[1],
+    }));
+    out
 }
 
 pub fn solid(outer: Loop) -> Region {

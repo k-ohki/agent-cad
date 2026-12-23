@@ -63,6 +63,9 @@ impl Form for Plane {
                     Crossings::At(solve_wave(a, b, -height, TOLERANCE * 1e-3))
                 }
             }
+            Curve::Spline(s) => s
+                .on_plane(self.0.origin, n)
+                .map_or(Crossings::Within, Crossings::At),
             _ => on_curve(self, curve),
         }
     }

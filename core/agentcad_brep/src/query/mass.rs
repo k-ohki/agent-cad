@@ -50,13 +50,19 @@ fn flux(body: &Body, id: FaceId, from: P3) -> f64 {
     let along_edge = |c: &Coedge| {
         let e = body.edge(c.edge);
         let at = |t: f64| {
-            let p = e.curve.point(t);
+            let (p, dp) = e.curve.passing(t);
             let uv = surface.uv(p);
-            -surface.below(from, uv) * turning(surface, p, e.curve.velocity(t), uv[1])
+            -surface.below(from, uv) * turning(surface, p, dp, uv[1])
         };
         // 上の極のそばを通る縁では、u が急に進む
         let around = match surface.poles()[1] {
-            Some(_) => careful_integral(&e.curve.pieces(e.range), &at),
+            Some(_) => {
+                // 縁の値ではなく H の大きさと比べる。縦の線に近い縁は値がほぼ 0 で、丸めの雑音を追いかけてしまう
+                let size = |k: u32| surface.below(from, surface.uv(e.point(f64::from(k) / 8.0))).abs();
+                let top = surface.poles()[1].map_or(0.0, |v| surface.below(from, [0.0, v]).abs());
+                let slack = 1e-12 * (0..=8).map(size).fold(top, f64::max);
+                careful_integral(&e.curve.pieces(e.range), &at, slack)
+            }
             None => integral(&e.curve.pieces(e.range), at),
         };
         if c.forward {
@@ -142,11 +148,10 @@ fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
             let at = |t: f64| {
                 let s = (t - e.range.0) / (e.range.1 - e.range.0);
                 let s = if c.forward { s } else { 1.0 - s };
-                let p = e.curve.point(t);
+                let (p, dp) = e.curve.passing(t);
                 let [u, v] = surface.uv(p);
                 let close = table[(s * PIECES as f64).round() as usize];
                 let (u, v) = (near(u, close[0], surface.period()), near(v, close[1], Some(lap)));
-                let dp = e.curve.velocity(t);
                 let du = turning(surface, p, dp, v);
                 let up = cross(surface.normal(p), surface.rightward(p));
                 (u, v, du, dot(dp, up) / surface.climb())
@@ -189,20 +194,8 @@ fn integral(pieces: &[(f64, f64)], f: impl Fn(f64) -> f64) -> f64 {
     pieces.iter().map(|&piece| gauss(piece, &f)).sum()
 }
 
-fn gauss((from, to): (f64, f64), f: &impl Fn(f64) -> f64) -> f64 {
-    const NODES: [(f64, f64); 4] = [
-        (0.183_434_642_495_649_8, 0.362_683_783_378_362),
-        (0.525_532_409_916_329, 0.313_706_645_877_887_3),
-        (0.796_666_477_413_626_7, 0.222_381_034_453_374_48),
-        (0.960_289_856_497_536_3, 0.101_228_536_290_376_26),
-    ];
-    let (middle, half) = ((from + to) / 2.0, (to - from) / 2.0);
-    let pair = |&(x, w): &(f64, f64)| w * (f(middle - half * x) + f(middle + half * x));
-    NODES.iter().map(pair).sum::<f64>() * half
-}
-
-/// 半分ずつに分けても値が変わらなくなるまで、細かくしていく。
-fn careful_integral(pieces: &[(f64, f64)], f: &impl Fn(f64) -> f64) -> f64 {
+/// 半分ずつに分けても値が `slack` しか変わらなくなるまで、細かくしていく。
+fn careful_integral(pieces: &[(f64, f64)], f: &impl Fn(f64) -> f64, slack: f64) -> f64 {
     fn refine(f: &impl Fn(f64) -> f64, (from, to): (f64, f64), whole: f64, slack: f64, depth: u32) -> f64 {
         let middle = (from + to) / 2.0;
         let halves = [(from, middle), (middle, to)].map(|r| (r, gauss(r, f)));
@@ -214,10 +207,6 @@ fn careful_integral(pieces: &[(f64, f64)], f: &impl Fn(f64) -> f64) -> f64 {
         halves.iter().map(part).sum()
     }
     const DEPTH: u32 = 24;
-    let first: Vec<_> = pieces.iter().map(|&r| (r, gauss(r, f))).collect();
-    let slack = 1e-13 * first.iter().map(|p| p.1.abs()).sum::<f64>();
-    first
-        .iter()
-        .map(|&(r, whole)| refine(f, r, whole, slack, DEPTH))
-        .sum()
+    let careful = |&r: &(f64, f64)| refine(f, r, gauss(r, f), slack, DEPTH);
+    pieces.iter().map(careful).sum()
 }

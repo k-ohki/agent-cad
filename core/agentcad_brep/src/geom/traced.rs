@@ -22,15 +22,102 @@ pub struct Traced {
     closed: bool,
     /// 始まりと終わりが、くびれか
     pinched: [bool; 2],
+    /// [`Traced::nodes`] での進む向き。折り返す所を何度も探すので、先に求めておく
+    headings: Vec<P3>,
+    sag: f64,
 }
 
 impl Traced {
+    fn new(surfaces: &[Surface; 2], knots: Vec<P3>, closed: bool, pinched: [bool; 2]) -> Traced {
+        let mut out = Traced {
+            surfaces: surfaces.clone(),
+            knots,
+            closed,
+            pinched,
+            headings: vec![],
+            sag: 0.0,
+        };
+        out.split_at_seams();
+        out.headings = out.nodes().into_iter().map(|t| unit(out.velocity(t))).collect();
+        let longest = (0..out.spans()).map(|i| distance(out.knot(i), out.knot(i + 1)));
+        out.sag = 0.1 * longest.fold(0.0, f64::max);
+        out
+    }
+
+    /// 曲面の区画の境目に節を足す。節と節の間では、曲がり方がなめらかに変わるようになる（積分が正確になる）。
+    fn split_at_seams(&mut self) {
+        let pieces = |p: P3| [self.surfaces[0].piece(p), self.surfaces[1].piece(p)];
+        let known: Vec<[usize; 2]> = self.knots.iter().map(|&p| pieces(p)).collect();
+        let mut knots = Vec::with_capacity(self.knots.len());
+        for i in 0..self.spans() {
+            let (a, b) = (self.knot(i), self.knot(i + 1));
+            knots.push(a);
+            let chord = sub(b, a);
+            if self.is_straight(i) {
+                continue;
+            }
+            let at = |s: f64| settle(&self.surfaces, along(a, chord, s), unit(chord));
+            let mut from = (0.0, known[i]);
+            let end = known[(i + 1) % known.len()];
+            // 次の境目を挟んでは、その先へ進む
+            for _ in 0..8 {
+                if from.1 == end {
+                    break;
+                }
+                let (mut lo, mut hi) = (from.0, 1.0);
+                let mut beyond = end;
+                for _ in 0..44 {
+                    let middle = (lo + hi) / 2.0;
+                    match at(middle).map(pieces) {
+                        Some(here) if here != from.1 => (hi, beyond) = (middle, here),
+                        _ => lo = middle,
+                    }
+                }
+                let far = (hi * norm(chord)).min((1.0 - hi) * norm(chord));
+                if let Some(p) = at(hi).filter(|_| far > 10.0 * TOLERANCE) {
+                    knots.push(p);
+                }
+                from = (hi, beyond);
+            }
+        }
+        if !self.closed {
+            knots.extend(self.knots.last());
+        }
+        self.knots = knots;
+    }
+
+    /// 零点を探すときに値を見る所。節の間隔は曲がり方に合わせてあるが、相手の細かさは知らないので、もう 2 つずつに分ける。
+    /// 閉じていない線では、終わりも入る。
+    pub fn nodes(&self) -> Vec<f64> {
+        let n = 2 * self.spans();
+        let count = if self.closed { n } else { n + 1 };
+        (0..count).map(|i| TAU * i as f64 / n as f64).collect()
+    }
+
+    pub fn knots(&self) -> &[P3] {
+        &self.knots
+    }
+
+    /// 節を結ぶ折れ線からの離れの上限。1 歩で向きは 0.24 rad までしか変わらないので、弦の 0.03 倍ほどになる
+    pub fn sag(&self) -> f64 {
+        self.sag
+    }
+
+    pub fn headings(&self) -> &[P3] {
+        &self.headings
+    }
+
     pub fn surfaces(&self) -> &[Surface; 2] {
         &self.surfaces
     }
 
     pub fn is_closed(&self) -> bool {
         self.closed
+    }
+
+    /// くびれから出て、同じくびれへ戻る線か。1 周するが、つなぎ目は角になっている。
+    pub fn returns(&self) -> bool {
+        self.pinched == [true; 2] && distance(self.knots[0], self.knots[self.knots.len() - 1]) < TOLERANCE
     }
 
     /// 線の端になっている、くびれの点。
@@ -66,29 +153,61 @@ impl Traced {
         self.pinched[0] && span == 0 || self.pinched[1] && span + 1 == self.spans()
     }
 
+    /// 弦の上の割合 s の、曲線の見当。両端での向きに合わせた 3 次式で、弦に直角な平面からは外れない。
+    fn guess(&self, span: usize, s: f64) -> P3 {
+        let a = self.knot(span);
+        let chord = sub(self.knot(span + 1), a);
+        let on_chord = along(a, chord, s);
+        // 作っている途中は、まだ向きを知らない
+        let n = self.headings.len();
+        if n == 0 {
+            return on_chord;
+        }
+        let lean = |node: usize| {
+            let d = self.headings[node % n];
+            let ahead = dot(d, chord);
+            match ahead > 0.1 * norm(chord) {
+                true => sub(scale(d, dot(chord, chord) / ahead), chord),
+                false => [0.0; 3],
+            }
+        };
+        let r = 1.0 - s;
+        let bulge = sub(
+            scale(lean(2 * span), s * r * r),
+            scale(lean(2 * span + 2), s * s * r),
+        );
+        add(on_chord, bulge)
+    }
+
     pub fn point(&self, t: f64) -> P3 {
         let (i, s) = self.within(t);
-        let (a, b) = (self.knot(i), self.knot(i + 1));
-        let chord = sub(b, a);
-        let guess = along(a, chord, s);
+        let chord = sub(self.knot(i + 1), self.knot(i));
         if self.is_straight(i) {
-            return guess;
+            return along(self.knot(i), chord, s);
         }
+        let guess = self.guess(i, s);
         settle(&self.surfaces, guess, unit(chord)).unwrap_or(guess)
     }
 
     pub fn velocity(&self, t: f64) -> P3 {
+        self.passing(t).1
+    }
+
+    /// 位置と速さ。
+    pub fn passing(&self, t: f64) -> (P3, P3) {
         let (i, _) = self.within(t);
-        let chord = scale(sub(self.knot(i + 1), self.knot(i)), self.spans() as f64 / TAU);
+        let (p, chord) = (self.point(t), sub(self.knot(i + 1), self.knot(i)));
+        let chord = scale(chord, self.spans() as f64 / TAU);
         if self.is_straight(i) {
-            return chord;
+            return (p, chord);
         }
-        let tangent = tangent(&self.surfaces, self.point(t));
+        let tangent = tangent(&self.surfaces, p);
         // 弦の向きに測った速さは一定
-        match dot(tangent, chord) {
+        let velocity = match dot(tangent, chord) {
             d if d.abs() < 1e-12 * dot(chord, chord) => chord,
             d => scale(tangent, dot(chord, chord) / d),
-        }
+        };
+        (p, velocity)
     }
 
     pub fn parameter(&self, p: P3) -> f64 {
@@ -126,7 +245,7 @@ fn tangent([a, b]: &[Surface; 2], p: P3) -> P3 {
 fn settle(surfaces: &[Surface; 2], guess: P3, across: P3) -> Option<P3> {
     let mut p = guess;
     for _ in 0..30 {
-        let [(g, m), (h, n)] = [&surfaces[0], &surfaces[1]].map(|s| (s.height(p), s.normal(p)));
+        let [(g, m), (h, n)] = [&surfaces[0], &surfaces[1]].map(|s| s.near(p));
         let k = dot(sub(p, guess), across);
         // m·d = −g, n·d = −h, across·d = −k
         let (mn, na, am) = (cross(m, n), cross(n, across), cross(across, m));
@@ -139,7 +258,8 @@ fn settle(surfaces: &[Surface; 2], guess: P3, across: P3) -> Option<P3> {
             1.0 / volume,
         );
         p = add(p, step);
-        if norm(step) < 1e-12 * (1.0 + norm(sub(p, guess))) {
+        // ニュートン法の誤差は 1 回ごとに 2 乗になる。2 つの面が浅く交わるほど、縮み方は鈍い
+        if norm(step) < 1e-9 * volume.abs().max(1e-3) {
             return Some(p);
         }
     }
@@ -195,20 +315,16 @@ enum Stop {
 fn follow(surfaces: &[Surface; 2], seed: P3, center: P3, reach: f64) -> Result<Traced> {
     let (ahead, last) = walk(surfaces, seed, 1.0, center, reach)?;
     if last == Stop::Closed {
-        return Ok(Traced {
-            surfaces: surfaces.clone(),
-            knots: ahead,
-            closed: true,
-            pinched: [false; 2],
-        });
+        return Ok(Traced::new(surfaces, ahead, true, [false; 2]));
     }
     let (back, first) = walk(surfaces, seed, -1.0, center, reach)?;
-    Ok(Traced {
-        surfaces: surfaces.clone(),
-        knots: back.into_iter().skip(1).rev().chain(ahead).collect(),
-        closed: false,
-        pinched: [first, last].map(|s| s == Stop::Pinch),
-    })
+    let knots = back.into_iter().skip(1).rev().chain(ahead).collect();
+    Ok(Traced::new(
+        surfaces,
+        knots,
+        false,
+        [first, last].map(|s| s == Stop::Pinch),
+    ))
 }
 
 /// p から d の向きに `within` まで進む間にある、くびれ。
@@ -302,9 +418,18 @@ fn walk(surfaces: &[Surface; 2], seed: P3, sign: f64, center: P3, reach: f64) ->
         let next = settle(surfaces, along(p, d, step), d)
             .filter(|&q| distance(q, p) < 1.5 * step)
             .map(|q| (q, heading(q)));
-        // 向きが無くなるか逆を向いたら、くびれに着いたか、通り越したか
-        if next.is_some_and(|(_, e)| e.is_none_or(|e| dot(d, e) < 0.0)) {
-            if let Some(end) = pinch(surfaces, p, d, 1.5 * step) {
+        // 向きが無くなるか逆を向いたら、くびれに着いたか、通り越したか。枝が浅く交わる所では、向きがあまり変わらないまま
+        // 隣の枝へ乗り移ることもあるので、2 つの面が平行に近ければ、進む道のすぐ脇も確かめる
+        let turned = next.is_some_and(|(_, e)| e.is_none_or(|e| dot(d, e) < 0.0));
+        let beside = |end: P3| {
+            next.is_some_and(|(q, _)| {
+                let (chord, to) = (unit(sub(q, p)), sub(end, p));
+                norm(cross(to, chord)) < 0.1 * step && dot(to, chord) < 1.2 * step
+            })
+        };
+        let is_shallow = |p: P3| norm(tangent(surfaces, p)) < 0.2;
+        if turned || is_shallow(p) || next.is_some_and(|(q, _)| is_shallow(q)) {
+            if let Some(end) = pinch(surfaces, p, d, 1.5 * step).filter(|&end| turned || beside(end)) {
                 // 円弧とみなすと、くびれでの向きは、手前の向きを弦で折り返したもの
                 let chord = unit(sub(end, p));
                 let arriving = sub(scale(chord, 2.0 * dot(chord, d)), d);

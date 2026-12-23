@@ -11,11 +11,11 @@
 use std::collections::{BTreeSet, HashMap};
 
 use super::triangulate::triangulate;
-use super::unroll::Map;
+use super::unroll::{difference, Map};
 use crate::error::{Error, Result};
 use crate::geom::Surface;
 use crate::math::*;
-use crate::topo::{Body, Face};
+use crate::topo::{Body, Edge, Face};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mesh {
@@ -55,12 +55,15 @@ fn attempt<'a>(
     // 頂点の番号は立体の頂点と同じ。その後ろに、エッジの途中の点、面の中の点が続く
     let mut points = body.vertices().to_vec();
     let mut edges = Vec::with_capacity(body.edges().len());
-    for (e, finer) in body.edges().iter().zip(finer) {
+    let sides = body.sides();
+    for (i, (e, finer)) in body.edges().iter().zip(finer).enumerate() {
         let n = if e.curve.radius() == 0.0 {
             1
         } else {
             let turn = (e.range.1 - e.range.0).abs();
-            (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize * finer
+            let n = (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize;
+            let around = sides[i].map(|f| &body.faces()[f.index()].surface);
+            n * coarseness(e, n, around, chord) * finer
         };
         let first = points.len();
         points.extend((1..n).map(|i| e.point(i as f64 / n as f64)));
@@ -104,13 +107,39 @@ fn attempt<'a>(
     })
 }
 
+/// n 本に分けた縁の辺が、両側の曲面の許す長さの何倍か（1〜8 の整数）。
+///
+/// 縁そのものはゆるく曲がっていても、面のほかの所がきつく曲がっていると、面の中は細かい。縁が粗いままだと、
+/// そろえるために面全体を粗くすることになる（[`Grain::slack`]）。
+fn coarseness(e: &Edge, n: usize, around: [&Surface; 2], chord: f64) -> usize {
+    let over = |surface: &Surface| {
+        if !surface.tallest(chord).is_finite() && !surface.widest(chord, 0.0).is_finite() {
+            return 1.0; // 平面
+        }
+        let at: Vec<P2> = (0..=n)
+            .map(|i| surface.uv(e.point(i as f64 / n as f64)))
+            .collect();
+        let size = |w: &[P2]| {
+            let across = difference(w[0][0], w[1][0], surface.period()) / surface.widest(chord, w[0][1]);
+            let along = difference(w[0][1], w[1][1], surface.lap()) / surface.tallest(chord);
+            across.abs().max(along.abs())
+        };
+        at.windows(2).map(size).fold(1.0, f64::max)
+    };
+    // 弦の離れの見積もりの違い（√2 倍まで）は、そのままにする
+    match around.map(over).into_iter().fold(1.0, f64::max) {
+        r if r < 1.5 => 1,
+        r => r.min(8.0).ceil() as usize,
+    }
+}
+
 /// 三角形の辺の、許される長さ。
 struct Grain<'a> {
     surface: &'a Surface,
     chord: f64,
-    /// 縁の辺が、許される長さの何倍か（1 以上）。縁は隣の面とそろえてあって割れないので、そのそばを縁の半分より細かくしようと
+    /// 縁の辺が、(横, 縦) に許される長さの何倍か（1 以上）。縁は隣の面とそろえてあって割れないので、そのそばを縁の半分より細かくしようと
     /// すると、いつまでも割り終わらない
-    slack: f64,
+    slack: P2,
     /// 辺の付け替えで使う、面のどこでも同じ物差し。場所ごとに変えると、同じ 4 点の間で付け替えが行き来して終わらない
     even: P2,
 }
@@ -120,7 +149,7 @@ impl Grain<'_> {
         let mut out = Grain {
             surface,
             chord,
-            slack: 1.0,
+            slack: [1.0; 2],
             even: [1.0; 2],
         };
         let heights = || map.at.iter().map(|&p| map.uv(p)[1]);
@@ -131,7 +160,8 @@ impl Grain<'_> {
             for (i, &a) in l.iter().enumerate() {
                 let b = l[(i + 1) % l.len()];
                 if map.number[a] != map.number[b] {
-                    out.slack = out.slack.max(out.size(map, a, b) * out.slack);
+                    let over = out.sizes(map, a, b);
+                    out.slack = [0, 1].map(|k| out.slack[k] * over[k].max(1.0));
                 }
             }
         }
@@ -145,15 +175,18 @@ impl Grain<'_> {
             self.surface.widest(self.chord, v),
             self.surface.tallest(self.chord),
         ]
-        .map(|s| s * self.slack)
     }
 
     /// 辺 a-b の長さが、許される長さの何倍か。
     fn size(&self, map: &Map, a: usize, b: usize) -> f64 {
+        let [u, v] = self.sizes(map, a, b);
+        u.max(v)
+    }
+
+    /// 横と縦で別々に見たもの。
+    fn sizes(&self, map: &Map, a: usize, b: usize) -> P2 {
         let (p, q, step) = (map.uv(map.at[a]), map.uv(map.at[b]), self.step(map, a, b));
-        ((p[0] - q[0]) / step[0])
-            .abs()
-            .max(((p[1] - q[1]) / step[1]).abs())
+        [0, 1].map(|k| ((p[k] - q[k]) / (step[k] * self.slack[k])).abs())
     }
 }
 

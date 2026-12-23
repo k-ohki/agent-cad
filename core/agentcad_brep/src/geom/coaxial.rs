@@ -4,7 +4,7 @@
 //! 接している所（円筒の端を丸めたトーラスなど）も、平面の中の 2 本の線の話になるので、確かに求まる。
 
 use super::meet::{Meet, Near};
-use super::{Curve, Form, Surface};
+use super::{Chain, Curve, Form, Surface};
 use crate::math::*;
 
 /// 曲面がどう回転面に見えるか。
@@ -14,6 +14,8 @@ enum Spine<'a> {
     /// 球: 中心を通る、どの軸のまわりにも
     Center(P3),
     Axis(&'a Frame),
+    /// 回転面ではない
+    None,
 }
 
 fn spine(s: &Surface) -> Spine<'_> {
@@ -23,17 +25,20 @@ fn spine(s: &Surface) -> Spine<'_> {
         Surface::Cylinder(s) => Spine::Axis(&s.frame),
         Surface::Cone(s) => Spine::Axis(&s.frame),
         Surface::Torus(s) => Spine::Axis(&s.frame),
+        Surface::Revolved(s) => Spine::Axis(&s.frame),
+        Surface::Extruded(_) => Spine::None,
     }
 }
 
 /// 母線。座標は (軸からの距離, 軸に沿った高さ)。
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Meridian {
     Line { at: P2, along: P2 },
     Arc { center: P2, radius: f64 },
+    Smooth(Chain),
 }
 
-use Meridian::{Arc, Line};
+use Meridian::{Arc, Line, Smooth};
 
 fn meridian(s: &Surface, axis: &Frame) -> Meridian {
     let level = |p: P3| dot(sub(p, axis.origin), axis.z);
@@ -61,6 +66,12 @@ fn meridian(s: &Surface, axis: &Frame) -> Meridian {
             center: [s.major, level(s.frame.origin)],
             radius: s.minor,
         },
+        Surface::Revolved(s) => {
+            let (from, up) = (level(s.frame.origin), dot(s.frame.z, axis.z).signum());
+            Smooth(s.chain.mapped(|[r, z]| [r, from + up * z]))
+        }
+        // 回転面ではないので、ここには来ない
+        Surface::Extruded(s) => Smooth(s.chain.clone()),
     }
 }
 
@@ -76,7 +87,7 @@ fn shared_axis(a: &Surface, b: &Surface, near: Near) -> Option<Frame> {
         norm(along(d, f.z, -dot(d, f.z)))
     };
     match (spine(a), spine(b)) {
-        (Spine::Normal(_), Spine::Normal(_)) => None,
+        (Spine::None, _) | (_, Spine::None) | (Spine::Normal(_), Spine::Normal(_)) => None,
         (Spine::Axis(f), Spine::Normal(n)) | (Spine::Normal(n), Spine::Axis(f)) => {
             parallel(f.z, n).then_some(*f)
         }
@@ -99,13 +110,13 @@ fn shared_axis(a: &Surface, b: &Surface, near: Near) -> Option<Frame> {
 pub fn meet(a: &Surface, b: &Surface, near: Near) -> Option<Meet> {
     let axis = shared_axis(a, b, near)?;
     let (p, q) = (meridian(a, &axis), meridian(b, &axis));
-    if is_same(p, q) {
+    if is_same(&p, &q) {
         let on = near_point(a, near.center);
         return Some(Meet::Same {
             aligned: dot(a.normal(on), b.normal(on)) > 0.0,
         });
     }
-    let mut at = cross_points(p, q);
+    let mut at = cross_points(&p, &q);
     // 軸の上の点は、円にならない（触れるだけ）。母線の、曲面でない側（円すいの頂点の向こうなど）も除く
     at.retain(|&[r, z]| {
         let p = axis.point([r, 0.0], z);
@@ -122,15 +133,16 @@ fn near_point(s: &Surface, p: P3) -> P3 {
     along(p, s.normal(p), -s.height(p))
 }
 
-fn is_same(a: Meridian, b: Meridian) -> bool {
+fn is_same(a: &Meridian, b: &Meridian) -> bool {
     match (a, b) {
-        (Line { at, along: d }, Line { at: p, along: e }) => {
+        (Smooth(a), Smooth(b)) => a.lies_on(b) || b.lies_on(a),
+        (&Line { at, along: d }, &Line { at: p, along: e }) => {
             cross2(d, e).abs() < 1e-9
                 && cross2(sub2(p, at), d).abs() < TOLERANCE
                 && d[0] * e[0] + d[1] * e[1] > -0.5
                 || cross2(d, e).abs() < 1e-9 && d[0].abs() < 1e-9 && (p[0] - at[0]).abs() < TOLERANCE
         }
-        (Arc { center: c, radius: r }, Arc { center: d, radius: s }) => {
+        (&Arc { center: c, radius: r }, &Arc { center: d, radius: s }) => {
             distance2(c, d) < TOLERANCE && (r - s).abs() < TOLERANCE
         }
         _ => false,
@@ -138,14 +150,31 @@ fn is_same(a: Meridian, b: Meridian) -> bool {
 }
 
 /// 2 本の母線の交点。接しているときは 1 つ。
-fn cross_points(a: Meridian, b: Meridian) -> Vec<P2> {
+fn cross_points(a: &Meridian, b: &Meridian) -> Vec<P2> {
     let on = |at: P2, d: P2, t: f64| [at[0] + d[0] * t, at[1] + d[1] * t];
     match (a, b) {
-        (Line { at, along: d }, Line { at: p, along: e }) => match cross2(d, e) {
+        (Smooth(c), &Line { at, along: d }) | (&Line { at, along: d }, Smooth(c)) => {
+            let n = [d[1], -d[0]];
+            c.on_line(n, dot2(n, at))
+                .into_iter()
+                .map(|x| c.point(x))
+                .collect()
+        }
+        (Smooth(c), &Arc { center, radius: r }) | (&Arc { center, radius: r }, Smooth(c)) => {
+            let shift = center.map(|v| -v / r);
+            let on = c.on_conic([[1.0 / r, 0.0], [0.0, 1.0 / r]], shift, r);
+            on.into_iter().map(|x| c.point(x)).collect()
+        }
+        (Smooth(c), Smooth(d)) => {
+            let at = c.meets(d).unwrap_or_default().into_iter();
+            at.map(|(x, _)| c.point(x)).collect()
+        }
+        (&Line { at, along: d }, &Line { at: p, along: e }) => match cross2(d, e) {
             turn if turn.abs() < 1e-9 => vec![],
             turn => vec![on(at, d, cross2(sub2(p, at), e) / turn)],
         },
-        (Line { at, along: d }, Arc { center, radius }) | (Arc { center, radius }, Line { at, along: d }) => {
+        (&Line { at, along: d }, &Arc { center, radius })
+        | (&Arc { center, radius }, &Line { at, along: d }) => {
             let v = sub2(center, at);
             let (foot, off) = (v[0] * d[0] + v[1] * d[1], cross2(d, v).abs());
             if off > radius + TOLERANCE {
@@ -157,7 +186,7 @@ fn cross_points(a: Meridian, b: Meridian) -> Vec<P2> {
                 vec![on(at, d, foot - half), on(at, d, foot + half)]
             }
         }
-        (Arc { center: c, radius: r }, Arc { center: e, radius: s }) => {
+        (&Arc { center: c, radius: r }, &Arc { center: e, radius: s }) => {
             let gap = distance2(c, e);
             if gap < TOLERANCE {
                 return vec![];

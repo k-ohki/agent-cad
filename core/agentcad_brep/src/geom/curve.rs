@@ -4,8 +4,9 @@
 
 use std::f64::consts::{PI, TAU};
 
+use super::extruded::Extruded;
 use super::saddle::Saddle;
-use super::{Crossings, Form, Mitre, Plane, Surface, Traced};
+use super::{Crossings, Form, Mitre, Plane, Spline, Surface, Traced};
 use crate::math::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -16,6 +17,8 @@ pub enum Curve {
     Ellipse { center: P3, x: P3, y: P3 },
     /// 太さの違う円筒の交線
     Saddle(Box<Saddle>),
+    /// 平面の上のなめらかな曲線
+    Spline(Box<Spline>),
     /// 掃引の経路の角にできる縁
     Mitre(Box<Mitre>),
     /// 2 つの曲面の、式の無い交線
@@ -40,17 +43,27 @@ impl Curve {
             Ellipse { center, x, y } => along(along(*center, *x, t.cos()), *y, t.sin()),
             Curve::Saddle(s) => s.point(t),
             Curve::Mitre(s) => s.point(t),
+            Curve::Spline(s) => s.point(t),
             Curve::Traced(s) => s.point(t),
         }
     }
 
     /// t についての微分。
+    /// 位置と速さを一度に。交線では、解くのが 1 回で済む。
+    pub fn passing(&self, t: f64) -> (P3, P3) {
+        match self {
+            Curve::Traced(s) => s.passing(t),
+            _ => (self.point(t), self.velocity(t)),
+        }
+    }
+
     pub fn velocity(&self, t: f64) -> P3 {
         match self {
             Line { direction, .. } => *direction,
             Ellipse { x, y, .. } => add(scale(*x, -t.sin()), scale(*y, t.cos())),
             Curve::Saddle(s) => s.velocity(t),
             Curve::Mitre(s) => s.velocity(t),
+            Curve::Spline(s) => s.velocity(t),
             Curve::Traced(s) => s.velocity(t),
         }
     }
@@ -60,8 +73,14 @@ impl Curve {
         match self {
             Line { .. } => false,
             Curve::Traced(s) => s.is_closed(),
+            Curve::Spline(s) => s.chain.is_closed(),
             _ => true,
         }
+    }
+
+    /// 1 点から出て同じ点へ戻るが、そこが角になっている線か（パラメータは 0〜2π）。
+    pub fn returns(&self) -> bool {
+        matches!(self, Curve::Traced(s) if s.returns())
     }
 
     /// 曲線の上（ごく近く）の点のパラメータ。1 周する曲線では −π〜π。
@@ -74,6 +93,7 @@ impl Curve {
             }
             Curve::Saddle(s) => s.parameter(p),
             Curve::Mitre(s) => s.parameter(p),
+            Curve::Spline(s) => s.parameter(p),
             Curve::Traced(s) => s.parameter(p),
         }
     }
@@ -86,7 +106,34 @@ impl Curve {
                 let t = dot(n, *y).atan2(dot(n, *x));
                 vec![t, t + PI]
             }
-            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) => self.roots(|t| dot(self.velocity(t), n)),
+            Curve::Spline(s) => s.turns(n),
+            Curve::Traced(s) => {
+                // 節をまたぐと速さが跳ぶので、向きだけで見る
+                let known = s.headings().iter().map(|&d| dot(d, n)).collect();
+                roots_through(&s.nodes(), known, s.is_closed(), |t| dot(unit(s.velocity(t)), n))
+            }
+            Curve::Saddle(_) | Curve::Mitre(_) => self.roots(|t| dot(self.velocity(t), n)),
+        }
+    }
+
+    /// 点を通り n に直角な平面の、片側に離れているか。目印の点だけで見るので、離れていても `false` のことがある。
+    pub fn is_beside(&self, on: P3, n: P3) -> bool {
+        let clear = |points: &mut dyn Iterator<Item = P3>, margin: f64| {
+            let (lo, hi) = points
+                .map(|p| dot(sub(p, on), n))
+                .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| {
+                    (lo.min(v), hi.max(v))
+                });
+            lo > margin || hi < -margin
+        };
+        match self {
+            Curve::Traced(s) => clear(&mut s.knots().iter().copied(), s.sag() + TOLERANCE),
+            // ベジェは、制御点を囲む凸多角形の中にある
+            Curve::Spline(s) => clear(
+                &mut s.chain.points().iter().map(|&p| s.plane.point(p, 0.0)),
+                TOLERANCE,
+            ),
+            _ => false,
         }
     }
 
@@ -95,7 +142,7 @@ impl Curve {
         match self {
             Line { .. } => 0.0,
             Ellipse { x, y, .. } => norm(*x).max(norm(*y)),
-            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) => {
+            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) | Curve::Spline(_) => {
                 // 節の所では速さがわずかに変わるので、節をまたがない所で測る
                 let stops = self.stops();
                 let bend = |w: &[f64]| {
@@ -115,6 +162,7 @@ impl Curve {
             Ellipse { .. } => even(8),
             Curve::Saddle(_) | Curve::Mitre(_) => even(48),
             Curve::Traced(s) => s.stops().collect(),
+            Curve::Spline(s) => s.stops(),
         }
     }
 
@@ -134,16 +182,14 @@ impl Curve {
     pub fn roots(&self, f: impl Fn(f64) -> f64) -> Vec<f64> {
         match self {
             Curve::Traced(s) => {
-                // 節の間隔は曲がり方に合わせてあるが、相手の細かさは知らないので、もう 2 つずつに分ける
-                let stops: Vec<f64> = s.stops().collect();
-                let mut at: Vec<f64> = stops
-                    .windows(2)
-                    .flat_map(|w| [w[0], (w[0] + w[1]) / 2.0])
-                    .collect();
-                if !s.is_closed() {
-                    at.push(TAU);
-                }
-                roots_through(&at, s.is_closed(), f)
+                let at = s.nodes();
+                let value = at.iter().map(|&t| f(t)).collect();
+                roots_through(&at, value, s.is_closed(), f)
+            }
+            Curve::Spline(s) => {
+                let at = open_or_around(s.stops(), s.chain.is_closed());
+                let value = at.iter().map(|&t| f(t)).collect();
+                roots_through(&at, value, s.chain.is_closed(), f)
             }
             _ => roots_around(f),
         }
@@ -166,6 +212,15 @@ impl Curve {
                 near(*origin) && near(along(*origin, *direction, 1e3))
             }
             (Line { .. }, _) | (_, Line { .. }) => false,
+            (Curve::Spline(a), Curve::Spline(b)) => {
+                let on = |a: &Curve, b: &Curve| {
+                    (0..=8).all(|k| {
+                        let p = a.point(TAU * f64::from(k) / 8.0);
+                        distance(b.point(b.parameter(p)), p) < TOLERANCE
+                    })
+                };
+                a.chain.is_closed() == b.chain.is_closed() && (on(self, other) || on(other, self))
+            }
             (Curve::Traced(s), Curve::Traced(o)) if !s.is_closed() || !o.is_closed() => {
                 // 箱で切られた線は、端がそろわない。同じ曲面の交線で、真ん中どうしが重なればよい
                 let own = |c: &Traced, t: &Traced| c.surfaces().iter().all(|a| t.surfaces().contains(a));
@@ -212,6 +267,42 @@ impl Curve {
         let mut at: Vec<P3> = match (self, other) {
             (Curve::Traced(s), other) | (other, Curve::Traced(s)) => through(s.surfaces(), other),
             (Curve::Mitre(s), other) | (other, Curve::Mitre(s)) => through(s.surfaces(), other),
+            (Curve::Spline(a), Curve::Spline(b)) => a.meets(b),
+            (Curve::Spline(s), other @ Line { origin, direction })
+            | (other @ Line { origin, direction }, Curve::Spline(s)) => {
+                // 線を含み、スプラインの平面に立てた平面で切る。線がその平面に直角なら、線のほうを切る
+                let side = cross(*direction, s.plane.z);
+                match norm(side) > 1e-6 {
+                    true => s.on_plane(*origin, unit(side)).unwrap_or_default(),
+                    false => vec![s.parameter(
+                        cut(other, s.plane.origin, s.plane.z)
+                            .first()
+                            .copied()
+                            .unwrap_or(*origin),
+                    )],
+                }
+                .into_iter()
+                .map(|t| s.point(t))
+                .collect()
+            }
+            (Curve::Spline(s), other @ Ellipse { center, x, y })
+            | (other @ Ellipse { center, x, y }, Curve::Spline(s)) => {
+                let n = unit(cross(*x, *y));
+                match s.on_plane(*center, n) {
+                    Some(at) => at.into_iter().map(|t| s.point(t)).collect(),
+                    None => {
+                        // 同じ平面の上: スプラインを立てた面で楕円を切る
+                        let wall = Extruded {
+                            frame: s.plane,
+                            chain: s.chain.clone(),
+                        };
+                        match wall.crossings(other) {
+                            Crossings::At(at) => at.into_iter().map(|t| other.point(t)).collect(),
+                            Crossings::Within => vec![],
+                        }
+                    }
+                }
+            }
             (Curve::Saddle(s), other) | (other, Curve::Saddle(s)) => {
                 let through = s.cylinders().into_iter().find_map(|c| match c.crossings(other) {
                     Crossings::At(at) => Some(at),
@@ -266,9 +357,18 @@ impl Curve {
             Ellipse { x, y, .. } => format!("ellipse {} x {}", tidy(norm(*x)), tidy(norm(*y))),
             Curve::Saddle(s) => s.describe(),
             Curve::Mitre(s) => s.describe(),
+            Curve::Spline(s) => s.describe(),
             Curve::Traced(s) => s.describe(),
         }
     }
+}
+
+/// 1 周する曲線では、終わりは始まりと同じなので除く。
+fn open_or_around(mut stops: Vec<f64>, around: bool) -> Vec<f64> {
+    if around {
+        stops.pop();
+    }
+    stops
 }
 
 /// 1 周する曲線が曲面を通る所。高さの符号の変わり目から求めるので、曲面の種類を問わない。
@@ -276,7 +376,12 @@ pub fn on_curve(surface: &dyn Form, curve: &Curve) -> Crossings {
     let height = |t: f64| surface.height(curve.point(t));
     match (0..9).all(|k| height(f64::from(k) * 0.7 + 0.1).abs() < TOLERANCE) {
         true => Crossings::Within,
-        false => Crossings::At(curve.roots(height)),
+        false => {
+            let mut at = curve.roots(height);
+            // 曲がりくねった面では、遠い所で高さの符号が急に入れ替わることがある
+            at.retain(|&t| height(t).abs() < TOLERANCE);
+            Crossings::At(at)
+        }
     }
 }
 
@@ -319,13 +424,13 @@ pub fn roots_around(f: impl Fn(f64) -> f64) -> Vec<f64> {
     let at: Vec<f64> = (0..PIECES)
         .map(|i| -PI + TAU * (i as f64 + 0.37) / PIECES as f64)
         .collect();
-    roots_through(&at, true, f).into_iter().map(wrap).collect()
+    let value = at.iter().map(|&t| f(t)).collect();
+    roots_through(&at, value, true, f).into_iter().map(wrap).collect()
 }
 
-/// 並べた所の間にある零点。`around` なら、最後の次は 1 周した最初。
-fn roots_through(at: &[f64], around: bool, f: impl Fn(f64) -> f64) -> Vec<f64> {
+/// 並べた所 `at`（そこでの値が `value`）の間にある零点。`around` なら、最後の次は 1 周した最初。
+fn roots_through(at: &[f64], value: Vec<f64>, around: bool, f: impl Fn(f64) -> f64) -> Vec<f64> {
     let n = at.len();
-    let value: Vec<f64> = at.iter().map(|&t| f(t)).collect();
     let next = |i: usize| if i + 1 < n { at[i + 1] } else { at[0] + TAU };
     let last = |i: usize| if i > 0 { at[i - 1] } else { at[n - 1] - TAU };
     let mut out: Vec<f64> = Vec::new();
@@ -357,14 +462,27 @@ fn roots_through(at: &[f64], around: bool, f: impl Fn(f64) -> f64) -> Vec<f64> {
 
 /// 0 に近づいて離れる谷の、零点（0〜2 個）。
 fn valley(f: &impl Fn(f64) -> f64, from: f64, to: f64, positive: bool) -> Vec<f64> {
+    let height = |t: f64| if positive { f(t) } else { -f(t) };
     let (mut lo, mut hi) = (from, to);
-    for _ in 0..80 {
+    let mut ends = (height(lo), height(hi));
+    while hi - lo > 1e-7 {
         let (a, b) = (lo + (hi - lo) / 3.0, hi - (hi - lo) / 3.0);
+        let (at_a, at_b) = (height(a), height(b));
         // 絶対値で比べると、0 を越えているときに谷の底ではなく零点の片方へ寄ってしまう
-        if (f(a) < f(b)) == positive {
-            hi = b;
+        let (bottom, low) = if at_a < at_b { (a, at_a) } else { (b, at_b) };
+        if low < -TOLERANCE {
+            return vec![
+                bisect(f, from, bottom, !positive),
+                bisect(f, bottom, to, positive),
+            ];
+        }
+        if ends.0.max(ends.1) - low < 0.5 * low {
+            return vec![]; // 底は、今の高低の差より深くはならない
+        }
+        if at_a < at_b {
+            (hi, ends.1) = (b, at_b);
         } else {
-            lo = a;
+            (lo, ends.0) = (a, at_a);
         }
     }
     // 谷の底では値がほとんど変わらず、比べるだけでは 1e-8 rad までしか絞れない。左右の値の釣り合いで仕上げる

@@ -52,7 +52,7 @@ fn samples() -> Vec<PathBuf> {
 fn is_tangled(profile: &Profile) -> bool {
     group_loops(&profile.loops).iter().any(|r| {
         let outer = super::brep::outlined(r.outer, true);
-        outer.is_ok_and(|(l, _)| untangled(&l).len() > 1)
+        untangled(&outer.0).len() > 1
     })
 }
 
@@ -62,7 +62,6 @@ fn compare(profile: &Profile) -> std::result::Result<&'static str, String> {
     let other = Kernel::Solidcore.extrude(profile, 7.0);
     let (own, other) = match (own, other) {
         (Ok(a), Ok(b)) => (a, b),
-        (Err(e), _) if e.0.contains("スプライン") => return Ok("スプライン"),
         (Err(a), Err(_)) => return Err(format!("両方とも断った: {a}")),
         (Err(e), Ok(_)) => return Err(format!("自前だけが断った: {e}")),
         (Ok(_), Err(_)) if is_tangled(profile) => return Ok("自分と交わる輪郭（少し違ってよい）"),
@@ -168,9 +167,10 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     if (v - w).abs() > 1e-6 * w {
         return Some((format!("!! 体積 {v} / {w}"), time));
     }
+    // Tiles・Name: 薄い殻と文字や刻みを合わせると、solidcore は外側の面まで内側の線の名前で呼ぶ
     // Entrance: スロープの 2 本の辺が一直線に並び、片方だけが壁に隠れる。solidcore は、見えている面を隠れたほうの名前で呼ぶ
     // BallBearing60: 2 つの弧で描いた溝が玉の穴で分かれ、solidcore は後の弧の名前だけを覚えている
-    if ["Mansion/Entrance", "BallBearing60"]
+    if ["Mansion/Entrance", "BallBearing60", "Rocket/Tiles", "Rocket/Name"]
         .iter()
         .any(|n| file.to_string_lossy().contains(n))
     {
@@ -192,6 +192,11 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     if p.faces.len() < q.faces.len() && mine.is_empty() && theirs.iter().all(is_sliver) {
         return Some(("一致（スイープの角の細い面だけ違う）".into(), time));
     }
+    // 文字の輪郭のわずかな折れ目で、自前は面を分け、solidcore は続きとみなす
+    let is_crease = |n: &String| n.contains("/side/T") && n.contains('#');
+    if p.faces.len() > q.faces.len() && theirs.is_empty() && mine.iter().all(is_crease) {
+        return Some(("一致（文字の側面の分け方だけ違う）".into(), time));
+    }
     if p.faces.len() != q.faces.len() || !mine.is_empty() || !theirs.is_empty() {
         let count = (p.faces.len(), q.faces.len());
         return Some((
@@ -212,6 +217,10 @@ fn both_kernels_agree_on_every_sample_part() {
             .map(|(kind, time)| (name.clone(), kind, time))
             .collect()
     });
+    let slowest = results.iter().max_by(|a, b| a.2[0].total_cmp(&b.2[0]));
+    if let Some((name, _, [mine, theirs])) = slowest {
+        println!("自前でいちばん遅いパート: {name}（自前 {mine:.2} 秒・solidcore {theirs:.2} 秒）");
+    }
     let mut tally: BTreeMap<&str, usize> = BTreeMap::new();
     let mut wrong = Vec::new();
     let mut time = [0.0; 2];

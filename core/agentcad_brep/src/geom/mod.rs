@@ -5,28 +5,36 @@
 //!
 //! 曲面を足すとき: ファイルを 1 つ作って [`Form`] を実装し、[`Surface`] に足し、[`meet`] の表に組を足す。
 
+mod chain;
 mod coaxial;
 mod cone;
 mod curve;
 mod cylinder;
+mod extruded;
 pub mod meet;
 pub mod mitre;
 mod plane;
 mod polynomial;
+mod revolved;
 mod saddle;
 pub mod section;
 mod sphere;
+mod spline;
 mod torus;
 mod traced;
 
+pub use chain::Chain;
 pub use cone::Cone;
 pub(crate) use curve::wrap;
 pub use curve::Curve;
 pub use cylinder::Cylinder;
+pub use extruded::Extruded;
 pub use mitre::Mitre;
 pub use plane::Plane;
+pub use revolved::Revolved;
 pub use saddle::Saddle;
 pub use sphere::Sphere;
+pub use spline::Spline;
 pub use torus::Torus;
 pub use traced::Traced;
 
@@ -51,6 +59,16 @@ pub trait Form {
     /// 曲面の上の点での単位法線。
     fn normal(&self, p: P3) -> P3;
 
+    /// 高さと法線を一度に。どちらも同じ最短点から決まる曲面では、探すのが 1 回で済む。
+    fn near(&self, p: P3) -> (f64, P3) {
+        (self.height(p), self.normal(p))
+    }
+
+    /// 点のある区画の番号。区画の境目では、曲がり方が急に変わる（スプラインの、ベジェのつなぎ目）。
+    fn piece(&self, _: P3) -> usize {
+        0
+    }
+
     /// u が増える向きの単位ベクトル。点を通る縦の線は、これに直角な平面の上にある。
     fn rightward(&self, p: P3) -> P3;
 
@@ -60,6 +78,12 @@ pub trait Form {
 
     /// 横に 1 周すると元に戻る曲面なら、u の 1 周分。
     fn period(&self) -> Option<f64>;
+
+    /// p の縦の線を含み、`rightward(p)` に直角な平面の上の点 q が、同じ縦の線の上にあるか。
+    fn is_above(&self, p: P3, q: P3) -> bool {
+        // 1 周する曲面では、軸の向こう側の縦の線も同じ平面に乗る
+        self.period().is_none() || dot(self.rightward(q), self.rightward(p)) > 0.0
+    }
 
     /// 縦にも 1 周する曲面（トーラス）なら、v の 1 周分。
     fn lap(&self) -> Option<f64> {
@@ -117,6 +141,8 @@ pub enum Surface {
     Cone(Cone),
     Sphere(Sphere),
     Torus(Torus),
+    Extruded(Extruded),
+    Revolved(Revolved),
 }
 
 impl std::ops::Deref for Surface {
@@ -129,6 +155,8 @@ impl std::ops::Deref for Surface {
             Surface::Cone(s) => s,
             Surface::Sphere(s) => s,
             Surface::Torus(s) => s,
+            Surface::Extruded(s) => s,
+            Surface::Revolved(s) => s,
         }
     }
 }
