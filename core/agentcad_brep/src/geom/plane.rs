@@ -1,6 +1,6 @@
 //! 平面。u・v は frame の x・y。
 
-use super::curve::{roots_around, solve_wave};
+use super::curve::{on_curve, solve_wave};
 use super::{Crossings, Curve, Form};
 use crate::math::*;
 
@@ -34,11 +34,11 @@ impl Form for Plane {
         None
     }
 
-    fn stretch(&self) -> f64 {
+    fn around(&self, _: f64) -> f64 {
         1.0
     }
 
-    fn widest(&self, _: f64) -> f64 {
+    fn widest(&self, _: f64, _: f64) -> f64 {
         f64::INFINITY
     }
 
@@ -63,15 +63,28 @@ impl Form for Plane {
                     Crossings::At(solve_wave(a, b, -height, TOLERANCE * 1e-3))
                 }
             }
-            Curve::Saddle(_) => Crossings::At(roots_around(|t| self.height(curve.point(t)))),
+            _ => on_curve(self, curve),
         }
     }
 
-    /// (p − from)·n は一定なので、面積の縁の積分 ½∮(x dy − y dx) に掛けるだけ。
-    fn flux(&self, from: P3, p: P3, dp: P3) -> f64 {
-        let d = sub(p, self.0.origin);
-        let swept = dot(d, self.0.x) * dot(dp, self.0.y) - dot(d, self.0.y) * dot(dp, self.0.x);
-        -self.height(from) * swept / 2.0
+    /// (p − from)·n は、どこでも同じ。
+    fn below(&self, from: P3, [_, v]: P2) -> f64 {
+        -self.height(from) * v
+    }
+
+    fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
+        const LINES: i32 = 24;
+        let foot = along(center, self.0.z, -self.height(center));
+        let line = |(d, e): (P3, P3)| {
+            (-LINES..=LINES).map(move |k| Curve::Line {
+                origin: along(foot, e, reach * f64::from(k) / f64::from(LINES)),
+                direction: d,
+            })
+        };
+        [(self.0.x, self.0.y), (self.0.y, self.0.x)]
+            .into_iter()
+            .flat_map(line)
+            .collect()
     }
 
     fn describe(&self) -> String {

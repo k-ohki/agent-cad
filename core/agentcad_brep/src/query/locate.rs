@@ -1,8 +1,10 @@
 //! 点が面・立体のどこにあるか。
 //!
-//! 面の中かどうかは、点から曲面の「縦の線」を下へたどり、縁を横切る回数の偶奇で決める。立体の中かどうかは、
+//! 面の中かどうかは、点から曲面の「縦の線」を下へたどり、縁を横切る回数の偶奇で決める。極のある曲面や縦にも 1 周する曲面では
+//! 数え始めが決まらないので、最初に当たった縁のどちら側にいるかで決める。立体の中かどうかは、
 //! 半直線を飛ばして最初に当たった面の表裏で決める。どちらも、曲面の種類を知らずに書ける。
 
+use super::unroll::difference;
 use crate::error::{Error, Result};
 use crate::geom::{Crossings, Curve, Surface};
 use crate::math::*;
@@ -66,11 +68,35 @@ impl Span<'_> {
         at.into_iter().map(move |a| self.range.0 + sign * a)
     }
 
+    /// 高さ v の横の線との交わり: (u, 縁が上へ進んでいるか)。縦にも 1 周する曲面だけで使う。
+    pub fn levels(&self, surface: &Surface, v: f64) -> Vec<(f64, bool)> {
+        const PIECES: usize = 32;
+        let level = |s: f64| difference(surface.uv(self.point(s))[1], v, surface.lap());
+        let at = |i: usize| i as f64 / PIECES as f64;
+        let mut out = Vec::new();
+        for i in 0..PIECES {
+            let (a, b) = (level(at(i)), level(at(i + 1)));
+            // 裏側で −π から π へ飛ぶ所は、横切りではない
+            if (a > 0.0) != (b > 0.0) && (a - b).abs() < 2.0 {
+                let s = bisect(level, at(i), at(i + 1), b > 0.0);
+                out.push((surface.uv(self.point(s))[0], b > 0.0));
+            }
+        }
+        out
+    }
+
     /// p を通る縦の線との交わり。折り返しの無い区間に分け、両端がちょうど線の上でも片側に数える。
-    pub fn hits(&self, surface: &Surface, p: P3, right: P3, out: &mut Vec<Hit>) {
+    ///
+    /// `corners` には、始まりの点と折り返す点を足す。縦の線がここをかすめると、縁に当たったかどうかが丸めで決まってしまう。
+    pub fn hits(&self, surface: &Surface, p: P3, right: P3, out: &mut Vec<Hit>, corners: &mut Vec<P3>) {
         let side = |q: P3| dot(sub(q, p), right);
         let mut from = (self.range.0, side(self.ends[0]));
-        let stops = self.turns(right).map(|t| (t, side(self.curve.point(t))));
+        corners.push(self.ends[0]);
+        let turns = self.turns(right).map(|t| (t, self.curve.point(t)));
+        let stops = turns.map(|(t, q)| {
+            corners.push(q);
+            (t, side(q))
+        });
         for to in stops.chain([(self.range.1, side(self.ends[1]))]) {
             if (from.1 >= 0.0) != (to.1 >= 0.0) {
                 let t = match self.curve {
@@ -79,7 +105,7 @@ impl Span<'_> {
                 };
                 let q = self.curve.point(t);
                 // 1 周する曲面では、軸の向こう側の縦の線も同じ平面に乗る
-                if surface.period().is_none() || dot(surface.normal(q), surface.normal(p)) > 0.0 {
+                if surface.period().is_none() || dot(surface.rightward(q), surface.rightward(p)) > 0.0 {
                     out.push(Hit {
                         v: surface.uv(q)[1],
                         rightward: to.1 >= 0.0,
@@ -107,7 +133,28 @@ pub struct Patch<'a> {
     pub bounds: Bounds,
 }
 
-impl Patch<'_> {
+impl<'a> Patch<'a> {
+    pub fn new(body: &'a Body, id: FaceId) -> Patch<'a> {
+        let face = &body.faces()[id.index()];
+        let coedges = face.loops.iter().flatten();
+        let spans: Vec<Span> = coedges.map(|&c| body.run(c)).collect();
+        // 縦の線がまっすぐな曲面では、面は縁（と極）の箱に収まる
+        let mut bounds = spans.iter().fold(Bounds::EMPTY, |b, s| b.join(&s.bounds()));
+        match face.surface.bounds() {
+            Some(whole) => bounds = whole,
+            None => {
+                let poles = face.surface.poles().into_iter().flatten();
+                poles.for_each(|v| bounds.include(face.surface.point([0.0, v])));
+            }
+        }
+        Patch {
+            surface: &face.surface,
+            flipped: face.flipped,
+            spans,
+            bounds,
+        }
+    }
+
     /// 曲面の上の点が、面のどこにあるか。
     pub fn locate(&self, p: P3) -> Place {
         if !self.bounds.holds(p) {
@@ -116,14 +163,77 @@ impl Patch<'_> {
         if self.spans.iter().any(|s| s.touches(p)) {
             return Place::On;
         }
-        let (right, v) = (self.surface.rightward(p), self.surface.uv(p)[1]);
+        match self.is_inside(p, true) {
+            true => Place::In,
+            false => Place::Out,
+        }
+    }
+
+    /// 縦の線を下（無ければ上）へたどって最初に当たる縁の、内側にいるか。
+    fn is_inside(&self, p: P3, may_move: bool) -> bool {
+        let surface = self.surface;
+        let (right, v) = (surface.rightward(p), surface.uv(p)[1]);
         let mut hits = Vec::new();
-        self.spans
-            .iter()
-            .for_each(|s| s.hits(self.surface, p, right, &mut hits));
-        match hits.iter().filter(|h| h.v < v).count() % 2 {
-            1 => Place::In,
-            _ => Place::Out,
+        let gather = |right: P3, p: P3, hits: &mut Vec<Hit>| {
+            let mut corners = Vec::new();
+            let spans = self.spans.iter();
+            spans.for_each(|s| s.hits(surface, p, right, hits, &mut corners));
+        };
+        gather(right, p, &mut hits);
+        let [bottom, top] = surface.poles();
+        if surface.lap().is_none() && bottom.is_none() && top.is_none() {
+            return hits.iter().filter(|h| h.v < v).count() % 2 == 1;
+        }
+        let gap = |h: &Hit| match surface.lap() {
+            Some(lap) => (v - h.v).rem_euclid(lap),
+            None if h.v < v => v - h.v,
+            None => f64::INFINITY,
+        };
+        let below = hits.iter().filter(|h| gap(h).is_finite());
+        if let Some(h) = below.min_by(|a, b| gap(a).total_cmp(&gap(b))) {
+            return h.rightward != self.flipped;
+        }
+        if let Some(h) = hits.iter().min_by(|a, b| a.v.total_cmp(&b.v)) {
+            return h.rightward == self.flipped;
+        }
+        // この縦の線は縁に当たらない
+        if self.spans.is_empty() {
+            return true;
+        }
+        if bottom.is_some() && top.is_some() {
+            // 極まで同じ側なので、下の極から、縁に当たる別の縦の線を上へたどる
+            let up = |s: &Span| {
+                let q = s.point(0.5);
+                let mut hits = Vec::new();
+                gather(surface.rightward(q), q, &mut hits);
+                hits.into_iter().min_by(|a, b| a.v.total_cmp(&b.v))
+            };
+            return self
+                .spans
+                .iter()
+                .find_map(up)
+                .is_some_and(|h| h.rightward == self.flipped);
+        }
+        surface.lap().is_some() && may_move && self.is_inside_sideways(p)
+    }
+
+    /// 縦に 1 周しても縁に当たらないとき: 横へ進んで最初に当たる縁を見る。それも無ければ、縁のある縦の線まで横へ移る。
+    fn is_inside_sideways(&self, p: P3) -> bool {
+        let surface = self.surface;
+        let [u, v] = surface.uv(p);
+        let mut nearest: Option<(f64, bool)> = None;
+        for (w, rising) in self.spans.iter().flat_map(|s| s.levels(surface, v)) {
+            let ahead = (w - u).rem_euclid(surface.period().unwrap_or(f64::MAX));
+            if nearest.is_none_or(|(best, _)| ahead < best) {
+                nearest = Some((ahead, rising));
+            }
+        }
+        match nearest {
+            Some((_, rising)) => rising != self.flipped,
+            None => {
+                let q = surface.uv(self.spans[0].point(0.5));
+                self.is_inside(surface.point([q[0], v]), false)
+            }
         }
     }
 
@@ -145,21 +255,8 @@ impl<'a> Scene<'a> {
     }
 
     pub fn of(body: &'a Body, faces: &[FaceId]) -> Scene<'a> {
-        let patch = |id: &FaceId| {
-            let face = &body.faces()[id.index()];
-            let coedges = face.loops.iter().flatten();
-            let spans: Vec<Span> = coedges.map(|c| body.span(c.edge)).collect();
-            // どちらの曲面も縦の線がまっすぐなので、面は縁の箱に収まる
-            let bounds = spans.iter().fold(Bounds::EMPTY, |b, s| b.join(&s.bounds()));
-            Patch {
-                surface: &face.surface,
-                flipped: face.flipped,
-                spans,
-                bounds,
-            }
-        };
         Scene {
-            patches: faces.iter().map(patch).collect(),
+            patches: faces.iter().map(|&id| Patch::new(body, id)).collect(),
         }
     }
 

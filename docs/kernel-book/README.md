@@ -13,7 +13,7 @@
 | [3 検査](03-check.md) | できた立体が正しいと、どう確かめるか | `topo/check.rs`・`error.rs` |
 | [4 体積とメッシュ](04-measure.md) | 立体から、体積と画面の三角形をどう取り出すか | `query/mass.rs`・`query/mesh.rs`・`query/triangulate.rs` |
 | [5 ブーリアン](05-boolean.md) | 立体どうしを、どう足し引きするか | `op/boolean/`・`geom/meet.rs`・`geom/saddle.rs` |
-| 6 回転と曲面 | 円すい・球・トーラスで何が変わるか | K3 で書く |
+| [6 回転と曲面](06-revolve.md) | 円すい・球・トーラスで何が変わるか | `op/revolve.rs`・`geom/coaxial.rs`・`geom/traced.rs`・`query/unroll.rs` |
 
 このあとの章は、[計画](../KERNEL.md)の段階が済むたびに増えます。
 
@@ -27,7 +27,7 @@
 | `topo/` | つながりと、その検査 | |
 | `geom/` | 曲線・曲面 | 曲面の種類 1 つ |
 
-曲面の種類（平面・円筒）を見分けるのは `geom/` の中だけです。外からは、どの曲面も同じ「関数の表」（trait `Form`）に見えます。
+曲面の種類（平面・円筒・円すい・球・トーラス）を見分けるのは `geom/` の中だけです。外からは、どの曲面も同じ「関数の表」（trait `Form`）に見えます。
 Linux カーネルで、どのファイルシステムも同じ `file_operations` に見えるのと同じ組み立て方です。
 
 ## 手を動かす

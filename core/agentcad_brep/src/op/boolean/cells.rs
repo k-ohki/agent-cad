@@ -3,7 +3,8 @@
 //! 線の 1 本 1 本を、進む向きのついた 2 本の「片側」と考える。片側は、左にある面だけを縁取る。
 //!
 //! 1. 片側の終点で、いちばん左へ曲がる片側へ進む。元に戻るまでたどると、輪が 1 つできる
-//! 2. 輪のすぐ下（縦の線を下へたどって最初に当たる所）にある輪は、同じセルを縁取っている。つないで組にする
+//! 2. 輪のすぐ下（縦の線を下へたどって最初に当たる所）にある輪は、同じセルを縁取っている。つないで組にする。何にも当たらずに
+//!    極に着いた輪どうしも、同じセル
 //!
 //! 「外形と、その中の穴」を探すのではなく、「すぐ下の輪」をつなぐので、外形の無い円筒の帯も同じ手順で済む。
 
@@ -38,79 +39,186 @@ pub fn cut(board: &Board) -> Result<Vec<Cell>> {
     Ok(out)
 }
 
-/// 見つけた中で、縁からいちばん離れた中の点 (上下の幅, 点)
+/// 見つけた中で、縁からいちばん離れた中の点 (幅, 点)
 type Widest = Option<(f64, P3)>;
+
+/// 輪の組分け。同じセルを縁取る輪を、1 つの組にそろえていく。
+struct Groups(Vec<usize>);
+
+impl Groups {
+    fn join(&mut self, i: usize, j: usize) {
+        let (a, b) = (self.0[i], self.0[j]);
+        self.0.iter_mut().filter(|g| **g == b).for_each(|g| *g = a);
+    }
+}
 
 /// 片側の集まりが縁取るセルの、片側と中の点。
 fn arrange(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<(Vec<Half>, P3)>> {
+    if halves.is_empty() {
+        return Ok(vec![(vec![], surface.point([0.0, 0.0]))]); // まるごとの球やトーラス
+    }
     let loops = trace(lines, surface, halves)?;
     let shape: Vec<Vec<Span>> = loops
         .iter()
         .map(|l| l.iter().map(|&h| lines.span(h).0).collect())
         .collect();
-    // 輪ごとの組の番号。すぐ下の輪と同じ番号にそろえる
-    let mut group: Vec<usize> = (0..loops.len()).collect();
+    let view = View {
+        surface,
+        loops: &shape,
+    };
+    // 最後の 1 つは、下の極。縁が通らない極は 1 つのセルにしか入らないので、極が見える輪はどれも同じ組になる
+    let pole = loops.len();
+    let mut groups = Groups((0..=pole).collect());
     let mut inside: Vec<Widest> = vec![None; loops.len()];
     for i in 0..loops.len() {
         let mut linked = loops.len() == 1;
-        // 途中の点で見つからなければ、端の近くも見る（穴のいちばん低い所の下には、必ず別の輪がある）
-        for s in [0.5, 0.27, 0.77, 0.06, 0.94, 0.003, 0.997] {
-            for span in &shape[i] {
-                let from = span.point(s);
-                if heading_right(surface, span, s, from) > -1e-3 {
-                    continue; // 左へ進む縁だけが、下に内側を持つ
-                }
-                let Some((below, gap, middle)) = look_down(surface, &shape, from) else {
-                    continue;
-                };
-                if inside[i].is_none_or(|(best, _)| gap > best) {
-                    inside[i] = Some((gap, middle));
-                }
-                if below != i {
-                    let (a, b) = (group[i], group[below]);
-                    group.iter_mut().filter(|g| **g == b).for_each(|g| *g = a);
-                    linked = true;
-                }
+        // 下を見て、ほかの輪（か極）とつながれば true
+        let mut look = |span: &Span, s: f64| -> bool {
+            let from = span.point(s);
+            if heading_right(surface, span, s, from) > -1e-3 {
+                return false; // 左へ進む縁だけが、下に内側を持つ
             }
-            if linked && inside[i].is_some() {
-                break;
+            let Some(seen) = view.look(from, false, Some(span)) else {
+                return false;
+            };
+            if inside[i].is_none_or(|(best, _)| seen.gap > best) {
+                inside[i] = Some((seen.gap, seen.middle));
+            }
+            let below = seen.what.unwrap_or(pole);
+            if below != i {
+                groups.join(i, below);
+            }
+            below != i
+        };
+        for s in [0.5, 0.27, 0.77] {
+            shape[i].iter().for_each(|span| linked |= look(span, s));
+        }
+        if !linked {
+            // 穴のいちばん低い所の下には、必ず別の輪がある。極のそばを通る縁では、そこがごく短いこともある
+            for (span, s) in lowest(surface, &shape[i]) {
+                look(span, s);
             }
         }
     }
+    // 行き止まりの縦の刻みだけの輪は、左へ進む所が無い。いちばん低い端から見る
     let upright = |s: &Span| {
         [0.2, 0.5]
             .iter()
             .all(|&k| heading_right(surface, s, k, s.point(k)).abs() < 1e-3)
     };
-    // 行き止まりの縦の刻みだけの輪は、左へ進む所が無い。いちばん低い端から見る
-    for i in 0..loops.len() {
-        if shape[i].iter().all(upright) {
-            let ends = shape[i].iter().map(|s| s.ends[0]);
+    for (i, ring) in shape.iter().enumerate() {
+        if surface.lap().is_none() && ring.iter().all(upright) {
+            let ends = ring.iter().map(|s| s.ends[0]);
             let lowest = ends.min_by(|&a, &b| surface.uv(a)[1].total_cmp(&surface.uv(b)[1]));
-            if let Some((below, ..)) = lowest.and_then(|p| look_down(surface, &shape, p)) {
-                let (a, b) = (group[i], group[below]);
-                group.iter_mut().filter(|g| **g == a).for_each(|g| *g = b);
+            if let Some(seen) = lowest.and_then(|p| view.look(p, false, None)) {
+                groups.join(seen.what.unwrap_or(pole), i);
             }
         }
     }
+    if surface.lap().is_some() {
+        link_around(&view, &mut groups, &mut inside);
+    }
     // 組ごとにまとめる。中の点は、いちばん広い所のもの
-    let mut cells: Vec<(usize, Vec<Half>, Widest)> = Vec::new();
-    for ((outline, group), found) in loops.into_iter().zip(group).zip(inside) {
-        match cells.iter_mut().find(|(g, ..)| *g == group) {
-            Some((_, halves, best)) => {
-                halves.extend(outline);
+    let mut cells: Vec<(usize, Vec<usize>, Widest)> = Vec::new();
+    for (i, found) in inside.into_iter().enumerate() {
+        match cells.iter_mut().find(|(g, ..)| *g == groups.0[i]) {
+            Some((_, own, best)) => {
+                own.push(i);
                 if found.map(|f| f.0) > best.map(|f| f.0) {
                     *best = found;
                 }
             }
-            None => cells.push((group, outline, found)),
+            None => cells.push((groups.0[i], vec![i], found)),
         }
     }
-    let finish = |(_, halves, best): (usize, Vec<Half>, Widest)| match best {
-        Some((_, inside)) => Ok((halves, inside)),
-        None => Err(Error::Unsupported("細すぎて内側が見つからない面")),
+    let finish = |(_, own, best): (usize, Vec<usize>, Widest)| {
+        // 上の極のまわりのように、下に何も無いセルは、上を見る
+        let up = || own.iter().find_map(|&i| view.above(i));
+        let (_, inside) = best
+            .or_else(up)
+            .ok_or(Error::Unsupported("細すぎて内側が見つからない面"))?;
+        let halves = own.iter().flat_map(|&i| loops[i].iter().copied()).collect();
+        Ok((halves, inside))
     };
     cells.into_iter().map(finish).collect()
+}
+
+/// 輪の上の、低いほうから順に並べたいくつかの点。
+fn lowest<'a>(surface: &Surface, spans: &'a [Span<'a>]) -> Vec<(&'a Span<'a>, f64)> {
+    const PIECES: u32 = 64;
+    const MOST: usize = 12;
+    let along = |span: &'a Span<'a>| {
+        let s = (0..PIECES).map(|k| (f64::from(k) + 0.41) / f64::from(PIECES));
+        s.map(move |s| (surface.uv(span.point(s))[1], span, s))
+    };
+    let mut all: Vec<_> = spans.iter().flat_map(along).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    all.into_iter().take(MOST).map(|(_, span, s)| (span, s)).collect()
+}
+
+/// 縦にも 1 周する曲面では、下を見ても自分に戻ってくることがある。ほかの輪のある所まで横へ進み、そこから縦に見る。
+fn link_around(view: &View, groups: &mut Groups, inside: &mut [Widest]) {
+    let n = view.loops.len();
+    for i in 0..n {
+        if inside[i].is_none() {
+            // 縦に 1 周する輪: 左が内側なので、上へ進む所では左を、下へ進む所では右を見る
+            let looks = view.loops[i].iter().filter_map(|s| {
+                let from = s.point(0.4);
+                let up = climbing(view.surface, s, 0.4, from);
+                (up.abs() > 1e-3).then(|| view.look_aside(from, up < 0.0))?
+            });
+            if let Some(seen) = looks.max_by(|a, b| a.gap.total_cmp(&b.gap)) {
+                inside[i] = Some((seen.gap, seen.middle));
+                groups.join(i, seen.what.unwrap_or(i));
+            }
+        }
+        let Some((_, from)) = inside[i] else { continue };
+        for j in 0..n {
+            if groups.0[i] == groups.0[j] {
+                continue;
+            }
+            let [u, v] = view.surface.uv(from);
+            let (left, right) = view.clear_width(from);
+            let targets = || {
+                view.loops[j]
+                    .iter()
+                    .flat_map(|s| [0.5, 0.23, 0.81].map(|k| s.point(k)))
+            };
+            for to in targets().map(|p| view.surface.uv(p)[0]) {
+                let ahead = (to - u).rem_euclid(TAU);
+                if ahead >= right && TAU - ahead >= left {
+                    // どちらへ進んでも途中に輪がある。それも同じセルを縁取っている
+                    for seen in [false, true].iter().filter_map(|&r| view.look_aside(from, r)) {
+                        groups.join(i, seen.what.unwrap_or(i));
+                    }
+                } else {
+                    let there = view.surface.point([to, v]);
+                    for seen in [false, true].iter().filter_map(|&up| view.look(there, up, None)) {
+                        groups.join(i, seen.what.unwrap_or(i));
+                    }
+                }
+                if groups.0[i] == groups.0[j] {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// 見えたもの。
+struct Seen {
+    /// 輪の番号。極なら `None`
+    what: Option<usize>,
+    /// そこまでの長さの半分
+    gap: f64,
+    /// 途中の点
+    middle: P3,
+}
+
+/// 曲面と、その上の輪。
+struct View<'a> {
+    surface: &'a Surface,
+    loops: &'a [Vec<Span<'a>>],
 }
 
 /// 縁の上の点 p で、どれだけ右（u の増える向き）へ進んでいるか（−1〜1）。
@@ -120,39 +228,166 @@ fn heading_right(surface: &Surface, span: &Span, s: f64, p: P3) -> f64 {
     dot(velocity, surface.rightward(p)) / norm(velocity)
 }
 
-/// 点から、面の内側を下へ見る。(当たった輪, 高さの差, 間の点)。はっきりしなければ `None`。
-fn look_down(surface: &Surface, loops: &[Vec<Span>], p: P3) -> Option<(usize, f64, P3)> {
-    let right = surface.rightward(p);
-    let [u, v] = surface.uv(p);
-    let mut nearest: Option<(usize, Hit)> = None;
-    let mut hits = Vec::new();
-    for (i, spans) in loops.iter().enumerate() {
-        hits.clear();
-        spans.iter().for_each(|s| s.hits(surface, p, right, &mut hits));
-        for &hit in hits.iter().filter(|h| h.v < v - TOLERANCE) {
-            // 刻みは両方の片側が同じ高さにある。面を縁取るのは、右へ進むほう
-            let nearer = |(_, best): (usize, Hit)| match (hit.v - best.v).abs() < TOLERANCE {
-                true => hit.rightward && !best.rightward,
-                false => hit.v > best.v,
-            };
-            if nearest.is_none_or(nearer) {
-                nearest = Some((i, hit));
+/// 縁の上の点 p で、どれだけ上（v の増える向き）へ進んでいるか（−1〜1）。
+fn climbing(surface: &Surface, span: &Span, s: f64, p: P3) -> f64 {
+    let along = span.range.1 - span.range.0;
+    let velocity = scale(span.curve.velocity(span.range.0 + along * s), along.signum());
+    let up = cross(surface.normal(p), surface.rightward(p));
+    dot(velocity, up) / norm(velocity)
+}
+
+impl View<'_> {
+    /// 縁の点から、面の内側を縦の線に沿って見る（`up` なら上へ）。はっきりしなければ `None`。
+    ///
+    /// `own` は、p の乗っている縁。
+    fn look(&self, p: P3, up: bool, own: Option<&Span>) -> Option<Seen> {
+        let surface = self.surface;
+        let right = surface.rightward(p);
+        let [u, v] = surface.uv(p);
+        let slack = TOLERANCE / surface.climb();
+        let away = |w: f64| {
+            let d = if up { w - v } else { v - w };
+            surface.lap().map_or(d, |lap| d.rem_euclid(lap))
+        };
+        let far = surface.lap().map_or(f64::INFINITY, |lap| lap - slack);
+        let mut nearest: Option<(usize, Hit)> = None;
+        let (mut hits, mut corners) = (Vec::new(), Vec::new());
+        for (i, spans) in self.loops.iter().enumerate() {
+            hits.clear();
+            for span in spans {
+                let first = hits.len();
+                span.hits(surface, p, right, &mut hits, &mut corners);
+                // ほかの縁がすぐそばにある（接する角の近く）と、どちらが先か決まらない
+                let is_own = own.is_some_and(|o| std::ptr::eq(o.curve, span.curve));
+                let close = |h: &Hit| {
+                    let (d, near) = (away(h.v), 20.0 * slack);
+                    d.abs() < near || surface.lap().is_some_and(|lap| lap - d < near)
+                };
+                if own.is_some() && !is_own && hits[first..].iter().any(close) {
+                    return None;
+                }
+            }
+            for &hit in hits.iter().filter(|h| away(h.v) > slack && away(h.v) < far) {
+                // 刻みは両方の片側が同じ高さにある。下にあって面を縁取るのは右へ、上なら左へ進むほう
+                let nearer = |(_, best): (usize, Hit)| match (hit.v - best.v).abs() < slack {
+                    true => hit.rightward != up && best.rightward == up,
+                    false => away(hit.v) < away(best.v),
+                };
+                if nearest.is_none_or(nearer) {
+                    nearest = Some((i, hit));
+                }
             }
         }
+        let (what, end) = match nearest {
+            Some((i, hit)) if hit.rightward != up => (Some(i), hit.v),
+            Some(_) => return None,
+            None => (self.at_pole(u, up), surface.poles()[usize::from(up)]?),
+        };
+        let reach = away(end);
+        // 縁の端や折り返しをかすめるときは、どの縁に当たったか決まらない。縁に沿って下りていることもある
+        let grazes = |e: P3| {
+            let d = away(surface.uv(e)[1]);
+            dot(sub(e, p), right).abs() < 20.0 * TOLERANCE
+                && dot(surface.rightward(e), right) > 0.0
+                && d > slack
+                && d < reach + slack
+        };
+        // 極は、縁の端でも構わない（どの縦の線も、そこへ集まる）
+        let is_pole = |e: P3| {
+            surface
+                .poles()
+                .into_iter()
+                .flatten()
+                .any(|w| (surface.uv(e)[1] - w).abs() < slack)
+        };
+        if corners.into_iter().filter(|&e| !is_pole(e)).any(grazes) {
+            return None;
+        }
+        let middle = surface.point([u, if up { v + reach / 2.0 } else { v - reach / 2.0 }]);
+        Some(Seen {
+            what,
+            gap: reach * surface.climb() / 2.0,
+            middle,
+        })
     }
-    let (i, hit) = nearest.filter(|(_, h)| h.rightward)?;
-    // 縁の端をかすめるときは、どの縁に当たったか決まらない。縁に沿って下りていることもある
-    let grazes = |e: P3| {
-        let d = sub(e, p);
-        let height = surface.uv(e)[1];
-        dot(d, right).abs() < 20.0 * TOLERANCE
-            && dot(surface.normal(e), surface.normal(p)) > 0.0
-            && (hit.v - TOLERANCE..v - TOLERANCE).contains(&height)
-    };
-    if loops.iter().flatten().any(|s| grazes(s.ends[0])) {
-        return None;
+
+    /// 向き u で極に着いたとき、そこを縁取る輪。縁が極を通ると、極のまわりは扇形に分かれて、別々のセルに入る。
+    fn at_pole(&self, u: f64, up: bool) -> Option<usize> {
+        let surface = self.surface;
+        let v = surface.poles()[usize::from(up)]?;
+        let pole = surface.point([0.0, v]);
+        let angle = |s: &Span, k: f64| surface.uv(s.point(k))[0];
+        self.loops.iter().position(|spans| {
+            (0..spans.len()).any(|i| {
+                let (inward, outward) = (&spans[i], &spans[(i + 1) % spans.len()]);
+                if distance(inward.ends[1], pole) > TOLERANCE {
+                    return false;
+                }
+                // 内側は左なので、下の極では入った線から右へ、上の極では左へ、出る線まで
+                let (a, b) = (angle(inward, 0.99), angle(outward, 0.01));
+                let (from, to) = if up { (b, a) } else { (a, b) };
+                let wide = (to - from).rem_euclid(TAU);
+                wide < 1e-6 || (u - from).rem_euclid(TAU) < wide
+            })
+        })
     }
-    Some((i, v - hit.v, surface.point([u, (v + hit.v) / 2.0])))
+
+    /// 輪 i の、右へ進む縁から上を見る。
+    fn above(&self, i: usize) -> Widest {
+        let points = [0.5, 0.27, 0.77].into_iter();
+        let mut seen = points.flat_map(|s| self.loops[i].iter().map(move |span| (span, s)));
+        seen.find_map(|(span, s)| {
+            let from = span.point(s);
+            let seen = (heading_right(self.surface, span, s, from) > 1e-3)
+                .then(|| self.look(from, true, Some(span)))
+                .flatten()?;
+            Some((seen.gap, seen.middle))
+        })
+    }
+
+    /// 同じ高さを (左, 右) へ、輪に当たらずに進める角度。
+    fn clear_width(&self, p: P3) -> (f64, f64) {
+        let [u, v] = self.surface.uv(p);
+        let levels = self
+            .loops
+            .iter()
+            .flatten()
+            .flat_map(|s| s.levels(self.surface, v));
+        let right = levels.map(|(w, _)| (w - u).rem_euclid(TAU));
+        right.fold((TAU, TAU), |(l, r), ahead| (l.min(TAU - ahead), r.min(ahead)))
+    }
+
+    /// 同じ高さを横へ見る（`right` なら右へ）。
+    fn look_aside(&self, p: P3, right: bool) -> Option<Seen> {
+        let surface = self.surface;
+        let [u, v] = surface.uv(p);
+        let sign = if right { 1.0 } else { -1.0 };
+        let slack = TOLERANCE / surface.around(v);
+        let mut nearest: Option<(f64, bool, usize)> = None;
+        for (i, spans) in self.loops.iter().enumerate() {
+            for (w, rising) in spans.iter().flat_map(|s| s.levels(surface, v)) {
+                let ahead = (sign * (w - u)).rem_euclid(TAU);
+                if ahead < slack || ahead > TAU - slack {
+                    continue;
+                }
+                // 刻みは両方の片側が同じ所にある。右にあって面を縁取るのは上へ、左なら下へ進むほう
+                let faces = rising == right;
+                let nearer = |(best, facing, _): (f64, bool, usize)| match (ahead - best).abs() < slack {
+                    true => faces && !facing,
+                    false => ahead < best,
+                };
+                if nearest.is_none_or(nearer) {
+                    nearest = Some((ahead, faces, i));
+                }
+            }
+        }
+        let (ahead, _, i) = nearest.filter(|&(_, faces, _)| faces)?;
+        Some(Seen {
+            what: Some(i),
+            gap: ahead * surface.around(v) / 2.0,
+            middle: surface.point([u + sign * ahead / 2.0, v]),
+        })
+    }
 }
 
 /// 片側をたどって輪にする。

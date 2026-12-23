@@ -346,7 +346,8 @@ impl Kernel {
         let (mut shape, history): (Shape, Vec<Origin>) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::revolve(profile, &regions, axis, degrees)?,
-            Kernel::Brep | Kernel::Prism => {
+            Kernel::Brep => brep::revolve(profile, &regions, axis, degrees)?,
+            Kernel::Prism => {
                 let _ = (regions, degrees);
                 Kernel::unsupported("回転")?
             }

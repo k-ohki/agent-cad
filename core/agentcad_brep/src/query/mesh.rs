@@ -4,14 +4,16 @@
 //!
 //! 面は、曲面を平らに広げた図（横が u、縦が v）の上で三角形に分ける。曲面の種類は見分けない:
 //!
-//! 1. 縁を図に写す。1 周する帯は、下の縁から上の縁へ切れ目を入れて、広げた 1 枚にする
+//! 1. 縁を図に写し、1 枚に広げる（[`super::unroll`]）
 //! 2. 耳刈り法で三角形に分ける（[`super::triangulate`]）
-//! 3. 横に広すぎる辺は曲面から離れるので、向きを替えるか、中点で割る。縁の辺は触らない
+//! 3. 広すぎる辺は曲面から離れるので、向きを替えるか、中点で割る。縁の辺は触らない
 
 use std::collections::{BTreeSet, HashMap};
 
 use super::triangulate::triangulate;
+use super::unroll::Map;
 use crate::error::{Error, Result};
+use crate::geom::Surface;
 use crate::math::*;
 use crate::topo::{Body, Face};
 
@@ -26,15 +28,39 @@ pub struct Mesh {
 
 /// `chord` は、本当の曲面からの離れの上限。
 pub fn mesh(body: &Body, chord: f64) -> Result<Mesh> {
+    // 薄い面では、向かい合う縁の折れ線どうしが交差することがある。そのときは、その面の縁だけを細かくしてやり直す
+    const MOST: usize = 8;
+    let mut finer = vec![1; body.edges().len()];
+    for _ in 0..MOST {
+        match attempt(body, chord, &finer)? {
+            Ok(mesh) => return Ok(mesh),
+            Err(tangled) => {
+                let rims = tangled.iter().flat_map(|f| f.loops.iter().flatten());
+                let mut own: Vec<usize> = rims.map(|c| c.edge.index()).collect();
+                own.sort_unstable();
+                own.dedup();
+                own.into_iter().for_each(|e| finer[e] *= 2);
+            }
+        }
+    }
+    Err(Error::Broken("面を三角形に分けられません".into()))
+}
+
+/// メッシュを作ってみる。縁の折れ線がもつれた面があれば、その面を全部返す。
+fn attempt<'a>(
+    body: &'a Body,
+    chord: f64,
+    finer: &[usize],
+) -> Result<std::result::Result<Mesh, Vec<&'a Face>>> {
     // 頂点の番号は立体の頂点と同じ。その後ろに、エッジの途中の点、面の中の点が続く
     let mut points = body.vertices().to_vec();
     let mut edges = Vec::with_capacity(body.edges().len());
-    for e in body.edges() {
+    for (e, finer) in body.edges().iter().zip(finer) {
         let n = if e.curve.radius() == 0.0 {
             1
         } else {
             let turn = (e.range.1 - e.range.0).abs();
-            (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize
+            (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize * finer
         };
         let first = points.len();
         points.extend((1..n).map(|i| e.point(i as f64 / n as f64)));
@@ -43,221 +69,92 @@ pub fn mesh(body: &Body, chord: f64) -> Result<Mesh> {
         edges.push(std::iter::once(a).chain(inner).chain([b]).collect());
     }
     let mut faces = Vec::with_capacity(body.faces().len());
+    let mut tangled = Vec::new();
     for face in body.faces() {
-        let mut map = Map::unrolled(face, &edges, &points)?;
-        let mut triangles = triangulate(&map.at, &map.loops)
-            .ok_or_else(|| Error::Broken("面を三角形に分けられません".into()))?;
-        let widest = face.surface.widest(chord);
-        if widest.is_finite() {
-            flip_wide(&map, &mut triangles, widest);
-            split_wide(&mut map, &mut triangles, widest, face, &mut points);
-        }
-        faces.push(triangles.iter().map(|t| t.map(|i| map.number[i])).collect());
-    }
-    Ok(Mesh { points, faces, edges })
-}
-
-/// 面を平らに広げた図。外から見た向き（裏返しの面では上下が逆）で、外形が反時計回りになる。
-struct Map {
-    at: Vec<P2>,
-    /// 図の点ごとの、メッシュの点の番号。切れ目の上の点は、図に 2 回現れる
-    number: Vec<usize>,
-    /// 先頭が外形
-    loops: Vec<Vec<usize>>,
-}
-
-/// 図に写した輪。`turns` は、進む間に曲面を何周したか。
-struct Ring {
-    at: Vec<P2>,
-    number: Vec<usize>,
-    turns: i32,
-}
-
-impl Ring {
-    fn area(&self) -> f64 {
-        let n = self.at.len();
-        (0..n)
-            .map(|i| cross2(self.at[i], self.at[(i + 1) % n]))
-            .sum::<f64>()
-            / 2.0
-    }
-
-    /// `ring` を点 `from` から 1 周した点を足す。始まりの点は、最後にもう一度入る。
-    fn follow(&mut self, ring: &Ring, from: usize, by: f64, period: f64) {
-        let n = ring.at.len();
-        for k in from..=from + n {
-            let gone = f64::from(ring.turns) * period * (k / n) as f64;
-            let [u, v] = ring.at[k % n];
-            self.at.push([u + by + gone, v]);
-            self.number.push(ring.number[k % n]);
-        }
-    }
-
-    fn shifted(mut self, by: f64) -> Ring {
-        self.at.iter_mut().for_each(|p| p[0] += by);
-        self
-    }
-}
-
-impl Map {
-    fn unrolled(face: &Face, edges: &[Vec<usize>], points: &[P3]) -> Result<Map> {
-        let period = face.surface.period();
-        let place = |k: usize| {
-            let [u, v] = face.surface.uv(points[k]);
-            [u, if face.flipped { -v } else { v }]
+        let surface = &face.surface;
+        let rim = face.loops.iter().flatten().flat_map(|c| &edges[c.edge.index()]);
+        let far = rim.map(|&k| surface.uv(points[k])[1].abs()).fold(0.0, f64::max);
+        let widest_at = if surface.tallest(chord).is_finite() {
+            0.0
+        } else {
+            far
         };
-        let ring = |l: &Vec<crate::topo::Coedge>| {
-            let mut number: Vec<usize> = Vec::new();
-            for c in l {
-                // 要素の終点は次の要素の始点なので、1 つずつ除く
-                let path = &edges[c.edge.index()];
-                let inner = path.len() - 1;
-                match c.forward {
-                    true => number.extend(&path[..inner]),
-                    false => number.extend(path[1..].iter().rev()),
+        let fine = [surface.widest(chord, widest_at), surface.tallest(chord)];
+        let Some(mut map) = Map::unrolled(body, face, &edges, &mut points, fine)? else {
+            tangled.push(face);
+            continue;
+        };
+        let Some(mut triangles) = triangulate(&map.at, &map.loops) else {
+            tangled.push(face);
+            continue;
+        };
+        if fine[0].is_finite() {
+            let grain = Grain::new(surface, chord, &map);
+            flip_wide(&map, &mut triangles, &grain);
+            split_wide(&mut map, &mut triangles, &grain, &mut points);
+        }
+        let mut triangles: Vec<[usize; 3]> = triangles.iter().map(|t| t.map(|i| map.number[i])).collect();
+        // 極の 1 点を引き伸ばした線の上の三角形は、つぶれている
+        triangles.retain(|[a, b, c]| a != b && b != c && c != a);
+        faces.push(triangles);
+    }
+    Ok(match tangled.is_empty() {
+        true => Ok(Mesh { points, faces, edges }),
+        false => Err(tangled),
+    })
+}
+
+/// 三角形の辺の、許される長さ。
+struct Grain<'a> {
+    surface: &'a Surface,
+    chord: f64,
+    /// 縁の辺が、許される長さの何倍か（1 以上）。縁は隣の面とそろえてあって割れないので、そのそばを縁の半分より細かくしようと
+    /// すると、いつまでも割り終わらない
+    slack: f64,
+    /// 辺の付け替えで使う、面のどこでも同じ物差し。場所ごとに変えると、同じ 4 点の間で付け替えが行き来して終わらない
+    even: P2,
+}
+
+impl Grain<'_> {
+    fn new<'a>(surface: &'a Surface, chord: f64, map: &Map) -> Grain<'a> {
+        let mut out = Grain {
+            surface,
+            chord,
+            slack: 1.0,
+            even: [1.0; 2],
+        };
+        let heights = || map.at.iter().map(|&p| map.uv(p)[1]);
+        let low = heights().fold(f64::INFINITY, f64::min);
+        let high = heights().fold(f64::NEG_INFINITY, f64::max);
+        out.even = [surface.widest(chord, (low + high) / 2.0), surface.tallest(chord)];
+        for l in &map.loops {
+            for (i, &a) in l.iter().enumerate() {
+                let b = l[(i + 1) % l.len()];
+                if map.number[a] != map.number[b] {
+                    out.slack = out.slack.max(out.size(map, a, b) * out.slack);
                 }
             }
-            let mut at: Vec<P2> = number.iter().map(|&k| place(k)).collect();
-            let mut turns = 0;
-            if let Some(period) = period {
-                let near = |u: f64, last: f64| u - ((u - last) / period).round() * period;
-                for i in 1..at.len() {
-                    at[i][0] = near(at[i][0], at[i - 1][0]);
-                }
-                let (first, last) = (at[0][0], at[at.len() - 1][0]);
-                turns = ((near(first, last) - first) / period).round() as i32;
-            }
-            Ring { at, number, turns }
-        };
-        let (mut around, mut rest): (Vec<Ring>, Vec<Ring>) =
-            face.loops.iter().map(ring).partition(|r| r.turns != 0);
-        let outer = match (around.pop(), around.pop(), period) {
-            (None, ..) => {
-                let most = (0..rest.len()).max_by(|&i, &j| rest[i].area().total_cmp(&rest[j].area()));
-                rest.swap_remove(most.unwrap_or_default())
-            }
-            (Some(a), Some(b), Some(period)) if around.is_empty() && a.turns + b.turns == 0 => {
-                let (mut low, high) = if a.turns > 0 { (a, b) } else { (b, a) };
-                loop {
-                    match slit(&low, &high, &rest, period) {
-                        Some(ring) => break ring,
-                        // 穴がほとんど 1 周していて、まっすぐ届かない。穴を下の縁につないで、そこから見る
-                        None => absorb(&mut low, &high, &mut rest, period)
-                            .ok_or_else(|| Error::Broken("1 周する面を切り開けません".into()))?,
-                    }
-                }
-            }
-            _ => return Err(Error::Broken("1 周する面の縁がそろっていません".into())),
-        };
-        let mut map = Map {
-            at: vec![],
-            number: vec![],
-            loops: vec![],
-        };
-        let holes = rest.into_iter().map(|hole| match period {
-            None => hole,
-            Some(period) => {
-                let fits = |k: &f64| {
-                    let p = hole.at[0];
-                    winds_around(&outer.at, [p[0] + k * period, p[1]])
-                };
-                let by = [0.0, 1.0, -1.0, 2.0, -2.0].into_iter().find(fits).unwrap_or(0.0);
-                hole.shifted(by * period)
-            }
-        });
-        let holes: Vec<Ring> = holes.collect();
-        for ring in std::iter::once(outer).chain(holes) {
-            let first = map.at.len();
-            map.at.extend(ring.at);
-            map.number.extend(ring.number);
-            map.loops.push((first..map.at.len()).collect());
         }
-        Ok(map)
+        out
     }
-}
 
-/// 1 周する帯を切り開いて 1 つの輪にする。下の縁を 1 周 → 切れ目 → 上の縁を 1 周 → 切れ目。
-fn slit(low: &Ring, high: &Ring, holes: &[Ring], period: f64) -> Option<Ring> {
-    let walls: Vec<&Ring> = [low, high].into_iter().chain(holes).collect();
-    let (i, j, by) = sight(low, high, &walls, period)?;
-    let mut out = Ring {
-        at: vec![],
-        number: vec![],
-        turns: 0,
-    };
-    // 下は右へ、上は左へ 1 周する。始まりの点を、最後にもう一度置く
-    out.follow(low, i, 0.0, period);
-    out.follow(high, j, by + period, period);
-    Some(out)
-}
-
-/// 見える所にある穴を 1 つ、下の縁につなぐ。下の縁 → 橋 → 穴を 1 周 → 橋 → 下の縁の続き。
-fn absorb(low: &mut Ring, high: &Ring, holes: &mut Vec<Ring>, period: f64) -> Option<()> {
-    let walls: Vec<&Ring> = [&*low, high].into_iter().chain(&*holes).collect();
-    let found = |(h, hole): (usize, &Ring)| Some((h, sight(low, hole, &walls, period)?));
-    let (h, (i, j, by)) = holes.iter().enumerate().find_map(found)?;
-    let hole = holes.swap_remove(h);
-    let mut out = Ring {
-        at: low.at[..=i].to_vec(),
-        number: low.number[..=i].to_vec(),
-        turns: low.turns,
-    };
-    out.follow(&hole, j, by, period);
-    out.at.extend(&low.at[i..]);
-    out.number.extend(&low.number[i..]);
-    *low = out;
-    Some(())
-}
-
-/// 縁 a の点 i から、縁 b の点 j（u を `by` ずらした所）が、どの縁にもさえぎられずに見える組 (i, j, by)。
-fn sight(a: &Ring, b: &Ring, walls: &[&Ring], period: f64) -> Option<(usize, usize, f64)> {
-    let lap = |i: usize, j: usize| ((a.at[i][0] - b.at[j][0]) / period).round() * period;
-    let aside = |i: usize, j: usize| (a.at[i][0] - b.at[j][0] - lap(i, j)).abs();
-    let (n, m) = (a.at.len(), b.at.len());
-    // a の点ごとに、いちばん横にずれない b の点を試す。どれもだめなら、総当たり
-    let nearest = |i: usize| (0..m).min_by(|&j, &k| aside(i, j).total_cmp(&aside(i, k)));
-    let straight = (0..n).filter_map(|i| Some((i, nearest(i)?)));
-    let mut pairs = straight.chain((0..n).flat_map(|i| (0..m).map(move |j| (i, j))));
-    let crosses = |p: P2, q: P2, ring: &Ring| {
-        let n = ring.at.len();
-        (0..n).any(|i| {
-            let (r, mut s) = (ring.at[i], ring.at[(i + 1) % n]);
-            if i + 1 == n {
-                s[0] += f64::from(ring.turns) * period;
-            }
-            // 何周目に写したかで、ずれているかもしれない
-            [-2.0, -1.0, 0.0, 1.0, 2.0].into_iter().any(|k| {
-                let shift = |c: P2| [c[0] + k * period, c[1]];
-                segments_cross(p, q, shift(r), shift(s))
-            })
-        })
-    };
-    let (i, j) = pairs.find(|&(i, j)| {
-        let (p, q) = (a.at[i], [b.at[j][0] + lap(i, j), b.at[j][1]]);
-        p[1] < q[1] && !walls.iter().any(|r| crosses(p, q, r))
-    })?;
-    Some((i, j, lap(i, j)))
-}
-
-/// 2 つの線分が、端以外で交わるか触れるか。
-fn segments_cross(p: P2, q: P2, r: P2, s: P2) -> bool {
-    let turn = |a: P2, b: P2, c: P2| cross2(sub2(b, a), sub2(c, a));
-    let (a, b) = (turn(p, q, r), turn(p, q, s));
-    let (c, d) = (turn(r, s, p), turn(r, s, q));
-    if [p, q].iter().any(|e| *e == r || *e == s) {
-        return false;
+    /// 点 a・b の間の高さで、またいでよい (横, 縦) の長さ。
+    fn step(&self, map: &Map, a: usize, b: usize) -> P2 {
+        let v = (map.uv(map.at[a])[1] + map.uv(map.at[b])[1]) / 2.0;
+        [
+            self.surface.widest(self.chord, v),
+            self.surface.tallest(self.chord),
+        ]
+        .map(|s| s * self.slack)
     }
-    a * b <= 0.0 && c * d <= 0.0 && (a != b || c != d)
-}
 
-/// 点が輪の中にあるか（横切りの偶奇）。
-fn winds_around(ring: &[P2], p: P2) -> bool {
-    let n = ring.len();
-    let crossed = (0..n).filter(|&i| {
-        let (a, b) = (ring[i], ring[(i + 1) % n]);
-        (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
-    });
-    crossed.count() % 2 == 1
+    /// 辺 a-b の長さが、許される長さの何倍か。
+    fn size(&self, map: &Map, a: usize, b: usize) -> f64 {
+        let (p, q, step) = (map.uv(map.at[a]), map.uv(map.at[b]), self.step(map, a, b));
+        ((p[0] - q[0]) / step[0])
+            .abs()
+            .max(((p[1] - q[1]) / step[1]).abs())
+    }
 }
 
 type Sides = HashMap<(usize, usize), usize>;
@@ -281,8 +178,8 @@ fn opposite(t: [usize; 3], a: usize, b: usize) -> usize {
 }
 
 /// 広すぎる辺を、狭くなるなら、両側の三角形の作る四角形のもう 1 本の対角線に替える。
-fn flip_wide(map: &Map, triangles: &mut [[usize; 3]], widest: f64) {
-    let width = |a: usize, b: usize| (map.at[a][0] - map.at[b][0]).abs();
+fn flip_wide(map: &Map, triangles: &mut [[usize; 3]], grain: &Grain) {
+    let width = |a: usize, b: usize| grain.size(map, a, b);
     let turn = |a: usize, b: usize, c: usize| {
         let [a, b, c] = [a, b, c].map(|i| map.at[i]);
         cross2(sub2(b, a), sub2(c, a))
@@ -291,7 +188,7 @@ fn flip_wide(map: &Map, triangles: &mut [[usize; 3]], widest: f64) {
     let mut queue: Vec<(usize, usize)> = sides.keys().copied().filter(|&(a, b)| a < b).collect();
     queue.sort_unstable(); // いつも同じメッシュになるように
     while let Some((a, b)) = queue.pop() {
-        if width(a, b) <= widest {
+        if width(a, b) <= 1.0 {
             continue;
         }
         let (Some(&i), Some(&j)) = (sides.get(&(a, b)), sides.get(&(b, a))) else {
@@ -311,44 +208,112 @@ fn flip_wide(map: &Map, triangles: &mut [[usize; 3]], widest: f64) {
     }
 }
 
-/// まだ広すぎる辺を、広い順に中点で割る。広い順なら、新しくできる辺は必ず元の半分より狭い。
-fn split_wide(
-    map: &mut Map,
-    triangles: &mut Vec<[usize; 3]>,
-    widest: f64,
-    face: &Face,
-    points: &mut Vec<P3>,
-) {
-    let mut sides = sides_of(triangles);
-    let key = |at: &[P2], a: usize, b: usize| {
-        let width = (at[a][0] - at[b][0]).abs();
-        (width > widest * (1.0 + 1e-9)).then(|| (width.to_bits(), a.min(b), a.max(b)))
-    };
-    let all = sides.keys().filter_map(|&(a, b)| key(&map.at, a, b));
-    let mut queue: BTreeSet<(u64, usize, usize)> = all.collect();
-    while let Some((_, a, b)) = queue.pop_last() {
-        let (Some(&i), Some(&j)) = (sides.get(&(a, b)), sides.get(&(b, a))) else {
-            continue; // 縁の辺。隣の面と分け方をそろえてある
+/// 三角形と、その辺から引く表。
+struct Net<'a> {
+    triangles: &'a mut Vec<[usize; 3]>,
+    sides: Sides,
+    grain: &'a Grain<'a>,
+}
+
+impl Net<'_> {
+    /// 辺 a-b の両側の三角形。縁の辺（隣の面と分け方をそろえてある）では `None`。
+    fn beside(&self, a: usize, b: usize) -> Option<(usize, usize)> {
+        Some((*self.sides.get(&(a, b))?, *self.sides.get(&(b, a))?))
+    }
+
+    /// 辺 a-b を点 m で割る。
+    fn split(&mut self, (i, j): (usize, usize), a: usize, b: usize, m: usize) -> [usize; 2] {
+        [(i, a, b), (j, b, a)].map(|(t, from, to)| {
+            let c = opposite(self.triangles[t], a, b);
+            self.sides.remove(&(from, to));
+            self.triangles[t] = [from, m, c];
+            self.triangles.push([m, to, c]);
+            put(&mut self.sides, self.triangles[t], t);
+            put(&mut self.sides, [m, to, c], self.triangles.len() - 1);
+            c
+        })
+    }
+
+    /// 辺 a-b の両側の三角形を合わせた四角形の、もう 1 本の対角線のほうがよければ替える（ドロネーの条件）。替えたら、その両端を返す。
+    ///
+    /// 縦にも曲がる面では、割るだけだと細長い三角形が残り、点が何倍にも増える。
+    fn relax(&mut self, map: &Map, a: usize, b: usize) -> Option<[usize; 2]> {
+        let (i, j) = self.beside(a, b)?;
+        let (c, d) = (
+            opposite(self.triangles[i], a, b),
+            opposite(self.triangles[j], a, b),
+        );
+        // 辺の長さが細かさの何倍かで測った座標
+        let step = self.grain.even;
+        let at = |k: usize| {
+            let [u, v] = map.uv(map.at[k]);
+            [u / step[0], v / step[1]]
         };
+        let turn = |a: usize, b: usize, c: usize| {
+            let [a, b, c] = [a, b, c].map(|k| map.at[k]);
+            cross2(sub2(b, a), sub2(c, a))
+        };
+        if turn(a, d, c) <= 0.0 || turn(d, b, c) <= 0.0 {
+            return None;
+        }
+        // 向かい合う 2 つの角の和が 180° を超えたら替える
+        let angle = |k: usize| {
+            let (p, q) = (sub2(at(a), at(k)), sub2(at(b), at(k)));
+            cross2(p, q).abs().atan2(p[0] * q[0] + p[1] * q[1])
+        };
+        if angle(c) + angle(d) <= std::f64::consts::PI + 1e-9 {
+            return None;
+        }
+        self.sides.remove(&(a, b));
+        self.sides.remove(&(b, a));
+        (self.triangles[i], self.triangles[j]) = ([a, d, c], [d, b, c]);
+        put(&mut self.sides, self.triangles[i], i);
+        put(&mut self.sides, self.triangles[j], j);
+        Some([c, d])
+    }
+}
+
+/// まだ広すぎる辺を、広い順に中点で割る。広い順なら、新しくできる辺は必ず元の半分より狭い。
+fn split_wide(map: &mut Map, triangles: &mut Vec<[usize; 3]>, grain: &Grain, points: &mut Vec<P3>) {
+    let key = |map: &Map, a: usize, b: usize| {
+        let width = grain.size(map, a, b);
+        (width > 1.0 + 1e-9).then(|| (width.to_bits(), a.min(b), a.max(b)))
+    };
+    let bends_both_ways = grain.surface.tallest(grain.chord).is_finite();
+    let sides = sides_of(triangles);
+    let mut edges: Vec<(usize, usize)> = sides.keys().copied().filter(|&(a, b)| a < b).collect();
+    edges.sort_unstable(); // いつも同じメッシュになるように
+    let mut net = Net {
+        triangles,
+        sides,
+        grain,
+    };
+    let mut queue = BTreeSet::new();
+    // 向きを整える。替えた辺のまわりの 4 本を、また調べる
+    let settle = |net: &mut Net, map: &Map, queue: &mut BTreeSet<_>, mut stack: Vec<(usize, usize)>| {
+        while let Some((a, b)) = stack.pop() {
+            if let Some([c, d]) = net.relax(map, a, b) {
+                queue.extend(key(map, c, d));
+                stack.extend([(a, d), (d, b), (b, c), (c, a)]);
+            }
+        }
+    };
+    queue.extend(edges.iter().filter_map(|&(a, b)| key(map, a, b)));
+    if bends_both_ways {
+        settle(&mut net, map, &mut queue, edges);
+    }
+    while let Some((_, a, b)) = queue.pop_last() {
+        let Some(beside) = net.beside(a, b) else { continue };
         let m = map.at.len();
         let [p, q] = [map.at[a], map.at[b]];
         let middle = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0];
         map.at.push(middle);
         map.number.push(points.len());
-        points.push(
-            face.surface
-                .point([middle[0], if face.flipped { -middle[1] } else { middle[1] }]),
-        );
-        for (t, from, to) in [(i, a, b), (j, b, a)] {
-            let c = opposite(triangles[t], a, b);
-            sides.remove(&(from, to));
-            triangles[t] = [from, m, c];
-            triangles.push([m, to, c]);
-            put(&mut sides, triangles[t], t);
-            put(&mut sides, [m, to, c], triangles.len() - 1);
-            queue.extend(key(&map.at, m, c));
+        points.push(grain.surface.point(map.uv(middle)));
+        let [c, d] = net.split(beside, a, b, m);
+        queue.extend([a, b, c, d].into_iter().filter_map(|k| key(map, m, k)));
+        if bends_both_ways {
+            settle(&mut net, map, &mut queue, vec![(a, d), (d, b), (b, c), (c, a)]);
         }
-        queue.extend(key(&map.at, a, m));
-        queue.extend(key(&map.at, m, b));
     }
 }

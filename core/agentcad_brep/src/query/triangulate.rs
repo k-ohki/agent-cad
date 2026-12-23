@@ -23,7 +23,7 @@ pub fn triangulate(points: &[P2], loops: &[Vec<usize>]) -> Option<Vec<[usize; 3]
         let joined = [&ring[..=at], &hole[..], &hole[..1], &ring[at..]].concat();
         ring = joined;
     }
-    Some(clip_ears(points, ring))
+    clip_ears(points, ring)
 }
 
 /// 穴の右端の点 m から見える、輪の頂点（輪の中の位置）。
@@ -57,7 +57,7 @@ fn bridge(points: &[P2], ring: &[usize], m: P2) -> Option<usize> {
     };
     let slope = |r: P2| ((r[1] - m[1]).abs() / (r[0] - m[0]).max(1e-300), distance2(r, m));
     (0..n)
-        .filter(|&k| k == end || (at(k) != p && at(k)[0] > m[0] && inside(at(k))))
+        .filter(|&k| at(k) == p || (at(k)[0] > m[0] && inside(at(k))))
         .filter(|&k| open(k))
         .min_by(|&j, &k| {
             let ((s, d), (t, e)) = (slope(at(j)), slope(at(k)));
@@ -66,8 +66,14 @@ fn bridge(points: &[P2], ring: &[usize], m: P2) -> Option<usize> {
         .or(Some(end))
 }
 
-/// 出っ張った角のうち、ほかの角を含まない三角形（耳）を順に切り落とす。
-fn clip_ears(points: &[P2], mut ring: Vec<usize>) -> Vec<[usize; 3]> {
+/// 出っ張った角のうち、ほかの角を含まない三角形（耳）を順に切り落とす。縁が自分と交差していて、裏返った三角形が要るなら `None`。
+fn clip_ears(points: &[P2], mut ring: Vec<usize>) -> Option<Vec<[usize; 3]>> {
+    // 面積（の 2 倍）が、丸めの誤差で説明できるほど 0 に近いか
+    let is_flat = |t: [usize; 3]| {
+        let [a, b, c] = t.map(|i| points[i]);
+        let longest = distance2(a, b).max(distance2(b, c)).max(distance2(c, a));
+        turn(a, b, c).abs() <= TOLERANCE * longest
+    };
     let mut out = Vec::with_capacity(ring.len());
     let mut k = 0;
     while ring.len() > 3 {
@@ -99,17 +105,46 @@ fn clip_ears(points: &[P2], mut ring: Vec<usize>) -> Vec<[usize; 3]> {
         };
         let order = |i: usize| if i < 2 { first[i] } else { (k + i - 1) % n };
         let from = |test: &dyn Fn(usize) -> bool| (0..n).map(order).find(|&i| test(i));
-        // 縁に触れるだけの角は許す → まっすぐな角（面積 0）を落とす → それも無ければ、いちばんましな角
+        // 縁に触れるだけの角は許す → それも無ければ、まっすぐな角（面積 0）を落とす
         let found = from(&|i| is_ear(i, 0.0))
             .or_else(|| from(&|i| is_ear(i, f64::MIN_POSITIVE)))
-            .or_else(|| (0..n).min_by(|&i, &j| area(i).abs().total_cmp(&area(j).abs())))
-            .unwrap_or(0);
+            .or_else(|| (0..n).find(|&i| is_flat(corner(i))))?;
         out.push(corner(found));
         ring.remove(found);
         k = found;
     }
     if let [a, b, c] = ring[..] {
+        if turn(points[a], points[b], points[c]) < 0.0 && !is_flat([a, b, c]) {
+            return None;
+        }
         out.push([a, b, c]);
     }
-    out
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 高さのそろった細長い穴が並ぶ板。先の橋に使った角が輪に 2 回現れ、次の穴からは片方だけが見える。
+    #[test]
+    fn holes_in_a_row_are_joined_through_the_open_side() {
+        let mut points = vec![[0.0, 0.0], [100.0, 0.0], [100.0, 60.0], [0.0, 60.0]];
+        let mut loops = vec![vec![0, 1, 2, 3]];
+        let mut hole = |[x, y]: P2, [w, h]: P2| {
+            let n = points.len();
+            points.extend([[x + w, y], [x, y], [x, y + h], [x + w, y + h]]);
+            loops.push((n..n + 4).collect());
+        };
+        for k in 0..6 {
+            let x = 10.0 + 14.0 * f64::from(k);
+            hole([x, 5.0], [1.0, 50.0]);
+            hole([x + 5.0, 8.0], [4.0, 2.0]);
+        }
+        let area = |[a, b, c]: [usize; 3]| turn(points[a], points[b], points[c]) / 2.0;
+        let triangles = triangulate(&points, &loops).unwrap();
+        assert!(triangles.iter().all(|&t| area(t) >= 0.0));
+        let total: f64 = triangles.into_iter().map(area).sum();
+        assert!((total - (6000.0 - 6.0 * 58.0)).abs() < 1e-9, "{total}");
+    }
 }

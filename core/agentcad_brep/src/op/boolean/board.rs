@@ -126,7 +126,7 @@ impl Lines {
         for &piece in there.iter() {
             let old = &self.pieces[piece];
             // 両端が同じなので、途中の点で見分ける
-            let near = |s: f64, t: f64| distance(old.at(s), new.at(t)) < 2.0 * TOLERANCE;
+            let near = |s: f64, t: f64| distance(old.at(s), new.at(t)) < JOINT;
             if near(0.5, 0.5) {
                 let forward = if a == b {
                     near(0.25, 0.25)

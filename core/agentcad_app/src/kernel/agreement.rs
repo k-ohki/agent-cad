@@ -168,8 +168,10 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     if (v - w).abs() > 1e-6 * w {
         return Some((format!("!! 体積 {v} / {w}"), time));
     }
-    // スロープの 2 本の辺が一直線に並び、片方だけが壁に隠れる所。solidcore は、見えている面を隠れたほうの名前で呼ぶ
-    if file.to_string_lossy().contains("Mansion/Entrance") {
+    // Entrance: スロープの 2 本の辺が一直線に並び、片方だけが壁に隠れる所。solidcore は、見えている面を隠れたほうの名前で呼ぶ
+    // ほか: 2 つの弧で描いた円を回した溝。まとまった 1 枚に、solidcore は後の弧の名前を付け、先の弧の名前を忘れる
+    const NAMED_APART: [&str; 4] = ["Mansion/Entrance", "OilSeal", "Rings", "BallBearing60"];
+    if NAMED_APART.iter().any(|n| file.to_string_lossy().contains(n)) {
         return Some(("面の名前が違ってよい".into(), time));
     }
     // まとまった面は、どちらの名前が残るかがカーネルで違ってよい。残らなかった名前でも見つかればよい

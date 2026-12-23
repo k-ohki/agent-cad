@@ -40,7 +40,7 @@ pub fn problems(body: &Body) -> Vec<String> {
 fn ends_meet_vertices(body: &Body, out: &mut Vec<String>) {
     for (i, e) in body.edges().iter().enumerate() {
         let off = |k: usize| distance(e.point(k as f64), body.vertex(e.ends[k]));
-        if off(0).max(off(1)) > TOLERANCE {
+        if off(0).max(off(1)) > JOINT {
             out.push(format!("エッジ {i} の端が頂点から離れています"));
         }
         if distance(e.point(0.0), e.point(0.5)) < TOLERANCE / 2.0 {
@@ -71,7 +71,9 @@ fn loops_are_closed(body: &Body, out: &mut Vec<String>) {
             let next = |k: usize| l[(k + 1) % l.len()];
             !l.is_empty() && (0..l.len()).all(|k| body.ends(l[k])[1] == body.ends(next(k))[0])
         };
-        if face.loops.is_empty() || !face.loops.iter().all(closed) {
+        // 輪が無くてよいのは、曲面だけで閉じているとき
+        let is_whole = face.surface.lap().is_some() || face.surface.poles().iter().all(Option::is_some);
+        if (face.loops.is_empty() && !is_whole) || !face.loops.iter().all(closed) {
             out.push(format!("面 {i} の輪が閉じていません"));
         }
     }
@@ -114,12 +116,21 @@ pub fn nesting(body: &Body) -> Result<Vec<Vec<usize>>, String> {
         }
     }
     for i in (0..volumes.len()).filter(|&i| volumes[i] < 0.0) {
-        let face = &body.faces()[body.shells()[i][0].index()];
-        let inside = body.vertex(body.ends(face.loops[0][0])[0]);
+        // 空洞が外の殻に触れていることもあるので、触れていない点で調べる
+        let edges = body.shells()[i]
+            .iter()
+            .flat_map(|f| body.faces()[f.index()].loops.iter().flatten());
+        let points: Vec<P3> = std::iter::once(body.point_on(body.shells()[i][0]))
+            .chain(edges.flat_map(|&c| [0.37, 0.71].map(|s| body.run(c).point(s))))
+            .collect();
         // 囲んでいる殻のうち、いちばん小さいもの
         let holds = |lump: &&mut Vec<usize>| {
             let scene = Scene::of(body, &body.shells()[lump[0]]);
-            matches!(scene.locate(inside), Ok(Place::In))
+            let places = points.iter().map(|&p| scene.locate(p));
+            matches!(
+                places.into_iter().find(|p| !matches!(p, Ok(Place::On))),
+                Some(Ok(Place::In))
+            )
         };
         let around = lumps
             .iter_mut()

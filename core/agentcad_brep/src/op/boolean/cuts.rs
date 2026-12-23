@@ -77,7 +77,7 @@ fn along_curve(board: &mut Board, pair: [usize; 2], curve: &Curve) {
     let [ours, theirs] = [0, 1].map(|k| &board.sheets[k][pair[k]].nodes);
     let on = |&n: &usize| {
         let p = board.lines.nodes[n];
-        distance(curve.point(curve.parameter(p)), p) < 2.0 * TOLERANCE
+        distance(curve.point(curve.parameter(p)), p) < JOINT
     };
     let shared = ours.iter().copied().filter(|n| theirs.contains(n)).filter(on);
     let mut stops: Vec<(f64, usize)> = shared

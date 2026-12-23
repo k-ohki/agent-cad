@@ -1,4 +1,6 @@
-//! 形を作る演算。入力を変えず、新しい立体と、その面ごとの由来を返す。
+//! 形を作る演算。どれも入力を変えない純粋な関数で、結果の面の由来も返す。
 
 pub mod boolean;
 pub mod extrude;
+pub mod outline;
+pub mod revolve;

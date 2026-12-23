@@ -71,6 +71,14 @@ pub fn mesh_volume(mesh: &Mesh) -> f64 {
     mesh.faces.iter().flatten().map(part).sum()
 }
 
+pub fn mesh_area(mesh: &Mesh) -> f64 {
+    let part = |t: &[usize; 3]| {
+        let [a, b, c] = t.map(|i| mesh.points[i]);
+        norm(cross(sub(b, a), sub(c, a))) / 2.0
+    };
+    mesh.faces.iter().flatten().map(part).sum()
+}
+
 /// 体積（公式）= 断面積 × 高さ、メッシュは閉じていて、細かくすると体積が近づく。
 pub fn assert_sound(body: &Body, expected: f64) {
     let volume = mass::volume(body);
@@ -83,9 +91,11 @@ pub fn assert_sound(body: &Body, expected: f64) {
         assert_watertight(&mesh);
         (mesh_volume(&mesh) - expected).abs() / expected
     };
-    let (coarse, fine) = (error(1e-1), error(1e-4));
+    // 縦にも曲がる面は点の数が細かさに反比例して増えるので、ほどほどにする
+    let bends = body.faces().iter().any(|f| f.surface.tallest(1.0).is_finite());
+    let (coarse, fine) = (error(1e-1), error(if bends { 3e-3 } else { 1e-4 }));
     assert!(
-        fine <= coarse + 1e-12 && fine < 1e-3 + 1e-2 / expected,
+        fine <= coarse + 1e-12 && fine < if bends { 1e-2 } else { 1e-3 } + 1e-2 / expected,
         "{coarse} -> {fine}"
     );
 }

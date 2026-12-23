@@ -5,17 +5,27 @@
 //!
 //! 曲面を足すとき: ファイルを 1 つ作って [`Form`] を実装し、[`Surface`] に足し、[`meet`] の表に組を足す。
 
+mod coaxial;
+mod cone;
 mod curve;
 mod cylinder;
 pub mod meet;
 mod plane;
+mod polynomial;
 mod saddle;
 pub mod section;
+mod sphere;
+mod torus;
+mod traced;
 
+pub use cone::Cone;
 pub use curve::Curve;
 pub use cylinder::Cylinder;
 pub use plane::Plane;
 pub use saddle::Saddle;
+pub use sphere::Sphere;
+pub use torus::Torus;
+pub use traced::Traced;
 
 use crate::math::*;
 
@@ -45,20 +55,53 @@ pub trait Form {
 
     fn point(&self, uv: P2) -> P3;
 
-    /// 1 周すると元に戻る曲面なら、u の 1 周分。
+    /// 横に 1 周すると元に戻る曲面なら、u の 1 周分。
     fn period(&self) -> Option<f64>;
 
-    /// u が 1 増えたときに進む長さ。
-    fn stretch(&self) -> f64;
+    /// 縦にも 1 周する曲面（トーラス）なら、v の 1 周分。
+    fn lap(&self) -> Option<f64> {
+        None
+    }
 
-    /// 弦の離れを `chord` 以下にするとき、三角形の辺が u の向きにまたいでよい幅。
-    fn widest(&self, chord: f64) -> f64;
+    /// 縦の線が全部集まる点（球の極、円すいの頂点）の v。[下の端, 上の端]
+    fn poles(&self) -> [Option<f64>; 2] {
+        [None, None]
+    }
+
+    /// 高さ v で、u が 1 増えたときに進む長さ。
+    fn around(&self, v: f64) -> f64;
+
+    /// v が 1 増えたときに進む長さ。
+    fn climb(&self) -> f64 {
+        1.0
+    }
+
+    /// 弦の離れを `chord` 以下にするとき、高さ v で、三角形の辺が u の向きにまたいでよい幅。
+    fn widest(&self, chord: f64, v: f64) -> f64;
+
+    /// 同じく v の向き。
+    fn tallest(&self, _chord: f64) -> f64 {
+        f64::INFINITY
+    }
 
     /// 曲線がこの曲面を通る所。
     fn crossings(&self, curve: &Curve) -> Crossings;
 
-    /// 発散定理の面積分 ∬ (p − from)·n dA を縁の積分に直したときの、点 p・速度 dp での値。
-    fn flux(&self, from: P3, p: P3, dp: P3) -> f64;
+    /// 縦の線に沿って、測り始め（下の極か v = 0）から v まで、(p − from)·n dA を足したもの（u の幅 1 あたり）。
+    fn below(&self, from: P3, uv: P2) -> f64;
+
+    /// 縦にも 1 周する曲面で、縦の 1 周分（`below` の増え方）を u で積分したもの。
+    fn laps(&self, _from: P3, _u: f64) -> f64 {
+        0.0
+    }
+
+    /// 曲面の上に張った網の線（箱 (`center`, `reach`) を通るもの）。ほかの曲面との交わりを探す種になる。
+    fn net(&self, center: P3, reach: f64) -> Vec<Curve>;
+
+    /// 曲面が縁の箱からふくらんで出るときの、曲面まるごとの箱。
+    fn bounds(&self) -> Option<Bounds> {
+        None
+    }
 
     /// 種類と寸法（人が読む用）。
     fn describe(&self) -> String;
@@ -68,6 +111,9 @@ pub trait Form {
 pub enum Surface {
     Plane(Plane),
     Cylinder(Cylinder),
+    Cone(Cone),
+    Sphere(Sphere),
+    Torus(Torus),
 }
 
 impl std::ops::Deref for Surface {
@@ -77,6 +123,9 @@ impl std::ops::Deref for Surface {
         match self {
             Surface::Plane(s) => s,
             Surface::Cylinder(s) => s,
+            Surface::Cone(s) => s,
+            Surface::Sphere(s) => s,
+            Surface::Torus(s) => s,
         }
     }
 }

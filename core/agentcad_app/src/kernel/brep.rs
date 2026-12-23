@@ -1,18 +1,19 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧の断面の押し出しと、そのブーリアン。ほかは「対応していません」と断る。
+//! 今できるのは、線・円弧の断面の押し出し・回転と、そのブーリアン。ほかは「対応していません」と断る。
 
 use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::math::Frame;
 use agentcad_brep::op::boolean::{self, Operation};
-use agentcad_brep::op::extrude::{self, Origin as Source};
+use agentcad_brep::op::outline::Origin as Source;
+use agentcad_brep::op::{extrude, revolve};
 use agentcad_brep::query::mesh::mesh;
 use agentcad_brep::topo::Body;
 
 use super::facemesh::{FaceMesh, TopoEdge};
 use super::profile::{outline, Loop, Profile, Region};
 use super::{Boolean, Origin, Raw, Shape, Sources, Tolerance, CHORD};
-use crate::curves2::Curve;
+use crate::curves2::{Curve, P2};
 use crate::error::{fail, Error, Result};
 use crate::geom::{bounds, distance};
 
@@ -46,9 +47,11 @@ pub(super) fn outlined(l: &Loop, ccw: bool) -> Result<(section::Loop, Vec<String
     Ok(out)
 }
 
-pub fn extrude(profile: &Profile, regions: &[Region], length: f64) -> Result<(Shape, Vec<Origin>)> {
-    let on = &profile.plane;
-    let frame = Frame::new(on.origin, on.x_dir, on.y_dir());
+/// スケッチの要素の名前。[領域][輪][要素]
+type Names = Vec<Vec<Vec<String>>>;
+
+/// 断面の領域と、その要素の名前。
+fn areas(regions: &[Region]) -> Result<(Vec<Area>, Names)> {
     let (mut areas, mut names) = (vec![], vec![]);
     for region in regions {
         let (outer, first) = outlined(region.outer, true)?;
@@ -58,20 +61,49 @@ pub fn extrude(profile: &Profile, regions: &[Region], length: f64) -> Result<(Sh
         areas.push(Area { outer, holes });
         names.push(rest);
     }
-    let (body, sources) = extrude::extrude(&frame, &areas, length.min(0.0), length.max(0.0))?;
-    // スケッチの平面に残るほうの端面が "start"
-    let cap = |at_sketch: bool| Origin::Cap(if at_sketch { "start" } else { "end" });
-    let named = |source: &Source| match *source {
-        Source::Bottom { .. } => cap(length > 0.0),
-        Source::Top { .. } => cap(length < 0.0),
+    Ok((areas, names))
+}
+
+fn frame(profile: &Profile) -> Frame {
+    let on = &profile.plane;
+    Frame::new(on.origin, on.x_dir, on.y_dir())
+}
+
+/// 面の由来に、スケッチの名前を付ける。`ends` は始まりと終わりの端面の名前。
+fn named(sources: &[Source], names: &[Vec<Vec<String>>], ends: [&'static str; 2]) -> Vec<Origin> {
+    let name = |source: &Source| match *source {
+        Source::Bottom { .. } => Origin::Cap(ends[0]),
+        Source::Top { .. } => Origin::Cap(ends[1]),
         Source::Side {
             region,
             outline,
             segment,
         } => Origin::Side(names[region][outline][segment].clone()),
     };
-    let origins = sources.iter().map(named).collect();
-    Ok((shaped(body)?, origins))
+    sources.iter().map(name).collect()
+}
+
+pub fn extrude(profile: &Profile, regions: &[Region], length: f64) -> Result<(Shape, Vec<Origin>)> {
+    let (areas, names) = areas(regions)?;
+    let (body, sources) = extrude::extrude(&frame(profile), &areas, length.min(0.0), length.max(0.0))?;
+    // スケッチの平面に残るほうの端面が "start"
+    let ends = if length > 0.0 {
+        ["start", "end"]
+    } else {
+        ["end", "start"]
+    };
+    Ok((shaped(body)?, named(&sources, &names, ends)))
+}
+
+pub fn revolve(
+    profile: &Profile,
+    regions: &[Region],
+    axis: [P2; 2],
+    degrees: f64,
+) -> Result<(Shape, Vec<Origin>)> {
+    let (areas, names) = areas(regions)?;
+    let (body, sources) = revolve::revolve(&frame(profile), &areas, axis, degrees.to_radians())?;
+    Ok((shaped(body)?, named(&sources, &names, ["start", "end"])))
 }
 
 fn body_of(shape: &Shape) -> Result<&Body> {
@@ -128,10 +160,9 @@ pub fn finer(body: &Body, chord: f64) -> Result<Vec<FaceMesh>> {
     Ok(split(&mesh(body, chord * size_of(body))?))
 }
 
-/// 立体の大きさ（外接箱の対角）。円の途中も見る。
+/// 立体の大きさ（外接箱の対角）。
 fn size_of(body: &Body) -> f64 {
-    let quarters = |e: &agentcad_brep::topo::Edge| [0.0, 0.25, 0.5, 0.75, 1.0].map(|s| e.point(s));
-    let (lo, hi) = bounds(body.edges().iter().flat_map(quarters));
+    let (lo, hi) = bounds(body.outline());
     distance(lo, hi).max(1e-9)
 }
 

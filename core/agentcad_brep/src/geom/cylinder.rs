@@ -2,7 +2,7 @@
 
 use std::f64::consts::TAU;
 
-use super::curve::roots_around;
+use super::curve::on_curve;
 use super::{Crossings, Curve, Form};
 use crate::math::*;
 
@@ -47,11 +47,11 @@ impl Form for Cylinder {
         Some(TAU)
     }
 
-    fn stretch(&self) -> f64 {
+    fn around(&self, _: f64) -> f64 {
         self.radius
     }
 
-    fn widest(&self, chord: f64) -> f64 {
+    fn widest(&self, chord: f64, _: f64) -> f64 {
         widest_step(self.radius, chord)
     }
 
@@ -78,23 +78,32 @@ impl Form for Cylinder {
                     vec![foot - half, foot + half]
                 })
             }
-            _ => {
-                let height = |t: f64| self.height(curve.point(t));
-                if (0..9).all(|k| height(f64::from(k) * 0.7).abs() < TOLERANCE) {
-                    return Crossings::Within;
-                }
-                Crossings::At(roots_around(height))
-            }
+            _ => on_curve(self, curve),
         }
     }
 
-    /// (p − from)·n は u だけの関数 g(u) なので、∬ g du dv = −∮ v g du。
-    fn flux(&self, from: P3, p: P3, dp: P3) -> f64 {
-        let n = self.normal(p);
-        let g = dot(sub(self.frame.origin, from), n) + self.radius;
-        let v = dot(sub(p, self.frame.origin), self.frame.z);
-        // du · 半径 = 横に進んだ長さ
-        -v * g * dot(dp, cross(self.frame.z, n))
+    /// (p − from)·n は u だけで決まる。
+    fn below(&self, from: P3, [u, v]: P2) -> f64 {
+        let d = sub(self.frame.origin, from);
+        let out = dot(d, self.frame.x) * u.cos() + dot(d, self.frame.y) * u.sin();
+        self.radius * v * (out + self.radius)
+    }
+
+    fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
+        const LINES: usize = 48;
+        let middle = dot(sub(center, self.frame.origin), self.frame.z);
+        let upright = (0..LINES).map(|k| Curve::Line {
+            origin: self.point([TAU * k as f64 / LINES as f64, middle]),
+            direction: self.frame.z,
+        });
+        let level = (0..=LINES).map(|k| {
+            let v = middle + reach * (2.0 * k as f64 / LINES as f64 - 1.0);
+            Curve::circle(
+                &self.frame.moved_to(along(self.frame.origin, self.frame.z, v)),
+                self.radius,
+            )
+        });
+        upright.chain(level).collect()
     }
 
     fn describe(&self) -> String {

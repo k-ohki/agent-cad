@@ -2,8 +2,9 @@
 //!
 //! 交わりは、果てのない曲面どうしの、果てのない曲線で答える。面の中に入る部分を選ぶのは、使う側の仕事。
 
-use super::{Curve, Cylinder, Form, Plane, Saddle, Surface};
-use crate::error::{Error, Result};
+use super::traced::trace;
+use super::{coaxial, Cone, Curve, Cylinder, Form, Plane, Saddle, Surface, Torus};
+use crate::error::Result;
 use crate::math::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,7 +26,7 @@ pub struct Near {
 }
 
 impl Near {
-    fn is_parallel(&self, sine: f64) -> bool {
+    pub fn is_parallel(&self, sine: f64) -> bool {
         sine < PARALLEL || sine * self.reach < TOLERANCE / 2.0
     }
 
@@ -42,7 +43,101 @@ pub fn meet(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
             Ok(Along(plane_and_cylinder(a, b, near)))
         }
         (Surface::Cylinder(a), Surface::Cylinder(b)) => cylinders(a, b, near),
+        _ => {
+            if let Some(found) = coaxial::meet(a, b, near) {
+                return Ok(found);
+            }
+            let by_formula = match (a, b) {
+                (Surface::Plane(p), Surface::Cone(c)) | (Surface::Cone(c), Surface::Plane(p)) => {
+                    plane_and_cone(p, c)
+                }
+                (Surface::Plane(p), Surface::Torus(t)) | (Surface::Torus(t), Surface::Plane(p)) => {
+                    plane_along_torus(p, t)
+                }
+                _ => None,
+            };
+            by_formula.map_or_else(|| along_both(a, b, near), |curves| Ok(Along(curves)))
+        }
     }
+}
+
+/// 式の無い組: 片方の曲面に網を張り、もう片方を通る点から追う。
+fn along_both(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
+    // 使う所より少し広く追い、線の端が面の縁より外に出るようにする
+    let reach = near.reach * 1.05 + 1e3 * TOLERANCE;
+    // 小さいほうの曲面に張ると、網の目が細かい
+    let size = |s: &Surface| s.bounds().map_or(f64::INFINITY, |b| distance(b.lo, b.hi));
+    let (a, b) = if size(b) < size(a) { (b, a) } else { (a, b) };
+    let mut lines = a.net(near.center, reach);
+    lines.retain(|l| !matches!(b.crossings(l), super::Crossings::Within));
+    trace(a, b, &lines, near.center, reach).map(Along)
+}
+
+/// 円すいを切る平面。頂点を通れば直線、1 周ぐるりと切れば楕円。開いた曲線（双曲線・放物線）では `None`。
+fn plane_and_cone(plane: &Plane, cone: &Cone) -> Option<Vec<Curve>> {
+    let (n, f, k) = (plane.0.z, &cone.frame, cone.slope);
+    let (lean, height) = (dot(n, f.z), plane.height(f.origin));
+    let across = along(n, f.z, -lean); // 軸に直角な成分
+    let tilt = norm(across);
+    let out = scale(across, 1.0 / tilt);
+    if height.abs() < TOLERANCE {
+        // 母線の向き z + k(out cos t + side sin t) が平面に乗る t
+        let cos = -lean / (k * tilt);
+        if cos.abs() > 1.0 {
+            return Some(vec![]);
+        }
+        let side = cross(f.z, out);
+        let sin = (1.0 - cos * cos).sqrt();
+        let line = |sin: f64| Curve::Line {
+            origin: f.origin,
+            direction: unit(add(f.z, scale(add(scale(out, cos), scale(side, sin)), k))),
+        };
+        return Some(if sin < 1e-9 {
+            vec![line(0.0)]
+        } else {
+            vec![line(-sin), line(sin)]
+        });
+    }
+    // 傾きの向きの 2 本の母線 z ± k·out が、両方とも頂点の先で平面に当たるか
+    let hit = |sign: f64| {
+        let d = along(f.z, out, sign * k);
+        -height / dot(d, n)
+    };
+    let (s, t) = (hit(1.0), hit(-1.0));
+    if (k * tilt - lean.abs()).abs() < 1e-9 || (s > 0.0) != (t > 0.0) {
+        return None;
+    }
+    if s < 0.0 {
+        return Some(vec![]);
+    }
+    let end = |v: f64, sign: f64| along(along(f.origin, f.z, v), out, sign * k * v);
+    let (p, q) = (end(s, 1.0), end(t, -1.0));
+    let center = scale(add(p, q), 0.5);
+    let [x, y, z] = f.local(center);
+    let short = ((k * z).powi(2) - x * x - y * y).max(0.0).sqrt();
+    let y = unit(cross(n, unit(sub(p, q))));
+    Some(vec![Curve::Ellipse {
+        center,
+        x: scale(sub(p, q), 0.5),
+        y: scale(y, short),
+    }])
+}
+
+/// 軸を含む平面で切ったトーラスは、2 つの円。ほかの平面では `None`。
+fn plane_along_torus(plane: &Plane, torus: &Torus) -> Option<Vec<Curve>> {
+    let (n, f) = (plane.0.z, &torus.frame);
+    let is_along = dot(n, f.z).abs() * (torus.major.abs() + torus.minor) < TOLERANCE / 2.0
+        && plane.height(f.origin).abs() < TOLERANCE / 2.0;
+    is_along.then(|| {
+        let out = unit(cross(f.z, n));
+        let circle = |out: P3| {
+            Curve::circle(
+                &Frame::new(along(f.origin, out, torus.major), out, f.z),
+                torus.minor,
+            )
+        };
+        vec![circle(out), circle(scale(out, -1.0))]
+    })
 }
 
 fn planes(a: &Plane, b: &Plane, near: Near) -> Meet {
@@ -149,6 +244,7 @@ fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Result<Meet> {
     }
     match Saddle::between(a, b) {
         Some(curves) => Ok(Along(curves.map(|s| Curve::Saddle(Box::new(s))).to_vec())),
-        None => Err(Error::Unsupported("円筒が別の円筒の縁をかすめる形")),
+        // 細いほうがはみ出して、縁をかすめる形
+        None => along_both(&Surface::Cylinder(a.clone()), &Surface::Cylinder(b.clone()), near),
     }
 }

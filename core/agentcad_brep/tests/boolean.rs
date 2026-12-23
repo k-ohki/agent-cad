@@ -3,12 +3,15 @@
 mod common;
 
 use std::f64::consts::{PI, TAU};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use agentcad_brep::error::{Error, Result};
+use agentcad_brep::geom::section::Segment;
 use agentcad_brep::math::*;
 use agentcad_brep::op::boolean::{boolean, Operation, Sources};
 use agentcad_brep::op::extrude::extrude;
-use agentcad_brep::query::mass::volume;
+use agentcad_brep::op::revolve::revolve;
+use agentcad_brep::query::{mass::volume, mesh::mesh};
 use agentcad_brep::topo::Body;
 use common::*;
 use Operation::{Common, Cut, Union};
@@ -236,21 +239,53 @@ fn nothing_left_is_an_error() {
     assert!(matches!(both(Common, &a, &far), Err(Error::Invalid(_))));
 }
 
-/// でたらめな形と置き方で、体積の式が成り立つ。座標を粗い格子に乗せて、面や辺のぴったり重なる場合も多く作る。
+/// 体積の式（和 = A + B − 積、差 = A − 積）が成り立つ。`check` は、できた立体ごとの検査。断った演算の数を返す。
+fn assert_adds_up(name: &str, a: &Body, b: &Body, check: impl Fn(&Body)) -> usize {
+    let (va, vb) = (volume(a), volume(b));
+    let mut refused = 0;
+    // 断ったときは `None`、何も残らなければ 0
+    let mut made = |operation| match both(operation, a, b) {
+        Ok((body, _)) => {
+            check(&body);
+            Some(volume(&body))
+        }
+        Err(Error::Invalid(_)) => Some(0.0),
+        Err(Error::Unsupported(_)) => {
+            refused += 1;
+            None
+        }
+        Err(e) => panic!("{name} {operation:?}: {e}\n{a}\n{b}"),
+    };
+    let Some(common) = made(Common) else { return 1 };
+    for (operation, expected) in [(Union, va + vb - common), (Cut, va - common)] {
+        if let Some(v) = made(operation) {
+            assert!(
+                (v - expected).abs() < 1e-6 * (va + vb),
+                "{name} {operation:?}: {v} != {expected}\n{a}\n{b}"
+            );
+        }
+    }
+    refused
+}
+
+/// 乱数で決めた数。`snap` なら粗い格子に乗せて、面や辺のぴったり重なる場合を多く作る。
+fn roll(dice: &mut Dice, snap: bool, lo: f64, hi: f64) -> f64 {
+    let v = dice.roll(lo, hi);
+    if snap {
+        v.round()
+    } else {
+        v
+    }
+}
+
+/// でたらめな箱と丸棒の組。
 #[test]
-fn volumes_add_up_for_random_pairs() {
+fn volumes_add_up_for_blocks_and_rods() {
     let mut dice = Dice(5);
     let mut refused = 0;
     for round in 0..300 {
         let mut shape = |snap: bool| {
-            let mut at = |lo: f64, hi: f64| {
-                let v = dice.roll(lo, hi);
-                if snap {
-                    v.round()
-                } else {
-                    v
-                }
-            };
+            let mut at = |lo: f64, hi: f64| roll(&mut dice, snap, lo, hi);
             let center = [at(-3.0, 3.0), at(-3.0, 3.0), at(-3.0, 3.0)];
             let size = [at(2.0, 6.0), at(2.0, 6.0), at(2.0, 6.0)];
             let kind = at(0.0, 3.0) as usize;
@@ -270,35 +305,150 @@ fn volumes_add_up_for_random_pairs() {
         };
         let snap = round % 2 == 0;
         let (a, b) = (shape(snap), shape(snap));
-        let (va, vb) = (volume(&a), volume(&b));
-        let common = match both(Common, &a, &b) {
-            Ok((body, _)) => {
-                assert_sound(&body, volume(&body));
-                volume(&body)
-            }
-            Err(Error::Invalid(_)) => 0.0,
-            Err(Error::Unsupported(_)) => {
-                refused += 1;
-                continue;
-            }
-            Err(e) => panic!("{round}: {e}\n{a}\n{b}"),
-        };
-        for (operation, expected) in [(Union, va + vb - common), (Cut, va - common)] {
-            match both(operation, &a, &b) {
-                Ok((body, _)) => {
-                    let v = volume(&body);
-                    assert!(
-                        (v - expected).abs() < 1e-6 * (va + vb),
-                        "{round} {operation:?}: {v} != {expected}\n{a}\n{b}"
-                    );
-                    assert_sound(&body, v);
-                }
-                Err(Error::Invalid(_)) => assert!(expected < 1e-6, "{round} {operation:?}"),
-                Err(Error::Unsupported(_)) => refused += 1,
-                Err(e) => panic!("{round} {operation:?}: {e}\n{a}\n{b}"),
-            }
+        refused += assert_adds_up(&round.to_string(), &a, &b, |body| {
+            assert_sound(body, volume(body))
+        });
+    }
+    assert!(refused < 10, "{refused}");
+}
+
+/// でたらめな、丸棒・球・円すい・円すい台・輪・箱。
+fn round_shape(dice: &mut Dice, snap: bool) -> Body {
+    let mut at = |lo: f64, hi: f64| roll(dice, snap, lo, hi);
+    let center = [at(-3.0, 3.0), at(-3.0, 3.0), at(-3.0, 3.0)];
+    let [a, b, c] = [at(2.0, 6.0), at(2.0, 6.0), at(2.0, 6.0)];
+    let axis = if snap {
+        let mut axis = [0.0; 3];
+        axis[(at(0.0, 2.9) as usize).min(2)] = 1.0;
+        axis
+    } else {
+        unit([at(-1.0, 1.0), at(-1.0, 1.0), at(0.1, 1.0)])
+    };
+    let kind = at(0.0, 5.99) as usize;
+    let x = sideways(axis);
+    let across = Frame::new(center, x, cross(axis, x));
+    // 断面は (軸からの距離, 高さ)
+    let turned = |outline| {
+        let up = [[0.0, 0.0], [0.0, 1.0]];
+        revolve(&Frame::new(center, x, axis), &[solid(outline)], up, TAU)
+            .unwrap()
+            .0
+    };
+    let arc = |center: P2, radius: f64, start: f64, sweep: f64| Segment::Arc {
+        center,
+        radius,
+        start,
+        sweep,
+    };
+    match kind {
+        0 => rod(center, axis, a / 2.0, 2.0 * b),
+        1 => {
+            let r = a / 1.5;
+            let flat = Segment::Line {
+                start: [0.0, r],
+                end: [0.0, -r],
+            };
+            turned(vec![arc([0.0, 0.0], r, -PI / 2.0, PI), flat])
+        }
+        2 => turned(polygon(&[[0.0, 0.0], [a, 0.0], [0.0, b]])),
+        3 => turned(polygon(&[[0.0, 0.0], [a, 0.0], [a / 2.0, b], [0.0, b]])),
+        4 => turned(vec![arc([a, 0.0], b / 6.5 * 1.9, 0.0, TAU)]),
+        _ => {
+            let outline = solid(rect([-a / 2.0, -b / 2.0], [a, b]));
+            extrude(&across, &[outline], 0.0, c).unwrap().0
         }
     }
-    println!("断った数 {refused}");
-    assert!(refused < 60, "{refused}");
+}
+
+/// 種 `seed` の列の、`round` 番目の組。
+fn round_pairs(seed: u64) -> impl Iterator<Item = (usize, Body, Body)> {
+    let mut dice = Dice(seed * 7919 + 13);
+    (0..).map(move |round| {
+        let snap = round % 2 == 0;
+        let a = round_shape(&mut dice, snap);
+        (round, a, round_shape(&mut dice, snap))
+    })
+}
+
+/// メッシュが閉じていて、体積が弦の離れ × 表面積の範囲で合う。
+fn assert_mesh_fits(body: &Body) {
+    const CHORD: f64 = 0.02;
+    let mesh = mesh(body, CHORD).unwrap_or_else(|e| panic!("{e}\n{body}"));
+    assert_watertight(&mesh);
+    let (exact, rough) = (volume(body), mesh_volume(&mesh));
+    assert!(
+        (exact - rough).abs() < CHORD * mesh_area(&mesh) + 1e-6,
+        "{exact} {rough}\n{body}"
+    );
+}
+
+/// 丸い形の組。1 つ失敗しても止まらず、失敗した組を全部並べる。広く調べるときは種を増やす: `AGENTCAD_SEEDS=60`
+#[test]
+fn volumes_add_up_for_round_shapes() {
+    let seeds = std::env::var("AGENTCAD_SEEDS").ok().and_then(|n| n.parse().ok());
+    let seeds: u64 = seeds.unwrap_or(6);
+    let next = AtomicU64::new(0);
+    let run = || {
+        let (mut refused, mut failed) = (Vec::new(), Vec::new());
+        loop {
+            let seed = next.fetch_add(1, Ordering::Relaxed);
+            if seed >= seeds {
+                return (refused, failed);
+            }
+            for (round, a, b) in round_pairs(seed).take(30) {
+                let name = format!("{seed}/{round}");
+                match std::panic::catch_unwind(|| assert_adds_up(&name, &a, &b, assert_mesh_fits)) {
+                    Ok(0) => {}
+                    Ok(_) => refused.push(name),
+                    Err(_) => failed.push(name),
+                }
+            }
+        }
+    };
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let (refused, failed): (Vec<_>, Vec<_>) = std::thread::scope(|scope| {
+        let all: Vec<_> = (0..workers).map(|_| scope.spawn(run)).collect();
+        all.into_iter().map(|h| h.join().unwrap()).unzip()
+    });
+    let (refused, failed) = (refused.concat(), failed.concat());
+    println!("断った組 {refused:?}");
+    assert!(failed.is_empty(), "失敗した組 {failed:?}");
+    assert!(refused.len() as u64 <= 1 + seeds / 5, "{refused:?}");
+}
+
+/// 一度は失敗した組。どれも、まれな置き方で見つかった。
+#[test]
+fn stubborn_pairs_of_round_shapes() {
+    const PAIRS: [(u64, usize, &str); 13] = [
+        (0, 21, "球の薄い三日月。粗い折れ線では、外形の向きが逆に見える"),
+        (
+            0,
+            32,
+            "縁が円すいの頂点を通り、頂点のまわりが 2 つのセルに分かれる",
+        ),
+        (0, 4, "トーラスの面を、左右両方の側から刻む"),
+        (2, 9, "トーラスの穴が、切り開く線より 1 周下に写る"),
+        (4, 90, "円に双曲線の頂上が接する角"),
+        (6, 63, "管の輪切りの帯に、もう 1 つ穴がある"),
+        (7, 35, "縁が球の極をかすめる"),
+        (8, 1, "円すいの頂点の向こう側を、平面が通る"),
+        (11, 1, "円すいの先が、相手の縁を 0.005 だけ越える"),
+        (22, 20, "弧の横の端が、ちょうど視線の上にある"),
+        (22, 72, "空洞が、外の殻に 1 点で触れる"),
+        (33, 74, "トーラスに、上下対称な 2 つの穴"),
+        (
+            38,
+            21,
+            "円の縁が箱の稜線をかすめ、2 つの交点が 1.25e-6 だけ離れて並ぶ",
+        ),
+    ];
+    std::thread::scope(|scope| {
+        for (seed, round, why) in PAIRS {
+            scope.spawn(move || {
+                let (_, a, b) = round_pairs(seed).nth(round).unwrap();
+                let name = format!("{seed}/{round}（{why}）");
+                assert_eq!(assert_adds_up(&name, &a, &b, assert_mesh_fits), 0, "{name}");
+            });
+        }
+    });
 }

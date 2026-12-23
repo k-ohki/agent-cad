@@ -1,5 +1,7 @@
 //! どのカーネルも満たすべき条件と、実カーネルの形・由来（`docs/SPEC.md` 6 章）。
 
+use std::f64::consts::PI;
+
 use super::profile::{Loop, Segment, SegmentKind};
 use super::*;
 use crate::geom::standard_plane;
@@ -24,6 +26,14 @@ fn circle(tag: &str, center: P2, radius: f64) -> Loop {
         tag: tag.into(),
         points: vec![center],
     }]
+}
+
+fn arc(tag: &str, center: P2, start: P2, end: P2) -> Segment {
+    Segment {
+        kind: SegmentKind::Arc,
+        tag: tag.into(),
+        points: vec![center, start, end],
+    }
 }
 
 fn front(loops: Vec<Loop>) -> Profile {
@@ -130,10 +140,57 @@ fn the_sides_of_a_thin_plate_are_not_caps() {
     }
 }
 
+/// 回転できるカーネル。
+fn revolving() -> impl Iterator<Item = Kernel> {
+    kernels().filter(|&k| k != Kernel::Prism)
+}
+
+#[test]
+fn revolved_faces_are_told_apart() {
+    for (k, angle) in revolving().flat_map(|k| [90.0f64, 200.0, 360.0].map(|a| (k, a))) {
+        let loops = vec![rect("L", [5.0, 0.0], [4.0, 6.0]), circle("C", [7.0, 3.0], 1.0)];
+        let made = k.revolve(&front(loops), [[0.0, 0.0], [0.0, 1.0]], angle).unwrap();
+        assert_eq!(made.history.len(), if angle == 360.0 { 5 } else { 7 });
+        face(&made, &side("C"));
+        assert!(flat(&made, side("L0"), 1, 0.0) && flat(&made, side("L2"), 1, 6.0));
+        if angle < 360.0 {
+            assert!(flat(&made, START, 2, 0.0));
+            let (sin, cos) = angle.to_radians().sin_cos(); // 右ねじ: +X から −Z へ
+            for [x, _, z] in &made.shape.faces()[face(&made, &END)].pos {
+                assert!((x * sin + z * cos).abs() < 1e-6 && x * cos - z * sin > 0.0);
+            }
+        }
+        let turned = angle.to_radians() * 7.0 * (24.0 - PI); // パップスの定理
+        assert!(close(made.shape.volume().unwrap(), turned, 1e-6));
+        for (tag, radius) in [("L3", 5.0), ("L1", 9.0)] {
+            let c = made.shape.face_cylinder(face(&made, &side(tag))).unwrap();
+            assert!((c.radius - radius).abs() < 1e-9 && near(c.direction, [0.0, 1.0, 0.0]));
+        }
+        assert!(made.shape.face_cylinder(face(&made, &side("L0"))).is_none());
+    }
+}
+
+#[test]
+fn a_profile_beyond_the_axis_is_revolved() {
+    for k in revolving() {
+        let outline = vec![
+            Segment::line("L", [-3.0, -1.0], [-3.0, 1.0]),
+            arc("A", [-3.0, 0.0], [-3.0, 1.0], [-3.0, -1.0]),
+        ];
+        let made = k
+            .revolve(&front(vec![outline]), [[0.0, 0.0], [0.0, 1.0]], 90.0)
+            .unwrap();
+        assert_eq!(made.history.len(), 4);
+        face(&made, &side("A"));
+        assert!(flat(&made, START, 2, 0.0) && flat(&made, END, 0, 0.0));
+        let wall = &made.shape.faces()[face(&made, &side("L"))].pos;
+        assert!(wall.iter().all(|p| (p[0].hypot(p[2]) - 3.0).abs() < 1e-6));
+    }
+}
+
 #[cfg(feature = "solidcore")]
 mod solidcore {
     use std::collections::BTreeSet;
-    use std::f64::consts::PI;
 
     use super::*;
     use crate::geom::{add, bounds};
@@ -159,14 +216,6 @@ mod solidcore {
             _ => None,
         };
         made.history.iter().filter_map(of).collect()
-    }
-
-    fn arc(tag: &str, center: P2, start: P2, end: P2) -> Segment {
-        Segment {
-            kind: SegmentKind::Arc,
-            tag: tag.into(),
-            points: vec![center, start, end],
-        }
     }
 
     // ------------------------------------------------------------ 押し出し（D81）
@@ -216,47 +265,6 @@ mod solidcore {
 
     // ------------------------------------------------------------ 回転・スイープ（D84）
     /// 矩形（r 5〜9、y 0〜6）に丸い穴のある断面を y 軸のまわりに回す。1 周なら端面は無い。
-    #[test]
-    fn revolved_faces_are_told_apart() {
-        for angle in [90.0f64, 200.0, 360.0] {
-            let loops = vec![rect("L", [5.0, 0.0], [4.0, 6.0]), circle("C", [7.0, 3.0], 1.0)];
-            let made = K.revolve(&front(loops), [[0.0, 0.0], [0.0, 1.0]], angle).unwrap();
-            assert_eq!(made.history.len(), if angle == 360.0 { 5 } else { 7 });
-            face(&made, &side("C"));
-            assert!(flat(&made, side("L0"), 1, 0.0) && flat(&made, side("L2"), 1, 6.0));
-            if angle < 360.0 {
-                assert!(flat(&made, START, 2, 0.0));
-                let (sin, cos) = angle.to_radians().sin_cos(); // 右ねじ: +X から −Z へ
-                for [x, _, z] in &made.shape.faces()[face(&made, &END)].pos {
-                    assert!((x * sin + z * cos).abs() < 1e-6 && x * cos - z * sin > 0.0);
-                }
-            }
-            let turned = angle.to_radians() * 7.0 * (24.0 - PI); // パップスの定理
-            assert!(close(volume(&made.shape), turned, 1e-6));
-            for (tag, radius) in [("L3", 5.0), ("L1", 9.0)] {
-                let c = made.shape.face_cylinder(face(&made, &side(tag))).unwrap();
-                assert!((c.radius - radius).abs() < 1e-9 && near(c.direction, [0.0, 1.0, 0.0]));
-            }
-            assert!(made.shape.face_cylinder(face(&made, &side("L0"))).is_none());
-        }
-    }
-
-    #[test]
-    fn a_profile_beyond_the_axis_is_revolved() {
-        let outline = vec![
-            Segment::line("L", [-3.0, -1.0], [-3.0, 1.0]),
-            arc("A", [-3.0, 0.0], [-3.0, 1.0], [-3.0, -1.0]),
-        ];
-        let made = K
-            .revolve(&front(vec![outline]), [[0.0, 0.0], [0.0, 1.0]], 90.0)
-            .unwrap();
-        assert_eq!(made.history.len(), 4);
-        face(&made, &side("A"));
-        assert!(flat(&made, START, 2, 0.0) && flat(&made, END, 0, 0.0));
-        let wall = &made.shape.faces()[face(&made, &side("L"))].pos;
-        assert!(wall.iter().all(|p| (p[0].hypot(p[2]) - 3.0).abs() < 1e-6));
-    }
-
     /// YZ 平面の矩形（u = Y、v = Z）を、正面の経路に沿って +X へ掃引する。
     fn swept(half: P2, path: Loop) -> Result<Made> {
         let plane = Plane {

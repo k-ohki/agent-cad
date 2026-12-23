@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use crate::error::{Error, Result};
 use crate::geom::{Curve, Surface};
 use crate::math::*;
-use crate::query::locate::Span;
+use crate::query::locate::{Patch, Place, Span};
 
 /// 番号の型。面の番号でエッジを引くような取り違えを、コンパイラに見つけさせる。
 macro_rules! id {
@@ -65,7 +65,7 @@ pub struct Coedge {
 /// 曲面のうち、輪で囲まれた部分。
 ///
 /// 輪は、外から見て材料のある側（面の内側）を左に見て進む。平面の面では先頭の輪が外形。円筒を一周する面には
-/// 外形も継ぎ目も無く、上下の 2 つの輪で縁取る。
+/// 外形も継ぎ目も無く、上下の 2 つの輪で縁取る。まるごとの球やトーラスには、輪が無い。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Face {
     pub surface: Surface,
@@ -116,6 +116,50 @@ impl Body {
             curve: &e.curve,
             range: e.range,
             ends: e.ends.map(|v| self.vertex(v)),
+        }
+    }
+
+    /// 輪がエッジを使う向きにそろえた、縁の一部。
+    pub fn run(&self, c: Coedge) -> Span<'_> {
+        let Span { curve, range, ends } = self.span(c.edge);
+        match c.forward {
+            true => Span { curve, range, ends },
+            false => Span {
+                curve,
+                range: (range.1, range.0),
+                ends: [ends[1], ends[0]],
+            },
+        }
+    }
+
+    /// 大きさを見積もるための点: エッジの途中と、縁からふくらむ面の途中。
+    pub fn outline(&self) -> Vec<P3> {
+        let quarters = |e: &Edge| [0.0, 0.25, 0.5, 0.75, 1.0].map(|s| e.point(s));
+        let mut out: Vec<P3> = self.edges.iter().flat_map(quarters).collect();
+        for (i, face) in self.faces.iter().enumerate() {
+            let Some(whole) = face.surface.bounds() else {
+                continue;
+            };
+            // 箱の中心から、箱の面の真ん中へ向かう点を、面の上へ寄せる
+            let patch = Patch::new(self, FaceId(i as u32));
+            for (k, side) in [0, 1, 2].into_iter().flat_map(|k| [(k, whole.lo), (k, whole.hi)]) {
+                let mut p = scale(add(whole.lo, whole.hi), 0.5);
+                p[k] = side[k];
+                let p = along(p, face.surface.normal(p), -face.surface.height(p));
+                if patch.locate(p) != Place::Out {
+                    out.push(p);
+                }
+            }
+        }
+        out
+    }
+
+    /// 面の上の点（どれか 1 つ）。
+    pub fn point_on(&self, id: FaceId) -> P3 {
+        let face = &self.faces[id.index()];
+        match face.loops.first() {
+            Some(l) => self.vertex(self.ends(l[0])[0]),
+            None => face.surface.point([0.0, 0.0]),
         }
     }
 

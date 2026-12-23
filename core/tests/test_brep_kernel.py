@@ -1,4 +1,4 @@
-"""自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は押し出しとブーリアン。"""
+"""自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は押し出し・回転とブーリアン。"""
 
 import math
 
@@ -42,6 +42,29 @@ def test_touching_outlines_and_a_cut_through_the_api():
     assert st["tree"][-1]["state"] == "ok"
     assert st["volume"] == pytest.approx(6000 - 20 * math.pi, rel=1e-9)
     assert "E[Extrude1/start|Extrude2/side/C2]" in "".join(st["mesh"]["edge_names"])
+
+
+def test_a_turned_part_with_a_cross_hole_through_the_api():
+    """円すいと円弧を含む断面を回し、横から穴をあける。"""
+    call = App("brep").call
+    doc = call("doc.new", {"name": "Own"})["doc"]
+    on = lambda m, **p: call(m, {"doc": doc, **p})
+    on("sketch.new", plane={"plane": "Front"})
+    on("sketch.add", kind="line", points=[[0, 0], [0, 20]], construction=True)
+    outline = [[4, 0], [12, 0], [8, 10], [4, 10]]
+    for p, q in zip(outline, outline[1:] + outline[:1], strict=True):
+        on("sketch.add", kind="line", points=[p, q])
+    on("sketch.end")
+    st = on("feature.add", type="revolve", sketch="Sketch1", axis_line="L3", angle=360)
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    solid = math.pi * 10 * (12**2 + 12 * 8 + 8**2) / 3 - math.pi * 4**2 * 10
+    assert st["volume"] == pytest.approx(solid, rel=1e-12)
+    on("sketch.new", plane={"plane": "Front"})
+    on("sketch.add", kind="circle", points=[[0, 4], [2, 4]])
+    on("sketch.end")
+    st = on("feature.add", type="extrude", sketch="Sketch2", distance=30, op="cut", end="mid")
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    assert solid - math.pi * 4 * 24 < st["volume"] < solid - math.pi * 4 * 10
 
 
 def test_what_it_cannot_do_yet_is_an_error_not_a_wrong_shape():
