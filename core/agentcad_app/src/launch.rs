@@ -13,7 +13,7 @@ use crate::workspace::Workspace;
 
 const USAGE: &str = "使い方: agentcad [オプション]
   --port 番号          待ち受けるポート（既定 8710。0 なら空いているポート）
-  --kernel 名前        形状カーネル（auto / solidcore / prism）
+  --kernel 名前        形状カーネル（auto / solidcore / brep / prism）
   --demo [plate|car]   デモ部品を開いて始める
   --no-browser         ブラウザを開かない
   --exit-with-stdin    標準入力が閉じたら終わる（スクリプトから起動したとき、スクリプトが落ちても残さないため）";

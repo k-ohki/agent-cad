@@ -1,0 +1,239 @@
+//! 位相: 頂点・エッジ・面のつながり。
+//!
+//! ```text
+//! Body ─ Shell ─ Face ─ Loop ─ Coedge ─ Edge ─ Vertex
+//!                 │                      │       │
+//!              Surface                 Curve    点      ← 幾何
+//! ```
+//!
+//! 面は輪で縁取られ、輪はエッジを向きつきで使う（[`Coedge`]）。閉じた立体では、どのエッジもちょうど 2 回、
+//! 逆向きに使われる。この 1 つの決まりが、面のつながりのほとんどすべてを表す。
+
+use crate::check;
+use crate::error::{Error, Result};
+use crate::geom::{Curve, Surface};
+use crate::math::P3;
+
+/// 番号の型。面の番号でエッジを引くような取り違えを、コンパイラに見つけさせる。
+macro_rules! id {
+    ($($(#[$doc:meta])* $name:ident),*) => {$(
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $name(pub u32);
+        impl $name {
+            pub fn index(self) -> usize {
+                self.0 as usize
+            }
+        }
+    )*};
+}
+id!(
+    /// 頂点の番号
+    VertexId,
+    /// エッジの番号
+    EdgeId,
+    /// 面の番号
+    FaceId
+);
+
+/// 曲線を `range.0` から `range.1` まで進む線（減る向きでもよい）。両端が同じ頂点なら閉じた線（円）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Edge {
+    pub curve: Curve,
+    pub range: (f64, f64),
+    pub ends: [VertexId; 2],
+}
+
+impl Edge {
+    /// s は始点 0 → 終点 1。
+    pub fn point(&self, s: f64) -> P3 {
+        self.curve.point(self.range.0 + (self.range.1 - self.range.0) * s)
+    }
+}
+
+/// 輪がエッジを使う 1 回分。`forward` でなければ逆にたどる。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Coedge {
+    pub edge: EdgeId,
+    pub forward: bool,
+}
+
+/// 曲面のうち、輪で囲まれた部分。
+///
+/// 輪は、外から見て材料のある側（面の内側）を左に見て進む。平面の面では先頭の輪が外形。円筒を一周する面には
+/// 外形も継ぎ目も無く、上下の 2 つの輪で縁取る。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Face {
+    pub surface: Surface,
+    /// 立体の外向きが、曲面の法線と逆か（穴の壁など）
+    pub flipped: bool,
+    pub loops: Vec<Vec<Coedge>>,
+}
+
+/// 閉じた立体。作ったあとは変わらない。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Body {
+    vertices: Vec<P3>,
+    edges: Vec<Edge>,
+    faces: Vec<Face>,
+    shells: Vec<Vec<FaceId>>,
+}
+
+impl Body {
+    pub fn vertices(&self) -> &[P3] {
+        &self.vertices
+    }
+
+    pub fn edges(&self) -> &[Edge] {
+        &self.edges
+    }
+
+    pub fn faces(&self) -> &[Face] {
+        &self.faces
+    }
+
+    /// つながった面の組。
+    pub fn shells(&self) -> &[Vec<FaceId>] {
+        &self.shells
+    }
+
+    pub fn vertex(&self, id: VertexId) -> P3 {
+        self.vertices[id.index()]
+    }
+
+    pub fn edge(&self, id: EdgeId) -> &Edge {
+        &self.edges[id.index()]
+    }
+
+    /// Coedge の進む向きでの、始点と終点。
+    pub fn ends(&self, c: Coedge) -> [VertexId; 2] {
+        let [a, b] = self.edge(c.edge).ends;
+        if c.forward {
+            [a, b]
+        } else {
+            [b, a]
+        }
+    }
+
+    /// エッジごとの、両側の面。先が、エッジを正の向きに使う面。
+    pub fn sides(&self) -> Vec<[FaceId; 2]> {
+        let mut out = vec![[FaceId(u32::MAX); 2]; self.edges.len()];
+        for (i, face) in self.faces.iter().enumerate() {
+            for c in face.loops.iter().flatten() {
+                out[c.edge.index()][usize::from(!c.forward)] = FaceId(i as u32);
+            }
+        }
+        out
+    }
+}
+
+/// 作りかけの立体。部品を足していき、[`Draft::finish`] で検査を通ったものだけが [`Body`] になる。
+#[derive(Clone, Debug, Default)]
+pub struct Draft {
+    pub vertices: Vec<P3>,
+    pub edges: Vec<Edge>,
+    pub faces: Vec<Face>,
+}
+
+impl Draft {
+    pub fn vertex(&mut self, p: P3) -> VertexId {
+        self.vertices.push(p);
+        VertexId(self.vertices.len() as u32 - 1)
+    }
+
+    pub fn edge(&mut self, curve: Curve, range: (f64, f64), ends: [VertexId; 2]) -> EdgeId {
+        self.edges.push(Edge { curve, range, ends });
+        EdgeId(self.edges.len() as u32 - 1)
+    }
+
+    pub fn face(&mut self, surface: Surface, flipped: bool, loops: Vec<Vec<Coedge>>) -> FaceId {
+        self.faces.push(Face {
+            surface,
+            flipped,
+            loops,
+        });
+        FaceId(self.faces.len() as u32 - 1)
+    }
+
+    /// 検査して立体にする。
+    pub fn finish(self) -> Result<Body> {
+        // 番号が範囲の中にあることだけは、つながりをたどる前に確かめる
+        check::references(&self).map_err(Error::Broken)?;
+        let shells = shells(&self);
+        let Draft {
+            vertices,
+            edges,
+            faces,
+        } = self;
+        let body = Body {
+            vertices,
+            edges,
+            faces,
+            shells,
+        };
+        match check::problems(&body).as_slice() {
+            [] => Ok(body),
+            found => Err(Error::Broken(found.join(" / "))),
+        }
+    }
+}
+
+/// エッジを共有してつながった面の組。
+fn shells(draft: &Draft) -> Vec<Vec<FaceId>> {
+    let mut users = vec![Vec::new(); draft.edges.len()];
+    let edges_of = |f: usize| draft.faces[f].loops.iter().flatten().map(|c| c.edge.index());
+    for f in 0..draft.faces.len() {
+        edges_of(f).for_each(|e| users[e].push(f));
+    }
+    let mut seen = vec![false; draft.faces.len()];
+    let mut out = Vec::new();
+    for seed in 0..draft.faces.len() {
+        let (mut shell, mut stack) = (Vec::new(), vec![seed]);
+        while let Some(f) = stack.pop() {
+            if !std::mem::replace(&mut seen[f], true) {
+                shell.push(FaceId(f as u32));
+                stack.extend(edges_of(f).flat_map(|e| &users[e]));
+            }
+        }
+        if !shell.is_empty() {
+            shell.sort_unstable();
+            out.push(shell);
+        }
+    }
+    out
+}
+
+/// 中身を人が読める形で書く（`cargo run -p agentcad-brep --example tour`）。
+impl std::fmt::Display for Body {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let point = |p: P3| {
+            let [x, y, z] = p.map(|v| (v * 1e3).round() / 1e3 + 0.0);
+            format!("({x}, {y}, {z})")
+        };
+        for (i, &p) in self.vertices.iter().enumerate() {
+            writeln!(f, "vertex {i}  {}", point(p))?;
+        }
+        for (i, e) in self.edges.iter().enumerate() {
+            let kind = match &e.curve {
+                Curve::Line { .. } => "line  ".to_string(),
+                Curve::Circle { radius, .. } => format!("circle r={radius}"),
+            };
+            writeln!(f, "edge {i}  {kind}  v{} -> v{}", e.ends[0].0, e.ends[1].0)?;
+        }
+        for (i, face) in self.faces.iter().enumerate() {
+            let kind = match &face.surface {
+                Surface::Plane(_) => "plane".to_string(),
+                Surface::Cylinder { radius, .. } => format!("cylinder r={radius}"),
+            };
+            let sign = |c: &Coedge| format!("{}e{}", if c.forward { '+' } else { '-' }, c.edge.0);
+            let loops = face.loops.iter().map(|l| {
+                let steps: Vec<String> = l.iter().map(sign).collect();
+                format!("[{}]", steps.join(" "))
+            });
+            let loops = loops.collect::<Vec<_>>().join(" ");
+            let side = if face.flipped { " flipped" } else { "" };
+            writeln!(f, "face {i}  {kind}{side}  {loops}")?;
+        }
+        Ok(())
+    }
+}

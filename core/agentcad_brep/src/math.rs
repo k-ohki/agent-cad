@@ -1,0 +1,93 @@
+//! ベクトルと座標系、許容誤差。長さは mm、角度は rad。
+
+pub type P2 = [f64; 2];
+pub type P3 = [f64; 3];
+
+/// これより近い 2 点は同じ点とみなす（mm）。カーネルの中の「等しい」は、すべてこの値で決める。
+pub const TOLERANCE: f64 = 1e-6;
+
+pub fn add(a: P3, b: P3) -> P3 {
+    std::array::from_fn(|k| a[k] + b[k])
+}
+
+pub fn sub(a: P3, b: P3) -> P3 {
+    std::array::from_fn(|k| a[k] - b[k])
+}
+
+pub fn scale(a: P3, s: f64) -> P3 {
+    a.map(|v| v * s)
+}
+
+/// a から d の向きへ t 進んだ点。
+pub fn along(a: P3, d: P3, t: f64) -> P3 {
+    add(a, scale(d, t))
+}
+
+pub fn dot(a: P3, b: P3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+pub fn cross(a: P3, b: P3) -> P3 {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+pub fn norm(a: P3) -> f64 {
+    dot(a, a).sqrt()
+}
+
+pub fn distance(a: P3, b: P3) -> f64 {
+    norm(sub(a, b))
+}
+
+pub fn sub2(a: P2, b: P2) -> P2 {
+    [a[0] - b[0], a[1] - b[1]]
+}
+
+/// 平面の外積（a から b へ反時計回りなら正）。
+pub fn cross2(a: P2, b: P2) -> f64 {
+    a[0] * b[1] - a[1] * b[0]
+}
+
+pub fn distance2(a: P2, b: P2) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+/// 右手系の座標系。x・y・z は互いに直角な単位ベクトル。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frame {
+    pub origin: P3,
+    pub x: P3,
+    pub y: P3,
+    pub z: P3,
+}
+
+impl Frame {
+    /// x・y から（z は x × y）。
+    pub fn new(origin: P3, x: P3, y: P3) -> Frame {
+        Frame {
+            origin,
+            x,
+            y,
+            z: cross(x, y),
+        }
+    }
+
+    /// この座標系の (u, v, w) の点。
+    pub fn point(&self, [u, v]: P2, w: f64) -> P3 {
+        along(along(along(self.origin, self.x, u), self.y, v), self.z, w)
+    }
+
+    /// 点の、この座標系での座標。
+    pub fn local(&self, p: P3) -> P3 {
+        let d = sub(p, self.origin);
+        [dot(d, self.x), dot(d, self.y), dot(d, self.z)]
+    }
+
+    pub fn moved_to(&self, origin: P3) -> Frame {
+        Frame { origin, ..*self }
+    }
+}

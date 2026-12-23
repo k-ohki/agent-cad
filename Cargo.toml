@@ -2,7 +2,7 @@
 # 何も付けずに cargo build / run / test とすると本体（agentcad-app）だけが対象になる。デスクトップ版は app フォルダの pnpm tauri から
 [workspace]
 resolver = "2"
-members = ["core/agentcad_core", "core/agentcad_kernel", "core/agentcad_app", "app/src-tauri"]
+members = ["core/agentcad_core", "core/agentcad_brep", "core/agentcad_kernel", "core/agentcad_app", "app/src-tauri"]
 default-members = ["core/agentcad_app"]
 
 [profile.dev]

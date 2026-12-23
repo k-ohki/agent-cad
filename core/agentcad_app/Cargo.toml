@@ -16,6 +16,7 @@ name = "agentcad"
 path = "src/main.rs"
 
 [dependencies]
+agentcad-brep = { path = "../agentcad_brep" }
 agentcad-core = { path = "../agentcad_core" }
 agentcad-kernel = { path = "../agentcad_kernel", optional = true }
 base64 = "0.22"

@@ -1,0 +1,125 @@
+//! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
+//!
+//! 今できるのは、線・円弧の断面の押し出しだけ。ほかは「対応していません」と断る。
+
+use agentcad_brep::body::Body;
+use agentcad_brep::extrude::{self, Origin as Source};
+use agentcad_brep::math::Frame;
+use agentcad_brep::mesh::mesh;
+use agentcad_brep::section::{self, Region as Area};
+
+use super::facemesh::{FaceMesh, TopoEdge};
+use super::profile::{outline, Loop, Profile, Region};
+use super::{Origin, Raw, Shape, Tolerance, CHORD};
+use crate::curves2::Curve;
+use crate::error::{fail, Error, Result};
+use crate::geom::{bounds, distance};
+
+impl From<agentcad_brep::error::Error> for Error {
+    fn from(e: agentcad_brep::error::Error) -> Error {
+        Error(e.to_string())
+    }
+}
+
+/// 輪の要素と、要素ごとのスケッチの名前。
+fn outlined(l: &Loop, ccw: bool) -> Result<(section::Loop, Vec<String>)> {
+    let mut out = (vec![], vec![]);
+    for (segment, curve) in outline(l, ccw) {
+        out.0.push(match curve {
+            Curve::Line { start, end } => section::Segment::Line { start, end },
+            Curve::Arc {
+                center,
+                radius,
+                start_angle: start,
+                sweep,
+            } => section::Segment::Arc {
+                center,
+                radius,
+                start,
+                sweep,
+            },
+            Curve::Spline(_) => fail!("自前のカーネルはまだスプラインに対応していません"),
+        });
+        out.1.push(segment.tag.clone());
+    }
+    Ok(out)
+}
+
+pub fn extrude(profile: &Profile, regions: &[Region], length: f64) -> Result<(Shape, Vec<Origin>)> {
+    let on = &profile.plane;
+    let frame = Frame::new(on.origin, on.x_dir, on.y_dir());
+    let (mut areas, mut names) = (vec![], vec![]);
+    for region in regions {
+        let (outer, first) = outlined(region.outer, true)?;
+        let holes = region.holes.iter().map(|h| outlined(h, false));
+        let (holes, mut rest): (Vec<_>, Vec<_>) = holes.collect::<Result<Vec<_>>>()?.into_iter().unzip();
+        rest.insert(0, first);
+        areas.push(Area { outer, holes });
+        names.push(rest);
+    }
+    let (body, sources) = extrude::extrude(&frame, &areas, length.min(0.0), length.max(0.0))?;
+    // スケッチの平面に残るほうの端面が "start"
+    let cap = |at_sketch: bool| Origin::Cap(if at_sketch { "start" } else { "end" });
+    let named = |source: &Source| match *source {
+        Source::Bottom { .. } => cap(length > 0.0),
+        Source::Top { .. } => cap(length < 0.0),
+        Source::Side {
+            region,
+            outline,
+            segment,
+        } => Origin::Side(names[region][outline][segment].clone()),
+    };
+    let origins = sources.iter().map(named).collect();
+    Ok((shaped(body)?, origins))
+}
+
+/// 立体を、表示用のメッシュとエッジの付いた形にする。
+fn shaped(body: Body) -> Result<Shape> {
+    let size = size_of(&body);
+    let whole = mesh(&body, CHORD * size)?;
+    let sides = body.sides();
+    let edge = |(i, line): (usize, &Vec<usize>)| {
+        let points: Vec<_> = line.iter().map(|&k| whole.points[k]).collect();
+        TopoEdge {
+            faces: (sides[i][0].index(), sides[i][1].index()),
+            segments: points.windows(2).map(|w| [w[0], w[1]]).collect(),
+            mid: body.edges()[i].point(0.5),
+            source: vec![i],
+        }
+    };
+    let edges = whole.edges.iter().enumerate().map(edge).collect();
+    let faces = split(&whole);
+    Ok(Shape::new(
+        Raw::Brep(Box::new(body)),
+        faces,
+        Tolerance::of_size(size),
+        Some(edges),
+    ))
+}
+
+/// 細かさを変えたメッシュ（書き出し用）。
+pub fn finer(body: &Body, chord: f64) -> Result<Vec<FaceMesh>> {
+    Ok(split(&mesh(body, chord * size_of(body))?))
+}
+
+/// 立体の大きさ（外接箱の対角）。円の途中も見る。
+fn size_of(body: &Body) -> f64 {
+    let quarters = |e: &agentcad_brep::body::Edge| [0.0, 0.25, 0.5, 0.75, 1.0].map(|s| e.point(s));
+    let (lo, hi) = bounds(body.edges().iter().flat_map(quarters));
+    distance(lo, hi).max(1e-9)
+}
+
+/// 全体で点を共有するメッシュを、面ごとに分ける。
+fn split(whole: &agentcad_brep::mesh::Mesh) -> Vec<FaceMesh> {
+    let own = |triangles: &Vec<[usize; 3]>| {
+        let mut used: Vec<usize> = triangles.iter().flatten().copied().collect();
+        used.sort_unstable();
+        used.dedup();
+        let number = |k: usize| used.binary_search(&k).unwrap_or_default();
+        FaceMesh {
+            pos: used.iter().map(|&k| whole.points[k]).collect(),
+            tri: triangles.iter().map(|t| t.map(number)).collect(),
+        }
+    };
+    whole.faces.iter().map(own).collect()
+}

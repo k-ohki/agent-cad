@@ -231,10 +231,11 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
 | R8 | 速度 |
 
 - 受け入れ: `agentcad_app/src/kernel/tests.rs`（どのカーネルにも同じ条件を課す。簡易カーネルにできない演算は省く）
-- 選び方: `--kernel auto|solidcore|prism`。auto は solidcore → prism の順で、ビルドに入っているもの
+- 選び方: `--kernel auto|solidcore|brep|prism`。auto は solidcore → prism の順で、ビルドに入っているもの
   （solidcore は feature `solidcore`。既定で入り、`--no-default-features` で外せる）
 - 実装:
   - `solidcore`: 実カーネル（D76・D77）。形状は不変。`core/agentcad_kernel` 経由
+  - `brep`: 自前のカーネル（作りかけ。D119、`docs/KERNEL.md`）。auto では選ばない。今は線・円弧の断面の押し出しだけ
   - `prism`: 押し出しだけの簡易カーネル（開発・画面の確認用）
   - `meshbody`: 取り込んだメッシュ（D71）。どちらのカーネルでも使える
 
@@ -258,6 +259,7 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
 |---|---|
 | `agentcad_app/src/curves2.rs` | 平面の線分・円弧・スプライン（向き付き）。点・接線・標本化・交点 |
 | `agentcad_app/src/kernel` | `mod.rs`（カーネルの型と演算）、`profile.rs`（断面のループと領域）、`facemesh.rs`（面のメッシュ・平面の当てはめ・隣接）、`solidcore.rs`・`prism.rs`・`meshbody.rs` |
+| `agentcad_brep/src` | 自前の形状カーネル（`docs/KERNEL.md`）。本体からは `kernel/brep.rs` で使う |
 | `agentcad_kernel/src` | `profile.rs`（断面・経路 → 曲線）、`curve2.rs`（平面の線分・円弧・スプライン）、`solid.rs`（立体と演算）、`mitre.rs`（角のある経路の分け方と、角の切り方）、`faces.rs`（同じ曲面の面をまとめる）、`view.rs`（メッシュとエッジ）、`facemesh.rs`（面ごとのメッシュ・溶接）、`origins.rs`（押し出し・回転・スイープ・ロフトの面の由来）、`vec3.rs`、`error.rs` |
 | `agentcad_core/src` | 形状カーネルに依存しない計算（D94・D96）: 拘束ソルバ（2 章）、`hlr.rs`（隠線処理）、`polyline.rs`（エッジの折れ線・直線と円の当てはめ）、`loops.rs`（スケッチの閉じた輪）、`interference.rs`（干渉チェック）、`naming.rs`（名前の `#n`）、`usd.rs`、`bezier.rs`（スプライン・楕円） |
 
@@ -328,7 +330,7 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 
 ## 9. Workspace・API・UI（E1 で実装）
 ### 9.1 起動
-`run.bat [--demo [car]] [--kernel auto|solidcore|prism] [--port 8710] [--no-browser] [--exit-with-stdin]`
+`run.bat [--demo [car]] [--kernel auto|solidcore|brep|prism] [--port 8710] [--no-browser] [--exit-with-stdin]`
 （= `cargo run --release -- …`）。localhost の HTTP サーバが UI（`app/web`）と API を提供し、ブラウザが開く。
 `--exit-with-stdin` は、標準入力が閉じたら終わる（スクリプト・テストから起動するとき。`scripts/agentcad.py`）。
 場所の解決: リポジトリのルートは 環境変数 `AGENTCAD_ROOT` → 実行ファイルから上へ → 作業フォルダから上へ（`app/web/index.html` がある所）。

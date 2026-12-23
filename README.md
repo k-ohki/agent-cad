@@ -8,7 +8,8 @@
 
 A parametric 3D CAD, developed by one person as an experimental project.
 The sketch constraint solver, the feature tree and the assembly mates are implemented from scratch; the geometry
-kernel (BRep) is [solidcore](https://github.com/tangency-labs/solidcore). The whole application is written in Rust and
+kernel (BRep) is [solidcore](https://github.com/tangency-labs/solidcore), which is being replaced step by step by an in-house kernel
+([design and plan](docs/KERNEL.md), [how it works](docs/kernel-book/README.md), both in Japanese). The whole application is written in Rust and
 builds into one executable. The UI is a hand-written WebGL2 front end with no external libraries, and the desktop version
 uses Tauri. The AI assistant is a plugin in Python; everything else runs without Python. Files are saved as OpenUSD (`.usda`).
 
@@ -362,7 +363,7 @@ Without Python the rest of the application works as usual.
 ## Tests
 From the repository root:
 ```
-cargo test -p agentcad-core -p agentcad-kernel -p agentcad-app  :: solver, sketches, mates, kernels, drawings
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-kernel -p agentcad-app  :: solver, sketches, mates, kernels, drawings
 cargo build                             :: the executable that the Python tests talk to
 pip install numpy pytest ruff
 cd core

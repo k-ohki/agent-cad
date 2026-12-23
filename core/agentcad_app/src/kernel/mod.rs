@@ -4,9 +4,11 @@
 //! これが永続名の土台になる。
 //!
 //! - [`solidcore`] … 実カーネル（feature `solidcore`）
+//! - [`brep`] … 自前のカーネル（作りかけ。`docs/KERNEL.md`）
 //! - [`prism`] … 押し出しだけの簡易カーネル
 //! - [`meshbody`] … 取り込んだメッシュ（どちらのカーネルでも使える）
 
+mod brep;
 pub mod facemesh;
 pub mod meshbody;
 mod prism;
@@ -41,6 +43,8 @@ const WELD: f64 = 1e-9;
 pub enum Kernel {
     #[cfg(feature = "solidcore")]
     Solidcore,
+    /// 自前のカーネル（作りかけ）
+    Brep,
     Prism,
 }
 
@@ -97,6 +101,7 @@ pub struct Cylinder {
 enum Raw {
     #[cfg(feature = "solidcore")]
     Solid(Box<agentcad_kernel::solid::Solid>),
+    Brep(Box<agentcad_brep::body::Body>),
     /// 面のメッシュがそのまま形（簡易カーネル）
     Faces,
     Mesh(Triangles),
@@ -142,6 +147,7 @@ impl Shape {
         let measure = || match &self.raw {
             #[cfg(feature = "solidcore")]
             Raw::Solid(solid) => Ok(solid.volume()?),
+            Raw::Brep(body) => Ok(agentcad_brep::mass::volume(body)),
             Raw::Faces => Ok(self.faces.iter().map(FaceMesh::volume_part).sum()),
             Raw::Mesh(mesh) => Ok(mesh.volume()),
         };
@@ -195,6 +201,7 @@ impl Shape {
         match &self.raw {
             #[cfg(feature = "solidcore")]
             Raw::Solid(solid) => solidcore::finer(solid, chord, degrees),
+            Raw::Brep(body) => brep::finer(body, chord),
             _ => {
                 let _ = (chord, degrees);
                 Ok(self.faces.clone())
@@ -240,6 +247,7 @@ impl Kernel {
         vec![
             #[cfg(feature = "solidcore")]
             "solidcore",
+            "brep",
             "prism",
         ]
     }
@@ -250,6 +258,7 @@ impl Kernel {
             "auto" | "solidcore" => Ok(Kernel::Solidcore),
             #[cfg(not(feature = "solidcore"))]
             "auto" => Ok(Kernel::Prism),
+            "brep" => Ok(Kernel::Brep),
             "prism" => Ok(Kernel::Prism),
             _ => fail!(
                 "カーネル {name} は使えません（使えるもの: {}）",
@@ -262,6 +271,7 @@ impl Kernel {
         match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => "solidcore",
+            Kernel::Brep => "brep",
             Kernel::Prism => "prism",
         }
     }
@@ -280,6 +290,7 @@ impl Kernel {
         let (mut shape, history): (Shape, Vec<Origin>) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::extrude(profile, &regions, length)?,
+            Kernel::Brep => brep::extrude(profile, &regions, length)?,
             Kernel::Prism => {
                 let (faces, origins) = prism::extrude(profile, &regions, length)?;
                 (Shape::of_faces(faces), origins)
@@ -305,7 +316,7 @@ impl Kernel {
                 let (shape, history) = solidcore::extrude_drafted(profile, &regions, length, degrees)?;
                 Ok(Made::new(shape, history))
             }
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = (regions, length, degrees);
                 Kernel::unsupported("勾配の付いた押し出し")
             }
@@ -320,7 +331,7 @@ impl Kernel {
                 let (shape, history) = solidcore::loft(sections, straight)?;
                 Ok(Made::new(shape, history))
             }
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = (sections, straight);
                 Kernel::unsupported("ロフト")
             }
@@ -333,7 +344,7 @@ impl Kernel {
         let (mut shape, history): (Shape, Vec<Origin>) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::revolve(profile, &regions, axis, degrees)?,
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = (regions, degrees);
                 Kernel::unsupported("回転")?
             }
@@ -370,7 +381,7 @@ impl Kernel {
                 let (shape, history) = solidcore::sweep(profile, &regions, path)?;
                 Ok(Made::new(shape, history))
             }
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = (regions, path);
                 Kernel::unsupported("スイープ")
             }
@@ -384,6 +395,7 @@ impl Kernel {
         let (shape, sources) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::boolean(op, shapes)?,
+            Kernel::Brep => Kernel::unsupported("ブーリアン")?,
             Kernel::Prism => {
                 if op != Boolean::Union {
                     fail!("簡易カーネルは和以外のブーリアンに対応していません（solidcore を使ってください）");
@@ -410,7 +422,7 @@ impl Kernel {
         let (result, sources): (Shape, Sources) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::blend(shape, edges, size, chamfer)?,
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = size;
                 Kernel::unsupported(if chamfer { "面取り" } else { "フィレット" })?
             }
@@ -446,7 +458,7 @@ impl Kernel {
         let (result, kept, walls): (Shape, Sources, Sources) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::shell(shape, faces, thickness)?,
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = faces;
                 Kernel::unsupported("シェル")?
             }
@@ -477,7 +489,7 @@ impl Kernel {
                 }
                 Ok(made)
             }
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = (faces, neutral, degrees);
                 Kernel::unsupported("抜き勾配")
             }
@@ -500,7 +512,7 @@ impl Kernel {
                 };
                 Ok(parts.into_iter().map(part).collect())
             }
-            Kernel::Prism => Ok(vec![made.clone()]),
+            Kernel::Brep | Kernel::Prism => Ok(vec![made.clone()]),
         }
     }
 
@@ -518,7 +530,7 @@ impl Kernel {
         match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::read_step(text),
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = text;
                 Kernel::unsupported(" STEP ")
             }
@@ -530,7 +542,7 @@ impl Kernel {
         match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::imported(text).map(Made::imported),
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = text;
                 Kernel::unsupported(" STEP ")
             }
@@ -547,7 +559,7 @@ impl Kernel {
         match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::write_step(name, parts, placed),
-            Kernel::Prism => {
+            Kernel::Brep | Kernel::Prism => {
                 let _ = (name, parts, placed);
                 Kernel::unsupported(" STEP ")
             }
@@ -664,5 +676,7 @@ impl From<agentcad_kernel::error::Error> for Error {
     }
 }
 
+#[cfg(all(test, feature = "solidcore"))]
+mod agreement;
 #[cfg(test)]
 mod tests;

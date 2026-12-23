@@ -2,11 +2,11 @@
 
 フィーチャーベースのパラメトリック 3D CAD を自作している。利用者は 1 人（このリポジトリの持ち主）、ローカル実行のみ。
 **主目的は機械系 3D CAD の中核機能（スケッチ拘束ソルバ、フィーチャーツリー、アセンブリ合致）を自前で実装すること**。
-形状演算（BRep）は外部カーネル solidcore に任せ、`core/agentcad_kernel` から呼ぶ（D76）。
+形状演算（BRep）は外部カーネル solidcore（`core/agentcad_kernel` から呼ぶ。D76）から、自前の `core/agentcad_brep` へ段階的に置き換え中（D119、`docs/KERNEL.md`）。
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-23（D1〜D118 まで実装・確認済み。中核の Rust 化は済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-24（D1〜D119 まで実装・確認済み。中核の Rust 化は済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -20,7 +20,7 @@
   Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
 
 ## 引き継ぎ（2026-12-24 時点）
-- 状態: D1〜D118 実装済み。テストは Mac で全部通る（2026-12-24。`-m slow` と ui_smoke も）
+- 状態: D1〜D119 実装済み（D119 のカーネルの自前化は K1 まで。次は K2）。テストは Mac で全部通る（2026-12-24。`-m slow` と ui_smoke も）
 - **Windows での確認は当面保留**（利用者の決定）。Rust 化が済み Mac で確かめた時点にタグ `rust-core-mac-verified` を付けた。Windows で問題が出たら、まずこの版で切り分ける
 - 次の作業と順番: `docs/PLAN.md` 6 章の N1〜N8（すべて済み。次の候補はバックログから利用者と決める）
 - Python のモジュールのビルド（maturin）は要らなくなった。`agentcad.config.json` は AI が使う Python を指定するときだけ
@@ -43,8 +43,9 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D118 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D119 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
+| `docs/KERNEL.md` | 自前の形状カーネルの設計と計画（K1〜K9）。読み物は `docs/kernel-book/`（段階ごとに章を足す） |
 | `docs/HANDOFF_solidcore.md` | solidcore への置き換えの経緯・ビルドの注意 |
 | `docs/USABILITY.md` | 使い勝手の確認項目と調査結果（手本の CAD との比較。セッションをまたいで積み上げる） |
 
@@ -79,6 +80,7 @@
 ## 構成（どこに何があるか）
 ```
 core/agentcad_core 拘束ソルバ（Rust。D94）: kinds.rs（残差の式の表）、dual.rs（自動微分）、linalg.rs、system.rs（求解・継続法（D113）・ドラッグ・診断）。ほかに hlr.rs（隠線処理）・polyline.rs（折れ線の当てはめ）・loops.rs・interference.rs（干渉チェック。D97）・naming.rs・usd.rs（D96）・bezier.rs（スプライン・楕円。D104）。必ず要る
+core/agentcad_brep  自前の形状カーネル（依存なし。D119）: math.rs・geom.rs・section.rs（幾何）、body.rs・check.rs（位相と検査）、mesh.rs・mass.rs、extrude.rs。本体との接続は agentcad_app の kernel/brep.rs
 core/agentcad_kernel solidcore を包む（solid.rs: 立体と演算、origins.rs: 面の由来、view.rs・facemesh.rs: メッシュ、mitre.rs: 角のある経路）
 core/agentcad_app  本体（src/）
   sketch/          スケッチ（entities.rs: 要素、constraints.rs: 拘束の種類の表、ops/: 作図・スマート寸法・トリム・ミラー・パターン・オフセット）
@@ -127,7 +129,7 @@ run.bat            利用者用の起動（cargo run --release --）
 
 ## 作業の決まり
 - 確認方法（リポジトリの場所で。Python は上の venv）
-  - `cargo test -p agentcad-core -p agentcad-kernel -p agentcad-app`（solidcore 入り。`cargo test` だけではソルバとカーネル層のテストが流れない）と `cargo test --no-default-features`（簡易カーネル）。体裁は `cargo fmt`、`cargo clippy --all-targets`
+  - `cargo test -p agentcad-core -p agentcad-brep -p agentcad-kernel -p agentcad-app`（solidcore 入り。自前のカーネルとの答え合わせは `cargo test -p agentcad-app agreement -- --ignored --nocapture`。`cargo test` だけではソルバとカーネル層のテストが流れない）と `cargo test --no-default-features`（簡易カーネル）。体裁は `cargo fmt`、`cargo clippy --all-targets`
   - `cargo build` してから `cd core && python -m pytest -q`（作例をすべて開くのは `-m slow`。作例ごとに `-k Orrery` のように分けて並列に流す）。
     使う実行ファイルは `target/` の release と debug の新しいほう（環境変数 `AGENTCAD_EXE` で選べる）
   - AI: `python -m pytest -q plugins/ai/tests`

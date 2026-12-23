@@ -8,7 +8,8 @@
 
 パラメトリック 3D CAD（個人で開発している実験的なプロジェクト）。
 スケッチの拘束ソルバ・フィーチャーツリー・アセンブリの合致を自前で実装し、形状演算（BRep）は
-[solidcore](https://github.com/tangency-labs/solidcore) に任せています。本体はすべて Rust で、実行ファイル 1 つになります。
+[solidcore](https://github.com/tangency-labs/solidcore) に任せていますが、自前のカーネルへ段階的に置き換えています
+（[設計と計画](docs/KERNEL.md)、[しくみの読み物](docs/kernel-book/README.md)）。本体はすべて Rust で、実行ファイル 1 つになります。
 UI は自作の WebGL2（外部ライブラリなし）、デスクトップ版は Tauri。AI アシスタントは Python のプラグインで、それ以外は Python 無しで
 動きます。保存形式は OpenUSD（`.usda`）。
 
@@ -355,7 +356,7 @@ Python が無くても、ほかの機能はそのまま使えます。
 ## テスト
 リポジトリ直下で:
 ```
-cargo test -p agentcad-core -p agentcad-kernel -p agentcad-app  :: ソルバ・スケッチ・合致・カーネル・図面
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-kernel -p agentcad-app  :: ソルバ・スケッチ・合致・カーネル・図面
 cargo build                             :: Python のテストが話す相手の実行ファイル
 pip install numpy pytest ruff
 cd core

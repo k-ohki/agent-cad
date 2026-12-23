@@ -1,0 +1,159 @@
+//! 立体の検査。[`crate::body::Draft::finish`] が、できた形すべてにかける。
+//!
+//! 演算の途中の間違いは、ずっと後の別の演算で変な形になって現れる。作った所で落とせば、原因の場所で分かる。
+
+use crate::body::{Body, Coedge, Draft};
+use crate::mass;
+use crate::math::*;
+
+/// 番号がどれも範囲の中にあるか。
+pub fn references(draft: &Draft) -> Result<(), String> {
+    for (i, e) in draft.edges.iter().enumerate() {
+        if e.ends.iter().any(|v| v.index() >= draft.vertices.len()) {
+            return Err(format!("エッジ {i} の頂点がありません"));
+        }
+    }
+    for (i, face) in draft.faces.iter().enumerate() {
+        let missing = |c: &Coedge| c.edge.index() >= draft.edges.len();
+        if face.loops.iter().flatten().any(missing) {
+            return Err(format!("面 {i} のエッジがありません"));
+        }
+    }
+    Ok(())
+}
+
+/// 見つけた問題（無ければ空）。
+pub fn problems(body: &Body) -> Vec<String> {
+    let mut out = Vec::new();
+    ends_meet_vertices(body, &mut out);
+    edges_are_used_twice(body, &mut out);
+    loops_are_closed(body, &mut out);
+    edges_lie_on_faces(body, &mut out);
+    if out.is_empty() {
+        encloses_material(body, &mut out); // 面のつながりが正しいときだけ意味がある
+    }
+    out
+}
+
+/// エッジの端が、頂点の位置にある。
+fn ends_meet_vertices(body: &Body, out: &mut Vec<String>) {
+    for (i, e) in body.edges().iter().enumerate() {
+        let off = |k: usize| distance(e.point(k as f64), body.vertex(e.ends[k]));
+        if off(0).max(off(1)) > TOLERANCE {
+            out.push(format!("エッジ {i} の端が頂点から離れています"));
+        }
+    }
+}
+
+/// どのエッジも、正の向きに 1 回、逆の向きに 1 回使われる（すき間も、3 枚の面の合わせ目も無い）。
+fn edges_are_used_twice(body: &Body, out: &mut Vec<String>) {
+    let mut uses = vec![[0; 2]; body.edges().len()];
+    for c in body.faces().iter().flat_map(|f| f.loops.iter().flatten()) {
+        uses[c.edge.index()][usize::from(!c.forward)] += 1;
+    }
+    for (i, [forward, back]) in uses.into_iter().enumerate() {
+        if (forward, back) != (1, 1) {
+            out.push(format!(
+                "エッジ {i} の使われ方が 正 {forward} 回・逆 {back} 回です"
+            ));
+        }
+    }
+}
+
+/// 輪の要素の終点が、次の要素の始点になっている。
+fn loops_are_closed(body: &Body, out: &mut Vec<String>) {
+    for (i, face) in body.faces().iter().enumerate() {
+        let closed = |l: &Vec<Coedge>| {
+            let next = |k: usize| l[(k + 1) % l.len()];
+            !l.is_empty() && (0..l.len()).all(|k| body.ends(l[k])[1] == body.ends(next(k))[0])
+        };
+        if face.loops.is_empty() || !face.loops.iter().all(closed) {
+            out.push(format!("面 {i} の輪が閉じていません"));
+        }
+    }
+}
+
+/// エッジが、使われている面の曲面の上にある。
+fn edges_lie_on_faces(body: &Body, out: &mut Vec<String>) {
+    for (i, face) in body.faces().iter().enumerate() {
+        for c in face.loops.iter().flatten() {
+            let e = body.edge(c.edge);
+            let off = |k: i32| face.surface.height(e.point(f64::from(k) / 8.0)).abs();
+            if (0..=8).any(|k| off(k) > TOLERANCE) {
+                out.push(format!("エッジ {} が面 {i} から離れています", c.edge.0));
+            }
+        }
+    }
+}
+
+/// 面が外を向いている（殻ごとの体積が正）。
+fn encloses_material(body: &Body, out: &mut Vec<String>) {
+    for (i, shell) in body.shells().iter().enumerate() {
+        let volume = mass::shell_volume(body, shell);
+        if volume.is_nan() || volume <= 0.0 {
+            out.push(format!("殻 {i} が裏返っています（体積 {volume}）"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::body::{EdgeId, VertexId};
+    use crate::error::Error;
+    use crate::extrude::extrude;
+    use crate::section::{Region, Segment};
+
+    /// 一辺 1 の立方体の部品。
+    fn cube() -> Draft {
+        let corners = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        let side = |i: usize| Segment::Line {
+            start: corners[i],
+            end: corners[(i + 1) % 4],
+        };
+        let square = Region {
+            outer: (0..4).map(side).collect(),
+            holes: vec![],
+        };
+        let plane = Frame::new([0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        let (body, _) = extrude(&plane, &[square], 0.0, 1.0).unwrap();
+        Draft {
+            vertices: body.vertices().to_vec(),
+            edges: body.edges().to_vec(),
+            faces: body.faces().to_vec(),
+        }
+    }
+
+    /// わざと壊した立方体が、狙った検査に掛かる（検査が働いていることの検査）。
+    #[test]
+    fn every_kind_of_damage_is_found() {
+        assert!(cube().finish().is_ok());
+        type Damage = (&'static str, fn(&mut Draft));
+        let damages: [Damage; 7] = [
+            ("頂点がありません", |d| d.edges[0].ends[1] = VertexId(99)),
+            ("のエッジがありません", |d| {
+                d.faces[0].loops[0][0].edge = EdgeId(99)
+            }),
+            ("頂点から離れています", |d| d.vertices[0][0] += 0.1),
+            ("使われ方が", |d| drop(d.faces.pop())),
+            ("閉じていません", |d| d.faces[0].loops[0].swap(0, 1)),
+            ("から離れています", |d| {
+                d.faces[0].surface = d.faces[1].surface.clone();
+            }),
+            ("裏返っています", |d| {
+                for l in d.faces.iter_mut().flat_map(|f| &mut f.loops) {
+                    l.reverse();
+                    l.iter_mut().for_each(|c| c.forward = !c.forward);
+                }
+            }),
+        ];
+        for (message, damage) in damages {
+            let mut draft = cube();
+            damage(&mut draft);
+            let Err(Error::Broken(found)) = draft.finish() else {
+                panic!("「{message}」が見つかりません");
+            };
+            assert!(found.contains(message), "{message}: {found}");
+        }
+    }
+}

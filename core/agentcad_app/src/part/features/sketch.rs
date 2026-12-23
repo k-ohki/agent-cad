@@ -134,7 +134,7 @@ impl SketchFeature {
     }
 
     /// 輪郭の組（[`Sketch::profiles`]）→ 座標つきの輪。文字は、輪郭の輪ごと。
-    fn loops(&self) -> Vec<Loop> {
+    pub(crate) fn loops(&self) -> Vec<Loop> {
         let mut out = Vec::new();
         for ids in self.sketch.profiles() {
             match ids.as_slice() {
