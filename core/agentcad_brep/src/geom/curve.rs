@@ -1,11 +1,11 @@
-//! 曲線: 直線と、1 周する曲線（楕円・鞍形）。1 周する曲線のパラメータは、どれも 0〜2π の角度。
+//! 曲線: 直線と、1 周する曲線（楕円・鞍形・留め継ぎ）。1 周する曲線のパラメータは、どれも 0〜2π の角度。
 //!
 //! 楕円は `center + x cos t + y sin t`。円筒を平面で切った形がちょうどこれになる。円は半径のそろった楕円。
 
 use std::f64::consts::{PI, TAU};
 
 use super::saddle::Saddle;
-use super::{Crossings, Form, Plane, Traced};
+use super::{Crossings, Form, Mitre, Plane, Surface, Traced};
 use crate::math::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -16,6 +16,8 @@ pub enum Curve {
     Ellipse { center: P3, x: P3, y: P3 },
     /// 太さの違う円筒の交線
     Saddle(Box<Saddle>),
+    /// 掃引の経路の角にできる縁
+    Mitre(Box<Mitre>),
     /// 2 つの曲面の、式の無い交線
     Traced(Box<Traced>),
 }
@@ -37,6 +39,7 @@ impl Curve {
             Line { origin, direction } => along(*origin, *direction, t),
             Ellipse { center, x, y } => along(along(*center, *x, t.cos()), *y, t.sin()),
             Curve::Saddle(s) => s.point(t),
+            Curve::Mitre(s) => s.point(t),
             Curve::Traced(s) => s.point(t),
         }
     }
@@ -47,6 +50,7 @@ impl Curve {
             Line { direction, .. } => *direction,
             Ellipse { x, y, .. } => add(scale(*x, -t.sin()), scale(*y, t.cos())),
             Curve::Saddle(s) => s.velocity(t),
+            Curve::Mitre(s) => s.velocity(t),
             Curve::Traced(s) => s.velocity(t),
         }
     }
@@ -69,6 +73,7 @@ impl Curve {
                 (dot(d, *y) / dot(*y, *y)).atan2(dot(d, *x) / dot(*x, *x))
             }
             Curve::Saddle(s) => s.parameter(p),
+            Curve::Mitre(s) => s.parameter(p),
             Curve::Traced(s) => s.parameter(p),
         }
     }
@@ -81,7 +86,7 @@ impl Curve {
                 let t = dot(n, *y).atan2(dot(n, *x));
                 vec![t, t + PI]
             }
-            Curve::Saddle(_) | Curve::Traced(_) => self.roots(|t| dot(self.velocity(t), n)),
+            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) => self.roots(|t| dot(self.velocity(t), n)),
         }
     }
 
@@ -90,7 +95,7 @@ impl Curve {
         match self {
             Line { .. } => 0.0,
             Ellipse { x, y, .. } => norm(*x).max(norm(*y)),
-            Curve::Saddle(_) | Curve::Traced(_) => {
+            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) => {
                 // 節の所では速さがわずかに変わるので、節をまたがない所で測る
                 let stops = self.stops();
                 let bend = |w: &[f64]| {
@@ -108,7 +113,7 @@ impl Curve {
         match self {
             Line { .. } => vec![],
             Ellipse { .. } => even(8),
-            Curve::Saddle(_) => even(48),
+            Curve::Saddle(_) | Curve::Mitre(_) => even(48),
             Curve::Traced(s) => s.stops().collect(),
         }
     }
@@ -141,6 +146,14 @@ impl Curve {
                 roots_through(&at, s.is_closed(), f)
             }
             _ => roots_around(f),
+        }
+    }
+
+    /// 線の端になっている点（2 つの曲面が接する所で終わる交線だけにある）。
+    pub fn pinches(&self) -> Vec<P3> {
+        match self {
+            Curve::Traced(s) => s.pinches().collect(),
+            _ => vec![],
         }
     }
 
@@ -185,16 +198,20 @@ impl Curve {
                 Crossings::Within => vec![],
             }
         };
+        // 2 つの曲面の上にある曲線では、相手が曲面を通る点だけが候補
+        let through = |surfaces: &[Surface; 2], other: &Curve| {
+            let at = surfaces.iter().find_map(|c| match c.crossings(other) {
+                Crossings::At(at) => Some(at),
+                Crossings::Within => None,
+            });
+            at.unwrap_or_default()
+                .into_iter()
+                .map(|t| other.point(t))
+                .collect()
+        };
         let mut at: Vec<P3> = match (self, other) {
-            // 鞍形は 2 つの円筒の上にある。相手が円筒を通る点だけが候補
-            (Curve::Traced(s), other) | (other, Curve::Traced(s)) => {
-                let through = s.surfaces().iter().find_map(|c| match c.crossings(other) {
-                    Crossings::At(at) => Some(at),
-                    Crossings::Within => None,
-                });
-                let at = through.unwrap_or_default().into_iter();
-                at.map(|t| other.point(t)).collect()
-            }
+            (Curve::Traced(s), other) | (other, Curve::Traced(s)) => through(s.surfaces(), other),
+            (Curve::Mitre(s), other) | (other, Curve::Mitre(s)) => through(s.surfaces(), other),
             (Curve::Saddle(s), other) | (other, Curve::Saddle(s)) => {
                 let through = s.cylinders().into_iter().find_map(|c| match c.crossings(other) {
                     Crossings::At(at) => Some(at),
@@ -248,6 +265,7 @@ impl Curve {
             }
             Ellipse { x, y, .. } => format!("ellipse {} x {}", tidy(norm(*x)), tidy(norm(*y))),
             Curve::Saddle(s) => s.describe(),
+            Curve::Mitre(s) => s.describe(),
             Curve::Traced(s) => s.describe(),
         }
     }

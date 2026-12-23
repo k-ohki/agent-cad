@@ -4,3 +4,4 @@ pub mod boolean;
 pub mod extrude;
 pub mod outline;
 pub mod revolve;
+pub mod sweep;

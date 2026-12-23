@@ -60,6 +60,32 @@ impl Segment {
         }
     }
 
+    /// 別の座標に移したもの。
+    pub fn seen(&self, by: &View) -> Segment {
+        match *self {
+            Line { start, end } => Line {
+                start: by.point(start),
+                end: by.point(end),
+            },
+            Arc {
+                center,
+                radius,
+                start,
+                sweep,
+            } => {
+                let (sin, cos) = start.sin_cos();
+                let [x, y] = [0, 1].map(|k| by.x[k] * cos + by.y[k] * sin);
+                Arc {
+                    center: by.point(center),
+                    radius,
+                    start: y.atan2(x),
+                    // 裏から見ると、回る向きが逆になる
+                    sweep: if by.is_mirrored() { -sweep } else { sweep },
+                }
+            }
+        }
+    }
+
     pub fn is_circle(&self) -> bool {
         matches!(self, Arc { sweep, .. } if sweep.abs() >= TAU - 1e-12)
     }
@@ -114,6 +140,34 @@ impl Segment {
 
     fn distance_to(&self, p: P2) -> f64 {
         distance2(p, self.point(self.closest(p)))
+    }
+}
+
+/// 平面の図を、別の座標（向き・位置、裏表）で見る見方。x・y は、元の軸の新しい座標での向き（互いに直角な単位ベクトル）。
+#[derive(Clone, Copy, Debug)]
+pub struct View {
+    pub origin: P2,
+    pub x: P2,
+    pub y: P2,
+}
+
+impl View {
+    pub fn point(&self, [u, v]: P2) -> P2 {
+        [0, 1].map(|k| self.origin[k] + self.x[k] * u + self.y[k] * v)
+    }
+
+    pub fn is_mirrored(&self) -> bool {
+        cross2(self.x, self.y) < 0.0
+    }
+
+    /// 輪を移す。裏から見ても材料が左に来るように、向きを直す。2 つ目の値は、要素ごとの元の番号。
+    pub fn outline(&self, outline: &Loop) -> (Loop, Vec<usize>) {
+        let moved: Loop = outline.iter().map(|s| s.seen(self)).collect();
+        let n = outline.len();
+        match self.is_mirrored() {
+            true => (reversed(&moved), (0..n).rev().collect()),
+            false => (moved, (0..n).collect()),
+        }
     }
 }
 

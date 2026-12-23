@@ -14,6 +14,7 @@
 | [4 体積とメッシュ](04-measure.md) | 立体から、体積と画面の三角形をどう取り出すか | `query/mass.rs`・`query/mesh.rs`・`query/triangulate.rs` |
 | [5 ブーリアン](05-boolean.md) | 立体どうしを、どう足し引きするか | `op/boolean/`・`geom/meet.rs`・`geom/saddle.rs` |
 | [6 回転と曲面](06-revolve.md) | 円すい・球・トーラスで何が変わるか | `op/revolve.rs`・`geom/coaxial.rs`・`geom/traced.rs`・`query/unroll.rs` |
+| [7 スイープ](07-sweep.md) | 曲がった経路と、その角を、どうつなぐか | `op/sweep.rs`・`geom/mitre.rs` |
 
 このあとの章は、[計画](../KERNEL.md)の段階が済むたびに増えます。
 

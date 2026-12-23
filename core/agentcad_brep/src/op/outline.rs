@@ -1,10 +1,10 @@
-//! 断面から立体を作る演算（押し出し・回転）に共通の部分: 面の由来と、輪の整理。
+//! 断面から立体を作る演算（押し出し・回転・スイープ）に共通の部分: 面の由来と、輪の整理。
 
 use crate::error::{Error, Result};
 use crate::geom::section::{area, is_simple, reversed, untangled, validate, Region};
 use crate::math::*;
 use crate::op::boolean::{boolean, Operation};
-use crate::topo::Body;
+use crate::topo::{Body, Coedge, EdgeId};
 
 /// 面の由来。永続名（スケッチの要素の名前など）は、呼ぶ側がこれをもとに付ける。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,4 +78,14 @@ fn joined(operation: Operation, parts: Vec<Made>) -> Result<Made> {
     let (body, sources) = boolean(operation, &bodies.iter().collect::<Vec<_>>())?;
     let origins = sources.iter().map(|s| origins[s[0] as usize]).collect();
     Ok((body, origins))
+}
+
+/// エッジを、そのままの向きに使う。
+pub(super) fn forward(edge: EdgeId) -> Coedge {
+    Coedge { edge, forward: true }
+}
+
+/// エッジを、逆の向きに使う。
+pub(super) fn backward(edge: EdgeId) -> Coedge {
+    Coedge { edge, forward: false }
 }

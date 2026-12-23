@@ -14,10 +14,10 @@
 use std::f64::consts::TAU;
 
 use crate::error::{Error, Result};
-use crate::geom::section::{reversed, Region, Segment};
+use crate::geom::section::{Region, Segment, View};
 use crate::geom::{Cone, Curve, Cylinder, Plane, Sphere, Surface, Torus};
 use crate::math::*;
-use crate::op::outline::{solid_from, Made, Origin};
+use crate::op::outline::{backward, forward, solid_from, Made, Origin};
 use crate::topo::{Coedge, Draft, EdgeId, VertexId};
 
 /// 断面を、断面の上の 2 点を通る軸のまわりに、1 点目 → 2 点目の向きの右ねじで `angle` だけ回す。2 つ目の値は、面ごとの由来。
@@ -32,14 +32,11 @@ pub fn revolve(plane: &Frame, regions: &[Region], axis: [P2; 2], angle: f64) -> 
     solid_from(regions, |regions| turn.raise(regions))
 }
 
-/// 軸と、断面の座標から (軸からの距離, 軸に沿った高さ) への移し方。
 struct Turn {
     /// 原点と z が軸、x が断面のある側
     frame: Frame,
-    from: P2,
-    along: P2,
-    /// 軸の向きを上に見て、断面が右にあれば 1、左にあれば −1
-    side: f64,
+    /// 断面を (軸からの距離, 軸に沿った高さ) で見る見方
+    view: View,
     /// 1 周なら `None`（端面が無い）
     angle: Option<f64>,
 }
@@ -56,49 +53,19 @@ impl Turn {
         let far = points
             .map(right)
             .fold(0.0, |far: f64, d| if d.abs() > far.abs() { d } else { far });
+        // 軸の向きを上に見て、断面が右にあれば 1、左にあれば −1
         let side = if far < 0.0 { -1.0 } else { 1.0 };
+        let origin = [right([0.0; 2]) * side, -(a[0] * along[0] + a[1] * along[1])];
         let x = add(scale(plane.x, along[1] * side), scale(plane.y, -along[0] * side));
         let z = add(scale(plane.x, along[0]), scale(plane.y, along[1]));
         Turn {
             frame: Frame::new(plane.point(a, 0.0), x, cross(z, x)),
-            from: a,
-            along,
-            side,
-            angle: (angle < TAU - 1e-9).then_some(angle),
-        }
-    }
-
-    fn moved(&self, p: P2) -> P2 {
-        let d = sub2(p, self.from);
-        [
-            cross2(d, self.along) * self.side,
-            d[0] * self.along[0] + d[1] * self.along[1],
-        ]
-    }
-
-    fn segment(&self, s: &Segment) -> Segment {
-        match *s {
-            Segment::Line { start, end } => Segment::Line {
-                start: self.moved(start),
-                end: self.moved(end),
+            view: View {
+                origin,
+                x: [along[1] * side, along[0]],
+                y: [-along[0] * side, along[1]],
             },
-            Segment::Arc {
-                center,
-                radius,
-                start,
-                sweep,
-            } => {
-                // 向きも同じように移す。左右が入れ替わると、回る向きも逆になる
-                let (sin, cos) = start.sin_cos();
-                let x = (cos * self.along[1] - sin * self.along[0]) * self.side;
-                let y = cos * self.along[0] + sin * self.along[1];
-                Segment::Arc {
-                    center: self.moved(center),
-                    radius,
-                    start: y.atan2(x),
-                    sweep: sweep * self.side,
-                }
-            }
+            angle: (angle < TAU - 1e-9).then_some(angle),
         }
     }
 
@@ -108,24 +75,18 @@ impl Turn {
         for (region, shape) in regions.iter().enumerate() {
             let mut caps = [Vec::new(), Vec::new()];
             for (outline, segments) in shape.loops().enumerate() {
-                let mut moved: Vec<Segment> = segments.iter().map(|s| self.segment(s)).collect();
-                // 左右が入れ替わったら、材料が左に来るように逆に回る
-                if self.side < 0.0 {
-                    moved = reversed(&moved);
-                }
+                let (moved, number) = self.view.outline(segments);
                 if moved
                     .iter()
                     .any(|s| [0.0, 0.25, 0.5, 0.75].iter().any(|&t| s.point(t)[0] < -TOLERANCE))
                 {
                     return Err(Error::Invalid("断面が回転軸をまたいでいます"));
                 }
-                let n = segments.len();
-                let number = |i: usize| if self.side < 0.0 { n - 1 - i } else { i };
                 let made = self.walls(&mut draft, &moved)?;
                 origins.extend(made.faces.iter().map(|&i| Origin::Side {
                     region,
                     outline,
-                    segment: number(i),
+                    segment: number[i],
                 }));
                 for (cap, rim) in caps.iter_mut().zip(made.caps) {
                     cap.push(rim);
@@ -204,7 +165,7 @@ impl Turn {
             if is_core(i) {
                 continue;
             }
-            let (surface, flipped) = self.swept(s);
+            let (surface, flipped) = swept(&self.frame, s);
             let (low, high) = (circles[i], circles[(i + 1) % n]);
             let loops = match (self.angle, is_ring) {
                 (None, _) => [low.map(|e| vec![forward(e)]), high.map(|e| vec![backward(e)])]
@@ -257,53 +218,52 @@ impl Turn {
             }
         }
     }
+}
 
-    /// 断面の要素が描く曲面と、裏返しか。輪は材料を左に見るので、外は進む向きの右。
-    fn swept(&self, s: &Segment) -> (Surface, bool) {
-        let f = &self.frame;
-        let level = |z: f64| along(f.origin, f.z, z);
-        let down = |origin: P3| Frame::new(origin, f.x, scale(f.y, -1.0));
-        match *s {
-            Segment::Line {
-                start: [r0, z0],
-                end: [r1, z1],
-            } => {
-                let (dr, dz) = (r1 - r0, z1 - z0);
-                if dr.abs() < TOLERANCE {
-                    let (frame, radius) = (*f, (r0 + r1) / 2.0);
-                    (Surface::Cylinder(Cylinder { frame, radius }), dz < 0.0)
-                } else if dz.abs() < TOLERANCE {
-                    let at = level((z0 + z1) / 2.0);
-                    let frame = if dr > 0.0 { down(at) } else { f.moved_to(at) };
-                    (Surface::Plane(Plane(frame)), false)
+/// 断面の要素 (軸からの距離, 高さ) が、`f` の z 軸のまわりに描く曲面と、裏返しか。輪は材料を左に見るので、外は進む向きの右。
+pub(super) fn swept(f: &Frame, s: &Segment) -> (Surface, bool) {
+    let level = |z: f64| along(f.origin, f.z, z);
+    let down = |origin: P3| Frame::new(origin, f.x, scale(f.y, -1.0));
+    match *s {
+        Segment::Line {
+            start: [r0, z0],
+            end: [r1, z1],
+        } => {
+            let (dr, dz) = (r1 - r0, z1 - z0);
+            if dr.abs() < TOLERANCE {
+                let (frame, radius) = (*f, (r0 + r1) / 2.0);
+                (Surface::Cylinder(Cylinder { frame, radius }), dz < 0.0)
+            } else if dz.abs() < TOLERANCE {
+                let at = level((z0 + z1) / 2.0);
+                let frame = if dr > 0.0 { down(at) } else { f.moved_to(at) };
+                (Surface::Plane(Plane(frame)), false)
+            } else {
+                let apex = level(z0 - r0 * dz / dr);
+                let frame = if dr * dz > 0.0 {
+                    f.moved_to(apex)
                 } else {
-                    let apex = level(z0 - r0 * dz / dr);
-                    let frame = if dr * dz > 0.0 {
-                        f.moved_to(apex)
-                    } else {
-                        down(apex)
-                    };
-                    let slope = (dr / dz).abs();
-                    (Surface::Cone(Cone { frame, slope }), dz < 0.0)
-                }
-            }
-            Segment::Arc {
-                center: [major, z],
-                radius,
-                sweep,
-                ..
-            } => {
-                let surface = if major.abs() < TOLERANCE {
-                    Surface::Sphere(Sphere::new(level(z), radius))
-                } else {
-                    Surface::Torus(Torus {
-                        frame: f.moved_to(level(z)),
-                        major,
-                        minor: radius,
-                    })
+                    down(apex)
                 };
-                (surface, sweep < 0.0)
+                let slope = (dr / dz).abs();
+                (Surface::Cone(Cone { frame, slope }), dz < 0.0)
             }
+        }
+        Segment::Arc {
+            center: [major, z],
+            radius,
+            sweep,
+            ..
+        } => {
+            let surface = if major.abs() < TOLERANCE {
+                Surface::Sphere(Sphere::new(level(z), radius))
+            } else {
+                Surface::Torus(Torus {
+                    frame: f.moved_to(level(z)),
+                    major,
+                    minor: radius,
+                })
+            };
+            (surface, sweep < 0.0)
         }
     }
 }
@@ -314,12 +274,4 @@ struct Walls {
     faces: Vec<usize>,
     /// 始まりと終わりの端面の輪
     caps: [Vec<Coedge>; 2],
-}
-
-fn forward(edge: EdgeId) -> Coedge {
-    Coedge { edge, forward: true }
-}
-
-fn backward(edge: EdgeId) -> Coedge {
-    Coedge { edge, forward: false }
 }

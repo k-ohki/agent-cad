@@ -10,6 +10,7 @@ mod cone;
 mod curve;
 mod cylinder;
 pub mod meet;
+pub mod mitre;
 mod plane;
 mod polynomial;
 mod saddle;
@@ -19,8 +20,10 @@ mod torus;
 mod traced;
 
 pub use cone::Cone;
+pub(crate) use curve::wrap;
 pub use curve::Curve;
 pub use cylinder::Cylinder;
+pub use mitre::Mitre;
 pub use plane::Plane;
 pub use saddle::Saddle;
 pub use sphere::Sphere;

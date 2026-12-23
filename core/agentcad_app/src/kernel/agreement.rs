@@ -168,19 +168,30 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     if (v - w).abs() > 1e-6 * w {
         return Some((format!("!! 体積 {v} / {w}"), time));
     }
-    // Entrance: スロープの 2 本の辺が一直線に並び、片方だけが壁に隠れる所。solidcore は、見えている面を隠れたほうの名前で呼ぶ
-    // ほか: 2 つの弧で描いた円を回した溝。まとまった 1 枚に、solidcore は後の弧の名前を付け、先の弧の名前を忘れる
-    const NAMED_APART: [&str; 4] = ["Mansion/Entrance", "OilSeal", "Rings", "BallBearing60"];
-    if NAMED_APART.iter().any(|n| file.to_string_lossy().contains(n)) {
+    // Entrance: スロープの 2 本の辺が一直線に並び、片方だけが壁に隠れる。solidcore は、見えている面を隠れたほうの名前で呼ぶ
+    // BallBearing60: 2 つの弧で描いた溝が玉の穴で分かれ、solidcore は後の弧の名前だけを覚えている
+    if ["Mansion/Entrance", "BallBearing60"]
+        .iter()
+        .any(|n| file.to_string_lossy().contains(n))
+    {
         return Some(("面の名前が違ってよい".into(), time));
     }
     // まとまった面は、どちらの名前が残るかがカーネルで違ってよい。残らなかった名前でも見つかればよい
     let (p, q) = (&a.names, &b.names);
     let missing = |from: &TopoNames, to: &TopoNames| -> Vec<String> {
         let gone = from.faces.keys().filter(|n| to.find_face(n).is_err());
-        gone.take(4).cloned().collect()
+        gone.cloned().collect()
     };
     let (mine, theirs) = (missing(p, q), missing(q, p));
+    // solidcore は、まとまった面の片方の名前を忘れることがある（2 つの弧で描いた円を回した溝など）
+    if p.faces.len() == q.faces.len() && theirs.is_empty() && !mine.is_empty() {
+        return Some(("一致（自前のほうが多くの名前で引ける）".into(), time));
+    }
+    // 経路の角で、solidcore は円弧を短い直線で延ばすので、細い面が増える。自前は前後の面をそのまま出会わせる
+    let is_sliver = |n: &String| n.starts_with("Sweep") && n.contains('#');
+    if p.faces.len() < q.faces.len() && mine.is_empty() && theirs.iter().all(is_sliver) {
+        return Some(("一致（スイープの角の細い面だけ違う）".into(), time));
+    }
     if p.faces.len() != q.faces.len() || !mine.is_empty() || !theirs.is_empty() {
         let count = (p.faces.len(), q.faces.len());
         return Some((

@@ -1,12 +1,12 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧の断面の押し出し・回転と、そのブーリアン。ほかは「対応していません」と断る。
+//! 今できるのは、線・円弧の断面の押し出し・回転・スイープと、そのブーリアン。ほかは「対応していません」と断る。
 
 use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::math::Frame;
 use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
-use agentcad_brep::op::{extrude, revolve};
+use agentcad_brep::op::{extrude, revolve, sweep};
 use agentcad_brep::query::mesh::mesh;
 use agentcad_brep::topo::Body;
 
@@ -15,7 +15,7 @@ use super::profile::{outline, Loop, Profile, Region};
 use super::{Boolean, Origin, Raw, Shape, Sources, Tolerance, CHORD};
 use crate::curves2::{Curve, P2};
 use crate::error::{fail, Error, Result};
-use crate::geom::{bounds, distance};
+use crate::geom::{add, bounds, distance, sub};
 
 impl From<agentcad_brep::error::Error> for Error {
     fn from(e: agentcad_brep::error::Error) -> Error {
@@ -23,25 +23,29 @@ impl From<agentcad_brep::error::Error> for Error {
     }
 }
 
+fn plain(curve: Curve) -> Result<section::Segment> {
+    Ok(match curve {
+        Curve::Line { start, end } => section::Segment::Line { start, end },
+        Curve::Arc {
+            center,
+            radius,
+            start_angle: start,
+            sweep,
+        } => section::Segment::Arc {
+            center,
+            radius,
+            start,
+            sweep,
+        },
+        Curve::Spline(_) => fail!("自前のカーネルはまだスプラインに対応していません"),
+    })
+}
+
 /// 輪の要素と、要素ごとのスケッチの名前。
 pub(super) fn outlined(l: &Loop, ccw: bool) -> Result<(section::Loop, Vec<String>)> {
     let mut out = (vec![], vec![]);
     for (segment, curve) in outline(l, ccw) {
-        out.0.push(match curve {
-            Curve::Line { start, end } => section::Segment::Line { start, end },
-            Curve::Arc {
-                center,
-                radius,
-                start_angle: start,
-                sweep,
-            } => section::Segment::Arc {
-                center,
-                radius,
-                start,
-                sweep,
-            },
-            Curve::Spline(_) => fail!("自前のカーネルはまだスプラインに対応していません"),
-        });
+        out.0.push(plain(curve)?);
         out.1.push(segment.tag.clone());
     }
     Ok(out)
@@ -103,6 +107,24 @@ pub fn revolve(
 ) -> Result<(Shape, Vec<Origin>)> {
     let (areas, names) = areas(regions)?;
     let (body, sources) = revolve::revolve(&frame(profile), &areas, axis, degrees.to_radians())?;
+    Ok((shaped(body)?, named(&sources, &names, ["start", "end"])))
+}
+
+pub fn sweep(profile: &Profile, regions: &[Region], path: &Profile) -> Result<(Shape, Vec<Origin>)> {
+    let steps = path
+        .segments()
+        .map(|s| plain(s.curve()))
+        .collect::<Result<Vec<_>>>()?;
+    let Some(first) = steps.first() else {
+        fail!("スイープ: 経路がありません");
+    };
+    // 断面の平面を、断面の外接箱の中心が経路の始点に来るように動かす
+    let ground = frame(path);
+    let mut plane = frame(profile);
+    let shift = sub(ground.point(first.point(0.0), 0.0), profile.center());
+    plane.origin = add(plane.origin, shift);
+    let (areas, names) = areas(regions)?;
+    let (body, sources) = sweep::sweep(&plane, &areas, &ground, &steps)?;
     Ok((shaped(body)?, named(&sources, &names, ["start", "end"])))
 }
 

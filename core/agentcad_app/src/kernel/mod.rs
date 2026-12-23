@@ -384,7 +384,11 @@ impl Kernel {
                 let (shape, history) = solidcore::sweep(profile, &regions, path)?;
                 Ok(Made::new(shape, history))
             }
-            Kernel::Brep | Kernel::Prism => {
+            Kernel::Brep => {
+                let (shape, history) = brep::sweep(profile, &regions, path)?;
+                Ok(Made::new(shape, history))
+            }
+            Kernel::Prism => {
                 let _ = (regions, path);
                 Kernel::unsupported("スイープ")
             }

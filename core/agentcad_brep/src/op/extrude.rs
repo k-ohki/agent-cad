@@ -4,8 +4,8 @@ use crate::error::{Error, Result};
 use crate::geom::section::{Loop, Region, Segment};
 use crate::geom::{Curve, Cylinder, Plane, Surface};
 use crate::math::*;
-use crate::op::outline::{solid_from, Made, Origin};
-use crate::topo::{Coedge, Draft, EdgeId, VertexId};
+use crate::op::outline::{backward, forward, solid_from, Made, Origin};
+use crate::topo::{Draft, EdgeId, VertexId};
 
 /// 断面を `plane` の法線の向きに、高さ `from` から `to` まで押し出す。2 つ目の値は、面ごとの由来。
 pub fn extrude(plane: &Frame, regions: &[Region], from: f64, to: f64) -> Result<Made> {
@@ -42,14 +42,6 @@ fn raise(plane: &Frame, regions: &[Region], from: f64, to: f64) -> Result<Made> 
         origins.extend([Origin::Bottom { region }, Origin::Top { region }]);
     }
     Ok((draft.finish()?, origins))
-}
-
-fn forward(edge: EdgeId) -> Coedge {
-    Coedge { edge, forward: true }
-}
-
-fn backward(edge: EdgeId) -> Coedge {
-    Coedge { edge, forward: false }
 }
 
 /// 輪 1 つ分の側面の、下と上のエッジ（要素の順）。
@@ -106,7 +98,7 @@ impl Walls {
 }
 
 /// 断面の要素を、高さ `height` に持ち上げた曲線。
-fn lifted(plane: &Frame, s: &Segment, height: f64) -> (Curve, (f64, f64)) {
+pub(super) fn lifted(plane: &Frame, s: &Segment, height: f64) -> (Curve, (f64, f64)) {
     match *s {
         Segment::Line { start, end } => {
             let (a, b) = (plane.point(start, height), plane.point(end, height));
@@ -127,7 +119,7 @@ fn lifted(plane: &Frame, s: &Segment, height: f64) -> (Curve, (f64, f64)) {
 }
 
 /// 断面の要素が通ったあとの曲面と、裏返しか。輪は材料を左に見るので、外は進む向きの右。
-fn swept(plane: &Frame, s: &Segment) -> (Surface, bool) {
+pub(super) fn swept(plane: &Frame, s: &Segment) -> (Surface, bool) {
     match *s {
         Segment::Line { start, end } => {
             let (a, b) = (plane.point(start, 0.0), plane.point(end, 0.0));

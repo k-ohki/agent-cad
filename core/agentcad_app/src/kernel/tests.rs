@@ -4,7 +4,7 @@ use std::f64::consts::PI;
 
 use super::profile::{Loop, Segment, SegmentKind};
 use super::*;
-use crate::geom::standard_plane;
+use crate::geom::{bounds, standard_plane};
 
 fn kernels() -> impl Iterator<Item = Kernel> {
     Kernel::names().into_iter().map(|n| Kernel::by_name(n).unwrap())
@@ -140,7 +140,7 @@ fn the_sides_of_a_thin_plate_are_not_caps() {
     }
 }
 
-/// 回転できるカーネル。
+/// 回転とスイープのできるカーネル。
 fn revolving() -> impl Iterator<Item = Kernel> {
     kernels().filter(|&k| k != Kernel::Prism)
 }
@@ -188,21 +188,84 @@ fn a_profile_beyond_the_axis_is_revolved() {
     }
 }
 
+fn extent(shape: &Shape) -> (P3, P3) {
+    bounds(shape.faces().iter().flat_map(|f| f.pos.iter().copied()))
+}
+
+/// YZ 平面の矩形（u = Y、v = Z）を、正面の経路に沿って +X へ掃引する。
+fn swept(k: Kernel, half: P2, path: Loop) -> Result<Made> {
+    let plane = Plane {
+        origin: [0.0; 3],
+        x_dir: [0.0, 1.0, 0.0],
+        normal: [1.0, 0.0, 0.0],
+    };
+    let [a, b] = half;
+    let loops = vec![rect("L", [-a, -b], [2.0 * a, 2.0 * b])];
+    k.sweep(&Profile { plane, loops }, &front(vec![path]))
+}
+
+#[test]
+fn a_sweep_follows_a_line_and_an_arc() {
+    for k in revolving() {
+        let path = vec![
+            Segment::line("P1", [0.0, 0.0], [20.0, 0.0]),
+            arc("P2", [20.0, 10.0], [20.0, 0.0], [30.0, 10.0]),
+        ];
+        let made = swept(k, [1.0, 2.0], path).unwrap();
+        assert!(flat(&made, START, 0, 0.0) && flat(&made, END, 1, 10.0));
+        let points = |tag: &str| -> Vec<P3> {
+            let faces = made.shape.faces().iter().zip(&made.history);
+            let mine = faces.filter(|(_, o)| **o == side(tag));
+            mine.flat_map(|(f, _)| f.pos.clone()).collect()
+        };
+        assert!(points("L0").iter().all(|p| (p[2] + 2.0).abs() < 1e-6));
+        assert!(points("L2").iter().all(|p| (p[2] - 2.0).abs() < 1e-6));
+        for (tag, radius) in [("L1", 9.0), ("L3", 11.0)] {
+            let mut bent = points(tag);
+            bent.retain(|p| p[0] > 20.0 + 1e-6);
+            let from_center = |p: &P3| (p[0] - 20.0).hypot(p[1] - 10.0);
+            assert!(!bent.is_empty() && bent.iter().all(|p| (from_center(p) - radius).abs() < 0.05));
+        }
+    }
+}
+
+#[test]
+fn corners_of_a_path_are_mitred() {
+    for k in revolving() {
+        let corners = [[0.0, 0.0], [10.0, 0.0], [10.0, 8.0], [0.0, 8.0]];
+        let closed = polygon("P", &corners);
+        let made = swept(k, [1.0, 1.0], closed[..2].to_vec()).unwrap();
+        assert!(close(made.shape.volume().unwrap(), 4.0 * 18.0, 1e-9));
+        let (lo, hi) = extent(&made.shape);
+        assert!(near(lo, [0.0, -1.0, -1.0]) && near(hi, [11.0, 8.0, 1.0]));
+        face(&made, &START);
+        face(&made, &END);
+        assert!(!made.history.contains(&Origin::New));
+
+        let made = swept(k, [1.0, 1.0], closed).unwrap(); // 閉じた経路には端面が無い
+        assert!(close(made.shape.volume().unwrap(), 4.0 * 36.0, 1e-9));
+        assert!(made.history.iter().all(|o| matches!(o, Origin::Side(_))));
+
+        let sharp = polygon("P", &[[0.0, 0.0], [10.0, 0.0], [0.0, 0.1]])[..2].to_vec();
+        assert!(swept(k, [1.0, 1.0], sharp)
+            .err()
+            .unwrap()
+            .0
+            .contains("鋭すぎます"));
+    }
+}
+
 #[cfg(feature = "solidcore")]
 mod solidcore {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::geom::{add, bounds};
+    use crate::geom::add;
 
     const K: Kernel = Kernel::Solidcore;
 
     fn extrude(loops: Vec<Loop>, length: f64) -> Made {
         K.extrude(&front(loops), length).unwrap()
-    }
-
-    fn extent(shape: &Shape) -> (P3, P3) {
-        bounds(shape.faces().iter().flat_map(|f| f.pos.iter().copied()))
     }
 
     fn volume(shape: &Shape) -> f64 {
@@ -265,61 +328,6 @@ mod solidcore {
 
     // ------------------------------------------------------------ 回転・スイープ（D84）
     /// 矩形（r 5〜9、y 0〜6）に丸い穴のある断面を y 軸のまわりに回す。1 周なら端面は無い。
-    /// YZ 平面の矩形（u = Y、v = Z）を、正面の経路に沿って +X へ掃引する。
-    fn swept(half: P2, path: Loop) -> Result<Made> {
-        let plane = Plane {
-            origin: [0.0; 3],
-            x_dir: [0.0, 1.0, 0.0],
-            normal: [1.0, 0.0, 0.0],
-        };
-        let [a, b] = half;
-        let loops = vec![rect("L", [-a, -b], [2.0 * a, 2.0 * b])];
-        K.sweep(&Profile { plane, loops }, &front(vec![path]))
-    }
-
-    #[test]
-    fn a_sweep_follows_a_line_and_an_arc() {
-        let path = vec![
-            Segment::line("P1", [0.0, 0.0], [20.0, 0.0]),
-            arc("P2", [20.0, 10.0], [20.0, 0.0], [30.0, 10.0]),
-        ];
-        let made = swept([1.0, 2.0], path).unwrap();
-        assert!(flat(&made, START, 0, 0.0) && flat(&made, END, 1, 10.0));
-        let points = |tag: &str| -> Vec<P3> {
-            let faces = made.shape.faces().iter().zip(&made.history);
-            let mine = faces.filter(|(_, o)| **o == side(tag));
-            mine.flat_map(|(f, _)| f.pos.clone()).collect()
-        };
-        assert!(points("L0").iter().all(|p| (p[2] + 2.0).abs() < 1e-6));
-        assert!(points("L2").iter().all(|p| (p[2] - 2.0).abs() < 1e-6));
-        for (tag, radius) in [("L1", 9.0), ("L3", 11.0)] {
-            let mut bent = points(tag);
-            bent.retain(|p| p[0] > 20.0 + 1e-6);
-            let from_center = |p: &P3| (p[0] - 20.0).hypot(p[1] - 10.0);
-            assert!(!bent.is_empty() && bent.iter().all(|p| (from_center(p) - radius).abs() < 0.05));
-        }
-    }
-
-    #[test]
-    fn corners_of_a_path_are_mitred() {
-        let corners = [[0.0, 0.0], [10.0, 0.0], [10.0, 8.0], [0.0, 8.0]];
-        let closed = polygon("P", &corners);
-        let made = swept([1.0, 1.0], closed[..2].to_vec()).unwrap();
-        assert!(close(volume(&made.shape), 4.0 * 18.0, 1e-9));
-        let (lo, hi) = extent(&made.shape);
-        assert!(near(lo, [0.0, -1.0, -1.0]) && near(hi, [11.0, 8.0, 1.0]));
-        face(&made, &START);
-        face(&made, &END);
-        assert!(!made.history.contains(&Origin::New));
-
-        let made = swept([1.0, 1.0], closed).unwrap(); // 閉じた経路には端面が無い
-        assert!(close(volume(&made.shape), 4.0 * 36.0, 1e-9));
-        assert!(made.history.iter().all(|o| matches!(o, Origin::Side(_))));
-
-        let sharp = polygon("P", &[[0.0, 0.0], [10.0, 0.0], [0.0, 0.1]])[..2].to_vec();
-        assert!(swept([1.0, 1.0], sharp).err().unwrap().0.contains("鋭すぎます"));
-    }
-
     // ------------------------------------------------------------ 演算の後の由来
     #[test]
     fn every_face_of_a_cut_comes_from_an_input() {

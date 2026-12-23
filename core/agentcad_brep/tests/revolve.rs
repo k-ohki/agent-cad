@@ -6,8 +6,11 @@ use std::f64::consts::{PI, TAU};
 
 use agentcad_brep::geom::section::{Loop, Segment};
 use agentcad_brep::math::*;
+use agentcad_brep::op::boolean::{boolean, Operation};
+use agentcad_brep::op::extrude::extrude;
 use agentcad_brep::op::revolve::revolve;
 use agentcad_brep::query::locate::{Place, Scene};
+use agentcad_brep::query::mass;
 use agentcad_brep::topo::Body;
 use common::*;
 
@@ -135,5 +138,33 @@ fn points_are_inside_or_outside() {
             let found = scene.locate(p).unwrap();
             assert_eq!(found == Place::In, expected, "{p:?} {found:?}");
         }
+    }
+}
+
+/// 管と同じ太さの丸棒が、管の中心に刺さる。2 つの面が 2 点で接し、交線はそこで交差する。
+#[test]
+fn a_rod_as_thick_as_the_ring_it_enters() {
+    let (major, minor) = (9.0, 1.5);
+    let ground = tilted();
+    let ring = turned(circle([major, 0.0], minor, TAU), TAU);
+    // 輪の軸は断面の平面の y。輪の平面に直角・輪の中心を向く・斜め
+    for (x, y) in [
+        ([1.0, 0.0], [0.0, 1.0]),
+        ([0.0, 1.0], [1.0, 0.0]),
+        ([0.6, 0.8], [0.8, -0.6]),
+    ] {
+        let (out, up) = (ground.x, ground.y);
+        let dir = |[a, b]: P2| add(scale(out, a), scale(up, b));
+        let center = ground.point([major, 0.0], 0.0);
+        let plane = Frame::new(center, dir(x), cross(dir(y), dir(x)));
+        let (rod, _) = extrude(&plane, &[solid(circle([0.0, 0.0], minor, TAU))], 0.0, 5.0).unwrap();
+        let of = |operation| {
+            let made = boolean(operation, &[&ring, &rod]).unwrap_or_else(|e| panic!("{x:?} {e}"));
+            mass::volume(&made.0)
+        };
+        let (common, a, b) = (of(Operation::Common), mass::volume(&ring), mass::volume(&rod));
+        assert!(common > 0.0 && common < b);
+        assert!((of(Operation::Cut) + common - a).abs() < 1e-7 * a, "{x:?}");
+        assert!((of(Operation::Union) + common - a - b).abs() < 1e-7 * a, "{x:?}");
     }
 }

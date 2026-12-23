@@ -59,7 +59,8 @@ fn copy_rim(board: &mut Board, pair: [usize; 2], from: usize) {
 /// 交わりの曲線どうしの交点（2 つの曲面が接する点）。ここだけは、面の縁に無いので段 1 では見つからない。
 fn cross_each_other(board: &mut Board, pair: [usize; 2], curves: &[Curve]) {
     for (i, a) in curves.iter().enumerate() {
-        for p in curves[i + 1..].iter().flat_map(|b| a.meets(b)) {
+        let crossings = curves[i + 1..].iter().flat_map(|b| a.meets(b));
+        for p in crossings.chain(a.pinches()) {
             if (0..2).all(|k| board.scenes[k].patches[pair[k]].locate(p) != Place::Out) {
                 let n = board.lines.node(p);
                 for (sheets, own) in board.sheets.iter_mut().zip(pair) {

@@ -1,4 +1,4 @@
-"""自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は押し出し・回転とブーリアン。"""
+"""自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は押し出し・回転・スイープとブーリアン。"""
 
 import math
 
@@ -65,6 +65,25 @@ def test_a_turned_part_with_a_cross_hole_through_the_api():
     st = on("feature.add", type="extrude", sketch="Sketch2", distance=30, op="cut", end="mid")
     assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
     assert solid - math.pi * 4 * 24 < st["volume"] < solid - math.pi * 4 * 10
+
+
+def test_a_bent_pipe_through_the_api():
+    """折れ角のある線の経路に、丸い断面を通す。"""
+    call = App("brep").call
+    doc = call("doc.new", {"name": "Own"})["doc"]
+    on = lambda m, **p: call(m, {"doc": doc, **p})
+    on("sketch.new", plane={"plane": "Front"})
+    on("sketch.add", kind="line", points=[[0, 0], [30, 0]])
+    on("sketch.add", kind="line", points=[[30, 0], [30, 20]])
+    on("sketch.end")
+    on("sketch.new", plane={"plane": "Right"})
+    on("sketch.add", kind="circle", points=[[0, 0], [2, 0]])
+    on("sketch.end")
+    st = on("feature.add", type="sweep", sketch="Sketch2", path="Sketch1")
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    assert st["volume"] == pytest.approx(math.pi * 4 * 50, rel=1e-9)
+    names = set(st["mesh"]["face_names"])
+    assert {"Sweep1/start", "Sweep1/end", "Sweep1/side/C2"} <= names and len(names) == 4
 
 
 def test_what_it_cannot_do_yet_is_an_error_not_a_wrong_shape():
