@@ -9,7 +9,7 @@ use super::band::Band;
 use crate::error::{Error, Result};
 use crate::geom::Curve;
 use crate::math::*;
-use crate::query::locate::{Patch, Place};
+use crate::query::locate::is_nested;
 use crate::topo::{Body, Coedge, EdgeId, FaceId};
 
 /// 新しい線が、同じ面のほかの縁にぶつからず、面の穴を飲み込んでもいないか。
@@ -42,30 +42,11 @@ pub fn check(old: &Body, bands: &HashMap<EdgeId, Band>, body: &Body, fresh: &[Ed
             }
         }
     }
-    // 線が交わらなくても、広がった穴が、縮んだ外形をまるごと飲み込むことがある
     for (i, face) in body.faces().iter().enumerate() {
         let is_new = |l: &Vec<Coedge>| l.iter().any(|c| fresh.contains(&c.edge));
         let wraps = face.surface.period().or(face.surface.lap()).is_some();
-        if wraps || !face.loops.iter().any(is_new) {
-            continue;
-        }
-        // 輪の並び順に決まりは無い。外形は、いちばん大きく広がる輪
-        let size = |l: &Vec<Coedge>| {
-            let mut bounds = Bounds::EMPTY;
-            let points = l
-                .iter()
-                .flat_map(|&c| [0.0, 0.25, 0.5, 0.75].map(|s| body.run(c).point(s)));
-            points.for_each(|p| bounds.include(p));
-            distance(bounds.lo, bounds.hi)
-        };
-        let outer = face.loops.iter().max_by(|a, b| size(a).total_cmp(&size(b)));
-        for hole in face.loops.iter().filter(|l| Some(*l) != outer) {
-            let mut rest = Patch::new(body, FaceId(i as u32));
-            let others = face.loops.iter().filter(|l| *l != hole).flatten();
-            rest.spans = others.map(|&c| body.run(c)).collect();
-            if rest.locate(body.edge(hole[0].edge).point(0.5)) != Place::In {
-                return Err(HIT);
-            }
+        if !wraps && face.loops.iter().any(is_new) && !is_nested(body, FaceId(i as u32)) {
+            return Err(HIT);
         }
     }
     for (id, band) in bands {

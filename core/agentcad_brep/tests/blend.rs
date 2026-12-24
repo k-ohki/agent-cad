@@ -387,11 +387,65 @@ fn a_hole_swallowed_by_the_blend_is_refused() {
     assert!(blend(&plate, &rim, 1.5, Kind::Round).is_err());
 }
 
-/// でたらめな多角形の柱（穴つきもある）の、上の縁を全部丸める。作れたなら体積が式と合い、合わない形は断る。
+/// 点から線分までの距離。
+fn gap(p: P2, [a, b]: [P2; 2]) -> f64 {
+    let d = sub2(b, a);
+    let t = (dot2(sub2(p, a), d) / dot2(d, d)).clamp(0.0, 1.0);
+    distance2(p, along2(a, d, t))
+}
+
+/// 多角形の辺。
+fn sides(corners: &[P2]) -> Vec<[P2; 2]> {
+    let n = corners.len();
+    (0..n).map(|k| [corners[k], corners[(k + 1) % n]]).collect()
+}
+
+/// 半径 r の円が、多角形（反時計回り）の内側に離れて収まるか。
+fn holds(corners: &[P2], center: P2, r: f64) -> bool {
+    let turn = |[a, b]: [P2; 2]| {
+        let (u, v) = (sub2(a, center), sub2(b, center));
+        cross2(u, v).atan2(dot2(u, v))
+    };
+    let around: f64 = sides(corners).into_iter().map(turn).sum();
+    around > PI && sides(corners).into_iter().all(|s| gap(center, s) > r)
+}
+
+/// 辺を i だけ内側へ動かした多角形。角は、隣り合う 2 本の交点。
+fn inset(corners: &[P2], i: f64) -> Vec<P2> {
+    let n = corners.len();
+    let dir = |k: usize| unit2(sub2(corners[(k + 1) % n], corners[k % n]));
+    let corner = |k: usize| {
+        let (into, out) = (dir(k + n - 1), dir(k));
+        // 角から、両方の辺の内向きの法線の和に沿って動く
+        let normals = [-into[1] - out[1], into[0] + out[0]];
+        along2(corners[k], normals, i / (1.0 + dot2(into, out)))
+    };
+    (0..n).map(corner).collect()
+}
+
+/// 幅 size の丸みが、多角形と丸い穴の縁に収まるか。縮めていく途中で、辺が消えず、離れた辺や穴にぶつからないこと。
+fn fits(corners: &[P2], center: P2, r: f64, size: f64) -> bool {
+    let crosses = |[a, b]: [P2; 2], [c, d]: [P2; 2]| {
+        let side = |p: P2, q: P2, x: P2| cross2(sub2(q, p), sub2(x, p)) > 0.0;
+        side(a, b, c) != side(a, b, d) && side(c, d, a) != side(c, d, b)
+    };
+    let old = sides(corners);
+    (1..=50).all(|k| {
+        let i = size * f64::from(k) / 50.0;
+        let small = inset(corners, i);
+        let new = sides(&small);
+        let n = new.len();
+        let keeps = |k: usize| dot2(sub2(new[k][1], new[k][0]), sub2(old[k][1], old[k][0])) > 0.0;
+        let apart = |j: usize, k: usize| k - j < 2 || (j == 0 && k == n - 1) || !crosses(new[j], new[k]);
+        (0..n).all(keeps) && (0..n).all(|j| (j + 1..n).all(|k| apart(j, k))) && holds(&small, center, r + i)
+    })
+}
+
+/// でたらめな多角形の柱（丸い穴つき）の、上の縁を全部丸める。収まる丸みは必ず作れて体積が式と合い、収まらない丸みは必ず断る。
 #[test]
-fn random_rims_are_right_or_refused() {
-    let seeds = std::env::var("AGENTCAD_SEEDS").map_or(300, |s| s.parse().unwrap());
-    let (mut made, mut refused) = (0, 0);
+fn random_rims_are_made_exactly_when_they_fit() {
+    let seeds = std::env::var("AGENTCAD_SEEDS").map_or(5000, |s| s.parse().unwrap());
+    let (mut made, mut refused, mut wrong) = (0, 0, vec![]);
     for seed in 0..seeds {
         let mut dice = Dice(seed * 6007 + 5);
         let n = dice.roll(3.0, 8.99) as usize;
@@ -402,28 +456,18 @@ fn random_rims_are_right_or_refused() {
             );
             [r * a.cos(), r * a.sin()]
         };
-        let outer = polygon(&(0..n).map(corner).collect::<Vec<_>>());
-        let hole = circle([dice.roll(-2.0, 2.0), 0.0], dice.roll(0.2, 1.2), -TAU);
+        let corners: Vec<P2> = (0..n).map(corner).collect();
+        let (center, r) = ([dice.roll(-2.0, 2.0), 0.0], dice.roll(0.2, 1.2));
         let size = dice.roll(0.05, 1.5);
         let kind = [Kind::Round, Kind::Chamfer][usize::from(dice.roll(0.0, 1.0) > 0.5)];
-        let loops = vec![outer, hole];
-        let Ok((body, _)) = extrude(
-            &tilted(),
-            &[Region {
-                outer: loops[0].clone(),
-                holes: vec![loops[1].clone()],
-            }],
-            0.0,
-            HEIGHT,
-        ) else {
-            continue;
-        };
-        if body.faces().len() != n + 3 || mesh(&body, 0.05).is_err() {
-            // 特例: メッシュにできない形も、黙って飛ばす（2026-12-25 は 7 組。どれも穴が輪郭の外にある、正しくない入力）
-            continue; // 穴が輪郭にかかったか、外にある
+        if !holds(&corners, center, r) {
+            continue; // 穴が輪郭からはみ出す。正しい入力ではない
         }
-        match blend(&body, &edges_at(&body, is_top), size, kind) {
-            Ok((out, _)) => {
+        let loops = [polygon(&corners), circle(center, r, -TAU)];
+        let body = block(loops[0].clone(), loops[1..].to_vec());
+        let result = blend(&body, &edges_at(&body, is_top), size, kind);
+        match (result, fits(&corners, center, r, size)) {
+            (Ok((out, _)), true) => {
                 let (own, wanted) = (volume(&out), expected(&loops, size, kind));
                 assert!(
                     (own - wanted).abs() < 1e-8 * wanted,
@@ -432,12 +476,13 @@ fn random_rims_are_right_or_refused() {
                 assert_watertight(&mesh(&out, 0.05).unwrap());
                 made += 1;
             }
-            Err(Error::Unsupported(_)) => refused += 1,
-            Err(e) => panic!("種 {seed} {kind:?} {size}: {e}\n{body}"),
+            (Err(Error::Unsupported(_)), false) => refused += 1,
+            (Err(e), true) => wrong.push(format!("種 {seed} {kind:?} {size}: 収まるのに断った: {e}")),
+            (Err(e), false) => wrong.push(format!("種 {seed} {kind:?} {size}: 断り方が違う: {e}")),
+            (Ok(_), false) => wrong.push(format!("種 {seed} {kind:?} {size}: 収まらないのに作った")),
         }
     }
     println!("作れた {made}・断った {refused}");
-    // 半径は輪郭の割に大きいものも多いので、断るほうが多くてもよい
-    // 特例: 断った形が本当に作れない形かは確かめていない（2026-12-25 は、作れた 90・断った 148）
-    assert!(made > refused / 4);
+    assert!(wrong.is_empty(), "{} 組\n{}", wrong.len(), wrong.join("\n"));
+    assert!(made > seeds / 10 && refused > seeds / 10, "どちらも十分に試す");
 }

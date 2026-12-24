@@ -6,8 +6,8 @@
 use crate::error::{Error, Result};
 use crate::geom::{Crossings, Surface};
 use crate::math::*;
-use crate::query::locate::{Patch, Place, Span};
-use crate::topo::{Body, Coedge, EdgeId, FaceId};
+use crate::query::locate::{is_nested, Patch, Place, Span};
+use crate::topo::{Body, EdgeId, FaceId};
 
 pub const HIT: Error = Error::Unsupported("面どうしがぶつかるほど大きな動かし方");
 
@@ -51,29 +51,4 @@ fn is_hit(span: &Span, face: &Patch) -> bool {
         };
         span.touches(p) && !span.ends.iter().filter(|q| shared(q)).any(leaves) && face.locate(p) != Place::Out
     })
-}
-
-/// 平らな面の穴が、どれも外形の中にあるか。線が交わらなくても、広がった穴が、縮んだ外形をまるごと飲み込むことがある。
-fn is_nested(body: &Body, id: FaceId) -> bool {
-    let face = &body.faces()[id.index()];
-    let side = if face.flipped { -1.0 } else { 1.0 };
-    let area = |l: &Vec<Coedge>| {
-        let round = l
-            .iter()
-            .flat_map(|&c| (0..8).map(move |k| body.run(c).point(f64::from(k) / 8.0)));
-        let points: Vec<P2> = round.map(|p| face.surface.uv(p)).collect();
-        let next = |i: usize| points[(i + 1) % points.len()];
-        points
-            .iter()
-            .enumerate()
-            .map(|(i, &p)| side * cross2(p, next(i)))
-            .sum::<f64>()
-    };
-    let (outer, holes): (Vec<_>, Vec<_>) = face.loops.iter().partition(|l| area(l) > 0.0);
-    let [outer] = outer[..] else { return false };
-    let mut whole = Patch::new(body, id);
-    whole.spans = outer.iter().map(|&c| body.run(c)).collect();
-    holes
-        .iter()
-        .all(|h| whole.locate(body.edge(h[0].edge).point(0.5)) == Place::In)
 }

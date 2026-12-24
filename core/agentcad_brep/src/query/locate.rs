@@ -8,7 +8,7 @@ use super::unroll::difference;
 use crate::error::{Error, Result};
 use crate::geom::{Crossings, Curve, Surface};
 use crate::math::*;
-use crate::topo::{Body, FaceId};
+use crate::topo::{Body, Coedge, FaceId};
 
 /// 縁の一部。曲線を `range.0` から `range.1` へ進む（減る向きでもよい）。端の座標は頂点のものを使い、隣と必ずそろえる。
 #[derive(Clone, Debug)]
@@ -323,4 +323,30 @@ impl<'a> Scene<'a> {
         }
         first.1
     }
+}
+
+/// 1 周しない面の穴が、どれも外形の中にあるか。線が交わらなくても、広がった穴が、縮んだ外形をまるごと飲み込むことがある。
+/// 外形は、輪の並び順や大きさでなく、回る向きで見分ける（飲み込んだ穴は、外形より大きい）。
+pub fn is_nested(body: &Body, id: FaceId) -> bool {
+    let face = &body.faces()[id.index()];
+    let side = if face.flipped { -1.0 } else { 1.0 };
+    let area = |l: &Vec<Coedge>| {
+        let round = l
+            .iter()
+            .flat_map(|&c| (0..8).map(move |k| body.run(c).point(f64::from(k) / 8.0)));
+        let points: Vec<P2> = round.map(|p| face.surface.uv(p)).collect();
+        let next = |i: usize| points[(i + 1) % points.len()];
+        points
+            .iter()
+            .enumerate()
+            .map(|(i, &p)| side * cross2(p, next(i)))
+            .sum::<f64>()
+    };
+    let (outer, holes): (Vec<_>, Vec<_>) = face.loops.iter().partition(|l| area(l) > 0.0);
+    let [outer] = outer[..] else { return false };
+    let mut whole = Patch::new(body, id);
+    whole.spans = outer.iter().map(|&c| body.run(c)).collect();
+    holes
+        .iter()
+        .all(|h| whole.locate(body.edge(h[0].edge).point(0.5)) == Place::In)
 }
