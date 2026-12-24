@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::f64::consts::FRAC_1_SQRT_2;
 
-use agentcad_core::hlr::visible_lines;
+use agentcad_core::hlr::{visible_lines, Piece};
 use agentcad_core::polyline::EdgeShape;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -202,20 +202,19 @@ impl Projection {
         [x, y]
     }
 
-    /// 見える線と隠線。
-    fn lines(&self, scene: &Scene, edges: impl Iterator<Item = ([P3; 2], i64)>) -> Vec<Line> {
+    /// 見える線と隠線、一部でも隠れているエッジ。
+    fn lines(&self, scene: &Scene, edges: impl Iterator<Item = ([P3; 2], i64)>) -> (Vec<Line>, HashSet<i64>) {
         let (edges, owner): (Vec<[f64; 6]>, Vec<i64>) = edges
             .map(|([[a, b, c], [d, e, f]], owner)| ([a, b, c, d, e, f], owner))
             .unzip();
         let (tri, faces) = (&scene.triangles, &scene.faces);
-        visible_lines(&scene.positions, tri, faces, &edges, &owner, self.axes, self.size)
-            .into_iter()
-            .map(|p| Line {
-                seg: [p.a[0], p.a[1], p.b[0], p.b[1]],
-                hidden: p.hidden,
-                edge: p.edge,
-            })
-            .collect()
+        let seen = visible_lines(&scene.positions, tri, faces, &edges, &owner, self.axes, self.size);
+        let line = |p: Piece| Line {
+            seg: [p.a[0], p.a[1], p.b[0], p.b[1]],
+            hidden: p.hidden,
+            edge: p.edge,
+        };
+        (seen.pieces.into_iter().map(line).collect(), seen.obscured)
     }
 }
 
@@ -236,15 +235,16 @@ pub fn project(mesh: &DisplayMesh, frame: Frame, shapes: &Shapes, plane: Option<
         size: extent(&scene.positions),
     };
     let edges = scene.edges.iter().copied().zip(scene.owner.iter().copied());
+    let (lines, obscured) = view.lines(scene, edges.filter(|&(_, e)| !is_seam(mesh, e)));
     let mut g = ViewGeometry {
-        lines: view.lines(scene, edges.filter(|&(_, e)| !is_seam(mesh, e))),
+        lines,
         ..ViewGeometry::default()
     };
     g.bbox = visible_bbox(&g.lines);
     if let Some((cut, _)) = cut.as_ref().filter(|(cut, _)| !cut.outline.is_empty()) {
         let outline = cut.outline.iter().map(|&s| (s, 0));
         let hatch = cut.hatch.iter().map(|&s| (s, 1));
-        let mut shown = view.lines(scene, outline.chain(hatch));
+        let (mut shown, _) = view.lines(scene, outline.chain(hatch));
         shown.retain(|l| !l.hidden && l.edge >= 0);
         let of = |kind: i64| shown.iter().filter(move |l| l.edge == kind).map(|l| l.seg);
         (g.section, g.hatch) = (of(0).collect(), of(1).collect());
@@ -256,6 +256,7 @@ pub fn project(mesh: &DisplayMesh, frame: Frame, shapes: &Shapes, plane: Option<
         mesh,
         shapes,
         &view,
+        &obscured,
         cut.as_ref().map(|(cut, at)| (cut, *at)),
     );
     g
@@ -291,6 +292,7 @@ fn describe_edges(
     mesh: &DisplayMesh,
     shapes: &Shapes,
     view: &Projection,
+    obscured: &HashSet<i64>,
     cut: Option<(&Cut, f64)>,
 ) {
     let none = BTreeSet::new();
@@ -370,7 +372,7 @@ fn describe_edges(
         g.edges.push(EdgeView {
             index,
             name: name.clone(),
-            whole: count > 0 && hidden == 0 && !trimmed.contains(&index),
+            whole: count > 0 && !obscured.contains(&index) && !trimmed.contains(&index),
             form,
         });
     }

@@ -22,6 +22,14 @@ pub struct Piece {
     pub edge: i64,
 }
 
+/// 隠線処理の結果。
+pub struct Visibility {
+    /// 描く線。重なった線は 1 本だけ残す。
+    pub pieces: Vec<Piece>,
+    /// 一部でも隠れているエッジ。隠れた所がほかの線と重なって `pieces` に残らないこともあるので、別に持つ。
+    pub obscured: HashSet<i64>,
+}
+
 /// `edges` は描くエッジの線分（両端の座標。継ぎ目は除いておく）、`owner` はそのエッジの番号。
 /// `axes` は右・上・手前の単位ベクトル、`size` はモデルの大きさ（許容差の基準）。
 pub fn visible_lines(
@@ -32,7 +40,7 @@ pub fn visible_lines(
     owner: &[i64],
     axes: [P3; 3],
     size: f64,
-) -> Vec<Piece> {
+) -> Visibility {
     let view = |p: P3| axes.map(|axis| dot(p, axis));
     let edges = edges
         .iter()
@@ -56,7 +64,11 @@ pub fn visible_lines(
     for line in &lines {
         line.split(&occluders, size, &mut pieces);
     }
-    without_overlaps(pieces, size)
+    let obscured = pieces.iter().filter(|p| p.hidden && p.edge >= 0).map(|p| p.edge);
+    Visibility {
+        obscured: obscured.collect(),
+        pieces: without_overlaps(pieces, size),
+    }
 }
 
 fn dot(a: P3, b: P3) -> f64 {
@@ -150,13 +162,24 @@ struct Triangle {
 }
 
 impl Triangle {
-    /// 点 `p`（奥行き `p[2]`）を `eps` より手前で覆うか。
-    fn hides(&self, p: P3, eps: f64) -> bool {
+    /// 点 `p`（奥行き `p[2]`）を `eps` より手前で覆うか。縁の上の点も覆う。
+    fn covers(&self, p: P3, eps: f64) -> bool {
         let [a, b, c] = self.corners;
         let w1 = ((p[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (p[1] - a[1])) / self.det;
         let w2 = ((b[0] - a[0]) * (p[1] - a[1]) - (p[0] - a[0]) * (b[1] - a[1])) / self.det;
         let w0 = 1.0 - w1 - w2;
-        w0 > 1e-9 && w1 > 1e-9 && w2 > 1e-9 && w0 * a[2] + w1 * b[2] + w2 * c[2] > p[2] + eps
+        w0.min(w1).min(w2) > -1e-9 && w0 * a[2] + w1 * b[2] + w2 * c[2] > p[2] + eps
+    }
+
+    /// 点 `p` を通り `across` に垂直な線の、どちらの側に広がっているか（`across` の向きの側、逆の側）。
+    fn sides(&self, p: P3, across: P2, tol: f64) -> [bool; 2] {
+        let offsets = self
+            .corners
+            .map(|q| (q[0] - p[0]) * across[0] + (q[1] - p[1]) * across[1]);
+        [
+            offsets.iter().any(|&d| d > tol),
+            offsets.iter().any(|&d| d < -tol),
+        ]
     }
 }
 
@@ -216,14 +239,26 @@ impl Occluders {
         ((v - self.low[k]) / self.step[k]) as i64
     }
 
-    fn hides(&self, p: P3) -> bool {
+    /// `across` に垂直な線の上の点 `p` が隠れているか。線の両側が、手前の三角形に覆われているときに隠れる。
+    /// 三角形の境目の真下の線は両側を別の三角形が覆うので隠れ、手前の面の輪郭の真下の線は片側しか覆われないので見える。
+    fn hides(&self, p: P3, across: P2) -> bool {
         let (x, y) = (self.cell(0, p[0]), self.cell(1, p[1]));
         let inside = 0..Self::CELLS;
-        inside.contains(&x)
-            && inside.contains(&y)
-            && self.cells[(x * Self::CELLS + y) as usize]
-                .iter()
-                .any(|&t| self.triangles[t as usize].hides(p, self.eps))
+        if !inside.contains(&x) || !inside.contains(&y) {
+            return false;
+        }
+        let mut covered = [false; 2];
+        for &t in &self.cells[(x * Self::CELLS + y) as usize] {
+            let triangle = &self.triangles[t as usize];
+            if triangle.covers(p, self.eps) {
+                let [left, right] = triangle.sides(p, across, 1e-6 * self.eps);
+                covered = [covered[0] || left, covered[1] || right];
+                if covered == [true; 2] {
+                    return true;
+                }
+            }
+        }
+        false
     }
 }
 
@@ -236,9 +271,17 @@ impl Line {
         std::array::from_fn(|k| self.a[k] + (self.b[k] - self.a[k]) * t)
     }
 
+    /// 投影した線に垂直な単位ベクトル。点になる線は先に除いてあるので、長さは 0 にならない。
+    fn across(&self) -> P2 {
+        let length = self.length();
+        [(self.a[1] - self.b[1]) / length, (self.b[0] - self.a[0]) / length]
+    }
+
     /// 見える所と隠れた所に切り分ける。標本を取り、見え方の変わり目を二分法で詰める。
     fn split(&self, occluders: &Occluders, size: f64, out: &mut Vec<Piece>) {
         let samples = (self.length() / (size / 200.0)).ceil().clamp(1.0, 64.0) as usize;
+        let across = self.across();
+        let hides = |t: f64| occluders.hides(self.at(t), across);
         let sample = |i: usize| (i as f64 + 0.5) / samples as f64;
         let mut push = |from: f64, to: f64, hidden: bool| {
             let ([ax, ay, _], [bx, by, _]) = (self.at(from), self.at(to));
@@ -249,15 +292,15 @@ impl Line {
                 edge: self.edge,
             });
         };
-        let (mut start, mut hidden) = (0.0, occluders.hides(self.at(sample(0))));
+        let (mut start, mut hidden) = (0.0, hides(sample(0)));
         for i in 1..samples {
-            if occluders.hides(self.at(sample(i))) == hidden {
+            if hides(sample(i)) == hidden {
                 continue;
             }
             let (mut before, mut after) = (sample(i - 1), sample(i));
             for _ in 0..7 {
                 let middle = (before + after) / 2.0;
-                if occluders.hides(self.at(middle)) == hidden {
+                if hides(middle) == hidden {
                     before = middle;
                 } else {
                     after = middle;
@@ -371,8 +414,52 @@ mod tests {
             [5.0, 5.1, 0.01],
         ];
         let triangles = [[0, 1, 2], [0, 4, 2], [0, 4, 3], [4, 2, 3]];
-        let pieces = visible_lines(&positions, &triangles, &[0; 4], &[], &[], Z_UP, 10.0);
+        let pieces = visible_lines(&positions, &triangles, &[0; 4], &[], &[], Z_UP, 10.0).pieces;
         assert!(pieces.is_empty(), "{} 本の線", pieces.len());
+    }
+
+    /// 手前の四角（2 枚の三角形）。高さ 5。
+    const LID: ([P3; 4], [[usize; 3]; 2]) = (
+        [
+            [0.0, 0.0, 5.0],
+            [10.0, 0.0, 5.0],
+            [10.0, 10.0, 5.0],
+            [0.0, 10.0, 5.0],
+        ],
+        [[0, 1, 2], [0, 2, 3]],
+    );
+
+    #[test]
+    fn a_line_under_a_mesh_seam_is_hidden() {
+        // 三角形の境目（対角線）の真下を通る線と、少しずれた線
+        let edges = [[2.0, 2.0, 0.0, 8.0, 8.0, 0.0], [2.0, 3.0, 0.0, 7.0, 8.0, 0.0]];
+        let (positions, triangles) = LID;
+        let seen = visible_lines(&positions, &triangles, &[0; 2], &edges, &[0, 1], Z_UP, 10.0);
+        assert!(seen.pieces.iter().all(|p| p.hidden));
+        assert_eq!(seen.obscured, HashSet::from([0, 1]));
+    }
+
+    #[test]
+    fn a_line_under_the_outline_of_a_lid_is_visible() {
+        // 四角の縁の真下を通る線。片側しか覆われていない
+        let edges = [[0.0, 0.0, 0.0, 10.0, 0.0, 0.0], [10.0, 0.0, 0.0, 10.0, 10.0, 0.0]];
+        let (positions, triangles) = LID;
+        let seen = visible_lines(&positions, &triangles, &[0; 2], &edges, &[0, 1], Z_UP, 10.0);
+        assert!(seen.pieces.iter().all(|p| !p.hidden));
+        assert!(seen.obscured.is_empty());
+    }
+
+    #[test]
+    fn a_hidden_part_under_another_line_still_counts() {
+        // エッジ 0 は四角の下から外へ出る。隠れた所の真上に、見えるエッジ 1 が重なる
+        let edges = [[2.0, 3.0, 0.0, 14.0, 3.0, 0.0], [0.0, 3.0, 5.0, 11.0, 3.0, 5.0]];
+        let (positions, triangles) = LID;
+        let seen = visible_lines(&positions, &triangles, &[0; 2], &edges, &[0, 1], Z_UP, 10.0);
+        assert!(
+            seen.pieces.iter().all(|p| !p.hidden),
+            "隠れた所は、見える線に重なるので残らない"
+        );
+        assert_eq!(seen.obscured, HashSet::from([0]));
     }
 
     #[test]
@@ -392,7 +479,7 @@ mod tests {
                 [[k, j, j + n], [k, j + n, k + n]]
             })
             .collect();
-        let pieces = visible_lines(&positions, &triangles, &vec![0; 2 * n], &[], &[], Z_UP, 5.0);
+        let pieces = visible_lines(&positions, &triangles, &vec![0; 2 * n], &[], &[], Z_UP, 5.0).pieces;
         let long = pieces.iter().filter(|p| !p.hidden && distance(p.a, p.b) > 4.9);
         assert_eq!(long.count(), 2);
     }
