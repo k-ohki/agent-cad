@@ -22,7 +22,7 @@ use super::{dot2, minus, plus, times};
 use crate::curves2::{distance, P2};
 use crate::display::DisplayMesh;
 use crate::error::{fail, Error, Result};
-use crate::geom::{self, add, along, cross, dot, scale, P3};
+use crate::geom::{self, add, along, cross, dot, scale, OtherEnd, P3};
 use crate::history::{History, Undoable};
 use crate::naming::base_name;
 use crate::sketch::{Sketch, Solved};
@@ -204,27 +204,7 @@ pub struct Anchor {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hint: Option<P3>,
     #[serde(default, skip_serializing_if = "OtherEnd::is_none")]
-    pub other: OtherEnd,
-}
-
-/// 寸法を付けた端の、反対の端の位置（ワールド座標）。
-///
-/// エッジが自分の長さより大きく動くと、前の位置に近いほうの端は、もう同じ端ではない。どちら側の端かを、これで決める。
-/// 控えなので、違っても文書の内容は同じとみなす（以前のファイルを開いただけで「変更あり」にしない）。
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct OtherEnd(pub Option<P3>);
-
-impl OtherEnd {
-    fn is_none(&self) -> bool {
-        self.0.is_none()
-    }
-}
-
-impl PartialEq for OtherEnd {
-    fn eq(&self, _: &OtherEnd) -> bool {
-        true
-    }
+    pub other: OtherEnd<P3>,
 }
 
 /// 長さ寸法の向き。
@@ -434,16 +414,16 @@ fn is_near(p: P3, known: P3) -> bool {
 /// エッジの折れ線の上の、寸法を付ける点と、`Vertex` なら反対の端。
 ///
 /// `Vertex` は、覚えていた 2 つの端と同じ向きに並ぶほうの端。反対の端を覚えていなければ、`hint` に近いほうの端。
-pub(super) fn anchor_point(points: &[P3], at: At, hint: P3, other: OtherEnd) -> Option<(P3, OtherEnd)> {
+pub(super) fn anchor_point(
+    points: &[P3],
+    at: At,
+    hint: P3,
+    other: OtherEnd<P3>,
+) -> Option<(P3, OtherEnd<P3>)> {
     let (a, b) = (points[0], points[points.len() - 1]);
     match at {
         At::Vertex => {
-            let ahead = other.0.map_or(0.0, |o| dot(geom::sub(b, a), geom::sub(hint, o)));
-            let is_last = match ahead == 0.0 {
-                true => geom::distance(b, hint) < geom::distance(a, hint),
-                false => ahead > 0.0,
-            };
-            let (own, far) = if is_last { (b, a) } else { (a, b) };
+            let (own, far) = geom::same_end([a, b], hint, other);
             Some((own, OtherEnd(Some(far))))
         }
         At::Mid => Some((along(scale(a, 0.5), b, 0.5), OtherEnd(None))),

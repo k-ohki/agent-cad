@@ -116,3 +116,37 @@ def test_reference_model_edge_as_construction(part):
     e = next(e for e in st["sketch"]["entities"] if e["id"] == st["created"][0])
     assert e["type"] == "line" and e["construction"]
     assert api.call("sketch.reference", {"doc": d, "source": f"edge:{n}"})["created"] == st["created"]
+
+
+def test_short_edge_keeps_its_ends_when_it_moves_far():
+    """面取りの短いエッジが自分の長さより大きく動いても、参照した端・変換した線は同じ側の端に付いたまま。"""
+    api = App("brep")
+    d = api.call("doc.new")["doc"]
+    api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
+    st = api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [100, 40]]})
+    origin = next(p for p, at in pts(st).items() if at == (0, 0) and p != "O")
+    api.call("sketch.constrain", {"doc": d, "type": "fix", "refs": [origin]})
+    width = api.call("sketch.dimension", {"doc": d, "refs": ["L5"]})["created"][0]
+    api.call("sketch.end", {"doc": d})
+    api.call("feature.add", {"doc": d, "type": "extrude", "sketch": "Sketch1", "distance": 10})
+    names = api.call("doc.state", {"doc": d})["mesh"]["edge_names"]
+    corner = next(n for n in names if "side/L6" in n and "side/L7" in n)  # (100, 40) の角
+    api.call("feature.add", {"doc": d, "type": "chamfer", "edges": [corner], "distance": 5})
+    names = api.call("doc.state", {"doc": d})["mesh"]["edge_names"]
+    short = edge(names, "Chamfer1/", "Extrude1/end")
+    api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
+    made = []
+    for x, y in [(100, 35), (95, 40)]:
+        st = api.call("sketch.reference", {"doc": d, "source": f"edge:{short}@vertex", "x": x, "y": y})
+        made += st["created"]
+        assert pts(st)[made[-1]] == pytest.approx((x, y))
+    st = api.call("sketch.convert", {"doc": d, "edges": [short]})
+    line = next(e for e in st["sketch"]["entities"] if e["id"] == st["created"][0])
+    before = pts(st)
+    api.call("sketch.end", {"doc": d})
+    for value in (120, 60, 100):
+        api.call("feature.edit", {"doc": d, "id": "Sketch1", "key": width, "value": value})
+        after = pts(api.call("sketch.begin", {"doc": d, "id": "Sketch2"}))
+        for p in [*made, line["p1"], line["p2"]]:
+            assert after[p] == pytest.approx((before[p][0] + value - 100, before[p][1])), (value, p)
+        api.call("sketch.end", {"doc": d})

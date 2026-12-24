@@ -9,8 +9,9 @@ use agentcad_core::kinds::{self, KindDef};
 use serde::{Deserialize, Serialize};
 
 use super::Sketch;
-use crate::curves2::distance;
+use crate::curves2::{distance, P2};
 use crate::error::{fail, Error, Result};
+use crate::geom::OtherEnd;
 
 fn one() -> f64 {
     1.0
@@ -38,6 +39,9 @@ pub struct Constraint {
     /// 投影元（on_edge・外部参照）: モデルのエッジの永続名など。
     #[serde(default)]
     pub source: Option<String>,
+    /// 投影元がエッジの端（`edge:…@vertex`）のときの、反対の端（スケッチの座標）。
+    #[serde(default, skip_serializing_if = "OtherEnd::is_none")]
+    pub other: OtherEnd<P2>,
     /// 参照寸法: 形を決めず、今の形を測った値を見せるだけ（図面の作図で、もう決まっている所に付けた寸法。D115）。
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub driven: bool,
@@ -54,6 +58,7 @@ impl Constraint {
             expr: None,
             label: None,
             source: None,
+            other: OtherEnd(None),
             driven: false,
         }
     }

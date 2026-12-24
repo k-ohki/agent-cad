@@ -8,7 +8,7 @@ use agentcad_core::polyline::{chain, fit_circle, is_closed, is_straight};
 
 use crate::curves2::{distance, P2};
 use crate::error::{fail, Error, Result};
-use crate::geom::{polyline_midpoint, Plane, P3};
+use crate::geom::{polyline_midpoint, same_end, OtherEnd, Plane, P3};
 use crate::part::context::Context;
 use crate::sketch::Entity;
 
@@ -65,20 +65,22 @@ impl<'a> ExternalRef<'a> {
     }
 
     /// エッジの折れ線の上の 1 点（端点・中点・中心）。
-    fn edge_point(&self, points: &[P3], plane: &Plane, near: Option<P2>) -> Result<P2> {
+    fn edge_point(&self, points: &[P3], plane: &Plane, near: Option<Known>) -> Result<Known> {
         let name = self.name;
+        let alone = |p: P2| (p, OtherEnd(None));
         match self.at {
             "vertex" => {
                 if is_closed(points) {
                     fail!("エッジ {name} は閉じていて端点がありません");
                 }
-                let [a, b] = ends(points).map(|p| plane.to_local(p));
-                let second = near.is_some_and(|p| distance(b, p) < distance(a, p));
-                Ok(if second { b } else { a })
+                let now = ends(points).map(|p| plane.to_local(p));
+                let (known, other) = near.unwrap_or(alone(now[0]));
+                let (own, far) = same_end(now, known, other);
+                Ok((own, OtherEnd(Some(far))))
             }
-            "mid" => Ok(plane.to_local(polyline_midpoint(points))),
+            "mid" => Ok(alone(plane.to_local(polyline_midpoint(points)))),
             "center" => match fit_circle(points) {
-                Some((center, ..)) => Ok(plane.to_local(center)),
+                Some((center, ..)) => Ok(alone(plane.to_local(center))),
                 None => fail!("エッジ {name} は円・円弧ではありません"),
             },
             _ => fail!("{} がわかりません", self.source),
@@ -86,23 +88,26 @@ impl<'a> ExternalRef<'a> {
     }
 }
 
+/// 参照する点の位置と、`@vertex` ならエッジの反対の端。
+type Known = (P2, OtherEnd<P2>);
+
 fn ends(points: &[P3]) -> [P3; 2] {
     [points[0], points[points.len() - 1]]
 }
 
 /// 外部参照を `plane` に投影した座標。ext_point → [u, v]、ext_line → [u1, v1, u2, v2]（線の両端）。
-/// `@vertex` は両端のうち `near`（前の位置・クリックした位置）に近い方。
+/// `@vertex` は、両端のうち `near`（前の 2 つの端）と同じ側の端。反対の端も返す。クリックした位置だけなら、それに近い方。
 pub fn external_geometry(
     ctx: &Context,
     source: &str,
     plane: &Plane,
     constraint: &str,
-    near: Option<P2>,
-) -> Result<Vec<f64>> {
+    near: Option<Known>,
+) -> Result<(Vec<f64>, OtherEnd<P2>)> {
     let r = ExternalRef::parse(source);
     let on_line = constraint == "ext_line";
     if let Some(sketch) = r.sketch {
-        return r.on_sketch(sketch, ctx, plane, on_line);
+        return Ok((r.on_sketch(sketch, ctx, plane, on_line)?, OtherEnd(None)));
     }
     if ctx.body.is_none() {
         fail!("参照するモデルがありません");
@@ -112,13 +117,17 @@ pub fn external_geometry(
         fail!("エッジ {} の形が取れません", r.name);
     }
     if !on_line && !r.at.is_empty() {
-        return Ok(r.edge_point(&points, plane, near)?.to_vec());
+        let (p, other) = r.edge_point(&points, plane, near)?;
+        return Ok((p.to_vec(), other));
     }
     if !is_straight(&points) {
         fail!("エッジ {} は直線ではありません", r.name);
     }
     let [a, b] = ends(&points).map(|p| plane.to_local(p));
-    projected_line(a, b, &format!("エッジ {}", r.name))
+    Ok((
+        projected_line(a, b, &format!("エッジ {}", r.name))?,
+        OtherEnd(None),
+    ))
 }
 
 fn projected_line(a: P2, b: P2, name: &str) -> Result<Vec<f64>> {

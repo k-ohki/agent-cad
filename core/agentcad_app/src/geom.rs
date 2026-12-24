@@ -246,6 +246,49 @@ pub fn polyline_midpoint(points: &[P3]) -> P3 {
     points.last().copied().unwrap_or_default()
 }
 
+/// エッジの端を指す参照が覚えておく、反対の端の位置。
+///
+/// エッジが自分の長さより大きく動くと、前の位置に近いほうの端は、もう同じ端ではない。どちら側の端かを、これで決める。
+/// 控えなので、違っても文書の内容は同じとみなす（以前のファイルを開いただけで「変更あり」にしない）。
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct OtherEnd<P>(pub Option<P>);
+
+impl<P> OtherEnd<P> {
+    pub fn is_none(&self) -> bool {
+        self.0.is_none()
+    }
+}
+
+impl<P> PartialEq for OtherEnd<P> {
+    fn eq(&self, _: &OtherEnd<P>) -> bool {
+        true
+    }
+}
+
+/// 動いたエッジの両端のうち、前に `known` にあったほうと、その反対の端。
+///
+/// 前の 2 つの端と同じ向きに並ぶように選ぶ。反対の端を覚えていないか、向きで決まらなければ、`known` に近いほう。
+pub fn same_end<const N: usize>(
+    [a, b]: [[f64; N]; 2],
+    known: [f64; N],
+    other: OtherEnd<[f64; N]>,
+) -> ([f64; N], [f64; N]) {
+    let toward = |p: [f64; N], q: [f64; N]| -> [f64; N] { std::array::from_fn(|k| q[k] - p[k]) };
+    let dot = |u: [f64; N], v: [f64; N]| -> f64 { u.iter().zip(v).map(|(u, v)| u * v).sum() };
+    let long = |u: [f64; N]| dot(u, u).sqrt();
+    let now = toward(a, b);
+    let ahead = other.0.map(|o| toward(o, known)).and_then(|before| {
+        // 平面に垂直なエッジの投影は 1 点になり、向きが無い
+        let is_clear = long(before) > 1e-6 && dot(before, now).abs() > 1e-9 * long(before) * long(now);
+        is_clear.then(|| dot(before, now) > 0.0)
+    });
+    match ahead.unwrap_or_else(|| long(toward(b, known)) < long(toward(a, known))) {
+        true => (b, a),
+        false => (a, b),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

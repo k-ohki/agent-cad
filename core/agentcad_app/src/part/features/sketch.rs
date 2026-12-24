@@ -6,10 +6,10 @@ use agentcad_core::polyline::fit_edge;
 use serde::{Deserialize, Serialize};
 
 use super::external::external_geometry;
-use crate::curves2::{distance, P2};
+use crate::curves2::P2;
 use crate::error::{fail, Error, Result};
 use crate::expr::evaluate;
-use crate::geom::Plane;
+use crate::geom::{same_end, OtherEnd, Plane};
 use crate::kernel::profile::{Loop, Profile, Segment, SegmentKind};
 use crate::part::context::{Context, Data, Output, SketchData};
 use crate::part::feature::{Behavior, Info, PlaneRef};
@@ -85,11 +85,11 @@ impl SketchFeature {
                 continue;
             };
             let near = match c.data.as_deref() {
-                Some(&[u, v, ..]) => Some([u, v]),
+                Some(&[u, v, ..]) => Some(([u, v], c.other)),
                 _ => None,
             };
             match external_geometry(ctx, source, plane, &c.kind, near) {
-                Ok(data) => c.data = Some(data),
+                Ok((data, other)) => (c.data, c.other) = (Some(data), other),
                 Err(e) => ctx.note(format!("参照先 {source} を使えません（前の位置のまま）: {e}")),
             }
         }
@@ -123,10 +123,9 @@ impl SketchFeature {
             if let (&[ax, ay, bx, by], "line") = (shape.as_slice(), kind) {
                 // 端点の向きは今の要素に合わせる
                 let old = self.sketch.geometry(&entity);
-                let start = [old[0], old[1]];
-                if distance([ax, ay], start) > distance([bx, by], start) {
-                    shape = vec![bx, by, ax, ay];
-                }
+                let far = OtherEnd(Some([old[2], old[3]]));
+                let (start, end) = same_end([[ax, ay], [bx, by]], [old[0], old[1]], far);
+                shape = [start, end].concat();
             }
             self.sketch.set_geometry(&entity, &shape);
             self.sketch.constraints[&id].data = Some(shape);

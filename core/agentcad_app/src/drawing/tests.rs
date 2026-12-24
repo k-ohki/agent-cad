@@ -2,14 +2,13 @@
 
 use std::f64::consts::PI;
 
-use super::document::{
-    anchor_point, Anchor, Detail, DimKind, NewSection, NewView, OtherEnd, Scale, Side, ViewChange,
-};
+use super::document::{anchor_point, Anchor, Detail, DimKind, NewSection, NewView, Scale, Side, ViewChange};
 use super::render::{flatten, Item, Layer, Rendered, ViewLook};
 use super::view::{project, At, Form, Frame};
 use super::*;
 use crate::curves2::distance;
 use crate::error::Result;
+use crate::geom::OtherEnd;
 use crate::history::Undoable;
 use crate::kernel::Kernel;
 use crate::part::features::{ExtrudeFeature, SketchFeature};

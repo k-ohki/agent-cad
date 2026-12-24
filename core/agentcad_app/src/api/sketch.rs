@@ -21,7 +21,7 @@ use crate::drawing::draft::{DimText, DraftDim, DraftLook, Hatch};
 use crate::drawing::Drawing;
 use crate::error::{fail, Error, Result};
 use crate::expr;
-use crate::geom::{Plane, STANDARD_PLANES};
+use crate::geom::{OtherEnd, Plane, STANDARD_PLANES};
 use crate::history::Undoable;
 use crate::lettering::{families, letter};
 use crate::part::document::Definition;
@@ -596,7 +596,8 @@ impl<'a> Outside<'a> {
             }
         }
         let kind = r.constraint(self.entity(&r));
-        let g = external_geometry(&self.ctx, source, &self.plane, kind, near)?;
+        let known = near.map(|p| (p, OtherEnd(None)));
+        let (g, other) = external_geometry(&self.ctx, source, &self.plane, kind, known)?;
         let at = match *g.as_slice() {
             [ax, ay, bx, by] => {
                 // 線の上: 渡された位置を、線に下ろした点
@@ -621,7 +622,7 @@ impl<'a> Outside<'a> {
         let point = sk.point(at);
         let id = sk.constrain(kind, &[&point], None)?;
         let c = &mut sk.constraints[&id];
-        (c.source, c.data) = (Some(source.into()), Some(g));
+        (c.source, c.data, c.other) = (Some(source.into()), Some(g), other);
         Ok(point)
     }
 
