@@ -11,8 +11,8 @@ use crate::topo::{Body, FaceId};
 /// `faces` を、中立面 `neutral` と交わる線のまわりに倒す。中立面の法線の向き（引き抜く向き）に進むほど、材料が `angle`（rad）だけ
 /// 細くなる（負なら太くなる）。角度は引き抜く向きから測り、もとの傾きにはよらない。
 ///
-/// 面の数も並びも、入力と同じ。
-pub fn taper(body: &Body, faces: &[FaceId], neutral: &Frame, angle: f64) -> Result<Body> {
+/// 2 つ目の値は、面ごとの元の面。
+pub fn taper(body: &Body, faces: &[FaceId], neutral: &Frame, angle: f64) -> Result<(Body, Vec<FaceId>)> {
     // ごく小さい角度では、円すいの頂点が遠くなりすぎて、桁が落ちる
     if !(1e-5..FRAC_PI_2).contains(&angle.abs()) {
         return Err(Error::Invalid("角度は 0.001° 以上、90° 未満にしてください"));
@@ -32,7 +32,7 @@ pub fn taper(body: &Body, faces: &[FaceId], neutral: &Frame, angle: f64) -> Resu
             .map(Some)
     };
     let surfaces = (0..body.faces().len()).map(tilted).collect::<Result<_>>()?;
-    Ok(reface(body, &surfaces)?.0)
+    reface(body, &surfaces)
 }
 
 /// 面の縁の、中立面から測った高さの範囲。隣の面との縁は倒すと動くので、少し広げておく。

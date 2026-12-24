@@ -17,6 +17,7 @@ use crate::error::{Error, Result};
 use crate::geom::{Curve, Surface};
 use crate::math::*;
 use crate::query::locate::{Patch, Place, Span};
+use crate::query::mass;
 
 /// 番号の型。面の番号でエッジを引くような取り違えを、コンパイラに見つけさせる。
 macro_rules! id {
@@ -180,27 +181,31 @@ impl Body {
                 .iter()
                 .flat_map(|&s| self.shells[s].iter().copied())
                 .collect();
-            let (mut draft, mut edges, mut vertices) = (Draft::default(), HashMap::new(), HashMap::new());
-            for id in &faces {
-                let mut face = self.faces[id.index()].clone();
-                for c in face.loops.iter_mut().flatten() {
-                    c.edge = *edges.entry(c.edge).or_insert_with(|| {
-                        let e = self.edge(c.edge);
-                        let ends = e
-                            .ends
-                            .map(|v| *vertices.entry(v).or_insert_with(|| draft.vertex(self.vertex(v))));
-                        draft.edge(e.curve.clone(), e.range, ends)
-                    });
-                }
-                draft.faces.push(face);
-            }
-            Ok((draft.finish()?, faces))
+            let own = faces.iter().map(|id| self.faces[id.index()].clone()).collect();
+            Ok((self.draft_of(own).finish()?, faces))
         };
         check::nesting(self)
             .map_err(Error::Broken)?
             .into_iter()
             .map(part)
             .collect()
+    }
+
+    /// この立体のエッジを使う面だけを集めた、作りかけの立体。
+    pub fn draft_of(&self, faces: Vec<Face>) -> Draft {
+        let (mut draft, mut edges, mut vertices) = (Draft::default(), HashMap::new(), HashMap::new());
+        for mut face in faces {
+            for c in face.loops.iter_mut().flatten() {
+                c.edge = *edges.entry(c.edge).or_insert_with(|| {
+                    let e = self.edge(c.edge);
+                    let mut place = |v| *vertices.entry(v).or_insert_with(|| draft.vertex(self.vertex(v)));
+                    let ends = e.ends.map(&mut place);
+                    draft.edge(e.curve.clone(), e.range, ends)
+                });
+            }
+            draft.faces.push(face);
+        }
+        draft
     }
 
     /// エッジごとの、両側の面。先が、エッジを正の向きに使う面。
@@ -248,26 +253,51 @@ impl Draft {
         self.finish_after(|_| Ok(()))
     }
 
+    /// 面が全部裏返しかもしれない形を、表に直して立体にする。2 つ目の値は、裏返しだったか。
+    pub fn righted(mut self) -> Result<(Body, bool)> {
+        check::references(&self).map_err(Error::Broken)?;
+        let body = Body::unchecked(self.clone());
+        let volume: f64 = (body.shells.iter().map(|s| mass::shell_volume(&body, s, false))).sum();
+        let is_inverted = volume < 0.0;
+        if is_inverted {
+            for face in &mut self.faces {
+                face.flipped = !face.flipped;
+                for l in &mut face.loops {
+                    l.reverse();
+                    l.iter_mut().for_each(|c| c.forward = !c.forward);
+                }
+            }
+        }
+        Ok((self.finish()?, is_inverted))
+    }
+
     /// 検査して立体にする。入力のせいで作れない形を、カーネルの間違いと取り違えないように、先に `refuse` で断る。
     pub fn finish_after(self, refuse: impl Fn(&Body) -> Result<()>) -> Result<Body> {
         // 番号が範囲の中にあることだけは、つながりをたどる前に確かめる
         check::references(&self).map_err(Error::Broken)?;
-        let shells = shells(&self);
-        let Draft {
-            vertices,
-            edges,
-            faces,
-        } = self;
-        let body = Body {
-            vertices,
-            edges,
-            faces,
-            shells,
-        };
+        let body = Body::unchecked(self);
         refuse(&body)?;
         match check::problems(&body).as_slice() {
             [] => Ok(body),
             found => Err(Error::Broken(found.join(" / "))),
+        }
+    }
+}
+
+/// まだ検査していない立体。外へ出してよいのは [`Draft::finish`] を通ったものだけなので、このファイルの中だけで使う。
+impl Body {
+    fn unchecked(draft: Draft) -> Body {
+        let shells = shells(&draft);
+        let Draft {
+            vertices,
+            edges,
+            faces,
+        } = draft;
+        Body {
+            vertices,
+            edges,
+            faces,
+            shells,
         }
     }
 }

@@ -34,7 +34,8 @@ pub fn extrude_tapered(plane: &Frame, regions: &[Region], length: f64, angle: f6
             Role::Material => angle,
             Role::Hole => -angle,
         };
-        Ok((taper(&body, &sides, &neutral, angle)?, origins))
+        let (body, from) = taper(&body, &sides, &neutral, angle)?;
+        Ok((body, from.iter().map(|f| origins[f.index()]).collect()))
     })
 }
 

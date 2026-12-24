@@ -11,8 +11,8 @@
 
 use std::collections::HashMap;
 
-use super::band::{fold, is_smooth};
 use crate::error::{Error, Result};
+use crate::query::fold::{fold, is_smooth};
 use crate::topo::{Body, EdgeId, FaceId};
 
 /// 先に丸める順に分けた組。順番が要らないエッジは、最後の組にまとめる。

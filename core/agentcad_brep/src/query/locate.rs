@@ -325,24 +325,32 @@ impl<'a> Scene<'a> {
     }
 }
 
+/// 輪が (u, v) の図の上で囲む面積（目安）。外から見て反時計回り（外形）なら正、時計回り（穴）なら負。曲面を 1 周する輪は、
+/// 面積を囲まないので `None`。
+pub fn enclosed(body: &Body, id: FaceId, around: &[Coedge]) -> Option<f64> {
+    let face = &body.faces()[id.index()];
+    let runs = around.iter().map(|&c| body.run(c));
+    let points = runs.flat_map(|s| (0..8).map(move |k| s.point(f64::from(k) / 8.0)));
+    let points: Vec<P2> = points.map(|p| face.surface.uv(p)).collect();
+    let turns = [face.surface.period(), face.surface.lap()];
+    // 1 周する向きでは、前の点からの差を足していく
+    let (mut at, mut area) = ([0.0; 2], 0.0);
+    for (i, p) in points.iter().enumerate() {
+        let q = points[(i + 1) % points.len()];
+        let next = [0, 1].map(|k| at[k] + difference(q[k], p[k], turns[k]));
+        area += cross2(at, next) / 2.0;
+        at = next;
+    }
+    let is_closed = norm2(at) < 1e-3 * (1.0 + points.iter().map(|&p| norm2(p)).fold(0.0, f64::max));
+    is_closed.then_some(if face.flipped { -area } else { area })
+}
+
 /// 1 周しない面の穴が、どれも外形の中にあるか。線が交わらなくても、広がった穴が、縮んだ外形をまるごと飲み込むことがある。
 /// 外形は、輪の並び順や大きさでなく、回る向きで見分ける（飲み込んだ穴は、外形より大きい）。
 pub fn is_nested(body: &Body, id: FaceId) -> bool {
     let face = &body.faces()[id.index()];
-    let side = if face.flipped { -1.0 } else { 1.0 };
-    let area = |l: &Vec<Coedge>| {
-        let round = l
-            .iter()
-            .flat_map(|&c| (0..8).map(move |k| body.run(c).point(f64::from(k) / 8.0)));
-        let points: Vec<P2> = round.map(|p| face.surface.uv(p)).collect();
-        let next = |i: usize| points[(i + 1) % points.len()];
-        points
-            .iter()
-            .enumerate()
-            .map(|(i, &p)| side * cross2(p, next(i)))
-            .sum::<f64>()
-    };
-    let (outer, holes): (Vec<_>, Vec<_>) = face.loops.iter().partition(|l| area(l) > 0.0);
+    let is_outer = |l: &&Vec<Coedge>| enclosed(body, id, l).is_some_and(|area| area > 0.0);
+    let (outer, holes): (Vec<_>, Vec<_>) = face.loops.iter().partition(is_outer);
     let [outer] = outer[..] else { return false };
     let mut whole = Patch::new(body, id);
     whole.spans = outer.iter().map(|&c| body.run(c)).collect();

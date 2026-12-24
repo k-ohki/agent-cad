@@ -541,7 +541,7 @@ fn random_rims_are_made_exactly_when_they_fit() {
     let seeds = std::env::var("AGENTCAD_SEEDS").map_or(5000, |s| s.parse().unwrap());
     let (mut made, mut refused, mut wrong) = (0, 0, vec![]);
     for seed in 0..seeds {
-        let mut dice = Dice(seed * 6007 + 5);
+        let mut dice = Dice::of(seed);
         let n = dice.roll(3.0, 8.99) as usize;
         let corner = |k: usize| {
             let (r, a) = (

@@ -8,12 +8,16 @@
 //!     面 B                     面 B
 //! ```
 //!
-//! 残る面に、なめらかに触れている縁（触れる線）が 2 本なら、その 2 本を 1 本にまとめる。ほかの縁は 1 点に縮む。
+//! 両隣が出会ったあとも残る縁（触れる線）が 2 本なら、その 2 本を 1 本にまとめる。ほかの縁は 1 点に縮む。
 //! 角の球のように触れる線が無い面は、まるごと 1 点に縮む。
+//!
+//! 無くなる面は 2 通りある。曲面そのものがつぶれる面（丸み）では、触れる線は、残る面へなめらかに続く縁。曲面は残っても、
+//! 動かすと縁の長さが無くなる面（小さな面取り）では、長さの残る縁。
 
 use super::Surfaces;
 use crate::error::{Error, Result};
 use crate::math::*;
+use crate::query::fold::fold;
 use crate::topo::{Body, Coedge, EdgeId, FaceId, VertexId};
 
 /// 縮めたあとの、エッジの行き先。
@@ -29,6 +33,73 @@ enum Fate {
     },
 }
 
+/// 無くなる面を決めるもの。
+pub struct Fading<'a> {
+    pub surfaces: &'a Surfaces,
+    /// 面ごとの、曲面が残っていても無くすか
+    pub spent_faces: &'a [bool],
+    /// 長さの無くなった縁
+    pub spent_edges: &'a [bool],
+}
+
+impl Fading<'_> {
+    fn is_gone(&self, f: usize) -> bool {
+        self.surfaces[f].is_none() || self.spent_faces[f]
+    }
+
+    /// 無くなる面の、一緒に縮めるまとまり。縁を使い切った面が続いて並べば（短い辺が続く所）、まとめて 1 本に縮む。
+    fn runs(&self, body: &Body, sides: &[[FaceId; 2]]) -> Vec<Vec<FaceId>> {
+        let mut runs: Vec<Vec<FaceId>> = Vec::new();
+        for f in (0..body.faces().len()).filter(|&f| self.is_gone(f)) {
+            let own = FaceId(f as u32);
+            let touches = |run: &Vec<FaceId>| {
+                let mut around = body.faces()[f].loops.iter().flatten();
+                around.any(|c| self.is_inside(run, own, c.edge, sides))
+            };
+            let (near, mut apart): (Vec<_>, Vec<_>) = runs.into_iter().partition(touches);
+            apart.push(near.into_iter().flatten().chain([own]).collect());
+            runs = apart;
+        }
+        runs
+    }
+
+    /// 面 `own` の縁が、まとまりの中のほかの面へ、長さを残したまま続くか。
+    fn is_inside(&self, run: &[FaceId], own: FaceId, edge: EdgeId, sides: &[[FaceId; 2]]) -> bool {
+        let [a, b] = sides[edge.index()];
+        let other = if a == own { b } else { a };
+        let is_spent = |f: FaceId| self.spent_faces[f.index()];
+        other != own
+            && run.contains(&other)
+            && is_spent(own)
+            && is_spent(other)
+            && !self.spent_edges[edge.index()]
+    }
+
+    /// 縁を使い切った面が、本当に隠れたか。両隣の出会う所が、出っ張った面ではその面より内側、へこんだ面では外側にあるはず。
+    /// そうでなければ、立体が裏返るほど動かしている。`place` は、頂点の行き先。
+    pub fn is_hidden(&self, body: &Body, place: impl Fn(VertexId) -> Option<P3>) -> bool {
+        let sides = body.sides();
+        let all = body.faces().iter().zip(self.surfaces).zip(self.spent_faces);
+        all.filter(|(_, &is_spent)| is_spent).all(|((face, surface), _)| {
+            let Some(surface) = surface else { return true };
+            let around = || face.loops.iter().flatten();
+            // 隠した両隣との縁（触れる線。無ければ、まわりの全部）
+            let is_whole = around().all(|c| self.spent_edges[c.edge.index()]);
+            let bends: Vec<f64> = around()
+                .filter(|c| is_whole || !self.spent_edges[c.edge.index()])
+                .map(|c| fold(body, c.edge, sides[c.edge.index()]).bend)
+                .collect();
+            let is_convex = bends.iter().all(|&b| b > 0.0);
+            let outward = if face.flipped { -1.0 } else { 1.0 };
+            let beyond = |p: P3| surface.height(p) * outward * if is_convex { 1.0 } else { -1.0 };
+            (is_convex || bends.iter().all(|&b| b < 0.0))
+                && around()
+                    .filter_map(|&c| place(body.ends(c)[0]))
+                    .all(|p| beyond(p) < JOINT)
+        })
+    }
+}
+
 pub struct Links {
     /// 頂点ごとの、まとまった先の頂点
     vertices: Vec<usize>,
@@ -36,35 +107,40 @@ pub struct Links {
 }
 
 impl Links {
-    pub fn new(body: &Body, surfaces: &Surfaces) -> Result<Links> {
+    pub fn new(body: &Body, fading: &Fading) -> Result<Links> {
         let mut links = Links {
             vertices: (0..body.vertices().len()).collect(),
             edges: vec![Fate::Kept; body.edges().len()],
         };
         let sides = body.sides();
-        for (i, face) in body.faces().iter().enumerate() {
-            if surfaces[i].is_some() {
-                continue;
-            }
-            let own = FaceId(i as u32);
-            let is_contact = |c: &&Coedge| {
+        for run in fading.runs(body, &sides) {
+            let is_contact = |&(own, c): &(FaceId, &Coedge)| {
                 let [a, b] = sides[c.edge.index()];
                 let other = if a == own { b } else { a };
                 let p = body.edge(c.edge).point(0.5);
-                let next = &body.faces()[other.index()].surface;
-                surfaces[other.index()].is_some()
-                    && norm(cross(face.surface.normal(p), next.normal(p))) < 1e-6
+                let normal = |f: FaceId| body.faces()[f.index()].surface.normal(p);
+                let is_left = match fading.spent_faces[own.index()] {
+                    true => !fading.spent_edges[c.edge.index()],
+                    false => norm(cross(normal(own), normal(other))) < 1e-6,
+                };
+                is_left && !fading.is_gone(other.index())
             };
-            let (contacts, rest): (Vec<&Coedge>, Vec<&Coedge>) =
-                face.loops.iter().flatten().partition(is_contact);
-            for c in rest {
+            let around = |&f: &FaceId| {
+                let all = body.faces()[f.index()].loops.iter().flatten();
+                all.map(move |c| (f, c))
+            };
+            // まとまりの中の縁は、どの残る面からも使われない
+            let is_outer = |&(own, c): &(FaceId, &Coedge)| !fading.is_inside(&run, own, c.edge, &sides);
+            let (contacts, rest): (Vec<_>, Vec<_>) =
+                run.iter().flat_map(around).filter(is_outer).partition(is_contact);
+            for (_, c) in rest {
                 links.edges[c.edge.index()] = Fate::Gone;
                 let [a, b] = body.edge(c.edge).ends;
                 links.join(a, b);
             }
             match contacts[..] {
                 [] => {}
-                [a, b] => {
+                [(_, a), (_, b)] => {
                     links.edges[b.edge.index()] = Fate::Joined {
                         into: a.edge,
                         same: a.forward != b.forward,

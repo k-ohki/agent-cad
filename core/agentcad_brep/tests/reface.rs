@@ -9,11 +9,13 @@ use agentcad_brep::geom::section::{Loop, Region, Segment};
 use agentcad_brep::geom::Surface;
 use agentcad_brep::math::*;
 use agentcad_brep::op::blend::{blend, Kind};
+use agentcad_brep::op::boolean::{boolean, Operation};
 use agentcad_brep::op::extrude::{extrude, extrude_tapered};
 use agentcad_brep::op::outline;
 use agentcad_brep::op::shell::{shell, Origin};
 use agentcad_brep::op::taper::taper;
 use agentcad_brep::query::mass::volume;
+use agentcad_brep::query::mesh::mesh;
 use agentcad_brep::topo::{Body, EdgeId, FaceId};
 use common::*;
 
@@ -190,22 +192,22 @@ fn chosen_faces_turn_about_the_neutral_plane() {
         (HEIGHT, prism(10.0)),
         (4.0, prism(4.0) - prism(6.0)),
     ] {
-        let leaned = taper(&body, &[side(0)], &level(height), angle).unwrap();
+        let (leaned, _) = taper(&body, &[side(0)], &level(height), angle).unwrap();
         assert_sound(&leaned, 4000.0 + expected);
         // 角度は引き抜く向きから測る。もう一度倒しても変わらない
-        let again = taper(&leaned, &[side(0)], &level(height), angle).unwrap();
+        let (again, _) = taper(&leaned, &[side(0)], &level(height), angle).unwrap();
         assert!(relative(volume(&again), 4000.0 + expected) < 1e-12);
     }
     let cap = taper(&body, &[top(&body)], &level(0.0), angle);
     assert!(matches!(cap, Err(Error::Invalid(_))));
     // 筒の外と内を、真ん中の高さで倒す
     let tube = block(circle([0.0; 2], 10.0, TAU), vec![circle([0.0; 2], 5.0, -TAU)]);
-    let leaned = taper(&tube, &[side(0), side(1)], &level(5.0), angle).unwrap();
+    let (leaned, _) = taper(&tube, &[side(0), side(1)], &level(5.0), angle).unwrap();
     let k = 5.0 * angle.tan();
     let expected = frustum(10.0 + k, 10.0 - k, HEIGHT) - frustum(5.0 - k, 5.0 + k, HEIGHT);
     assert_sound(&leaned, expected);
     // 円すいも倒し直せる
-    let back = taper(&leaned, &[side(0)], &level(5.0), 0.001).unwrap();
+    let (back, _) = taper(&leaned, &[side(0)], &level(5.0), 0.001).unwrap();
     let d = 5.0 * 0.001f64.tan();
     let expected = frustum(10.0 + d, 10.0 - d, HEIGHT) - frustum(5.0 - k, 5.0 + k, HEIGHT);
     assert_sound(&back, expected);
@@ -243,6 +245,45 @@ fn rounds_thinner_than_the_wall_become_corners() {
         let (made, origins) = shell(&body, &[top(&body)], -2.0).unwrap();
         assert_sound(&made, (320.0 - bevel * r * r) * HEIGHT - inner * (HEIGHT - 2.0));
         assert_eq!(origins.len(), 10 + if r > 2.0 { 9 } else { 5 });
+    }
+}
+
+/// 厚さに比べて小さい面取りは、内側では消えて角になる。大きければ、短くなって残る。
+#[test]
+fn chamfers_thinner_than_the_wall_become_corners() {
+    // 縦の角を c だけ落とした長方形
+    let cut = |[w, h]: P2, c: f64| {
+        polygon(&[
+            [c, 0.0],
+            [w - c, 0.0],
+            [w, c],
+            [w, h - c],
+            [w - c, h],
+            [c, h],
+            [0.0, h - c],
+            [0.0, c],
+        ])
+    };
+    for c in [0.5, 1.0, 2.0, 5.0] {
+        let body = block(cut([20.0, 16.0], c), vec![]);
+        let (made, _) = shell(&body, &[top(&body)], -2.0).unwrap();
+        // 45° の面が 2 進むと、角を落とす幅は 2(2 − √2) だけ減る
+        let left = f64::max(c - 2.0 * (2.0 - 2f64.sqrt()), 0.0);
+        let core = 16.0 * 12.0 - 2.0 * left * left;
+        assert_sound(&made, (320.0 - 2.0 * c * c) * HEIGHT - core * (HEIGHT - 2.0));
+    }
+    // 上の縁の面取り・全部の辺の面取り。芯は、面取りの無い箱になる
+    let body = block(rect([0.0, 0.0], [20.0, 16.0]), vec![]);
+    let all: Vec<EdgeId> = (0..body.edges().len() as u32).map(EdgeId).collect();
+    let is_top = |e: &EdgeId| {
+        let level = |s: f64| tilted().local(body.edges()[e.index()].point(s))[2];
+        (level(0.0) - HEIGHT).abs() + (level(1.0) - HEIGHT).abs() < 1e-6
+    };
+    let rim: Vec<EdgeId> = all.iter().copied().filter(is_top).collect();
+    for edges in [rim, all] {
+        let (beveled, _) = blend(&body, &edges, 0.8, Kind::Chamfer).unwrap();
+        let (made, _) = shell(&beveled, &[], -2.0).unwrap();
+        assert_sound(&made, volume(&beveled) - 16.0 * 12.0 * 6.0);
     }
 }
 
@@ -317,15 +358,205 @@ fn walls_that_do_not_fit_are_refused() {
                             // 筒の壁より厚い
     let tube = block(circle([0.0; 2], 10.0, TAU), vec![circle([0.0; 2], 5.0, -TAU)]);
     refused(&tube, -3.0);
-    // 穴のまわりの壁が、外の壁に食い込む
-    let near = block(
-        rect([0.0, 0.0], [30.0, 20.0]),
-        vec![circle([7.0, 10.0], 4.0, -TAU)],
-    );
-    refused(&near, -2.0);
-    // 2 つの穴のまわりの壁どうしがぶつかる
-    let holes = vec![circle([10.0, 10.0], 3.0, -TAU), circle([19.0, 10.0], 3.0, -TAU)];
-    let twins = block(rect([0.0, 0.0], [30.0, 20.0]), holes);
-    refused(&twins, -2.0);
-    assert!(shell(&twins, &[top(&twins)], -1.0).is_ok());
+}
+
+/// 半径 r の円を、中心から d の所で切った弓形の面積。
+fn segment(r: f64, d: f64) -> f64 {
+    r * r * (d / r).acos() - d * (r * r - d * d).sqrt()
+}
+
+/// 穴のまわりの壁が、外の壁やほかの穴の壁に食い込むと、壁どうしが 1 つにつながる。
+#[test]
+fn walls_that_run_together_are_joined() {
+    let plate = |holes: Vec<Loop>| block(rect([0.0, 0.0], [30.0, 20.0]), holes);
+    let hollow = |body: &Body, core: f64| {
+        let (made, _) = shell(body, &[top(body)], -2.0).unwrap();
+        assert_sound(&made, volume(body) - core * (HEIGHT - 2.0));
+    };
+    // 外の壁の内側（x = 2）から、穴の壁が 1 だけはみ出す
+    let near = plate(vec![circle([7.0, 10.0], 4.0, -TAU)]);
+    hollow(&near, 26.0 * 16.0 - PI * 36.0 + segment(6.0, 5.0));
+    // 中心が 9 離れた、半径 3 の穴が 2 つ
+    let twins = plate(vec![
+        circle([10.0, 10.0], 3.0, -TAU),
+        circle([19.0, 10.0], 3.0, -TAU),
+    ]);
+    hollow(&twins, 26.0 * 16.0 - 2.0 * PI * 25.0 + 2.0 * segment(5.0, 4.5));
+}
+
+/// 下から開けた穴がボスの中まで届いていても、穴のまわりには壁が残る。
+#[test]
+fn a_hole_reaching_into_a_boss_keeps_its_wall() {
+    let up = |z: f64| tilted().moved_to(tilted().point([0.0; 2], z));
+    let post = |r: f64, z: f64, h: f64| {
+        let round = solid(circle([10.0, 10.0], r, TAU));
+        extrude(&up(z), &[round], 0.0, h).unwrap().0
+    };
+    let plate = block(rect([0.0, 0.0], [40.0, 20.0]), vec![]);
+    // ボス（半径 7、高さ 12）の中へ、下から半径 2・深さ 16 の穴。もう 1 つの穴は、外の壁に食い込ませる
+    let (body, _) = boolean(Operation::Union, &[&plate, &post(7.0, HEIGHT, 12.0)]).unwrap();
+    let side = solid(circle([34.0, 10.0], 3.0, TAU));
+    let (side, _) = extrude(&tilted(), &[side], 0.0, HEIGHT).unwrap();
+    let (body, _) = boolean(Operation::Cut, &[&body, &post(2.0, 0.0, 16.0), &side]).unwrap();
+    let (made, _) = shell(&body, &[], -2.0).unwrap();
+    // 芯 = 板の芯 + ボスの芯 − 穴のまわり
+    let plate = 36.0 * 16.0 * 6.0 - (PI * 25.0 - segment(5.0, 4.0)) * 6.0;
+    let core = plate + PI * 25.0 * 12.0 - PI * 16.0 * 16.0;
+    assert_sound(&made, volume(&body) - core);
+}
+
+/// 上の縁を丸めた箱の、丸みに囲まれた面を取り除く。口の壁は、面にまっすぐ下りる。
+#[test]
+fn a_face_among_rounds_can_be_opened() {
+    // 上の縁を r で丸めた箱。高さごとの切り口を積分したもの
+    let soft = |[w, h, height]: P3, r: f64| {
+        let (first, second) = (1.0 - PI / 4.0, 5.0 / 3.0 - PI / 2.0);
+        w * h * height - 2.0 * (w + h) * r * r * first + 4.0 * r.powi(3) * second
+    };
+    let size = [30.0, 20.0, HEIGHT];
+    let body = block(rect([0.0, 0.0], [30.0, 20.0]), vec![]);
+    let is_top = |e: &EdgeId| {
+        let level = |s: f64| tilted().local(body.edges()[e.index()].point(s))[2];
+        (level(0.0) - HEIGHT).abs() + (level(1.0) - HEIGHT).abs() < 1e-6
+    };
+    let rim: Vec<EdgeId> = (0..body.edges().len() as u32)
+        .map(EdgeId)
+        .filter(is_top)
+        .collect();
+    let (body, from) = blend(&body, &rim, 3.0, Kind::Round).unwrap();
+    let lid = from.iter().position(|f| *f == Some(FaceId(5))).unwrap();
+    let mouth = 24.0 * 14.0 * 2.0;
+    let (inward, _) = shell(&body, &[FaceId(lid as u32)], -2.0).unwrap();
+    assert_sound(&inward, soft(size, 3.0) - soft([26.0, 16.0, 6.0], 1.0) - mouth);
+    let (outward, _) = shell(&body, &[FaceId(lid as u32)], 2.0).unwrap();
+    assert_sound(&outward, soft([34.0, 24.0, 14.0], 5.0) - soft(size, 3.0) - mouth);
+}
+
+/// 穴をでたらめに置いた板のシェル。穴のまわりの壁が、外の壁やほかの穴の壁とどうつながっても、必ず作れて体積が合う。
+#[test]
+fn random_holes_are_always_hollowed() {
+    let seeds = std::env::var("AGENTCAD_SEEDS").map_or(150, |s| s.parse().unwrap());
+    let (w, h, t) = (30.0, 20.0, 1.5);
+    let mut joined = 0;
+    for seed in 0..seeds {
+        let mut dice = Dice::of(seed);
+        let mut holes: Vec<(P2, f64)> = vec![];
+        for _ in 0..12 {
+            let r = dice.roll(0.5, 3.5);
+            let c = [dice.roll(r + 0.1, w - r - 0.1), dice.roll(r + 0.1, h - r - 0.1)];
+            if holes.len() < 5 && holes.iter().all(|&(d, s)| distance2(c, d) > r + s + 0.1) {
+                holes.push((c, r));
+            }
+        }
+        let is_joined = |&(c, r): &(P2, f64)| {
+            let near = |&(d, s): &(P2, f64)| c != d && distance2(c, d) < r + s + 2.0 * t;
+            let edge = c[0].min(w - c[0]).min(c[1]).min(h - c[1]);
+            edge < r + 2.0 * t || holes.iter().any(near)
+        };
+        joined += u32::from(holes.iter().any(is_joined));
+        let body = block(
+            rect([0.0, 0.0], [w, h]),
+            holes.iter().map(|&(c, r)| circle(c, r, -TAU)).collect(),
+        );
+        let made = shell(&body, &[top(&body)], -t);
+        // ほとんど接する壁どうしは、交わるかどうかが許容誤差の中で決まらない。このときだけは断ってよい
+        let is_grazing = |&(c, r): &(P2, f64)| {
+            let grazes = |gap: f64| gap.abs() < 2e-5;
+            let walls = [c[0], w - c[0], c[1], h - c[1]];
+            let other = |&(d, s): &(P2, f64)| c != d && grazes(distance2(c, d) - r - s - 2.0 * t);
+            walls.iter().any(|v| grazes(v - r - 2.0 * t)) || holes.iter().any(other)
+        };
+        if holes.iter().any(is_grazing) && matches!(made, Err(Error::Unsupported(_))) {
+            continue;
+        }
+        let (made, _) = made.unwrap_or_else(|e| panic!("種 {seed}: {e}\n{holes:?}"));
+        // 芯の切り口: 縦の線の上で、どの穴のまわりにも入らない長さを足す
+        let free = |x: f64| {
+            let blocks = holes.iter().filter(|(c, r)| (x - c[0]).abs() < r + t);
+            let mut blocks: Vec<(f64, f64)> = blocks
+                .map(|(c, r)| {
+                    let half = ((r + t).powi(2) - (x - c[0]).powi(2)).sqrt();
+                    ((c[1] - half).clamp(t, h - t), (c[1] + half).clamp(t, h - t))
+                })
+                .collect();
+            blocks.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let (mut from, mut open) = (t, 0.0);
+            for (lo, hi) in blocks {
+                open += f64::max(lo - from, 0.0);
+                from = from.max(hi);
+            }
+            open + (h - t - from)
+        };
+        let steps = 20_000;
+        let step = (w - 2.0 * t) / f64::from(steps);
+        let core: f64 = (0..steps)
+            .map(|k| free(t + (f64::from(k) + 0.5) * step))
+            .sum::<f64>()
+            * step;
+        let expected = volume(&body) - core * (HEIGHT - t);
+        assert!(
+            relative(volume(&made), expected) < 1e-5,
+            "種 {seed}: {} {expected}\n{holes:?}",
+            volume(&made)
+        );
+        assert_watertight(&mesh(&made, 0.05).unwrap());
+    }
+    assert!(joined > seeds as u32 / 2, "{joined}");
+}
+
+/// でたらめな凸多角形の柱のシェル。芯の切り口は、辺を厚さだけ内側へ動かした半平面の共通部分で、短い辺は消える。
+/// 芯が残れば必ず作れ、残らなければ必ず断る。
+#[test]
+fn random_convex_posts_are_hollowed_exactly_when_a_core_is_left() {
+    let seeds = std::env::var("AGENTCAD_SEEDS").map_or(400, |s| s.parse().unwrap());
+    let (mut spent, mut refused, mut wrong) = (0, 0, vec![]);
+    for seed in 0..seeds {
+        let mut dice = Dice::of(seed);
+        let n = dice.roll(3.0, 9.99) as usize;
+        let mut angles: Vec<f64> = (0..n).map(|_| dice.roll(0.0, TAU)).collect();
+        angles.sort_by(f64::total_cmp);
+        let (a, b) = (dice.roll(4.0, 12.0), dice.roll(4.0, 12.0));
+        let corners: Vec<P2> = angles.iter().map(|t| [a * t.cos(), b * t.sin()]).collect();
+        let sides: Vec<[P2; 2]> = (0..n).map(|k| [corners[k], corners[(k + 1) % n]]).collect();
+        if sides.iter().any(|[p, q]| distance2(*p, *q) < 1e-2) {
+            continue;
+        }
+        let t = dice.roll(0.2, 3.0);
+        // 半平面で順に切る
+        let mut core = vec![[-50.0, -50.0], [50.0, -50.0], [50.0, 50.0], [-50.0, 50.0]];
+        for [p, q] in &sides {
+            let d = sub2(*q, *p).map(|v| v / distance2(*p, *q));
+            let depth = |x: P2| cross2(d, sub2(x, *p)) - t;
+            let next = |k: usize| core[(k + 1) % core.len()];
+            let cut = |(k, &x): (usize, &P2)| {
+                let (from, to) = (depth(x), depth(next(k)));
+                let kept = (from >= 0.0).then_some(x);
+                let crossing =
+                    ((from >= 0.0) != (to >= 0.0)).then(|| along2(x, sub2(next(k), x), from / (from - to)));
+                kept.into_iter().chain(crossing)
+            };
+            core = core.iter().enumerate().flat_map(cut).collect();
+            if core.is_empty() {
+                break;
+            }
+        }
+        let area = (0..core.len())
+            .map(|k| cross2(core[k], core[(k + 1) % core.len()]) / 2.0)
+            .sum::<f64>();
+        let body = block(polygon(&corners), vec![]);
+        match (shell(&body, &[top(&body)], -t), area > 0.0) {
+            (Ok((made, _)), true) => {
+                let expected = volume(&body) - area * (HEIGHT - t);
+                if relative(volume(&made), expected) > 1e-9 {
+                    wrong.push(format!("種 {seed}: {} != {expected}", volume(&made)));
+                }
+                spent += u32::from(core.len() < n);
+            }
+            (Err(Error::Unsupported(_)), false) => refused += 1,
+            (made, _) => wrong.push(format!("種 {seed}: 芯 {area}: {:?}", made.map(|m| volume(&m.0)))),
+        }
+    }
+    println!("辺が消えた {spent}・断った {refused}");
+    assert!(wrong.is_empty(), "{} 組\n{}", wrong.len(), wrong.join("\n"));
+    assert!(spent > 20 && refused > 20, "どちらも十分に試す");
 }

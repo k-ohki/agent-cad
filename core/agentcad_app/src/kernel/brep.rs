@@ -256,8 +256,8 @@ pub fn shell(shape: &Shape, faces: &[usize], thickness: f64) -> Result<(Shape, S
 pub fn draft(shape: &Shape, faces: &[usize], neutral: &Plane, degrees: f64) -> Result<(Shape, Sources)> {
     let faces: Vec<FaceId> = faces.iter().map(|&f| FaceId(f as u32)).collect();
     let on = Frame::new(neutral.origin, neutral.x_dir, neutral.y_dir());
-    let body = taper::taper(body_of(shape)?, &faces, &on, degrees.to_radians())?;
-    let sources = (0..body.faces().len() as u32).map(|f| vec![f]).collect();
+    let (body, from) = taper::taper(body_of(shape)?, &faces, &on, degrees.to_radians())?;
+    let sources = from.iter().map(|f| vec![f.0]).collect();
     Ok((shaped(body)?, sources))
 }
 

@@ -1,10 +1,12 @@
 //! 断面から立体を作る演算（押し出し・回転・スイープ）に共通の部分: 面の由来と、輪の整理。
 
 use crate::error::{Error, Result};
-use crate::geom::section::{area, is_simple, reversed, untangled, validate, Region};
+use crate::geom::section::{area, is_simple, reversed, untangled, validate, Region, Segment};
+use crate::geom::{Curve, Plane, Surface};
 use crate::math::*;
 use crate::op::boolean::{boolean, Operation};
-use crate::topo::{Body, Coedge, EdgeId};
+use crate::query::locate::Span;
+use crate::topo::{Body, Coedge, EdgeId, FaceId};
 
 /// 面の由来。永続名（スケッチの要素の名前など）は、呼ぶ側がこれをもとに付ける。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,6 +93,61 @@ fn joined(operation: Operation, parts: Vec<Made>) -> Result<Made> {
     let (body, sources) = boolean(operation, &bodies.iter().collect::<Vec<_>>())?;
     let origins = sources.iter().map(|s| origins[s[0] as usize]).collect();
     Ok((body, origins))
+}
+
+/// 平らな面の縁を、断面として描き直す。平面の法線は、立体の外を向く。輪と要素の並びは、面の輪のまま。
+/// 線・円弧・同じ平面のスプラインでない縁があれば `None`。
+pub fn drawn(body: &Body, face: FaceId) -> Option<(Frame, Region)> {
+    let face = &body.faces()[face.index()];
+    let Surface::Plane(Plane(own)) = &face.surface else {
+        return None;
+    };
+    let plane = match face.flipped {
+        true => Frame::new(own.origin, own.x, scale(own.y, -1.0)),
+        false => *own,
+    };
+    let flat = |p: P3| {
+        let [x, y, _] = plane.local(p);
+        [x, y]
+    };
+    let segment = |&c: &Coedge| {
+        let Span { curve, range, ends } = body.run(c);
+        match curve {
+            Curve::Line { .. } => Some(Segment::Line {
+                start: flat(ends[0]),
+                end: flat(ends[1]),
+            }),
+            Curve::Ellipse { center, x, y } if (norm(*x) - norm(*y)).abs() < TOLERANCE => {
+                let from = sub2(flat(curve.point(range.0)), flat(*center));
+                let turn = dot(cross(*x, *y), plane.z).signum();
+                Some(Segment::Arc {
+                    center: flat(*center),
+                    radius: norm(*x),
+                    start: from[1].atan2(from[0]),
+                    sweep: (range.1 - range.0) * turn,
+                })
+            }
+            Curve::Spline(s) if norm(cross(s.plane.z, plane.z)) < 1e-9 => {
+                let x = |t: f64| t * s.chain.span() / std::f64::consts::TAU;
+                let (lo, hi) = (range.0.min(range.1), range.0.max(range.1));
+                let is_whole = s.chain.is_closed() && ends[0] == ends[1];
+                let part = match is_whole {
+                    true => s.chain.clone(),
+                    false => s.chain.part(x(lo), x(hi)),
+                };
+                let part = part.mapped(|p| flat(s.plane.point(p, 0.0)));
+                Some(Segment::Spline(match range.0 < range.1 {
+                    true => part,
+                    false => part.reversed(),
+                }))
+            }
+            _ => None,
+        }
+    };
+    let mut loops = face.loops.iter().map(|l| l.iter().map(segment).collect());
+    let outer = loops.next()??;
+    let holes = loops.collect::<Option<_>>()?;
+    Some((plane, Region { outer, holes }))
 }
 
 /// エッジを、そのままの向きに使う。

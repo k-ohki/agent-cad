@@ -1,4 +1,4 @@
-//! 面の差し替え: 面のつながりはそのままに、面の曲面だけを取り替えて、縁と頂点を求め直す。
+//! 面の差し替え: 面の曲面だけを取り替えて、縁と頂点を求め直す。面のつながりは、ふつうは変わらない。
 //!
 //! シェルは「面を厚さだけずらす」、抜き勾配は「面を倒す」演算で、違うのは新しい曲面の決め方だけ。残りは全部ここにある。
 //!
@@ -8,11 +8,13 @@
 //! | 2 | [`Bench::line`] | 縁ごとに、両側の新しい曲面の交線を求める |
 //! | 3 | [`Bench::corner`] | 頂点ごとに、縁が、ほかの面を通る点を求める |
 //! | 4 | [`clash`] | つながりが同じでも、面どうしがぶつかっていないかを確かめる |
+//! | 5 | [`apart`] | ぶつかっていれば、穴・ボスを切り離して 1〜4 を別々に行い、ブーリアンで合わせ直す |
 
+mod apart;
 mod clash;
 mod links;
 
-use links::Links;
+use links::{Fading, Links};
 
 use crate::error::{Error, Result};
 use crate::geom::meet::{meet, Meet, Near};
@@ -25,8 +27,64 @@ pub type Surfaces = Vec<Option<Surface>>;
 
 /// 曲面を取り替えた立体と、面ごとの元の面。
 pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
-    let links = Links::new(body, surfaces)?;
-    let bench = Bench::new(body, surfaces, &links);
+    match replaced(body, surfaces) {
+        Err(Error::Unsupported(why)) => match apart::reface(body, surfaces) {
+            Ok(Some(made)) => Ok(made),
+            // 切り離しても作れなければ、はじめの理由を伝える
+            Ok(None) | Err(Error::Unsupported(_)) => Err(Error::Unsupported(why)),
+            Err(e) => Err(e),
+        },
+        made => made,
+    }
+}
+
+/// 無くなる面を縮めるほかは、つながりを変えずに、曲面を取り替える。
+///
+/// 縁の長さが無くなる面は、動かしてみて初めて分かる。見つけたら無くすことにして、やり直す。
+fn replaced(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
+    const USED_UP: Error = Error::Unsupported("エッジを使い切るほど大きな動かし方");
+    let mut left = surfaces.clone();
+    let mut spent_faces = vec![false; surfaces.len()];
+    let mut spent_edges = vec![false; body.edges().len()];
+    loop {
+        let fading = Fading {
+            surfaces,
+            spent_faces: &spent_faces,
+            spent_edges: &spent_edges,
+        };
+        let links = Links::new(body, &fading)?;
+        let spent = match attempt(body, &left, &fading, &links) {
+            Ok(Attempt::Made(made)) => return Ok(made),
+            Ok(Attempt::Spent(edges)) => edges,
+            // 面を無くしても作れなければ、縁を使い切ったことを理由にする
+            Err(Error::Unsupported(_)) if spent_faces.contains(&true) => return Err(USED_UP),
+            Err(e) => return Err(e),
+        };
+        spent.iter().for_each(|e| spent_edges[e.index()] = true);
+        // 向かい合う 2 本のほかは長さの無くなった面と、どの縁も長さの無くなった面
+        let is_spent = |f: &usize| {
+            let around = || body.faces()[*f].loops.iter().flatten();
+            let gone = around().filter(|c| spent_edges[c.edge.index()]).count();
+            left[*f].is_some() && gone > 0 && matches!(around().count() - gone, 0 | 2)
+        };
+        let found: Vec<usize> = (0..left.len()).filter(is_spent).collect();
+        if found.is_empty() {
+            return Err(USED_UP);
+        }
+        for f in found {
+            (left[f], spent_faces[f]) = (None, true);
+        }
+    }
+}
+
+enum Attempt {
+    Made((Body, Vec<FaceId>)),
+    /// 長さの無くなった縁
+    Spent(Vec<EdgeId>),
+}
+
+fn attempt(body: &Body, surfaces: &Surfaces, fading: &Fading, links: &Links) -> Result<Attempt> {
+    let bench = Bench::new(body, surfaces, links);
     let is_used_up = |(own, face): (&Vec<_>, &Face)| own.is_empty() && !face.loops.is_empty();
     let mut left = bench.loops.iter().zip(body.faces()).zip(surfaces);
     if left.any(|(pair, surface)| surface.is_some() && is_used_up(pair)) {
@@ -45,12 +103,22 @@ pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
         }
     }
     let mut edges: Vec<Option<EdgeId>> = vec![None; lines.len()];
+    let mut spent = Vec::new();
     for (i, line) in lines.into_iter().enumerate() {
         let Some(line) = line else { continue };
         let ends = body.edges()[i].ends.map(|v| corners[links.vertex(v)]);
         let [Some(a), Some(b)] = ends else { continue };
-        let range = line.between([a, b].map(|v| draft.vertices[v.index()]), a == b)?;
-        edges[i] = Some(draft.edge(line.curve, range, [a, b]));
+        match line.between([a, b].map(|v| draft.vertices[v.index()]), a == b)? {
+            Some(range) => edges[i] = Some(draft.edge(line.curve, range, [a, b])),
+            None => spent.push(EdgeId(i as u32)),
+        }
+    }
+    if !spent.is_empty() {
+        return Ok(Attempt::Spent(spent));
+    }
+    let place = |v: VertexId| corners[links.vertex(v)].map(|v| draft.vertices[v.index()]);
+    if !fading.is_hidden(body, place) {
+        return Err(clash::HIT);
     }
     let mut kept = Vec::new();
     for (i, surface) in surfaces.iter().enumerate() {
@@ -64,7 +132,10 @@ pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
         draft.face(surface.clone(), body.faces()[i].flipped, loops);
         kept.push(FaceId(i as u32));
     }
-    Ok((draft.finish_after(clash::check)?, kept))
+    if kept.is_empty() {
+        return Err(clash::HIT);
+    }
+    Ok(Attempt::Made((draft.finish_after(clash::check)?, kept)))
 }
 
 /// 縁の新しい曲線。
@@ -77,8 +148,8 @@ struct Line {
 }
 
 impl Line {
-    /// 2 つの頂点の間の範囲。
-    fn between(&self, ends: [P3; 2], is_ring: bool) -> Result<(f64, f64)> {
+    /// 2 つの頂点の間の範囲。長さが無くなれば `None`。
+    fn between(&self, ends: [P3; 2], is_ring: bool) -> Result<Option<(f64, f64)>> {
         use std::f64::consts::TAU;
         let [a, b] = ends.map(|p| self.curve.parameter(p));
         let off = |(p, t): (P3, f64)| distance(self.curve.point(t), p) > JOINT;
@@ -95,10 +166,7 @@ impl Line {
             (false, false) => b - a,
         };
         let speed = norm(self.curve.velocity(a + sweep / 2.0));
-        match sweep * self.sense * speed > 10.0 * TOLERANCE {
-            true => Ok((a, a + sweep)),
-            false => Err(Error::Unsupported("エッジを使い切るほど大きな動かし方")),
-        }
+        Ok((sweep * self.sense * speed > 10.0 * TOLERANCE).then_some((a, a + sweep)))
     }
 }
 

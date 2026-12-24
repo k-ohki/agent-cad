@@ -360,10 +360,16 @@ fn parameter(bench: &Bench, l: End, p: P3) -> f64 {
 /// 面の角で、2 本の線が出会う点。
 fn meeting(bench: &Bench, corner: &Corner, from: P3) -> Result<P3> {
     let lines = corner.lines.map(|l| line(bench, l));
-    // なめらかに続く所では、線は接していて交点を求めにくい。元の端どうしが、もう出会っている
-    for (k, (curve, t)) in lines.iter().enumerate().filter(|(k, _)| corner.is_picked[*k]) {
-        let (p, other) = (curve.point(*t), lines[1 - k].0);
-        if distance(other.point(other.parameter(p)), p) < TOLERANCE * 0.5 {
+    let ends = lines.map(|(curve, t)| curve.point(t));
+    // なめらかに続く所では、線は接していて交点を求めにくい。元の端どうしが、もう出会っている。
+    // 相手の線に近いだけでは足りない: ごくわずかに折れる所でも、端は相手の線のすぐそばにあるが、出会う点は線に沿ってずれている
+    if corner.is_picked == [true; 2] && distance(ends[0], ends[1]) < TOLERANCE * 0.5 {
+        return Ok(ends[0]);
+    }
+    for k in [0, 1] {
+        let (p, other) = (ends[k], lines[1 - k].0);
+        let is_on = distance(other.point(other.parameter(p)), p) < TOLERANCE * 0.5;
+        if corner.is_picked[k] && !corner.is_picked[1 - k] && is_on {
             return Ok(p);
         }
     }
