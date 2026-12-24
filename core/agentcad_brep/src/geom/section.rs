@@ -100,11 +100,19 @@ impl Segment {
         }
     }
 
-    fn length(&self) -> f64 {
+    pub fn length(&self) -> f64 {
         match *self {
             Line { start, end } => distance2(start, end),
             Arc { radius, sweep, .. } => radius * sweep.abs(),
             Spline(ref c) => c.length(),
+        }
+    }
+
+    /// 始まりから、長さの割合 `part` だけ進んだ所の t。
+    pub fn share(&self, part: f64) -> f64 {
+        match self {
+            Line { .. } | Arc { .. } => part,
+            Spline(c) => c.at_length(part * c.length()).x / c.span(),
         }
     }
 

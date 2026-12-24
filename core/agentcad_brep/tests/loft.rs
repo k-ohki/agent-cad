@@ -4,7 +4,7 @@ mod common;
 
 use agentcad_brep::error::Error;
 use agentcad_brep::geom::meet::{meet, Meet, Near};
-use agentcad_brep::geom::section::{area, Loop, Segment};
+use agentcad_brep::geom::section::{area, Loop, Segment, View};
 use agentcad_brep::geom::{Plane, Surface};
 use agentcad_brep::math::*;
 use agentcad_brep::op::boolean::{boolean, Operation};
@@ -319,13 +319,146 @@ fn unusual_sections_are_refused() {
         Err(Error::Unsupported(why)) => why,
         other => panic!("{:?}", other.map(|m| m.0.faces().len())),
     };
-    let leaning = Frame::new([0.0, 0.0, 4.0], [1.0, 0.0, 0.0], [0.0, 0.8, 0.6]);
-    assert!(refused(&[(f, square()), (leaning, square())]).contains("平行"));
-    let three = polygon(&[[-1.0, -1.0], [1.0, -1.0], [0.0, 1.0]]);
-    assert!(refused(&stacked(&f, vec![(0.0, square()), (2.0, three)])).contains("角の数"));
+    // 断面の平面が、もう一方の断面の中を通る
+    let leaning = Frame::new([0.0, 0.0, 0.5], [1.0, 0.0, 0.0], [0.0, 0.8, 0.6]);
+    assert!(refused(&[(f, square()), (leaning, square())]).contains("横切る"));
     let back = stacked(&f, vec![(0.0, square()), (4.0, square()), (2.0, square())]);
     assert!(refused(&back).contains("行き来"));
     // 急にすぼむ断面を、間をあけてなめらかにつなぐ: 途中で大きさが 0 を通り越し、裏返る
     let sizes = [(0.0, 1.0), (30.0, 1.0), (38.0, 0.8), (40.0, 0.2)];
     assert!(refused(&stacked(&f, sizes.map(|(z, s)| (z, hull(s))).into())).contains("自分と交わる"));
+}
+
+/// 床から立つ柱。
+fn post(outer: Loop, from: f64, to: f64) -> Body {
+    extrude(&flat(), &[solid(outer)], from, to).unwrap().0
+}
+
+/// 角の数の違う断面: 角を順番に結び、余った角の所では相手の辺を割る。
+#[test]
+fn sections_with_different_corners_are_matched() {
+    // 四角の角 4 つのうち 3 つが三角の角と結ばれ、残る角は、いちばん長い辺を 5 : 4（角の前後の辺の長さ）に分ける所へ行く
+    let square = [[-2.5, -2.0], [2.5, -2.0], [2.5, 2.0], [-2.5, 2.0]];
+    let three = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0]];
+    let split = [three[0], three[1], three[2], [-1.0 / 9.0; 2]];
+    let between = |a: &[P2], b: &[P2], w: f64| -> f64 {
+        let mixed: Vec<P2> = a.iter().zip(b).map(|(&p, &q)| along2(p, sub2(q, p), w)).collect();
+        area(&polygon(&mixed))
+    };
+    let expected = simpson(3.0, [20.0, between(&square, &split, 0.5), 2.0]);
+    for upward in [true, false] {
+        let mut sections = vec![(0.0, polygon(&square)), (3.0, polygon(&three))];
+        if !upward {
+            sections = vec![(0.0, polygon(&three)), (3.0, polygon(&square))];
+        }
+        let body = made(sections, true);
+        assert_sound(&body, expected);
+        assert_eq!(body.faces().len(), 6);
+    }
+    // 角の数がばらばらな 4 つの断面（円は、角と同じ向きの所で分かれる）
+    let turn = std::f64::consts::TAU;
+    let regular = |n: usize, r: f64| -> Loop {
+        let corner = |k: usize| (turn * k as f64 / n as f64).sin_cos();
+        let corners: Vec<P2> = (0..n).map(corner).map(|(sin, cos)| [r * cos, r * sin]).collect();
+        polygon(&corners)
+    };
+    let mixed = || {
+        vec![
+            (0.0, regular(4, 3.0)),
+            (4.0, regular(7, 3.5)),
+            (8.0, circle([0.5, 0.0], 2.0, turn)),
+            (12.0, regular(3, 3.0)),
+        ]
+    };
+    for straight in [true, false] {
+        let body = standing(mixed(), straight);
+        assert_sound(&body, volume(&body));
+        assert_eq!(body.faces().len(), if straight { 23 } else { 9 });
+        assert_adds_up(&body, &post(rect([-1.0, -2.0], [9.0, 9.0]), 1.0, 9.0), "mixed");
+    }
+}
+
+/// 原点を通る軸のまわりに、`turn` だけ回した所にある断面。輪の座標は [軸からの離れ, 軸に沿った位置]。
+fn around(turn: f64, outline: Loop) -> (Frame, Loop) {
+    let (sin, cos) = turn.sin_cos();
+    (Frame::new([0.0; 3], [cos, sin, 0.0], [0.0, 0.0, 1.0]), outline)
+}
+
+/// 平行でない断面。まっすぐつないだ曲がり角の体積は、軸に沿った切り口（台形）の面積の積分。
+#[test]
+fn sections_may_lean() {
+    let quarter = std::f64::consts::FRAC_PI_2;
+    let turn = std::f64::consts::TAU;
+    for bend in [0.3, quarter, 2.0] {
+        // 切り口は、離れが a〜b の 2 つの点を結ぶ形: (b² − a²)/2 · sin
+        let square = || rect([3.0, -1.0], [2.0, 2.0]);
+        let body = loft(&[around(0.0, square()), around(bend, square())], true)
+            .unwrap()
+            .0;
+        assert_sound(&body, 2.0 * (25.0 - 9.0) / 2.0 * bend.sin());
+        assert_eq!(body.faces().len(), 6);
+        assert!(body.faces().iter().all(|f| f.surface.describe() == "plane"));
+        // 円: (R + c)² − (R − c)² = 4Rc を c = √(r² − w²) で積分して πRr²·sin
+        let ring = || circle([4.0, 0.0], 1.0, turn);
+        let body = loft(&[around(0.0, ring()), around(bend, ring())], true)
+            .unwrap()
+            .0;
+        assert_sound_within(
+            &body,
+            2.0 * turn * bend.sin(),
+            1e-7 * mesh_area(&mesh(&body, 0.01).unwrap()),
+        );
+        assert_eq!(body.faces().len(), 3);
+        let cut = post(rect([2.0, 0.3], [1.5, 1.0]), -0.3, 9.0);
+        assert_adds_up(&body, &cut, "elbow");
+    }
+}
+
+/// なめらかにつないだ曲がった管。面は 1/4 周ごとに分かれる。
+#[test]
+fn a_smooth_bend_is_close_to_a_torus() {
+    let turn = std::f64::consts::TAU;
+    let ring = |r: f64| circle([6.0, 0.0], r, turn);
+    let step = std::f64::consts::FRAC_PI_4;
+    let bent = |n: u32| -> Body {
+        let sections: Vec<(Frame, Loop)> = (0..=n).map(|k| around(step * f64::from(k), ring(1.0))).collect();
+        loft(&sections, false).unwrap().0
+    };
+    for (n, walls) in [(2, 1), (4, 2), (6, 3)] {
+        let body = bent(n);
+        assert_sound(&body, volume(&body));
+        assert_eq!(body.faces().len(), walls + 2);
+        // 半径 1 の円を、半径 6 で回した管
+        let whole = turn / 2.0 * 6.0 * step * f64::from(n);
+        assert!(
+            (volume(&body) / whole - 1.0).abs() < 0.02,
+            "{n}: {} {whole}",
+            volume(&body)
+        );
+    }
+    // 断面の種類が混ざっても、四角と円を結べる
+    let mixed = [
+        around(0.0, rect([4.0, -1.5], [4.0, 3.0])),
+        around(0.7, ring(1.0)),
+        around(
+            1.4,
+            rounded([2.0, 2.0], 0.3)
+                .iter()
+                .map(|s| {
+                    s.seen(&View {
+                        origin: [6.0, 0.0],
+                        x: [1.0, 0.0],
+                        y: [0.0, 1.0],
+                    })
+                })
+                .collect(),
+        ),
+    ];
+    let body = loft(&mixed, false).unwrap().0;
+    assert_sound(&body, volume(&body));
+    assert_adds_up(
+        &body,
+        &post(rect([1.0, 2.0], [9.0, 2.0]), -0.7, 3.0),
+        "mixed bend",
+    );
 }

@@ -99,6 +99,20 @@ def test_loft_between_sketches(part):
         part("feature.set", id="Loft1", key="sections", value=["Loft1"])
 
 
+def test_loft_between_leaning_planes_and_different_corners(part):
+    # 正面と右側面に立つ同じ四角をまっすぐつなぐ: 切り口は、(10, 0)・(20, 0)・(0, 20)・(0, 10) の台形
+    a = sketch(part, "Front", ("rect", [[10, -5], [20, 5]]))
+    b = sketch(part, "Right", ("rect", [[10, -5], [20, 5]]))
+    st = ok(part("feature.add", type="loft", sections=[a, b], straight=True))
+    assert st["volume"] == pytest.approx((200 - 50) * 10, rel=1e-6)
+    assert len(part.faces()) == 6
+    # 四角から三角へ: 余った角は、三角の辺を 1 本、2 つに分ける
+    three = sketch(part, level(part, 30), ("polygon", [[0, 0], [8, 0]], {"sides": 3}))
+    part("feature.reorder", ids=["Loft1"])
+    st = ok(part("feature.set", id="Loft1", key="sections", value=[a, three]))
+    assert len(part.faces()) == 6
+
+
 def test_drafted_extrusions(part):
     s = sketch(part, "Front", ("crect", [[0, 0], [10, 10]]), ("circle", [[0, 0], [3, 0]]))
     st = ok(part("feature.add", type="extrude", sketch=s, distance=10, draft=3))

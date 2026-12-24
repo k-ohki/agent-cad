@@ -27,6 +27,7 @@ mod saddle;
 pub mod section;
 mod sphere;
 mod spline;
+pub mod strand;
 mod torus;
 mod traced;
 mod tube;

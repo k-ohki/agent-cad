@@ -11,7 +11,7 @@
 //! | 5 | [`apart`] | ぶつかっていれば、穴・ボスを切り離して 1〜4 を別々に行い、ブーリアンで合わせ直す |
 
 mod apart;
-mod clash;
+pub(super) mod clash;
 mod links;
 
 use links::{Fading, Links};

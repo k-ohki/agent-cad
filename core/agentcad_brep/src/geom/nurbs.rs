@@ -545,7 +545,10 @@ impl Form for Nurbs {
 
     fn overrun(&self, p: P3) -> f64 {
         let spot = self.0.nearest(p);
-        (-spot.s).max(spot.s - 1.0).max(0.0) * norm(spot.jet.slopes[0])
+        let past = |x: f64, d: P3| (-x).max(x - 1.0).max(0.0) * norm(d);
+        let [ds, dt] = spot.jet.slopes;
+        // 1 周する向きに、終わりは無い
+        past(spot.s, ds).max(if self.0.closed { 0.0 } else { past(spot.t, dt) })
     }
 
     fn rightward(&self, _: P3) -> P3 {

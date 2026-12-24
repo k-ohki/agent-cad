@@ -17,7 +17,7 @@
 | [7 スイープ](07-sweep.md) | 曲がった経路と、その角を、どうつなぐか | `op/sweep.rs`・`geom/mitre.rs` |
 | [8 スプライン](08-spline.md) | 決まった形の無い曲線を、どう扱うか | `geom/chain.rs`・`geom/extruded.rs`・`geom/revolved.rs` |
 | [9 フィレットと面取り](09-blend.md) | 角を、どう丸めるか | `op/blend/` |
-| [10 ロフト](10-loft.md) | 断面から断面へ、どうつなぐか | `op/loft.rs`・`geom/lofted.rs`・`geom/across.rs` |
+| [10 ロフト](10-loft.md) | 断面から断面へ、どうつなぐか | `op/loft/`・`geom/lofted.rs`・`geom/across.rs` |
 | [11 シェルと抜き勾配](11-reface.md) | つながりを変えずに、面だけを動かすには | `op/reface/`・`op/shell.rs`・`op/taper.rs` |
 | [12 ほかの CAD とのやりとり](12-step.md) | 曲面のまま、どう形を渡し合うか | `step/`・`geom/nurbs.rs`・`geom/fit.rs` |
 

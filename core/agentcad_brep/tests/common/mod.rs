@@ -119,12 +119,14 @@ pub fn mesh_area(mesh: &Mesh) -> f64 {
 
 /// 体積（公式）= 断面積 × 高さ、メッシュは閉じていて、細かくすると体積が近づく。
 pub fn assert_sound(body: &Body, expected: f64) {
-    let volume = mass::volume(body);
     // 等しく離れたスプラインは 5e-8 mm までの当てはめなので、丸めの大きさまでは合わない
-    assert!(
-        (volume - expected).abs() <= 2e-9 * expected,
-        "{volume} != {expected}"
-    );
+    assert_sound_within(body, expected, 2e-9 * expected);
+}
+
+/// 体積の差を `slack` まで許す。B スプラインに写した面では、写しの離れの上限（1e-7 mm）× 表面積。
+pub fn assert_sound_within(body: &Body, expected: f64, slack: f64) {
+    let volume = mass::volume(body);
+    assert!((volume - expected).abs() <= slack, "{volume} != {expected}");
     let error = |chord: f64| {
         let mesh = mesh(body, chord).unwrap_or_else(|e| panic!("{e}\n{body}"));
         assert_watertight(&mesh);
