@@ -6,7 +6,8 @@ use std::f64::consts::TAU;
 
 use super::chain::Spot;
 use super::curve::on_curve;
-use super::{fan, Chain, Crossings, Curve, Form, Spline};
+use super::{fan, Chain, Crossings, Curve, Form, Spline, Surface};
+use crate::error::{Error, Result};
 use crate::math::*;
 
 /// 軸は frame の z。曲線の座標は (軸からの距離, 高さ)。法線は、曲線の進む向きの右。
@@ -279,6 +280,12 @@ impl Form for Revolved {
             out.include([0, 1, 2].map(|k| o[k] + reach(k)));
         }
         Some(out)
+    }
+
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let chain = self.chain.beside([by]);
+        let [chain] = chain.ok_or(Error::Unsupported("曲がり方より大きくずらしたスプラインの面"))?;
+        Ok(Some(Surface::Revolved(Revolved::new(self.frame, chain))))
     }
 
     fn describe(&self) -> String {

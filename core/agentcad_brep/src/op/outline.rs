@@ -24,13 +24,26 @@ pub enum Origin {
 /// 立体と、面ごとの由来。
 pub type Made = (Body, Vec<Origin>);
 
+/// 断面が何になるか。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    Material,
+    /// あとで引く、穴の形
+    Hole,
+}
+
 /// 断面を立体にする。`raise` は、輪が互いに離れている断面から立体を作る。
 ///
 /// 輪が触れ合う・重なる・自分と交わる断面は、触れ合わない輪に分けて 1 つずつ立体にし、外形どうしを合わせて穴を引く。
-pub fn solid_from(regions: &[Region], raise: impl Fn(&[Region]) -> Result<Made>) -> Result<Made> {
+/// 断面では離れていても、立体にすると側面がぶつかる（勾配で広がるなど）ときも、同じようにする。
+pub fn solid_from(regions: &[Region], raise: impl Fn(&[Region], Role) -> Result<Made>) -> Result<Made> {
     validate(regions)?;
     if is_simple(regions) {
-        return raise(regions);
+        let made = raise(regions, Role::Material);
+        let is_one = regions.iter().flat_map(Region::loops).count() == 1;
+        if is_one || !matches!(made, Err(Error::Unsupported(_))) {
+            return made;
+        }
     }
     let mut parts = Vec::new();
     for (region, shape) in regions.iter().enumerate() {
@@ -48,15 +61,15 @@ pub fn solid_from(regions: &[Region], raise: impl Fn(&[Region]) -> Result<Made>)
                     },
                 },
             };
-            let around = match outline {
-                0 => segments.clone(),
-                _ => reversed(segments),
+            let (around, role) = match outline {
+                0 => (segments.clone(), Role::Material),
+                _ => (reversed(segments), Role::Hole),
             };
             let mut pieces = Vec::new();
             for (outer, from) in untangled(&around) {
                 // 交差の先で裏返った輪と、行って戻るだけの輪は、材料を囲んでいない
                 if area(&outer) > TOLERANCE {
-                    let (body, own) = raise(&[Region { outer, holes: vec![] }])?;
+                    let (body, own) = raise(&[Region { outer, holes: vec![] }], role)?;
                     pieces.push((body, own.into_iter().map(|o| named(o, &from)).collect()));
                 }
             }

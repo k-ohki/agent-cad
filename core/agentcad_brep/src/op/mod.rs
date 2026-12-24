@@ -5,5 +5,8 @@ pub mod boolean;
 pub mod extrude;
 pub mod loft;
 pub mod outline;
+mod reface;
 pub mod revolve;
+pub mod shell;
 pub mod sweep;
+pub mod taper;

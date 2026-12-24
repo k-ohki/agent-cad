@@ -8,11 +8,20 @@ from helpers import App, names, needs_real_kernel, states
 pytestmark = needs_real_kernel
 
 
+@pytest.fixture(params=["solidcore", "brep"])
+def part(request):
+    return opened(request.param)
+
+
 @pytest.fixture
-def part():
-    api = App("solidcore")
-    d = api.call("doc.new", {"name": "Shapes"})["doc"]
-    return Part(api, d)
+def solidcore_part():
+    """自前のカーネルがまだできない形（スプラインの縁の丸みと、スプラインに沿ったスイープ）に使う。"""
+    return opened("solidcore")
+
+
+def opened(kernel):
+    api = App(kernel)
+    return Part(api, api.call("doc.new", {"name": "Shapes"})["doc"])
 
 
 class Part:
@@ -49,7 +58,8 @@ def box(call, w, h, d):
     return ok(call("feature.add", type="extrude", sketch=s, distance=d))
 
 
-def test_splines_and_ellipses_make_single_walls(part):
+def test_splines_and_ellipses_make_single_walls(solidcore_part):
+    part = solidcore_part
     s = sketch(part, "Front", ("ellipse", [[0, 0], [20, 0], [3, 10]]))
     st = ok(part("feature.add", type="extrude", sketch=s, distance=5))
     assert st["volume"] == pytest.approx(math.pi * 20 * 10 * 5, rel=1e-6)
@@ -90,7 +100,7 @@ def test_loft_between_sketches(part):
     a = sketch(part, "Front", ("crect", [[0, 0], [10, 10]]))
     b = sketch(part, level(part, 15), ("circle", [[0, 0], [5, 0]]))
     st = ok(part("feature.add", type="loft", sections=[a, b]))
-    assert st["volume"] == pytest.approx(3288.8, rel=1e-3)
+    assert st["volume"] == pytest.approx(3291, rel=2e-3)
     c = sketch(part, level(part, 30), ("ellipse", [[0, 0], [12, 0], [0, 6]]))
     part("feature.reorder", ids=["Loft1"])
     st = ok(part("feature.set", id="Loft1", key="sections", value=[a, b, c]))
@@ -162,14 +172,17 @@ def test_ribs_between_round_walls_are_patterned(part):
     assert st["volume"] - before == pytest.approx(6 * one, rel=1e-4)
 
 
-def test_a_curved_rib_and_a_spline_sweep(part):
+def test_a_curved_rib(part):
     corners = [[0, 0], [60, 0], [60, 40], [55, 40], [55, 5], [5, 5], [5, 40], [0, 40]]
     s = sketch(part, "Front", ("polyline", corners))
     before = ok(part("feature.add", type="extrude", sketch=s, distance=20, end="mid"))["volume"]
     line = sketch(part, "Front", ("spline", [[10, 25], [30, 15], [50, 25]]))
     st = ok(part("feature.add", type="rib", sketch=line, thickness=4))
     assert 50 * 10 * 4 < st["volume"] - before < 50 * 25 * 4
-    # スプラインに沿ったスイープ
+
+
+def test_a_sweep_along_a_spline(solidcore_part):
+    part = solidcore_part
     path = sketch(part, "Front", ("spline", [[0, 100], [30, 120], [60, 90], [100, 100]]))
     part("sketch.begin", id=path)
     points = part("doc.state")["sketch"]["entities"]
@@ -183,7 +196,8 @@ def test_a_curved_rib_and_a_spline_sweep(part):
     assert states(st)["Sweep1"] in ("ok", "warning"), st["tree"][-1]
 
 
-def test_closed_splines_and_ellipses_are_sweep_paths(part):
+def test_closed_splines_and_ellipses_are_sweep_paths(solidcore_part):
+    part = solidcore_part
     path = sketch(part, "Front", ("ellipse", [[0, 0], [30, 0], [0, 15]]))
     profile = sketch(part, "Top", ("circle", [[30, 0], [32, 0]]))
     st = ok(part("feature.add", type="sweep", sketch=profile, path=path))

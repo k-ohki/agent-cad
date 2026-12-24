@@ -41,7 +41,7 @@ pub fn sweep(plane: &Frame, regions: &[Region], ground: &Frame, path: &[Segment]
         }
     }
     let route = Route::new(ground, steps, spread(regions, &view))?;
-    solid_from(regions, |regions| route.raise(regions, &view))
+    solid_from(regions, |regions, _| route.raise(regions, &view))
 }
 
 /// 経路の要素の上の点に立つ座標系: x は左、y は上、z は進む向き。

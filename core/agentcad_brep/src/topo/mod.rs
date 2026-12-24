@@ -245,6 +245,11 @@ impl Draft {
 
     /// 検査して立体にする。
     pub fn finish(self) -> Result<Body> {
+        self.finish_after(|_| Ok(()))
+    }
+
+    /// 検査して立体にする。入力のせいで作れない形を、カーネルの間違いと取り違えないように、先に `refuse` で断る。
+    pub fn finish_after(self, refuse: impl Fn(&Body) -> Result<()>) -> Result<Body> {
         // 番号が範囲の中にあることだけは、つながりをたどる前に確かめる
         check::references(&self).map_err(Error::Broken)?;
         let shells = shells(&self);
@@ -259,6 +264,7 @@ impl Draft {
             faces,
             shells,
         };
+        refuse(&body)?;
         match check::problems(&body).as_slice() {
             [] => Ok(body),
             found => Err(Error::Broken(found.join(" / "))),

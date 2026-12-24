@@ -6,15 +6,36 @@ use crate::error::{Error, Result};
 use crate::geom::section::{Loop, Region, Segment};
 use crate::geom::{Curve, Cylinder, Extruded, Plane, Spline, Surface};
 use crate::math::*;
-use crate::op::outline::{backward, forward, solid_from, Made, Origin};
-use crate::topo::{Draft, EdgeId, VertexId};
+use crate::op::outline::{backward, forward, solid_from, Made, Origin, Role};
+use crate::op::taper::taper;
+use crate::topo::{Draft, EdgeId, FaceId, VertexId};
 
 /// 断面を `plane` の法線の向きに、高さ `from` から `to` まで押し出す。2 つ目の値は、面ごとの由来。
 pub fn extrude(plane: &Frame, regions: &[Region], from: f64, to: f64) -> Result<Made> {
     if to - from < TOLERANCE {
         return Err(Error::Invalid("押し出しの厚さがありません"));
     }
-    solid_from(regions, |regions| raise(plane, regions, from, to))
+    solid_from(regions, |regions, _| raise(plane, regions, from, to))
+}
+
+/// 勾配の付いた押し出し。断面の平面から `length`（負なら逆向き）進むにつれて、側面が材料の内側へ `angle` だけ倒れる（負なら外側へ）。
+/// 穴の側面も材料の内側へ倒れるので、穴は広がっていく。
+pub fn extrude_tapered(plane: &Frame, regions: &[Region], length: f64, angle: f64) -> Result<Made> {
+    if length.abs() < TOLERANCE {
+        return Err(Error::Invalid("押し出しの厚さがありません"));
+    }
+    let ahead = scale(plane.z, length.signum());
+    let neutral = Frame::new(plane.origin, plane.x, cross(ahead, plane.x));
+    solid_from(regions, |regions, role| {
+        let (body, origins) = raise(plane, regions, length.min(0.0), length.max(0.0))?;
+        let is_side = |f: &FaceId| matches!(origins[f.index()], Origin::Side { .. });
+        let sides: Vec<FaceId> = (0..origins.len() as u32).map(FaceId).filter(is_side).collect();
+        let angle = match role {
+            Role::Material => angle,
+            Role::Hole => -angle,
+        };
+        Ok((taper(&body, &sides, &neutral, angle)?, origins))
+    })
 }
 
 /// 輪が互いに離れている断面。

@@ -1,7 +1,8 @@
 //! 平面。u・v は frame の x・y。
 
 use super::curve::{on_curve, solve_wave};
-use super::{Crossings, Curve, Form};
+use super::{Crossings, Curve, Form, Surface};
+use crate::error::{Error, Result};
 use crate::math::*;
 
 /// 法線は frame の z。
@@ -88,6 +89,26 @@ impl Form for Plane {
             .into_iter()
             .flat_map(line)
             .collect()
+    }
+
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let moved = self.0.moved_to(along(self.0.origin, self.0.z, by));
+        Ok(Some(Surface::Plane(Plane(moved))))
+    }
+
+    fn tilted(&self, neutral: &Frame, rate: f64, _: (f64, f64)) -> Result<Surface> {
+        let (n, up) = (self.0.z, neutral.z);
+        let flat = along(n, up, -dot(n, up));
+        if norm(flat) < 1e-6 {
+            return Err(Error::Invalid("中立面と平行な面には、抜き勾配を付けられません"));
+        }
+        let out = unit(flat);
+        // 平面の中を、中立面までまっすぐ進む
+        let climb = along(up, n, -dot(n, up));
+        let height = neutral.local(self.0.origin)[2];
+        let hinge = along(self.0.origin, climb, -height / dot(climb, up));
+        let frame = Frame::new(hinge, cross(up, out), unit(along(up, out, rate)));
+        Ok(Surface::Plane(Plane(frame)))
     }
 
     fn describe(&self) -> String {

@@ -13,7 +13,8 @@ use super::across::{Across, Shares};
 use super::curve::on_curve;
 use super::iso::Iso;
 use super::section::Segment;
-use super::{Chain, Crossings, Curve, Form};
+use super::{Chain, Crossings, Curve, Form, Surface};
+use crate::error::{Error, Result};
 use crate::math::*;
 
 /// 断面の曲線の 1 点: 位置と、x についての 1 階・2 階の微分。
@@ -186,7 +187,24 @@ impl PartialEq for Lofted {
 impl Lofted {
     /// `segments` は断面ごとの曲線（frame の座標）。
     pub fn new(frame: Frame, segments: &[&Segment], across: Arc<Across>) -> Lofted {
-        let strands: Vec<Strand> = segments.iter().map(|s| Strand::of(s)).collect();
+        let strands = segments.iter().map(|s| Strand::of(s)).collect();
+        let closed = segments.iter().all(|s| s.is_ring());
+        Lofted::woven(frame, strands, closed, across)
+    }
+
+    /// 2 つの高さの曲線を、同じ番号・同じ割合の点どうしでまっすぐ結んだ面。
+    pub fn ruled(frame: Frame, chains: &[Chain; 2], levels: P2) -> Lofted {
+        let starts = even_pace(&chains[0]);
+        let strand = |c: &Chain| Strand::Smooth {
+            starts: starts.clone(),
+            points: c.points().to_vec(),
+        };
+        let across = Arc::new(Across::new(&levels, &[1.0]));
+        let closed = chains.iter().all(Chain::is_closed);
+        Lofted::woven(frame, chains.iter().map(strand).collect(), closed, across)
+    }
+
+    fn woven(frame: Frame, strands: Vec<Strand>, closed: bool, across: Arc<Across>) -> Lofted {
         let columns = (6 * strands.iter().map(Strand::pieces).max().unwrap_or(1)).max(8);
         let xs = || (0..=columns).map(|k| k as f64 / columns as f64);
         let table: Vec<Vec<P2>> = strands
@@ -204,7 +222,6 @@ impl Lofted {
         let lengths = table
             .iter()
             .map(|t| t.windows(2).map(|w| distance2(w[0], w[1])).sum::<f64>());
-        let closed = segments.iter().all(|s| s.is_ring());
         let mean = lengths.sum::<f64>() / strands.len() as f64;
         let mut inner = Inner {
             frame,
@@ -789,6 +806,10 @@ impl Form for Lofted {
 
     fn bounds(&self) -> Option<Bounds> {
         Some(self.0.bounds)
+    }
+
+    fn shifted(&self, _: f64) -> Result<Option<Surface>> {
+        Err(Error::Unsupported("ロフトの面のシェル"))
     }
 
     fn describe(&self) -> String {

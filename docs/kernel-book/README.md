@@ -18,6 +18,7 @@
 | [8 スプライン](08-spline.md) | 決まった形の無い曲線を、どう扱うか | `geom/chain.rs`・`geom/extruded.rs`・`geom/revolved.rs` |
 | [9 フィレットと面取り](09-blend.md) | 角を、どう丸めるか | `op/blend/` |
 | [10 ロフト](10-loft.md) | 断面から断面へ、どうつなぐか | `op/loft.rs`・`geom/lofted.rs`・`geom/across.rs` |
+| [11 シェルと抜き勾配](11-reface.md) | つながりを変えずに、面だけを動かすには | `op/reface/`・`op/shell.rs`・`op/taper.rs` |
 
 このあとの章は、[計画](../KERNEL.md)の段階が済むたびに増えます。
 

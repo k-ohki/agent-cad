@@ -44,6 +44,7 @@ pub use spline::Spline;
 pub use torus::Torus;
 pub use traced::Traced;
 
+use crate::error::{Error, Result};
 use crate::math::*;
 
 /// 曲線が曲面を通る所。
@@ -158,8 +159,40 @@ pub trait Form {
         None
     }
 
+    /// 法線の側へ `by` だけ離れた曲面。1 点や線につぶれて無くなるなら `None`。
+    fn shifted(&self, by: f64) -> Result<Option<Surface>>;
+
+    /// 中立面 `neutral` と交わる線のまわりに倒した曲面。中立面からその法線の向きに 1 進むごとに、法線の側へ `rate` だけ離れていく
+    /// （もとの傾きによらない）。`reach` は、使う所の中立面からの高さの範囲。
+    fn tilted(&self, _neutral: &Frame, _rate: f64, _reach: (f64, f64)) -> Result<Surface> {
+        Err(Error::Unsupported("この種類の面の抜き勾配"))
+    }
+
     /// 種類と寸法（人が読む用）。
     fn describe(&self) -> String;
+}
+
+/// 中立面で半径 `radius`、中立面から 1 進むごとに半径が `rate` 増える、軸のまわりの面。`axis` は中立面の上の点と、その法線。
+fn leaning(axis: &Frame, radius: f64, rate: f64) -> Result<Surface> {
+    if radius < TOLERANCE {
+        return Err(Error::Unsupported("中立面と交わらない円すいの抜き勾配"));
+    }
+    // 頂点から z の向きに広がる
+    let z = scale(axis.z, rate.signum());
+    let apex = along(axis.origin, axis.z, -radius / rate);
+    Ok(Surface::Cone(Cone {
+        frame: Frame::new(apex, axis.x, cross(z, axis.x)),
+        slope: rate.abs(),
+    }))
+}
+
+/// 中立面と軸が交わる点に、原点を移した軸。軸が中立面に直角でなければ断る。
+fn upright(axis: &Frame, neutral: &Frame) -> Result<Frame> {
+    if norm(cross(axis.z, neutral.z)) > 1e-9 {
+        return Err(Error::Unsupported("引き抜く向きに軸がそろっていない面の抜き勾配"));
+    }
+    let foot = along(axis.origin, neutral.z, -neutral.local(axis.origin)[2]);
+    Ok(Frame::new(foot, axis.x, cross(neutral.z, axis.x)))
 }
 
 /// 網の線を張る角度を `lines` 個。中心から見て箱の中心が `at`、箱の大きさが `reach` のとき、箱の見える向きだけに張る。

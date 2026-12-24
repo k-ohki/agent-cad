@@ -1,7 +1,7 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧・スプラインの断面の押し出し・回転・スイープ・ロフトと、
-//! そのブーリアン、フィレット・面取り。ほかは「対応していません」と断る。
+//! 今できるのは、線・円弧・スプラインの断面の押し出し（勾配付きも）・回転・スイープ・ロフトと、
+//! そのブーリアン、フィレット・面取り・シェル・抜き勾配。ほかは「対応していません」と断る。
 
 use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::geom::Chain;
@@ -9,16 +9,17 @@ use agentcad_brep::math::Frame;
 use agentcad_brep::op::blend::{self, Kind};
 use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
-use agentcad_brep::op::{extrude, loft, revolve, sweep};
+use agentcad_brep::op::shell::{self, Origin as Skin};
+use agentcad_brep::op::{extrude, loft, revolve, sweep, taper};
 use agentcad_brep::query::mesh::mesh;
-use agentcad_brep::topo::{Body, EdgeId};
+use agentcad_brep::topo::{Body, EdgeId, FaceId};
 
 use super::facemesh::{FaceMesh, TopoEdge};
 use super::profile::{outline, Loop, Profile, Region};
 use super::{Boolean, Origin, Raw, Shape, Sources, Tolerance, CHORD};
 use crate::curves2::{Curve, P2};
 use crate::error::{fail, Error, Result};
-use crate::geom::{add, bounds, distance, sub};
+use crate::geom::{add, bounds, distance, sub, Plane};
 
 impl From<agentcad_brep::error::Error> for Error {
     fn from(e: agentcad_brep::error::Error) -> Error {
@@ -108,6 +109,23 @@ pub fn extrude(profile: &Profile, regions: &[Region], length: f64) -> Result<(Sh
     Ok((shaped(body)?, named(&sources, &names, ends)))
 }
 
+/// 勾配の付いた押し出し。
+pub fn extrude_drafted(
+    profile: &Profile,
+    regions: &[Region],
+    length: f64,
+    degrees: f64,
+) -> Result<(Shape, Vec<Origin>)> {
+    let (areas, names) = areas(regions);
+    let (body, sources) = extrude::extrude_tapered(&frame(profile), &areas, length, degrees.to_radians())?;
+    let ends = if length > 0.0 {
+        ["start", "end"]
+    } else {
+        ["end", "start"]
+    };
+    Ok((shaped(body)?, named(&sources, &names, ends)))
+}
+
 pub fn revolve(
     profile: &Profile,
     regions: &[Region],
@@ -173,6 +191,31 @@ pub fn blend(shape: &Shape, edges: &[usize], size: f64, chamfer: bool) -> Result
     let records: Vec<EdgeId> = records.map(|&e| EdgeId(e as u32)).collect();
     let (body, from) = blend::blend(body_of(shape)?, &records, size, kind)?;
     let sources = from.iter().map(|f| f.iter().map(|f| f.0).collect()).collect();
+    Ok((shaped(body)?, sources))
+}
+
+/// シェル。2 つ目は元のままの面、3 つ目は厚さだけずらした面の、元の面。
+pub fn shell(shape: &Shape, faces: &[usize], thickness: f64) -> Result<(Shape, Sources, Sources)> {
+    let open: Vec<FaceId> = faces.iter().map(|&f| FaceId(f as u32)).collect();
+    let (body, origins) = shell::shell(body_of(shape)?, &open, thickness)?;
+    let sources =
+        |of: fn(&Skin) -> Option<u32>| origins.iter().map(|o| of(o).into_iter().collect()).collect();
+    let kept = sources(|o| match o {
+        Skin::Kept(f) => Some(f.0),
+        Skin::Wall(_) => None,
+    });
+    let walls = sources(|o| match o {
+        Skin::Wall(f) => Some(f.0),
+        Skin::Kept(_) => None,
+    });
+    Ok((shaped(body)?, kept, walls))
+}
+
+pub fn draft(shape: &Shape, faces: &[usize], neutral: &Plane, degrees: f64) -> Result<(Shape, Sources)> {
+    let faces: Vec<FaceId> = faces.iter().map(|&f| FaceId(f as u32)).collect();
+    let on = Frame::new(neutral.origin, neutral.x_dir, neutral.y_dir());
+    let body = taper::taper(body_of(shape)?, &faces, &on, degrees.to_radians())?;
+    let sources = (0..body.faces().len() as u32).map(|f| vec![f]).collect();
     Ok((shaped(body)?, sources))
 }
 

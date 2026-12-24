@@ -7,7 +7,8 @@ use std::f64::consts::TAU;
 
 use super::curve::{on_curve, polished};
 use super::polynomial::roots;
-use super::{fan, Crossings, Curve, Form};
+use super::{fan, Crossings, Curve, Form, Surface};
+use crate::error::Result;
 use crate::math::*;
 
 /// 軸は frame の z。法線は管の中心から外へ。
@@ -187,6 +188,14 @@ impl Form for Torus {
             Curve::circle(&at, self.around(v))
         });
         upright.chain(level).collect()
+    }
+
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let minor = self.minor + by;
+        Ok((minor > TOLERANCE).then_some(Surface::Torus(Torus {
+            minor,
+            ..self.clone()
+        })))
     }
 
     fn describe(&self) -> String {

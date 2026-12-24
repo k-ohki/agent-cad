@@ -350,6 +350,41 @@ impl Chain {
         Chain::new(self.0.points.iter().map(|&p| by(p)).collect())
     }
 
+    /// 進む向きの右へ、`by` ずつ離れた曲線（負なら左へ）。どれも同じ所で同じ数のベジェに分かれ、同じ番号・同じ割合の点どうしが向かい合う。
+    ///
+    /// 離れた曲線はベジェにならないので、十分近くなるまで半分ずつに分けて当てはめる。曲がり方より大きく離して折り返す所があれば `None`。
+    pub fn beside<const N: usize>(&self, by: [f64; N]) -> Option<[Chain; N]> {
+        const FINEST: f64 = 1.0 / 1024.0;
+        let mut out: [Vec<P2>; N] = std::array::from_fn(|_| vec![]);
+        for i in 0..self.count() {
+            let whole = self.cubic(i);
+            let mut left = vec![(0.0, 1.0)];
+            while let Some((from, to)) = left.pop() {
+                let part = whole.part(from, to);
+                let row: Option<Vec<Cubic>> = by.iter().map(|&d| part.beside(d)).collect();
+                match row {
+                    Some(row) => {
+                        for (points, Cubic(own)) in out.iter_mut().zip(row) {
+                            points.extend(&own[usize::from(!points.is_empty())..]);
+                        }
+                    }
+                    None if to - from > FINEST => {
+                        let middle = (from + to) / 2.0;
+                        left.extend([(middle, to), (from, middle)]);
+                    }
+                    None => return None,
+                }
+            }
+        }
+        if self.0.closed {
+            for points in &mut out {
+                let last = points.len() - 1;
+                points[last] = points[0];
+            }
+        }
+        Some(out.map(Chain::new))
+    }
+
     pub fn seen(&self, by: &View) -> Chain {
         self.mapped(|p| by.point(p))
     }
@@ -572,6 +607,27 @@ impl Cubic {
 
     fn curvature(&self, t: f64) -> f64 {
         self.bend(t.min(1.0)).abs()
+    }
+
+    /// 右へ `by` だけ離れた曲線を、両端の位置と速さで当てはめたもの。途中が離れすぎるか、折り返すなら `None`。
+    fn beside(&self, by: f64) -> Option<Cubic> {
+        let place = |t: f64| {
+            let [x, y] = self.tangent(t);
+            along2(self.point(t), [y, -x], by)
+        };
+        // 左へ曲がる所では、右へ離れるほど長くなる
+        let stretch = |t: f64| 1.0 + by * self.bend(t);
+        if (0..=8).any(|k| stretch(f64::from(k) / 8.0) < 1e-3) {
+            return None;
+        }
+        let speed = |t: f64| self.velocity(t).map(|v| v * stretch(t) / 3.0);
+        let (a, d) = (place(0.0), place(1.0));
+        let out = Cubic([a, along2(a, speed(0.0), 1.0), along2(d, speed(1.0), -1.0), d]);
+        let off = |t: f64| distance2(out.point(t), place(t));
+        [0.2, 0.4, 0.5, 0.6, 0.8]
+            .iter()
+            .all(|&t| off(t) < TOLERANCE * 0.05)
+            .then_some(out)
     }
 
     fn length(&self, from: f64, to: f64) -> f64 {

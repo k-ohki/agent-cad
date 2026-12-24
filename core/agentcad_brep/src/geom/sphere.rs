@@ -5,7 +5,8 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use super::curve::{on_curve, solve_wave};
-use super::{fan, Crossings, Curve, Form};
+use super::{fan, Crossings, Curve, Form, Surface};
+use crate::error::Result;
 use crate::math::*;
 
 /// 法線は中心から外へ。
@@ -141,6 +142,11 @@ impl Form for Sphere {
                 Curve::circle(&at, self.radius * v.cos())
             });
         upright.chain(level).collect()
+    }
+
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let radius = self.radius + by;
+        Ok((radius > TOLERANCE).then(|| Surface::Sphere(Sphere::new(self.center(), radius))))
     }
 
     fn describe(&self) -> String {

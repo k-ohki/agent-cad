@@ -1,5 +1,5 @@
 """自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は、線・円弧・スプラインの断面の
-押し出し・回転・スイープ・ロフトと、ブーリアン・フィレット・面取り。"""
+押し出し・回転・スイープ・ロフトと、ブーリアン・フィレット・面取り・シェル・抜き勾配。"""
 
 import math
 
@@ -152,8 +152,21 @@ def test_a_square_lofted_to_a_circle_through_the_api():
     assert before - math.pi * 4 * 20 < st["volume"] < before - math.pi * 4 * 11
 
 
+def test_a_rounded_tray_through_the_api():
+    """角を丸めた箱を、丸みより厚い壁のシェルにする。内側の面は、外側の面の名前から決まる。"""
+    call = sketched(App("brep"), ("rect", [[0, 0], [20, 16]]))
+    st = call("feature.add", type="extrude", sketch="Sketch1", distance=10)
+    posts = [n for n in st["mesh"]["edge_names"] if "Extrude1/start" not in n and "Extrude1/end" not in n]
+    call("feature.add", type="fillet", edges=posts, radius=1)
+    st = call("feature.add", type="shell", faces=["Extrude1/end"], thickness=2)
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    assert st["volume"] == pytest.approx((320 - 4 + math.pi) * 10 - 16 * 12 * 8, rel=1e-9)
+    walls = [n for n in st["mesh"]["face_names"] if n.startswith("Shell1/wall/")]
+    assert len(walls) == 5
+
+
 def test_what_it_cannot_do_yet_is_an_error_not_a_wrong_shape():
     call = sketched(App("brep"), ("rect", [[0, 0], [10, 6]]))
-    st = call("feature.add", type="extrude", sketch="Sketch1", distance=2)
-    st = call("feature.add", type="shell", faces=["Extrude1/end"], thickness=0.5)
+    call("feature.add", type="extrude", sketch="Sketch1", distance=2)
+    st = call("feature.add", type="shell", faces=["Extrude1/end"], thickness=4)
     assert st["tree"][-1]["state"] == "error" and "対応していません" in st["tree"][-1]["message"]

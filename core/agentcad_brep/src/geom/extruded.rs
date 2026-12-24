@@ -6,7 +6,8 @@ use std::f64::consts::TAU;
 
 use super::chain::Spot;
 use super::curve::on_curve;
-use super::{Chain, Crossings, Curve, Form, Spline};
+use super::{Chain, Crossings, Curve, Form, Lofted, Spline, Surface};
+use crate::error::{Error, Result};
 use crate::math::*;
 
 /// 曲線は frame の xy 平面の上。法線は、曲線の進む向きの右。
@@ -169,6 +170,28 @@ impl Form for Extruded {
             .map(|x| self.upright(x))
             .chain((-LEVELS..=LEVELS).map(level))
             .collect()
+    }
+
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let chain = self.chain.beside([by]);
+        let [chain] = chain.ok_or(Error::Unsupported("曲がり方より大きくずらしたスプラインの面"))?;
+        let frame = self.frame;
+        Ok(Some(Surface::Extruded(Extruded { frame, chain })))
+    }
+
+    /// 倒すと、使う範囲の下の端と上の端の曲線を、向かい合う点どうしでまっすぐ結んだ面になる。
+    fn tilted(&self, neutral: &Frame, rate: f64, (low, high): (f64, f64)) -> Result<Surface> {
+        let up = dot(self.frame.z, neutral.z);
+        let base = neutral.local(self.frame.origin)[2];
+        if norm(cross(self.frame.z, neutral.z)) > 1e-9 {
+            return Err(Error::Unsupported("引き抜く向きに軸がそろっていない面の抜き勾配"));
+        }
+        // frame の高さで測った、下の端と上の端
+        let mut ends = [low, high].map(|h| (h - base) / up);
+        ends.sort_by(f64::total_cmp);
+        let chains = self.chain.beside(ends.map(|w| rate * (base + up * w)));
+        let chains = chains.ok_or(Error::Unsupported("曲がり方より大きく倒したスプラインの面"))?;
+        Ok(Surface::Lofted(Lofted::ruled(self.frame, &chains, ends)))
     }
 
     fn describe(&self) -> String {

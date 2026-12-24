@@ -4,7 +4,8 @@ use std::f64::consts::TAU;
 
 use super::curve::{on_curve, polished};
 use super::polynomial::roots;
-use super::{fan, Crossings, Curve, Form};
+use super::{fan, leaning, upright, Crossings, Curve, Form, Surface};
+use crate::error::Result;
 use crate::math::*;
 
 /// 頂点は frame の原点、z の向きに広がる。法線は軸から外へ。
@@ -122,6 +123,20 @@ impl Form for Cone {
                 )
             });
         upright.chain(level).collect()
+    }
+
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let apex = along(self.frame.origin, self.frame.z, -by * self.slant() / self.slope);
+        Ok(Some(Surface::Cone(Cone {
+            frame: self.frame.moved_to(apex),
+            slope: self.slope,
+        })))
+    }
+
+    fn tilted(&self, neutral: &Frame, rate: f64, _: (f64, f64)) -> Result<Surface> {
+        let axis = upright(&self.frame, neutral)?;
+        let height = self.frame.local(axis.origin)[2];
+        leaning(&axis, self.slope * height, rate)
     }
 
     fn describe(&self) -> String {

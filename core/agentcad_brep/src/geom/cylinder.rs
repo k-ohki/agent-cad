@@ -3,7 +3,8 @@
 use std::f64::consts::TAU;
 
 use super::curve::on_curve;
-use super::{fan, Crossings, Curve, Form};
+use super::{fan, leaning, upright, Crossings, Curve, Form, Surface};
+use crate::error::Result;
 use crate::math::*;
 
 /// 軸は frame の z。法線は軸から外へ。
@@ -105,6 +106,15 @@ impl Form for Cylinder {
             )
         });
         upright.chain(level).collect()
+    }
+
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let (frame, radius) = (self.frame, self.radius + by);
+        Ok((radius > TOLERANCE).then_some(Surface::Cylinder(Cylinder { frame, radius })))
+    }
+
+    fn tilted(&self, neutral: &Frame, rate: f64, _: (f64, f64)) -> Result<Surface> {
+        leaning(&upright(&self.frame, neutral)?, self.radius, rate)
     }
 
     fn describe(&self) -> String {

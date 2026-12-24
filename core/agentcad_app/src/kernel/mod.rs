@@ -318,7 +318,11 @@ impl Kernel {
                 let (shape, history) = solidcore::extrude_drafted(profile, &regions, length, degrees)?;
                 Ok(Made::new(shape, history))
             }
-            Kernel::Brep | Kernel::Prism => {
+            Kernel::Brep => {
+                let (shape, history) = brep::extrude_drafted(profile, &regions, length, degrees)?;
+                Ok(Made::new(shape, history))
+            }
+            Kernel::Prism => {
                 let _ = (regions, length, degrees);
                 Kernel::unsupported("勾配の付いた押し出し")
             }
@@ -467,7 +471,8 @@ impl Kernel {
         let (result, kept, walls): (Shape, Sources, Sources) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::shell(shape, faces, thickness)?,
-            Kernel::Brep | Kernel::Prism => {
+            Kernel::Brep => brep::shell(shape, faces, thickness)?,
+            Kernel::Prism => {
                 let _ = faces;
                 Kernel::unsupported("シェル")?
             }
@@ -485,24 +490,24 @@ impl Kernel {
     /// `degrees` 度だけ細くなる。
     pub fn draft(self, shape: &Shape, faces: &[usize], neutral: &Plane, degrees: f64) -> Result<Made> {
         shape.require_editable()?;
-        match self {
+        let (result, sources): (Shape, Sources) = match self {
             #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => {
-                let (result, sources) = solidcore::draft(shape, faces, neutral, degrees)?;
-                let mut made = carried(result, &sources, &[shape]);
-                // 倒した円筒は円すいになる
-                let tilted = |i: &usize| matches!(made.history[*i], Origin::Kept { face, .. } if faces.contains(&face));
-                let gone: Vec<usize> = (0..made.history.len()).filter(tilted).collect();
-                if let Some(shape) = Arc::get_mut(&mut made.shape) {
-                    shape.cylinders.retain(|i, _| !gone.contains(i));
-                }
-                Ok(made)
+            Kernel::Solidcore => solidcore::draft(shape, faces, neutral, degrees)?,
+            Kernel::Brep => brep::draft(shape, faces, neutral, degrees)?,
+            Kernel::Prism => {
+                let _ = (neutral, degrees);
+                Kernel::unsupported("抜き勾配")?
             }
-            Kernel::Brep | Kernel::Prism => {
-                let _ = (faces, neutral, degrees);
-                Kernel::unsupported("抜き勾配")
-            }
+        };
+        let mut made = carried(result, &sources, &[shape]);
+        // 倒した円筒は円すいになる
+        let tilted =
+            |i: &usize| matches!(made.history[*i], Origin::Kept { face, .. } if faces.contains(&face));
+        let gone: Vec<usize> = (0..made.history.len()).filter(tilted).collect();
+        if let Some(shape) = Arc::get_mut(&mut made.shape) {
+            shape.cylinders.retain(|i, _| !gone.contains(i));
         }
+        Ok(made)
     }
 
     /// 離れた固まりごとに分ける。由来は `made` のものを引き継ぐ。

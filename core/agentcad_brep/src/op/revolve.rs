@@ -30,7 +30,7 @@ pub fn revolve(plane: &Frame, regions: &[Region], axis: [P2; 2], angle: f64) -> 
         return Err(Error::Invalid("回す角度は 0° より大きく 360° 以下にしてください"));
     }
     let turn = Turn::new(plane, regions, axis, angle);
-    solid_from(regions, |regions| turn.raise(regions))
+    solid_from(regions, |regions, _| turn.raise(regions))
 }
 
 struct Turn {
