@@ -2351,8 +2351,8 @@ def scenario_save_open(pg, api, shot):
     time.sleep(0.3)
     pg.keyboard.press("Control+o")
     answer(os.path.join(tmp, "asm.usda"))
-    time.sleep(0.6)
-    assert pg.evaluate("() => window.__agentcad.app.doc") == a and pg.inner_text("#doc-title") == "asm"
+    pg.wait_for_function("(doc) => window.__agentcad.app.doc === doc", arg=a, timeout=10000)
+    assert pg.inner_text("#doc-title") == "asm"
     shot("ui_opened")
 
 
