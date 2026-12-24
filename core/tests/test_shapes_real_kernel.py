@@ -99,6 +99,25 @@ def test_loft_between_sketches(part):
         part("feature.set", id="Loft1", key="sections", value=["Loft1"])
 
 
+def test_a_loft_can_be_hollowed(part):
+    a = sketch(part, "Front", ("ellipse", [[0, 0], [12, 0], [0, 7]]))
+    b = sketch(part, level(part, 30), ("circle", [[0, 0], [6, 0]]))
+    ok(part("feature.add", type="loft", sections=[a, b]))
+    st = ok(part("feature.add", type="shell", faces=["Loft1/end"], thickness=0.01))
+    # ごく薄い壁の体積は、底と側面の面積 × 厚さ。側面は、だ円のまわりの長さと傾きから、台形の帯として数値積分する
+    steps, side = 2000, 0.0
+    for k in range(steps):
+        t = 2 * math.pi * (k + 0.5) / steps
+        for m in range(20):
+            z = (m + 0.5) / 20
+            x, y = 12 - 6 * z, 7 - z
+            along = (-x * math.sin(t), y * math.cos(t), 0.0)
+            up = (-6 * math.cos(t) / 30, -1 * math.sin(t) / 30, 1.0)
+            n = (along[1], -along[0], along[0] * up[1] - along[1] * up[0])
+            side += math.hypot(*n) * (2 * math.pi / steps) * (30 / 20)
+    assert st["volume"] == pytest.approx(0.01 * (side + math.pi * 12 * 7), rel=3e-3)
+
+
 def test_loft_between_leaning_planes_and_different_corners(part):
     # 正面と右側面に立つ同じ四角をまっすぐつなぐ: 切り口は、(10, 0)・(20, 0)・(0, 20)・(0, 10) の台形
     a = sketch(part, "Front", ("rect", [[10, -5], [20, 5]]))

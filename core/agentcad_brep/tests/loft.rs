@@ -11,9 +11,10 @@ use agentcad_brep::op::boolean::{boolean, Operation};
 use agentcad_brep::op::extrude::extrude;
 use agentcad_brep::op::loft::loft;
 use agentcad_brep::op::outline::Origin;
+use agentcad_brep::op::shell::{shell, Origin as Hollow};
 use agentcad_brep::query::mass::volume;
 use agentcad_brep::query::mesh::mesh;
-use agentcad_brep::topo::Body;
+use agentcad_brep::topo::{Body, FaceId};
 use common::*;
 
 /// 平面 `on` から高さ z ずつ離した断面。
@@ -463,6 +464,98 @@ fn a_smooth_bend_is_close_to_a_torus() {
     );
 }
 
+/// 上の口と底の、4 通りの開け方のシェル。壁の面は、元の面のどの点からも、法線の向きにちょうど厚さだけ離れている。
+fn assert_hollows(body: &Body, thickness: f64) {
+    let last = body.faces().len() as u32 - 1;
+    let spots = mesh(body, 0.05).unwrap();
+    let whole = volume(body);
+    for open in [vec![], vec![FaceId(last)], vec![FaceId(last), FaceId(last - 1)]] {
+        let what = format!("厚さ {thickness}・開ける面 {open:?}");
+        let (made, origins) = shell(body, &open, thickness).unwrap_or_else(|e| panic!("{what}: {e}"));
+        let v = volume(&made);
+        // 薄い殻では、内と外のメッシュの誤差が打ち消し合う。離れの上限 × 表面積で見る
+        let fine = mesh(&made, 0.02).unwrap_or_else(|e| panic!("{what}: {e}"));
+        assert_watertight(&fine);
+        assert!((mesh_volume(&fine) - v).abs() < 0.02 * mesh_area(&fine), "{what}");
+        assert!(v > 0.0 && v < whole, "{what}: {v}");
+        let mut walls = 0;
+        for (face, origin) in made.faces().iter().zip(&origins) {
+            let &Hollow::Wall(f) = origin else { continue };
+            if open.contains(&f) {
+                continue;
+            }
+            walls += 1;
+            let old = &body.faces()[f.index()];
+            assert!(!old.flipped);
+            for p in spots.faces[f.index()].iter().flatten().map(|&i| spots.points[i]) {
+                let n = old.surface.normal(p);
+                let (height, normal) = face.surface.near(along(p, n, thickness));
+                assert!(height.abs() < TOLERANCE, "{what}: {height}");
+                assert!(norm(cross(n, normal)) < 1e-4, "{what}");
+            }
+        }
+        assert_eq!(walls, body.faces().len() - open.len(), "{what}");
+    }
+}
+
+#[test]
+fn a_seamless_loft_can_be_hollowed() {
+    std::thread::scope(|scope| {
+        for thickness in [-0.2, 0.2] {
+            scope.spawn(move || assert_hollows(&tube(), thickness));
+        }
+    });
+}
+
+#[test]
+fn a_loft_with_corners_can_be_hollowed() {
+    let quarter = |outline: Loop| outline.iter().map(|s| turned(s, 0.4)).collect::<Loop>();
+    let plain = || rect([-2.0, -1.5], [4.0, 3.0]);
+    let bodies = [
+        duct(),
+        standing(vec![(0.0, plain()), (6.0, quarter(plain()))], true),
+        standing(
+            vec![(0.0, rounded([6.0, 4.0], 0.8)), (9.0, rounded([3.0, 2.0], 0.5))],
+            true,
+        ),
+    ];
+    std::thread::scope(|scope| {
+        for body in &bodies {
+            for thickness in [-0.2, 0.2] {
+                scope.spawn(move || assert_hollows(body, thickness));
+            }
+        }
+    });
+}
+
+/// 原点のまわりに回した線分。
+fn turned(segment: &Segment, by: f64) -> Segment {
+    let (sin, cos) = by.sin_cos();
+    let to = |[x, y]: P2| [cos * x - sin * y, sin * x + cos * y];
+    match *segment {
+        Segment::Line { start, end } => Segment::Line {
+            start: to(start),
+            end: to(end),
+        },
+        _ => panic!("線分だけを回す"),
+    }
+}
+
+/// 同じ形の断面を結んだ筒のシェルは、押し出した柱のシェルと同じ。
+#[test]
+fn hollowed_lofts_match_plain_shapes() {
+    let outline = hull(1.0);
+    let post = extrude(&flat(), &[solid(outline.clone())], 0.0, 5.0).unwrap().0;
+    // 途中の断面をわずかに大きくして、押し出しに簡単にならないロフトにする
+    let bulged = |size: f64| standing(vec![(0.0, hull(1.0)), (2.5, hull(size)), (5.0, hull(1.0))], false);
+    let hollow = |body: &Body| {
+        let last = FaceId(body.faces().len() as u32 - 1);
+        volume(&shell(body, &[last], -0.2).unwrap().0)
+    };
+    let (plain, near) = (hollow(&post), hollow(&bulged(1.0 + 1e-6)));
+    assert!((plain - near).abs() < 1e-4 * plain, "{plain} {near}");
+}
+
 /// 1 周する円の始まりが、ちょうど相手の角の向きにあっても、丸めに左右されずに分けられる。
 #[test]
 fn a_ring_may_start_right_at_a_corner() {
@@ -497,4 +590,11 @@ fn a_ring_may_start_right_at_a_corner() {
         ],
         true,
     );
+}
+
+#[test]
+fn walls_thicker_than_the_bend_are_refused() {
+    let last = FaceId(tube().faces().len() as u32 - 1);
+    let refused = shell(&tube(), &[last], -1.9).err();
+    assert!(matches!(refused, Some(Error::Unsupported(_))), "{refused:?}");
 }

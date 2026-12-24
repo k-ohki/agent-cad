@@ -6,6 +6,7 @@
 //! 曲面を足すとき: ファイルを 1 つ作って [`Form`] を実装し、[`Surface`] に足し、[`meet`] の表に組を足す。
 
 mod across;
+mod beside;
 pub mod bspline;
 mod chain;
 mod coaxial;

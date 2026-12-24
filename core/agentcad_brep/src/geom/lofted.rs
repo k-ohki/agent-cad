@@ -17,8 +17,8 @@ use super::iso::Iso;
 use super::section::Segment;
 use super::strand::{even_pace, Jet, Strand};
 use super::weave::{Jets, Weave};
-use super::{Chain, Crossings, Curve, Form, Surface};
-use crate::error::{Error, Result};
+use super::{Chain, Crossings, Curve, Form, Nurbs, Surface};
+use crate::error::Result;
 use crate::math::*;
 
 /// 高さ z での切り口。
@@ -782,8 +782,9 @@ impl Form for Lofted {
         Some(self.0.bounds)
     }
 
-    fn shifted(&self, _: f64) -> Result<Option<Surface>> {
-        Err(Error::Unsupported("ロフトの面のシェル"))
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        // (断面をまたぐ向き) × (断面に沿う向き) は、この面の法線の逆なので、断面を逆にたどる
+        Nurbs::new(self.grid(0.0)?.mirrored())?.shifted(by)
     }
 
     fn describe(&self) -> String {

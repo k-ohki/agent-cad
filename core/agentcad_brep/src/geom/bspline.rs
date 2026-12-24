@@ -284,6 +284,48 @@ impl Grid {
         }
     }
 
+    /// s の両端の先へ、端での進み方のまま `over` だけまっすぐ延ばしたもの。元の範囲の形は変わらない。
+    ///
+    /// 節の列が端で重なっていない（端の点を通るとは限らない）面では `None`。
+    pub fn lengthened(&self, over: P2) -> Option<Grid> {
+        let (p, width) = (self.knots[0].degree, self.width());
+        let at = &self.knots[0].at;
+        let n = at.len();
+        if at[0] != at[p] || at[n - 1] != at[n - 1 - p] {
+            return None;
+        }
+        let rows: Vec<&[P4]> = self.points.chunks(width).collect();
+        // 端の行から、隣の行の反対の向きへ、等しい間隔で `p` 行
+        let beyond = |end: &[P4], next: &[P4], by: f64| -> Vec<Vec<P4>> {
+            let row = |i: usize| {
+                let w = by * i as f64;
+                let ahead = |(a, b): (&P4, &P4)| std::array::from_fn(|k| a[k] + (a[k] - b[k]) * w);
+                end.iter().zip(next).map(ahead).collect()
+            };
+            (1..=p).map(row).collect()
+        };
+        let last = rows.len() - 1;
+        let before = beyond(rows[0], rows[1], over[0] / (at[p + 1] - at[0]));
+        let after = beyond(rows[last], rows[last - 1], over[1] / (at[n - 1] - at[n - 2 - p]));
+        let points = before.into_iter().rev().flatten();
+        let points = points
+            .chain(self.points.iter().copied())
+            .chain(after.into_iter().flatten());
+        // 元の端の節は、1 つ減らして中の節になる
+        let knots = std::iter::repeat_n(at[0] - over[0], p + 1).chain(at[1..n - 1].iter().copied());
+        let knots = knots.chain(std::iter::repeat_n(at[n - 1] + over[1], p + 1));
+        Some(Grid {
+            knots: [
+                Knots {
+                    degree: p,
+                    at: knots.collect(),
+                },
+                self.knots[1].clone(),
+            ],
+            points: points.collect(),
+        })
+    }
+
     /// t の向きを逆にしたもの。
     pub fn mirrored(&self) -> Grid {
         let mut out = self.clone();

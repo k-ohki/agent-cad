@@ -14,8 +14,10 @@
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
+use super::beside::beside;
 use super::bspline::{Grid, Jet};
 use super::curve::on_curve;
+use super::fit::finely;
 use super::{Crossings, Curve, Form, Free, Plane, Surface};
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -218,14 +220,6 @@ fn climbing(grid: &Grid) -> Option<(P3, f64)> {
     common(&kept.map(unit).collect::<Vec<_>>())
 }
 
-/// 区切りを、それぞれ `parts` に分けたもの。
-fn finely(stops: &[f64], parts: usize) -> Vec<f64> {
-    let inner = stops
-        .windows(2)
-        .flat_map(|w| (0..parts).map(move |k| w[0] + (w[1] - w[0]) * k as f64 / parts as f64));
-    inner.chain(stops.last().copied()).collect()
-}
-
 /// 切り口の上の、いちばん近い点。
 #[derive(Clone, Copy, Debug)]
 struct Spot {
@@ -240,7 +234,8 @@ impl Inner {
         let [ss, ts] = [0, 1].map(|k| {
             let stops = grid.knots[k].stops();
             // もともと細かく分かれた面では、分ける数を減らす
-            let parts = (24 / (stops.len() - 1)).clamp(if grid.knots[k].degree == 1 { 1 } else { 2 }, 8);
+            let many = grid.knots[k].degree == 1 || stops.len() > 48;
+            let parts = (24 / (stops.len() - 1)).clamp(if many { 1 } else { 2 }, 8);
             finely(&stops, parts)
         });
         let net: Vec<Vec<P3>> = ss
@@ -253,10 +248,13 @@ impl Inner {
         let length = lengths.sum::<f64>() / net.len() as f64;
         let closed = ss.iter().all(|&s| {
             let (a, b) = (grid.at(s, 0.0), grid.at(s, 1.0));
+            let is_same_way = |d: P3, e: P3| norm(cross(d, e)) <= 1e-5 * norm(d) * norm(e) + 1e-12;
+            // 曲がり方の変わる所では、面がなめらかでも t の線は面の中で折れるので、法線で見る。つぶれた縁では、線の向きしか無い
+            let [m, n] = [a, b].map(|j| cross(j.slopes[0], j.slopes[1]));
             let (d, e) = (a.slopes[1], b.slopes[1]);
             distance(a.at, b.at) < TOLERANCE
-                && norm(cross(d, e)) <= 1e-5 * norm(d) * norm(e) + 1e-12
                 && dot(d, e) >= 0.0
+                && (is_same_way(d, e) || is_same_way(m, n) && dot(m, n) > 0.0)
         });
         let mut bounds = Bounds::EMPTY;
         // 重みが正なら、面は制御点を囲む箱の中にある
@@ -670,8 +668,9 @@ impl Form for Nurbs {
         Some(self.0.bounds)
     }
 
-    fn shifted(&self, _: f64) -> Result<Option<Surface>> {
-        Err(Error::Unsupported("B スプラインの面のシェル"))
+    fn shifted(&self, by: f64) -> Result<Option<Surface>> {
+        let made = beside(&self.0.grid, self.0.closed, by)?;
+        Ok(Some(Surface::Nurbs(Nurbs::new(made)?)))
     }
 
     fn describe(&self) -> String {

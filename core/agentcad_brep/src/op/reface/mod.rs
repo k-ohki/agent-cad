@@ -17,10 +17,10 @@ use links::{Fading, Links};
 
 use crate::error::{Error, Result};
 use crate::geom::meet::{meet, Meet, Near};
-use crate::geom::{Crossings, Curve, Surface};
+use crate::geom::{fit, Crossings, Curve, Free, Surface};
 use crate::math::*;
 use crate::op::apart;
-use crate::topo::{Body, Coedge, Draft, EdgeId, Face, FaceId, VertexId};
+use crate::topo::{Body, Coedge, Draft, Edge, EdgeId, Face, FaceId, VertexId};
 
 /// 面ごとの新しい曲面。`None` の面は無くなる。
 pub type Surfaces = Vec<Option<Surface>>;
@@ -259,18 +259,36 @@ impl<'a> Bench<'a> {
             });
         }
         let walls = sides.map(|f| self.surface(f));
-        let moved = |s: f64| common_point(old.point(s), &walls);
+        let fold = |walls: [&Surface; 2], p: P3| {
+            let [m, n] = walls.map(|w| w.normal(p));
+            norm(cross(m, n))
+        };
+        let before = sides.map(|f| &self.body.faces()[f.index()].surface);
+        let was_smooth = fold(before, old.point(0.5)) < 1e-6;
+        let goes = |p: P3| match was_smooth {
+            // どちらの面の上も、法線に沿って動く。面に沿って滑ると、つなぎ目から外れる
+            true => straight_to(p, before[0].normal(p), walls[0]),
+            false => common_point(p, &walls),
+        };
+        let moved = |s: f64| goes(old.point(s));
         let middle = moved(0.5);
         // 接していた面の片方だけを動かすと、もう出会わない
         if walls.iter().any(|w| w.height(middle).abs() > TOLERANCE) {
             return Err(Error::Unsupported("なめらかにつながる面の片方だけの動かし方"));
         }
-        let [m, n] = walls.map(|w| w.normal(middle));
-        let curve = match norm(cross(m, n)) < 1e-6 {
+        // 写し取った面の法線は 1e-6 ほどしか合わないので、もともとなめらかな縁では、ゆるく見る
+        let limit = if was_smooth { 1e-4 } else { 1e-6 };
+        let curve = match fold(walls, middle) < limit {
             true => {
-                let points = [0.1, 0.45, 0.8].map(moved);
-                touching(&old.curve, points)
-                    .ok_or(Error::Unsupported("なめらかにつながる曲線の縁の動かし方"))?
+                let simple = touching(&old.curve, [0.1, 0.45, 0.8].map(moved));
+                let holds = |c: &Curve| {
+                    let on = |s: f64| distance(c.point(c.parameter(moved(s))), moved(s)) < TOLERANCE;
+                    [0.0, 0.3, 0.6, 1.0].into_iter().all(on)
+                };
+                match simple.filter(holds) {
+                    Some(curve) => curve,
+                    None => followed(old, goes, &walls)?,
+                }
             }
             false => {
                 let mut bounds = Bounds::EMPTY;
@@ -388,6 +406,72 @@ fn common_point(from: P3, walls: &[&Surface]) -> P3 {
         }
     }
     p
+}
+
+/// `from` から `direction` の向きにまっすぐ進んで、曲面に出会う点。
+fn straight_to(from: P3, direction: P3, wall: &Surface) -> P3 {
+    let mut p = from;
+    for _ in 0..50 {
+        let (height, normal) = wall.near(p);
+        let facing = dot(normal, direction);
+        // 面に沿う向きでは出会わない
+        if facing.abs() < 0.1 {
+            return from;
+        }
+        p = along(p, direction, -height / facing);
+        if height.abs() < 1e-11 * (1.0 + norm(p)) {
+            break;
+        }
+    }
+    p
+}
+
+/// 元の線の点を 1 つずつ動かした先をたどる線。接する 2 面がずれたあとも接しているときの、つなぎ目になる。
+///
+/// 角は線の端の先へ動くことがあるので、両側へ、動いた長さの何倍かだけ余分に作る。ただし、面の終わりは越えない。
+fn followed(old: &Edge, moved: impl Fn(P3) -> P3, walls: &[&Surface]) -> Result<Curve> {
+    const MARGINS: [f64; 5] = [4.0, 2.0, 1.0, 0.5, 0.25];
+    let whole = old.range.1 - old.range.0;
+    // 端の先は、端での向きのまままっすぐ
+    let source = |s: f64| {
+        let inside = s.clamp(0.0, 1.0);
+        let (p, d) = old.curve.passing(old.range.0 + whole * inside);
+        along(p, d, whole * (s - inside))
+    };
+    let shift = |s: f64| distance(source(s), moved(source(s)));
+    let speed = |s: f64| norm(old.curve.passing(old.range.0 + whole * s).1) * whole.abs();
+    let over = [(0.0, -1.0), (1.0, 1.0)].map(|(s, way)| {
+        let unit = shift(s) / speed(s).max(TOLERANCE);
+        let is_on = |w: &f64| {
+            let p = moved(source(s + way * w));
+            walls.iter().all(|wall| wall.overrun(p) == 0.0)
+        };
+        let longest = MARGINS.map(|m| m * unit).into_iter().find(is_on);
+        longest.unwrap_or(0.0)
+    });
+    let joints = old
+        .curve
+        .pieces(old.range)
+        .into_iter()
+        .map(|p| (p.1 - old.range.0) / whole);
+    let mut stops = vec![-over[0], 0.0];
+    stops.extend(joints.chain([1.0 + over[1]]));
+    stops.dedup_by(|b, a| *b - *a < 1e-9);
+    let on = |s: f64| {
+        const STEP: f64 = 1e-4;
+        let at = |s: f64| moved(source(s));
+        // 区切りでは速さが変わるので、またがずに、片側の 3 点で微分する
+        let joint = stops.iter().find(|&&joint| (s - joint).abs() < STEP);
+        let step = if joint.is_some_and(|&joint| s < joint) {
+            -STEP
+        } else {
+            STEP
+        };
+        let [a, b, c] = [0.0, step, 2.0 * step].map(|by| at(s + by));
+        let rise = along(sub(scale(b, 4.0), c), a, -3.0);
+        (a, scale(rise, 0.5 / step))
+    };
+    Ok(Curve::Free(Box::new(Free::new(fit::trace(&stops, on)?))))
 }
 
 /// 3 点を通る、元の曲線と同じ種類の線（直線か円）。接する 2 面の交線は交わりとしては求めにくいので、点から決める。

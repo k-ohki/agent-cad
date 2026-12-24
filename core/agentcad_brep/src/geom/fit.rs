@@ -100,14 +100,24 @@ pub fn grid(
         });
         // 片方の向きの区切りの上で、もう片方の向きの離れだけを見る
         let bad = |s: f64, t: f64| off([s, t], made.at(s, t).at).abs() > SLACK;
-        let more_s: Vec<f64> = middles(&ss)
-            .into_iter()
-            .filter(|&s| ts.iter().any(|&t| bad(s, t)))
-            .collect();
-        let more_t: Vec<f64> = middles(&ts)
-            .into_iter()
-            .filter(|&t| ss.iter().any(|&s| bad(s, t)))
-            .collect();
+        let (between_s, between_t) = (middles(&ss), middles(&ts));
+        let is_wide_s = |&s: &f64| ts.iter().any(|&t| bad(s, t));
+        let is_wide_t = |&t: &f64| ss.iter().any(|&s| bad(s, t));
+        let mut more_s: Vec<f64> = between_s.iter().copied().filter(is_wide_s).collect();
+        let mut more_t: Vec<f64> = between_t.iter().copied().filter(is_wide_t).collect();
+        if more_s.is_empty() && more_t.is_empty() {
+            // 縁では合っていても、目の中では離れていることがある（ねじれの変わり方が大きい所）
+            more_s.extend(
+                between_s
+                    .iter()
+                    .filter(|&&s| between_t.iter().any(|&t| bad(s, t))),
+            );
+            more_t.extend(
+                between_t
+                    .iter()
+                    .filter(|&&t| between_s.iter().any(|&s| bad(s, t))),
+            );
+        }
         if more_s.is_empty() && more_t.is_empty() {
             return Ok(made);
         }
@@ -117,4 +127,12 @@ pub fn grid(
         }
     }
     Err(Error::Unsupported("B スプラインに直せないほど鋭く曲がる面"))
+}
+
+/// 区切りを、それぞれ `parts` に分けたもの。
+pub fn finely(stops: &[f64], parts: usize) -> Vec<f64> {
+    let inner = stops
+        .windows(2)
+        .flat_map(|w| (0..parts).map(move |k| w[0] + (w[1] - w[0]) * k as f64 / parts as f64));
+    inner.chain(stops.last().copied()).collect()
 }
