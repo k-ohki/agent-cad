@@ -1,4 +1,4 @@
-"""UI の通し確認（開発用）: 簡易カーネルでサーバを立て、ヘッドレス Chrome で実際に操作し、結果を確かめて画面を撮る。
+"""UI の通し確認（開発用）: 本体を立て、ヘッドレス Chrome で実際に操作し、結果を確かめて画面を撮る。
 
     python scripts/ui_smoke.py [出力フォルダ]
 
@@ -29,11 +29,11 @@ os.makedirs(OUT, exist_ok=True)
 
 
 class AppServer(AgentCAD):
-    """確かめる相手の本体（簡易カーネル）。"""
+    """確かめる相手の本体。"""
 
     def __init__(self):
         with open(os.path.join(OUT, "server.log"), "w", encoding="utf-8") as log:
-            super().__init__("prism", log)
+            super().__init__(log=log)
 
     def sketch_state(self, did):
         """編集中のスケッチの状態（編集していなければ None）。"""
@@ -842,10 +842,9 @@ def scenario_part_ux(pg, api, shot):
     sx, sy = pg.evaluate("() => window.__agentcad.viewer.project([60, 10, 40])")
     pg.mouse.click(vb["x"] + sx, vb["y"] + sy)
     time.sleep(0.3)
-    assert pg.evaluate("() => window.__agentcad.app.pickedName").startswith(
-        "Extrude1/end"
-    )  # 簡易カーネルは重なった面に #n を付ける
-    assert "面積 4000" in pg.inner_text("#status-pick"), pg.inner_text("#status-pick")
+    assert pg.evaluate("() => window.__agentcad.app.pickedName") == "Extrude1/end"
+    area = float(pg.inner_text("#status-pick").split("面積 ")[1].split()[0])
+    assert abs(area - (80 * 50 - 16 * math.pi)) < 1, area  # 元のボスの足元を除いた面。円は折れ線で測る
     cmd(pg, "#btn-plane")
     pg.wait_for_selector("#btn-confirm")
     pg.click("#btn-confirm")
@@ -981,7 +980,7 @@ def scenario_origin_dims(pg, api, shot):
 
 
 def scenario_chamfer_shell(pg, api, shot):
-    """面取り・シェルのボタンと、シェルの「取り除く面」を 3D で足す・外す流れ（簡易カーネルでは形状はエラーになる）。"""
+    """面取り・シェルのボタンと、シェルの「取り除く面」を 3D で足す・外す流れ。"""
     pg.click("#btn-new-menu")
     pg.click("#btn-newdoc")
     time.sleep(0.4)
@@ -1008,7 +1007,9 @@ def scenario_chamfer_shell(pg, api, shot):
     pg.wait_for_selector("#btn-confirm")
     time.sleep(0.3)
     p = api.call("feature.params", {"doc": did, "id": "Chamfer1"})
-    assert len(p["options"]["edges"]) == 1 and "対応していません" in p["message"]
+    assert len(p["options"]["edges"]) == 1 and not p["message"], p
+    state = lambda: api.call("doc.state", {"doc": did, "mesh": False, "volume": True})
+    assert abs(state()["volume"] - (80 * 50 * 30 - 80 / 2)) < 1e-6  # 1 mm の面取り
     pg.click("#btn-cancel")
     time.sleep(0.4)
     assert "Chamfer1" not in [t["id"] for t in api.call("doc.state", {"doc": did, "mesh": False})["tree"]]
@@ -1034,6 +1035,7 @@ def scenario_chamfer_shell(pg, api, shot):
     pg.click("#btn-confirm")
     time.sleep(0.3)
     assert [t["id"] for t in api.call("doc.state", {"doc": did, "mesh": False})["tree"]][-1] == "Shell1"
+    assert abs(state()["volume"] - (80 * 50 * 30 - 76 * 46 * 28)) < 1e-6, state()["volume"]  # 厚さ 2 の箱
 
 
 def scenario_sketch_u3(pg, api, shot):
@@ -1682,8 +1684,7 @@ def scenario_feature_dims(pg, api, shot):
 
 
 def scenario_hole(pg, api, shot):
-    """穴ウィザード（D57）: 面を選ぶ → 穴ウィザード → 点を 2 つ → スケッチ終了 → 穴の設定（種類・サイズ）→ ✓。
-    簡易カーネル（prism）は回転が無いので形はエラーになる。流れと設定だけを見る（形は実カーネルのテスト）。"""
+    """穴ウィザード（D57）: 面を選ぶ → 穴ウィザード → 点を 2 つ → スケッチ終了 → 穴の設定（種類・サイズ）→ ✓。"""
     pg.click("#btn-new-menu")
     pg.click("#btn-newdoc")
     time.sleep(0.4)
@@ -1731,14 +1732,16 @@ def scenario_hole(pg, api, shot):
     time.sleep(0.5)
     p = api.call("feature.params", {"doc": did, "id": hole["id"]})
     assert {x["key"]: x["value"] for x in p["params"]}["cbore_diameter"] == 17.5
+    assert hole["state"] == "ok", hole
+    volume = api.call("doc.state", {"doc": did, "mesh": False, "volume": True})["volume"]
+    assert abs(volume - (60 * 40 * 10 - 2 * math.pi * 8.75**2 * 10)) < 1e-6, volume  # ザグリが板を抜ける
     shot("ui_hole")
     pg.keyboard.press("Enter")
     time.sleep(0.3)
 
 
 def scenario_shapes(pg, api, shot):
-    """スプライン・楕円・文字の作図（D104・D105）と、ロフト・リブ・抜き勾配のボタン（D106〜D108）。
-    ロフト・リブ・勾配は簡易カーネルでは形にならないので、設定だけ確かめる（形は実カーネルのテスト）。"""
+    """スプライン・楕円・文字の作図（D104・D105）と、ロフト・リブ・抜き勾配のボタン（D106〜D108）。"""
     pg.click("#btn-new-menu")
     pg.click("#btn-newdoc")
     time.sleep(0.4)
@@ -1834,6 +1837,8 @@ def scenario_shapes(pg, api, shot):
     pg.select_option("#prop select[data-opt=sections]", "Sketch2")
     time.sleep(0.4)
     assert sections() == ["Sketch1", "Sketch2"]
+    volume = api.call("doc.state", {"doc": did, "mesh": False, "volume": True})["volume"]
+    assert abs(volume - 29 / 3 * math.pi * (20**2 + 20 * 8 + 8**2)) < 1e-6, volume  # 高さ 1 〜 30 の円すい台
     shot("ui_loft")
     pg.keyboard.press("Escape")
     time.sleep(0.4)
@@ -1861,8 +1866,7 @@ def scenario_shapes(pg, api, shot):
 
 
 def scenario_sweep(pg, api, shot):
-    """スイープ（D58）: 断面のスケッチを選んで「スイープ」→ 経路は自動で選ばれ、右のパネルで断面・経路・操作を選べる。
-    簡易カーネルはスイープできないので形はエラー（形は実カーネルのテスト）。"""
+    """スイープ（D58）: 断面のスケッチを選んで「スイープ」→ 経路は自動で選ばれ、右のパネルで断面・経路・操作を選べる。"""
     pg.click("#btn-new-menu")
     pg.click("#btn-newdoc")
     time.sleep(0.4)
@@ -1884,6 +1888,8 @@ def scenario_sweep(pg, api, shot):
     assert pg.locator("#prop select[data-opt=path]").input_value() == "Sketch1"
     assert pg.locator("#prop select[data-opt=profile]").input_value() == "Sketch2"
     assert pg.locator("#prop select[data-opt=op] option").count() == 4  # 追加・カット・共通部分・新しいボディ
+    volume = api.call("doc.state", {"doc": did, "mesh": False, "volume": True})["volume"]
+    assert abs(volume - math.pi * 4 * 20) < 1e-6, volume
     shot("ui_sweep")
     pg.keyboard.press("Enter")
     time.sleep(0.3)
@@ -2268,7 +2274,7 @@ def scenario_exchange(pg, api, shot):
     assert len(st["mesh"]["face_names"]) >= 9
     view(pg, "iso")
     shot("ui_import_stl")
-    # STEP: 簡易カーネルでは書き出せないことが画面に出る（実カーネルは tests/test_step.py）
+    # STEP: 取り込んだメッシュは書き出せないことが画面に出る（書き出しは tests/test_step.py）
     pg.click("#btn-save-menu")
     pg.click("#save-menu [data-export='step']")
     time.sleep(0.3)
@@ -2405,13 +2411,13 @@ def scenario_recovery(pg, api, shot):
     first = second = None
     page = pg.context.new_page()
     try:
-        first = AgentCAD("prism")
+        first = AgentCAD()
         doc = first.call("doc.new", {"name": "Lost"})["doc"]
         first.call("sketch.new", {"doc": doc, "plane": {"plane": "Front"}})
         first.call("sketch.add", {"doc": doc, "kind": "rect", "points": [[0, 0], [60, 30]]})
         first.call("doc.close", {"doc": first.call("doc.new")["doc"]})  # 閉じると、すぐ書く
         first.process.kill()
-        second = AgentCAD("prism")
+        second = AgentCAD()
         page.goto(second.url)
         page.wait_for_selector("[data-answer=restore]")
         assert "Lost（未保存" in page.inner_text(".modal-list")
@@ -2447,7 +2453,7 @@ def scenario_appearance_open(pg, api, shot):
     path = os.path.join(tmp, "colored.usda")
     call("doc.save", path=path)
     api.call("doc.close", {"doc": did})
-    # 開くのを遅くして、進み具合のダイアログを見る（簡易カーネルでは一瞬で開くので、画面への返事を差し替える）
+    # 開くのを遅くして、進み具合のダイアログを見る（一瞬で開くので、画面への返事を差し替える）
     held = []
 
     def hold(route):
@@ -2570,7 +2576,7 @@ def scenario_keys(pg, api, shot):
     assert pg.evaluate("() => window.__agentcad.sketch.pending.length") == 1
     pg.keyboard.press("Enter")
     assert pg.evaluate("() => window.__agentcad.sketch.pending.length") == 0
-    for _ in range(5):  # 線と円を取り消す（簡易カーネルは穴のある形を押し出せない）
+    for _ in range(5):  # 線と円を取り消す
         if dims() != [25, 40]:
             pg.keyboard.press("Control+z")
             time.sleep(0.4)
