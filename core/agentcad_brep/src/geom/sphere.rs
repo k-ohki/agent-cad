@@ -5,7 +5,7 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use super::curve::{on_curve, solve_wave};
-use super::{Crossings, Curve, Form};
+use super::{fan, Crossings, Curve, Form};
 use crate::math::*;
 
 /// 法線は中心から外へ。
@@ -125,19 +125,21 @@ impl Form for Sphere {
         Some(out)
     }
 
-    fn net(&self, _: P3, _: f64) -> Vec<Curve> {
+    fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
         const LINES: usize = 32;
+        let [x, y, z] = self.frame.local(center);
         let f = &self.frame;
-        let upright = (0..LINES).map(|k| {
-            let (sin, cos) = (std::f64::consts::PI * k as f64 / LINES as f64).sin_cos();
+        let upright = fan([x, y], reach, LINES).map(|u| {
+            let (sin, cos) = u.sin_cos();
             let out = add(scale(f.x, cos), scale(f.y, sin));
             Curve::circle(&Frame::new(f.origin, out, f.z), self.radius)
         });
-        let level = (1..LINES).map(|k| {
-            let v = std::f64::consts::PI * k as f64 / LINES as f64 - FRAC_PI_2;
-            let at = f.moved_to(along(f.origin, f.z, self.radius * v.sin()));
-            Curve::circle(&at, self.radius * v.cos())
-        });
+        let level = fan([x.hypot(y), z], reach, 2 * LINES)
+            .filter(|v| v.cos() > 1e-9)
+            .map(|v| {
+                let at = f.moved_to(along(f.origin, f.z, self.radius * v.sin()));
+                Curve::circle(&at, self.radius * v.cos())
+            });
         upright.chain(level).collect()
     }
 

@@ -154,7 +154,7 @@ impl Form for Extruded {
 
     fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
         const LEVELS: i32 = 24;
-        let [_, _, z] = self.frame.local(center);
+        let [x, y, z] = self.frame.local(center);
         let step = |k: i32| z + reach * f64::from(k) / f64::from(LEVELS);
         let level = |k: i32| {
             Curve::Spline(Box::new(Spline {
@@ -164,10 +164,8 @@ impl Form for Extruded {
                 chain: self.chain.clone(),
             }))
         };
-        let starts = self.chain.starts().windows(2);
-        let inside = starts.flat_map(|w| (0..12).map(move |k| w[0] + (w[1] - w[0]) * f64::from(k) / 12.0));
-        inside
-            .chain([self.chain.span()])
+        let stops = self.chain.stops_near([x, y], reach).into_iter();
+        stops
             .map(|x| self.upright(x))
             .chain((-LEVELS..=LEVELS).map(level))
             .collect()

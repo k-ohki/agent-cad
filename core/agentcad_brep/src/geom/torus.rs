@@ -7,7 +7,7 @@ use std::f64::consts::TAU;
 
 use super::curve::{on_curve, polished};
 use super::polynomial::roots;
-use super::{Crossings, Curve, Form};
+use super::{fan, Crossings, Curve, Form};
 use crate::math::*;
 
 /// 軸は frame の z。法線は管の中心から外へ。
@@ -170,20 +170,21 @@ impl Form for Torus {
         })
     }
 
-    fn net(&self, _: P3, _: f64) -> Vec<Curve> {
+    fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
         const LINES: usize = 40;
         let f = &self.frame;
-        let turn = |k: usize| TAU * k as f64 / LINES as f64;
-        let upright = (0..LINES).map(|k| {
-            let out = add(scale(f.x, turn(k).cos()), scale(f.y, turn(k).sin()));
+        let [x, y, _] = f.local(center);
+        let upright = fan([x, y], reach, LINES).map(|u| {
+            let out = add(scale(f.x, u.cos()), scale(f.y, u.sin()));
             Curve::circle(
                 &Frame::new(along(f.origin, out, self.major), out, f.z),
                 self.minor,
             )
         });
-        let level = (0..LINES).filter(|&k| self.around(turn(k)) > TOLERANCE).map(|k| {
-            let at = f.moved_to(along(f.origin, f.z, self.minor * turn(k).sin()));
-            Curve::circle(&at, self.around(turn(k)))
+        let level = fan(self.across(center), reach, LINES).filter(|&v| self.around(v) > TOLERANCE);
+        let level = level.map(|v| {
+            let at = f.moved_to(along(f.origin, f.z, self.minor * v.sin()));
+            Curve::circle(&at, self.around(v))
         });
         upright.chain(level).collect()
     }

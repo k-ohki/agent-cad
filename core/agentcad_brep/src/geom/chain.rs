@@ -311,6 +311,18 @@ impl Chain {
         }
     }
 
+    /// 網の線を張る x: ベジェごとに 12 と、p のそばの長さ `reach` ずつに 24。
+    pub fn stops_near(&self, p: P2, reach: f64) -> Vec<f64> {
+        let starts = self.starts().windows(2);
+        let all = starts.flat_map(|w| (0..12).map(move |k| w[0] + (w[1] - w[0]) * f64::from(k) / 12.0));
+        let middle = self.nearest(p).s;
+        let near = (-12..=12).map(|k| middle + reach * f64::from(k) / 12.0);
+        let inside = near.filter(|s| (0.0..=self.length()).contains(s));
+        all.chain([self.span()])
+            .chain(inside.map(|s| self.at_length(s).x))
+            .collect()
+    }
+
     /// x の範囲だけの列。
     pub fn part(&self, from: f64, to: f64) -> Chain {
         let ((i, a, _), (mut j, mut b, _)) = (self.piece(from), self.piece(to));

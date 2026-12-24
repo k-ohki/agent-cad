@@ -3,7 +3,7 @@
 use std::f64::consts::TAU;
 
 use super::curve::on_curve;
-use super::{Crossings, Curve, Form};
+use super::{fan, Crossings, Curve, Form};
 use crate::math::*;
 
 /// 軸は frame の z。法線は軸から外へ。
@@ -92,8 +92,9 @@ impl Form for Cylinder {
     fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
         const LINES: usize = 48;
         let middle = dot(sub(center, self.frame.origin), self.frame.z);
-        let upright = (0..LINES).map(|k| Curve::Line {
-            origin: self.point([TAU * k as f64 / LINES as f64, middle]),
+        let [x, y, _] = self.frame.local(center);
+        let upright = fan([x, y], reach, LINES).map(|u| Curve::Line {
+            origin: self.point([u, middle]),
             direction: self.frame.z,
         });
         let level = (0..=LINES).map(|k| {

@@ -6,7 +6,7 @@ use std::f64::consts::TAU;
 
 use super::chain::Spot;
 use super::curve::on_curve;
-use super::{Chain, Crossings, Curve, Form, Spline};
+use super::{fan, Chain, Crossings, Curve, Form, Spline};
 use crate::math::*;
 
 /// 軸は frame の z。曲線の座標は (軸からの距離, 高さ)。法線は、曲線の進む向きの右。
@@ -243,21 +243,23 @@ impl Form for Revolved {
         own * u - side * (x * u.sin() + y * (1.0 - u.cos()))
     }
 
-    fn net(&self, _: P3, _: f64) -> Vec<Curve> {
+    fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
         const LINES: usize = 40;
+        let [cx, cy, _] = self.frame.local(center);
         let f = &self.frame;
-        let around = (0..LINES).map(|k| {
-            let u = TAU * k as f64 / LINES as f64;
-            self.meridian(add(scale(f.x, u.cos()), scale(f.y, u.sin())))
-        });
+        let around =
+            fan([cx, cy], reach, LINES).map(|u| self.meridian(add(scale(f.x, u.cos()), scale(f.y, u.sin()))));
         let level = |x: f64| {
             let [r, z] = self.chain.point(x);
             (r > TOLERANCE).then(|| Curve::circle(&f.moved_to(along(f.origin, f.z, z)), r))
         };
-        let starts = self.chain.starts().windows(2);
-        let inside = starts.flat_map(|w| (0..12).map(move |k| w[0] + (w[1] - w[0]) * f64::from(k) / 12.0));
         around
-            .chain(inside.chain([self.chain.span()]).filter_map(level))
+            .chain(
+                self.chain
+                    .stops_near(self.flat(center), reach)
+                    .into_iter()
+                    .filter_map(level),
+            )
             .collect()
     }
 

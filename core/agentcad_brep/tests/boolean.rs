@@ -535,3 +535,22 @@ fn stubborn_pairs_of_smooth_shapes() {
         }
     });
 }
+
+/// 大きな曲面の隅にかかる小さな箱。交線を探す網の目が箱より大きいと、線を見落とす。
+#[test]
+fn a_small_block_on_a_huge_round_part() {
+    let half = |r: f64| [[0.0, 0.0], [r, 0.0], [r * 0.6, r * 0.4], [0.0, r * 0.4]];
+    let up = [[0.0, 0.0], [0.0, 1.0]];
+    let part = revolve(&flat(), &[solid(polygon(&half(1000.0)))], up, TAU)
+        .unwrap()
+        .0;
+    // 回転の軸は y。斜面のいちばん外側の少し内に、軸に正対する面を持つ箱を置く
+    let (sin, cos) = 0.3f64.sin_cos();
+    let on = Frame::new([0.0; 3], [cos, 0.0, sin], [0.0, 1.0, 0.0]);
+    let at = on.point([798.9, 200.0], -1.0);
+    let block = extrude(&on.moved_to(at), &[solid(rect([0.0, 0.0], [2.0, 3.0]))], 0.0, 2.0);
+    assert_eq!(
+        assert_adds_up("小さな箱", &part, &block.unwrap().0, assert_mesh_fits),
+        0
+    );
+}

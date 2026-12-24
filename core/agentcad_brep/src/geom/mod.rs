@@ -134,6 +134,20 @@ pub trait Form {
     fn describe(&self) -> String;
 }
 
+/// 網の線を張る角度を `lines` 個。中心から見て箱の中心が `at`、箱の大きさが `reach` のとき、箱の見える向きだけに張る。
+/// いつも 1 周に張ると、曲面に比べて小さな箱では、網の目から交線がこぼれる。
+fn fan(at: P2, reach: f64, lines: usize) -> impl Iterator<Item = f64> {
+    let far = norm2(at);
+    let (from, step) = match reach < far {
+        true => {
+            let half = (reach / far).asin();
+            (at[1].atan2(at[0]) - half, 2.0 * half / (lines - 1) as f64)
+        }
+        false => (0.0, std::f64::consts::TAU / lines as f64),
+    };
+    (0..lines).map(move |k| from + step * k as f64)
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Surface {
     Plane(Plane),
