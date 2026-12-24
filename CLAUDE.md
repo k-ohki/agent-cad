@@ -114,7 +114,7 @@ run.bat            利用者用の起動（cargo run --release --）
 - 必要な Rust は 1 か所で決める（ルートの `Cargo.toml` の `workspace.package.rust-version`）
 - 面の由来は演算が答える（`Origin`）。重なった面・まとまった面は先のフィーチャーの名前になり、残らなかった名前でも引ける
 - 広く調べるとき: `AGENTCAD_SEEDS=40 cargo test -p agentcad-brep --test boolean volumes_add_up_for -- --nocapture`。
-  ふだんの種では断る組は 0。種 40 で断る 6 組は `docs/PLAN.md` 7 章
+  ふだんの種では断る組は 0。断る形の一覧（宿題）は `docs/PLAN.md` 7.1 章
 
 ## 作業の決まり
 - 確認方法（リポジトリの場所で。Python は上の venv）
