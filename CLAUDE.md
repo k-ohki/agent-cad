@@ -22,10 +22,14 @@
 ## 引き継ぎ（2026-12-25 の区切り）
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9。D1〜D142）。途中の作業は無い。
   テストは Mac で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 文書は、エラーなしで開き、開いただけで「変更あり」にならない
-- **Windows で確認済み**（Windows 11、Rust 1.100.1 の MSVC、tauri-cli 2.13.1。2026-12-24、`ac686ec`、利用者）: 本体と殻のリリースビルド・
-  `pnpm tauri build`・板と車のデモ・デスクトップ版の起動と終了・簡単なフランジの GLB を Blender 5.3.1 で描く
-- **Windows で未確認**: それより後の版の全部（カーネルの K7 以降、既定のカーネルの切り替え、前のカーネルの取り外し）。`cargo test`・Python のテスト・ui_smoke・
-  画面の操作・AI アシスタント・公開作例の描画。問題が出たら、`ac686ec` と比べて切り分ける
+- **Windows で確認済み**（Windows 11、Rust 1.100.1 の MSVC、Python 3.12、Edge。2026-12-25、利用者）:
+  - `0db7eaf` に画面の修正（`windows-ui-fixes`。main に取り込み済み）を足した版: `cargo test`（core・brep・app の 293 件）・`core/tests`（193 件）・ui_smoke
+  - `3d82fa9`: `-m slow`（23 件）・AI のテスト（偽の API。19 件）・ruff・`cargo fmt`・`pnpm release`・デスクトップ版の起動と終了・Gearbox の `g1_hero` の描画。
+    `bench_regen.py` は車の作成 0.033 秒・再生成 0.031 秒・板 0.002 秒
+- **Windows で未確認**: D142（ブーリアンの内部エラーの修正）より後の版、デスクトップ版の画面の中の操作、実際の AI の API、Gearbox 以外の作例の描画。
+  問題が出たら、`0db7eaf` と比べて切り分ける
+- ui_smoke の `scenario_appearance_open` は、`colored` を開いた直後の `#doc-title` の確認で 1 回だけ失敗したことがある（Windows、`3d82fa9`、負荷の高い並列実行中。
+  そのあと 5 回は再発なし。原因は未特定）。また出たら、直前の `time.sleep(0.4)` を `wait_for_function` に替えてみる
 - **利用者の確認待ち**: DXF の日本語（D60）、実際の AI の API（D67）、デスクトップ版での「動かしてみる」の体感と「その他の色…」（D69・D70）、
   書き出した STL・3MF・OBJ・STEP を実際のスライサ・Blender・ほかの CAD で開けるか、手元の STL を開いたときの面の分かれ方（D71・D89）
 - 次の候補: `docs/PLAN.md` 7 章（バックログ）。利用者と選ぶ
