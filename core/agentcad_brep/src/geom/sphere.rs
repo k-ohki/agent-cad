@@ -26,6 +26,10 @@ impl Sphere {
         }
     }
 
+    pub fn frame(&self) -> &Frame {
+        &self.frame
+    }
+
     pub fn center(&self) -> P3 {
         self.frame.origin
     }

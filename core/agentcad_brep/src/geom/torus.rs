@@ -21,6 +21,12 @@ pub struct Torus {
 }
 
 impl Torus {
+    /// 軸を含む平面（`out` は軸から外への向き）での切り口の片側。パラメータは v。
+    pub fn meridian(&self, out: P3) -> Curve {
+        let center = along(self.frame.origin, out, self.major);
+        Curve::circle(&Frame::new(center, out, self.frame.z), self.minor)
+    }
+
     fn radial(&self, p: P3) -> P3 {
         let [x, y, _] = self.frame.local(p);
         match x.hypot(y) {

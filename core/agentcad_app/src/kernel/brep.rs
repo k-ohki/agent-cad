@@ -1,22 +1,27 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
 //! 今できるのは、線・円弧・スプラインの断面の押し出し（勾配付きも）・回転・スイープ・ロフトと、
-//! そのブーリアン、フィレット・面取り・シェル・抜き勾配。ほかは「対応していません」と断る。
+//! そのブーリアン、フィレット・面取り・シェル・抜き勾配、STEP の読み書き。ほかは「対応していません」と断る。
+
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
 
 use agentcad_brep::geom::section::{self, Region as Area};
-use agentcad_brep::geom::Chain;
+use agentcad_brep::geom::{Chain, Surface};
 use agentcad_brep::math::Frame;
 use agentcad_brep::op::blend::{self, Kind};
 use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
 use agentcad_brep::op::shell::{self, Origin as Skin};
 use agentcad_brep::op::{extrude, loft, revolve, sweep, taper};
+use agentcad_brep::query::mass::volume;
 use agentcad_brep::query::mesh::mesh;
+use agentcad_brep::step;
 use agentcad_brep::topo::{Body, EdgeId, FaceId};
 
 use super::facemesh::{FaceMesh, TopoEdge};
 use super::profile::{outline, Loop, Profile, Region};
-use super::{Boolean, Origin, Raw, Shape, Sources, Tolerance, CHORD};
+use super::{Boolean, Cylinder, Origin, Pose, Raw, Shape, Sources, StepBody, StepPart, Tolerance, CHORD};
 use crate::curves2::{Curve, P2};
 use crate::error::{fail, Error, Result};
 use crate::geom::{add, bounds, distance, sub, Plane};
@@ -248,6 +253,100 @@ fn shaped(body: Body) -> Result<Shape> {
         Tolerance::of_size(size),
         Some(edges),
     ))
+}
+
+/// 部品 1 つだけの STEP を読む。取り込みのときに確かめた形を、再生成でそのまま使えるように、最近の分を覚えておく
+/// （作り直しのたびに読むと時間がかかる）。
+fn one_part(text: &str) -> Result<Arc<step::Found>> {
+    static RECENT: Mutex<VecDeque<(String, Arc<step::Found>)>> = Mutex::new(VecDeque::new());
+    const KEEP: usize = 64;
+    let recent = || RECENT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, part)) = recent().iter().find(|(t, _)| t == text) {
+        return Ok(part.clone());
+    }
+    let (mut parts, refused) = step::read(text)?;
+    let (Some(part), true, None) = (parts.pop(), parts.is_empty(), refused.first()) else {
+        let why = refused.first().map(|r| format!(": {r}")).unwrap_or_default();
+        fail!("STEP の形を読めません{why}");
+    };
+    let part = Arc::new(part);
+    let mut recent = recent();
+    recent.push_back((text.into(), part.clone()));
+    if recent.len() > KEEP {
+        recent.pop_front();
+    }
+    Ok(part)
+}
+
+/// STEP のファイルの中身を読む。2 つ目の値は、読めなかったものの理由。
+pub fn read_step(text: &str) -> Result<(Vec<StepBody>, Vec<String>)> {
+    let (parts, mut refused) = step::read(text)?;
+    let mut found = Vec::with_capacity(parts.len());
+    for part in parts {
+        // 文書に入れる形に書き直し、同じ形に戻ることを確かめておく
+        let rewritten = || -> Result<StepBody> {
+            let own = step::Part {
+                name: part.name.clone(),
+                body: &part.body,
+                color: part.color,
+                face_colors: part.face_colors.clone(),
+            };
+            let text = step::write(&part.name, &[own], &[])?;
+            let again = one_part(&text)?;
+            let (v, w) = (volume(&again.body), volume(&part.body));
+            if (v - w).abs() > 1e-5 * v.abs().max(w.abs()) {
+                fail!("書き直すと形が変わります");
+            }
+            Ok(StepBody {
+                name: part.name.clone(),
+                color: again.color,
+                face_colors: again.face_colors.iter().map(|&(f, c)| (f.index(), c)).collect(),
+                placements: part.placements.clone(),
+                text,
+            })
+        };
+        match rewritten() {
+            Ok(body) => found.push(body),
+            Err(e) => refused.push(format!("{}: {e}", part.name)),
+        }
+    }
+    Ok((found, refused))
+}
+
+/// [`StepBody::text`] を形にする。
+pub fn imported(text: &str) -> Result<Shape> {
+    let part = one_part(text)?;
+    let mut shape = shaped(part.body.clone())?;
+    for (i, face) in part.body.faces().iter().enumerate() {
+        if let Surface::Cylinder(s) = &face.surface {
+            let cylinder = Cylinder {
+                point: s.frame.origin,
+                direction: s.frame.z,
+                radius: s.radius,
+            };
+            shape.cylinders.insert(i, cylinder);
+        }
+    }
+    Ok(shape)
+}
+
+/// STEP のファイルの中身を作る。
+pub fn write_step(name: &str, parts: &[StepPart], placed: &[(usize, Pose, String)]) -> Result<String> {
+    fn row(p: &StepPart) -> Result<step::Part<'_>> {
+        p.shape.require_editable()?;
+        Ok(step::Part {
+            name: p.name.clone(),
+            body: body_of(&p.shape)?,
+            color: p.color,
+            face_colors: p
+                .face_colors
+                .iter()
+                .map(|&(f, c)| (FaceId(f as u32), c))
+                .collect(),
+        })
+    }
+    let rows: Vec<step::Part> = parts.iter().map(row).collect::<Result<_>>()?;
+    Ok(step::write(name, &rows, placed)?)
 }
 
 /// 細かさを変えたメッシュ（書き出し用）。

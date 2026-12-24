@@ -168,3 +168,30 @@ fn random_shapes_are_sound() {
         assert_sound(&body, expected);
     }
 }
+
+/// 曲がりの違う 2 つの円弧が 1 点で接する、先のとがった三日月。先のそばでも、縁の折れ線どうしが交差してはいけない。
+#[test]
+fn a_crescent_is_meshed_to_its_tip() {
+    let arc = |radius: f64, start: f64, sweep: f64| Segment::Arc {
+        center: [radius, 0.0],
+        radius,
+        start,
+        sweep,
+    };
+    // 折れ線は、内側が 12.4° ずつ（5 つ）、外側が 15° ずつ（3 つ）。曲がりのゆるい外側のほうが、先では内側へ出てしまう
+    let (near, far) = (62f64.to_radians(), 45f64.to_radians());
+    let end = |r: f64, turn: f64| [r - r * turn.cos(), r * turn.sin()];
+    let (p, q) = (end(50.0, near), end(60.0, far));
+    let crescent = vec![
+        arc(50.0, PI, -near),
+        Segment::Line { start: p, end: q },
+        arc(60.0, PI - far, far),
+    ];
+    let (body, _) = extrude(&flat(), &[solid(crescent)], 0.0, 1.0).unwrap();
+    // 三角形と、2 つの弓形
+    let bow = |r: f64, turn: f64| r * r * (turn - turn.sin()) / 2.0;
+    assert_sound(&body, cross2(p, q) / 2.0 + bow(60.0, far) - bow(50.0, near));
+    for chord in [0.01, 0.1, 1.0, 10.0] {
+        assert_watertight(&mesh(&body, chord).unwrap());
+    }
+}

@@ -8,6 +8,8 @@ pub enum Error {
     Invalid(&'static str),
     /// できた形が検査に落ちた。カーネルの不具合。
     Broken(String),
+    /// 読もうとしたファイルが、決まりどおりに書かれていない。
+    File(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -17,6 +19,7 @@ impl std::fmt::Display for Error {
         match self {
             Error::Unsupported(what) => write!(f, "自前のカーネルはまだ{what}に対応していません"),
             Error::Invalid(why) => write!(f, "{why}"),
+            Error::File(why) => write!(f, "{why}"),
             Error::Broken(what) => write!(f, "カーネルの内部エラー（できた形が正しくありません）: {what}"),
         }
     }

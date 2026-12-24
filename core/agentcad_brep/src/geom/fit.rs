@@ -1,0 +1,86 @@
+//! 式の違う形を、B スプラインで写し取る（STEP で渡すとき）。写しと元の離れは [`SLACK`] まで。
+//!
+//! どちらも、区切りでの位置と微分をそのまま写した 3 次式を並べる。離れが大きい区間だけを半分に割るので、もともと 3 次式の形は、
+//! 割らずにそのまま写る。
+
+use super::bspline::{Corner, Grid, Strip};
+use super::Curve;
+use crate::error::{Error, Result};
+use crate::math::*;
+
+/// 写しと元の離れの上限。カーネルの「同じ点」より細かくして、読み戻したときに同じ形とみなせるようにする。
+const SLACK: f64 = 0.1 * TOLERANCE;
+
+/// 曲線の `range` の部分。写しは `range.0` から `range.1` へ進む。
+pub fn strip(curve: &Curve, range: (f64, f64)) -> Result<Strip> {
+    const DEPTH: u32 = 14;
+    let sign = (range.1 - range.0).signum();
+    // 節の所で速さの大きさが跳ぶ曲線もあるので、向きだけを使い、弦の長さで進む
+    // 向きが折れる所もあるので、向きは区間の内側から見る
+    let node = |t: f64, other: f64| {
+        let (_, d) = curve.passing(t + 1e-7 * (other - t));
+        (curve.point(t), scale(d, sign / norm(d)))
+    };
+    let mut points = vec![curve.point(range.0)];
+    let mut starts = vec![0.0];
+    for (from, to) in curve.pieces(range) {
+        let mut left = vec![(from, to, 0)];
+        while let Some((a, b, depth)) = left.pop() {
+            let ((p, d), (q, e)) = (node(a, b), node(b, a));
+            let third = distance(p, q) / 3.0;
+            let (c1, c2) = (along(p, d, third), along(q, e, -third));
+            let off = |s: f64| {
+                let r = 1.0 - s;
+                let ends = add(scale(p, r * r * r), scale(q, s * s * s));
+                let on = add(ends, add(scale(c1, 3.0 * r * r * s), scale(c2, 3.0 * r * s * s)));
+                distance(curve.point(curve.parameter(on)), on)
+            };
+            if [0.25, 0.5, 0.75].into_iter().any(|s| off(s) > SLACK) {
+                if depth == DEPTH {
+                    return Err(Error::Unsupported("B スプラインに直せないほど鋭く曲がる線"));
+                }
+                let middle = (a + b) / 2.0;
+                left.extend([(middle, b, depth + 1), (a, middle, depth + 1)]);
+                continue;
+            }
+            points.extend([c1, c2, q]);
+            starts.push(starts[starts.len() - 1] + 3.0 * third);
+        }
+    }
+    Ok(Strip::of_cubics(&points, &starts))
+}
+
+/// 曲面。`corner(at, inside)` は、(s, t) = `at` での値と微分を、`inside` の側から見て答える。`off` は、本当の曲面からの離れ。
+pub fn grid(
+    mut ss: Vec<f64>,
+    mut ts: Vec<f64>,
+    corner: impl Fn(P2, P2) -> Corner,
+    off: impl Fn(P3) -> f64,
+) -> Result<Grid> {
+    const ROUNDS: usize = 12;
+    let middles = |at: &[f64]| at.windows(2).map(|w| (w[0] + w[1]) / 2.0).collect::<Vec<_>>();
+    for _ in 0..ROUNDS {
+        let made = Grid::patched(&ss, &ts, |i, j, [a, b]| {
+            let (at, away) = ([ss[i + a], ts[j + b]], [ss[i + 1 - a], ts[j + 1 - b]]);
+            corner(at, [0, 1].map(|k| at[k] + 1e-7 * (away[k] - at[k])))
+        });
+        // 片方の向きの区切りの上で、もう片方の向きの離れだけを見る
+        let bad = |s: f64, t: f64| off(made.at(s, t).at).abs() > SLACK;
+        let more_s: Vec<f64> = middles(&ss)
+            .into_iter()
+            .filter(|&s| ts.iter().any(|&t| bad(s, t)))
+            .collect();
+        let more_t: Vec<f64> = middles(&ts)
+            .into_iter()
+            .filter(|&t| ss.iter().any(|&s| bad(s, t)))
+            .collect();
+        if more_s.is_empty() && more_t.is_empty() {
+            return Ok(made);
+        }
+        for (at, more) in [(&mut ss, more_s), (&mut ts, more_t)] {
+            at.extend(more);
+            at.sort_by(f64::total_cmp);
+        }
+    }
+    Err(Error::Unsupported("B スプラインに直せないほど鋭く曲がる面"))
+}

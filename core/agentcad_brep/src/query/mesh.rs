@@ -15,7 +15,7 @@ use super::unroll::{difference, Map};
 use crate::error::{Error, Result};
 use crate::geom::Surface;
 use crate::math::*;
-use crate::topo::{Body, Edge, Face};
+use crate::topo::{Body, Coedge, Edge, Face};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mesh {
@@ -31,19 +31,47 @@ pub fn mesh(body: &Body, chord: f64) -> Result<Mesh> {
     // 薄い面では、向かい合う縁の折れ線どうしが交差することがある。そのときは、その面の縁だけを細かくしてやり直す
     const MOST: usize = 8;
     let mut finer = vec![1; body.edges().len()];
+    let mut beside = vec![None; body.edges().len()];
     for _ in 0..MOST {
-        match attempt(body, chord, &finer)? {
+        match attempt(body, chord, &finer, &beside)? {
             Ok(mesh) => return Ok(mesh),
             Err(tangled) => {
-                let rims = tangled.iter().flat_map(|f| f.loops.iter().flatten());
-                let mut own: Vec<usize> = rims.map(|c| c.edge.index()).collect();
-                own.sort_unstable();
-                own.dedup();
-                own.into_iter().for_each(|e| finer[e] *= 2);
+                let mut by = vec![1; finer.len()];
+                for face in &tangled {
+                    let own = || face.loops.iter().flatten().map(|c| c.edge.index());
+                    let radius = |e: usize| body.edges()[e].curve.radius();
+                    let tightest = own()
+                        .map(radius)
+                        .filter(|&r| r > 0.0)
+                        .fold(f64::INFINITY, f64::min);
+                    // 曲がりの違う 2 本が接していると、同じ割合で細かくしても、接点のそばの交差は消えない。ゆるいほうを
+                    // 余計に細かくする
+                    for e in own() {
+                        by[e] = by[e].max(if radius(e) > 1.01 * tightest { 3 } else { 2 });
+                    }
+                }
+                finer.iter_mut().zip(by).for_each(|(n, by)| *n *= by);
+                for face in tangled {
+                    // 2 本の縁が端で接する三日月形の面は、いくら細かくしても、端のそばで交差する。片方の点を、もう片方の点の
+                    // すぐ横に置く
+                    if let [Some([a, b]), None] =
+                        [face.loops.first(), face.loops.get(1)].map(|l| l.and_then(|l| pair(l)))
+                    {
+                        beside[a.max(b)] = Some(a.min(b));
+                    }
+                }
             }
         }
     }
     Err(Error::Broken("面を三角形に分けられません".into()))
+}
+
+/// 2 本のエッジだけの輪なら、その 2 本。
+fn pair(l: &[Coedge]) -> Option<[usize; 2]> {
+    match *l {
+        [a, b] if a.edge != b.edge => Some([a.edge.index(), b.edge.index()]),
+        _ => None,
+    }
 }
 
 /// メッシュを作ってみる。縁の折れ線がもつれた面があれば、その面を全部返す。
@@ -51,23 +79,46 @@ fn attempt<'a>(
     body: &'a Body,
     chord: f64,
     finer: &[usize],
+    beside: &[Option<usize>],
 ) -> Result<std::result::Result<Mesh, Vec<&'a Face>>> {
     // 頂点の番号は立体の頂点と同じ。その後ろに、エッジの途中の点、面の中の点が続く
     let mut points = body.vertices().to_vec();
-    let mut edges = Vec::with_capacity(body.edges().len());
     let sides = body.sides();
-    for (i, (e, finer)) in body.edges().iter().zip(finer).enumerate() {
+    let pieces = |(i, e): (usize, &Edge)| {
         let around = sides[i].map(|f| &body.faces()[f.index()].surface);
-        let n = if e.curve.radius() == 0.0 {
+        if e.curve.radius() == 0.0 {
             // まっすぐでも、ねじれた面の縁なら割る
-            coarseness(e, 1, around, chord, f64::INFINITY)
-        } else {
-            let turn = (e.range.1 - e.range.0).abs();
-            let n = (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize;
-            n * coarseness(e, n, around, chord, 8.0) * finer
-        };
+            return coarseness(e, 1, around, chord, f64::INFINITY);
+        }
+        let turn = (e.range.1 - e.range.0).abs();
+        let n = (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize;
+        n * coarseness(e, n, around, chord, 8.0) * finer[i]
+    };
+    let mut count: Vec<usize> = body.edges().iter().enumerate().map(pieces).collect();
+    for (i, &by) in beside.iter().enumerate().rev() {
+        if let Some(by) = by {
+            count[by] = count[by].max(count[i]);
+        }
+    }
+    let mut edges: Vec<Vec<usize>> = Vec::with_capacity(count.len());
+    for (i, (e, n)) in body.edges().iter().zip(count).enumerate() {
         let first = points.len();
-        points.extend((1..n).map(|i| e.point(i as f64 / n as f64)));
+        match beside[i] {
+            Some(by) => {
+                let path = &edges[by];
+                let mut inner = path[1..path.len() - 1].to_vec();
+                if path[0] != e.ends[0].index() {
+                    inner.reverse();
+                }
+                points.extend(
+                    inner
+                        .into_iter()
+                        .map(|k| e.curve.point(e.curve.parameter(points[k])))
+                        .collect::<Vec<_>>(),
+                );
+            }
+            None => points.extend((1..n).map(|i| e.point(i as f64 / n as f64))),
+        }
         let [a, b] = e.ends.map(|v| v.index());
         let inner = first..points.len();
         edges.push(std::iter::once(a).chain(inner).chain([b]).collect());

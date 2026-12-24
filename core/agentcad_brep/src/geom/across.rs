@@ -122,6 +122,31 @@ impl Across {
         self.shares(&self.level(z))
     }
 
+    /// 区間の始まりを、どこでもなめらかに進む物差しで測ったもの（最後に終わり）。高さは、この物差しの 3 次式を折れずにつないだものになる。
+    pub fn even_starts(&self) -> Vec<f64> {
+        let mut out = vec![0.0, 1.0];
+        for w in self.heights.windows(2) {
+            let last = out[out.len() - 1] - out[out.len() - 2];
+            out.push(out[out.len() - 1] + last * slope(w[1], 0.0) / slope(w[0], 1.0));
+        }
+        out
+    }
+
+    /// 区間の中の位置 s の所。
+    pub fn within(&self, span: usize, s: f64) -> (f64, Level) {
+        let height = self.heights[span];
+        let rise = slope(height, s);
+        (
+            value(height, s),
+            Level {
+                span,
+                s,
+                rise,
+                over: 0.0,
+            },
+        )
+    }
+
     /// 端の先は、端での変わり方のまま続くものとする。
     pub fn shares(&self, level: &Level) -> Shares {
         let share = |&w: &Cubic| {

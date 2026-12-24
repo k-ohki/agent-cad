@@ -44,6 +44,58 @@ impl Traced {
         out
     }
 
+    /// 道案内の点の列 `path`（始めから終わりまで。閉じた線では、終わりは始めと同じ点）に沿う交線。`ends` は両端の点。
+    ///
+    /// 点は 1 つずつ両方の曲面の上へ寄せる。寄せられないか、`slack` より大きく動くなら `None`。
+    pub fn through(
+        surfaces: &[Surface; 2],
+        path: &[P3],
+        ends: [P3; 2],
+        closed: bool,
+        slack: f64,
+    ) -> Option<Traced> {
+        /// くびれの手前の、まっすぐとみなす長さ
+        const STRAIGHT: f64 = 1e-4;
+        let last = path.len().checked_sub(1).filter(|&n| n > 1)?;
+        let mut knots = vec![ends[0]];
+        for i in 1..last {
+            let p = settle(surfaces, path[i], unit(sub(path[i + 1], path[i - 1])))?;
+            if distance(p, path[i]) > slack {
+                return None;
+            }
+            // 両端や前の点に近すぎる点は使わない
+            let long = distance(path[i + 1], path[i - 1]);
+            let gap = distance(p, knots[knots.len() - 1]).min(distance(p, ends[1]));
+            if gap > 0.1 * long {
+                knots.push(p);
+            }
+        }
+        if knots.len() < 3 && closed {
+            return None;
+        }
+        // 端で曲面が接していれば、そこはくびれ
+        let touches = ends.map(|p| !closed && norm(tangent(surfaces, p)) < 1e-6);
+        let before = |end: P3, next: P3| {
+            let d = unit(sub(next, end));
+            settle(
+                surfaces,
+                along(end, d, STRAIGHT.min(0.02 * distance(end, next))),
+                d,
+            )
+        };
+        if touches[1] {
+            knots.push(before(ends[1], knots[knots.len() - 1])?);
+        }
+        if touches[0] {
+            let next = knots.get(1).copied().unwrap_or(ends[1]);
+            knots.insert(1, before(ends[0], next)?);
+        }
+        if !closed {
+            knots.push(ends[1]);
+        }
+        Some(Traced::new(surfaces, knots, closed, touches))
+    }
+
     /// 曲面の区画の境目に節を足す。節と節の間では、曲がり方がなめらかに変わるようになる（積分が正確になる）。
     fn split_at_seams(&mut self) {
         let pieces = |p: P3| [self.surfaces[0].piece(p), self.surfaces[1].piece(p)];
@@ -60,7 +112,7 @@ impl Traced {
             let mut from = (0.0, known[i]);
             let end = known[(i + 1) % known.len()];
             // 次の境目を挟んでは、その先へ進む
-            for _ in 0..8 {
+            for _ in 0..64 {
                 if from.1 == end {
                     break;
                 }

@@ -6,7 +6,7 @@ use std::f64::consts::{PI, TAU};
 
 use super::extruded::Extruded;
 use super::saddle::Saddle;
-use super::{Crossings, Form, Iso, Mitre, Plane, Spline, Surface, Traced};
+use super::{Crossings, Form, Free, Iso, Mitre, Plane, Spline, Surface, Traced};
 use crate::math::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,6 +25,8 @@ pub enum Curve {
     Traced(Box<Traced>),
     /// ロフトの側面の、切り口か、断面の角をつなぐ縁
     Iso(Box<Iso>),
+    /// ほかのソフトから来た、空間の B スプライン
+    Free(Box<Free>),
 }
 
 use Curve::{Ellipse, Line};
@@ -48,6 +50,7 @@ impl Curve {
             Curve::Spline(s) => s.point(t),
             Curve::Traced(s) => s.point(t),
             Curve::Iso(s) => s.point(t),
+            Curve::Free(s) => s.passing(t).0,
         }
     }
 
@@ -56,6 +59,7 @@ impl Curve {
     pub fn passing(&self, t: f64) -> (P3, P3) {
         match self {
             Curve::Traced(s) => s.passing(t),
+            Curve::Free(s) => s.passing(t),
             _ => (self.point(t), self.velocity(t)),
         }
     }
@@ -69,6 +73,7 @@ impl Curve {
             Curve::Spline(s) => s.velocity(t),
             Curve::Traced(s) => s.velocity(t),
             Curve::Iso(s) => s.velocity(t),
+            Curve::Free(s) => s.passing(t).1,
         }
     }
 
@@ -78,6 +83,7 @@ impl Curve {
             Line { .. } => false,
             Curve::Traced(s) => s.is_closed(),
             Curve::Iso(s) => s.is_closed(),
+            Curve::Free(s) => s.is_closed(),
             Curve::Spline(s) => s.chain.is_closed(),
             _ => true,
         }
@@ -101,6 +107,7 @@ impl Curve {
             Curve::Spline(s) => s.parameter(p),
             Curve::Traced(s) => s.parameter(p),
             Curve::Iso(s) => s.parameter(p),
+            Curve::Free(s) => s.parameter(p),
         }
     }
 
@@ -119,7 +126,9 @@ impl Curve {
                 roots_through(&s.nodes(), known, s.is_closed(), |t| dot(unit(s.velocity(t)), n))
             }
             Curve::Iso(s) if s.is_steady(n) => vec![],
-            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Iso(_) => self.roots(|t| dot(self.velocity(t), n)),
+            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Iso(_) | Curve::Free(_) => {
+                self.roots(|t| dot(self.velocity(t), n))
+            }
         }
     }
 
@@ -140,6 +149,7 @@ impl Curve {
                 &mut s.chain.points().iter().map(|&p| s.plane.point(p, 0.0)),
                 TOLERANCE,
             ),
+            Curve::Free(s) => clear(&mut s.hull(), TOLERANCE),
             _ => false,
         }
     }
@@ -149,7 +159,12 @@ impl Curve {
         match self {
             Line { .. } => 0.0,
             Ellipse { x, y, .. } => norm(*x).max(norm(*y)),
-            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) | Curve::Spline(_) | Curve::Iso(_) => {
+            Curve::Saddle(_)
+            | Curve::Mitre(_)
+            | Curve::Traced(_)
+            | Curve::Spline(_)
+            | Curve::Iso(_)
+            | Curve::Free(_) => {
                 // 節の所では速さがわずかに変わるので、節をまたがない所で測る
                 let stops = self.stops();
                 let bend = |w: &[f64]| {
@@ -171,6 +186,7 @@ impl Curve {
             Curve::Traced(s) => s.stops().collect(),
             Curve::Spline(s) => s.stops(),
             Curve::Iso(s) => s.stops(),
+            Curve::Free(s) => s.stops(),
         }
     }
 
@@ -204,6 +220,11 @@ impl Curve {
                 let value = at.iter().map(|&t| f(t)).collect();
                 roots_through(&at, value, s.is_closed(), f)
             }
+            Curve::Free(s) => {
+                let at = open_or_around(s.stops(), s.is_closed());
+                let value = at.iter().map(|&t| f(t)).collect();
+                roots_through(&at, value, s.is_closed(), f)
+            }
             _ => roots_around(f),
         }
     }
@@ -225,6 +246,15 @@ impl Curve {
                 near(*origin) && near(along(*origin, *direction, 1e3))
             }
             (Line { .. }, _) | (_, Line { .. }) => false,
+            (Curve::Free(a), Curve::Free(b)) => {
+                let on = |a: &Curve, b: &Curve| {
+                    (0..=8).all(|k| {
+                        let p = a.point(TAU * f64::from(k) / 8.0);
+                        distance(b.point(b.parameter(p)), p) < TOLERANCE
+                    })
+                };
+                a.is_closed() == b.is_closed() && (on(self, other) || on(other, self))
+            }
             (Curve::Spline(a), Curve::Spline(b)) => {
                 let on = |a: &Curve, b: &Curve| {
                     (0..=8).all(|k| {
@@ -278,6 +308,7 @@ impl Curve {
                 .collect()
         };
         let mut at: Vec<P3> = match (self, other) {
+            (Curve::Free(s), other) | (other, Curve::Free(s)) => close_to(s, other),
             (Curve::Traced(s), other) | (other, Curve::Traced(s)) => through(s.surfaces(), other),
             (Curve::Mitre(s), other) | (other, Curve::Mitre(s)) => through(s.surfaces(), other),
             (Curve::Iso(s), other) | (other, Curve::Iso(s)) => {
@@ -381,8 +412,36 @@ impl Curve {
             Curve::Spline(s) => s.describe(),
             Curve::Traced(s) => s.describe(),
             Curve::Iso(s) => s.describe(),
+            Curve::Free(s) => s.describe(),
         }
     }
+}
+
+/// 自由な曲線が、ほかの曲線にいちばん近づく点。どちらも平面にも曲面にも結び付いていないので、離れが小さくなる所を直接探す。
+fn close_to(s: &Free, other: &Curve) -> Vec<P3> {
+    let point = |t: f64| s.passing(t).0;
+    let away = |t: f64| distance(other.point(other.parameter(point(t))), point(t));
+    let at = s.stops();
+    let gaps: Vec<f64> = at.iter().map(|&t| away(t)).collect();
+    let mut out = Vec::new();
+    for i in 1..at.len() {
+        // 離れは、動いた長さより大きくは変わらない
+        let step = 1.2 * distance(point(at[i - 1]), point(at[i]));
+        if gaps[i - 1] + gaps[i] > step + TOLERANCE {
+            continue;
+        }
+        let (mut lo, mut hi) = (at[i - 1], at[i]);
+        for _ in 0..80 {
+            let (a, b) = (lo + (hi - lo) * 0.382, lo + (hi - lo) * 0.618);
+            if away(a) < away(b) {
+                hi = b
+            } else {
+                lo = a
+            }
+        }
+        out.push(point((lo + hi) / 2.0));
+    }
+    out
 }
 
 /// 1 周する曲線では、終わりは始まりと同じなので除く。

@@ -6,16 +6,20 @@
 //! 曲面を足すとき: ファイルを 1 つ作って [`Form`] を実装し、[`Surface`] に足し、[`meet`] の表に組を足す。
 
 mod across;
+pub mod bspline;
 mod chain;
 mod coaxial;
 mod cone;
 mod curve;
 mod cylinder;
 mod extruded;
+pub mod fit;
+mod free;
 mod iso;
 mod lofted;
 pub mod meet;
 pub mod mitre;
+pub mod nurbs;
 mod plane;
 mod polynomial;
 mod revolved;
@@ -35,9 +39,11 @@ pub(crate) use curve::wrap;
 pub use curve::Curve;
 pub use cylinder::Cylinder;
 pub use extruded::Extruded;
+pub use free::Free;
 pub use iso::Iso;
 pub use lofted::Lofted;
 pub use mitre::Mitre;
+pub use nurbs::Nurbs;
 pub use plane::Plane;
 pub use revolved::Revolved;
 pub use saddle::Saddle;
@@ -233,7 +239,20 @@ pub enum Surface {
     Revolved(Revolved),
     Lofted(Lofted),
     Tube(Tube),
+    /// ほかのソフトから来た、一般の B スプライン
+    Nurbs(Nurbs),
 }
+
+macro_rules! kinds {
+    ($($kind:ident),*) => {$(
+        impl From<$kind> for Surface {
+            fn from(s: $kind) -> Surface {
+                Surface::$kind(s)
+            }
+        }
+    )*};
+}
+kinds!(Plane, Cylinder, Cone, Sphere, Torus, Extruded, Revolved, Nurbs);
 
 impl std::ops::Deref for Surface {
     type Target = dyn Form;
@@ -249,6 +268,7 @@ impl std::ops::Deref for Surface {
             Surface::Revolved(s) => s,
             Surface::Lofted(s) => s,
             Surface::Tube(s) => s,
+            Surface::Nurbs(s) => s,
         }
     }
 }

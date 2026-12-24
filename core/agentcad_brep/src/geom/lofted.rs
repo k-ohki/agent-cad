@@ -10,7 +10,9 @@ use std::f64::consts::TAU;
 use std::sync::Arc;
 
 use super::across::{Across, Level, Shares};
+use super::bspline::Grid;
 use super::curve::on_curve;
+use super::fit;
 use super::iso::Iso;
 use super::section::Segment;
 use super::weave::{Jets, Weave};
@@ -296,6 +298,44 @@ impl Lofted {
 
     pub fn is_closed(&self) -> bool {
         self.0.closed
+    }
+
+    /// 同じ面の B スプライン。s は断面をまたぐ向き、t は断面の曲線に沿った向き。円弧の断面が無ければ、形は少しも変わらない。
+    ///
+    /// 1 周する面では、`from` の位置（0〜1）を t の始まりにする。
+    pub fn grid(&self, from: f64) -> Result<Grid> {
+        let inner = &self.0;
+        let starts = inner.across.even_starts();
+        let from = if inner.closed { from.rem_euclid(1.0) } else { 0.0 };
+        let around = [0.0, 1.0]
+            .into_iter()
+            .flat_map(|k| self.joints().map(move |x| x + k));
+        let mut xs: Vec<f64> = around.chain([from, 1.0, from + 1.0]).collect();
+        xs.retain(|x| (from..=from + 1.0).contains(x));
+        xs.sort_by(f64::total_cmp);
+        xs.dedup_by(|b, a| *b - *a < 1e-9);
+        let whole = |x: f64, by: f64| if by > 1.0 { x - 1.0 } else { x };
+        let corner = |[at, x]: P2, [inside, beside]: P2| {
+            let span = starts
+                .partition_point(|&a| a <= inside)
+                .clamp(1, starts.len() - 1)
+                - 1;
+            let width = starts[span + 1] - starts[span];
+            let (z, level) = inner.across.within(span, (at - starts[span]) / width);
+            let shares = inner.across.shares(&level);
+            let (x, beside) = (whole(x, beside), whole(beside, beside));
+            let own = inner.jets(x, &Cut::Mixed(level, shares.clone()));
+            let [_, along, _, _, twist] = inner.jets(beside, &Cut::Mixed(level, shares));
+            let pace = level.rise / width;
+            let rise = add(inner.lifted(own[3]), inner.frame.z);
+            [
+                inner.frame.point(own[0], z),
+                scale(rise, pace),
+                inner.lifted(along),
+                scale(inner.lifted(twist), pace),
+            ]
+        };
+        fit::grid(starts.clone(), xs, corner, |p| self.height(p))
     }
 
     /// 点の (x, z)。

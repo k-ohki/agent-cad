@@ -133,7 +133,9 @@ fn measured(surface: &Surface, curve: &Curve, range: (f64, f64), exact: bool, f:
             integral(&smooth, f)
         }
         // もともと区間が細かく、1 点を求めるのも重い。表と裏を知るだけなら、区間ごとの点は少しでよい
-        Curve::Traced(_) | Curve::Spline(_) => pieces.iter().map(|&r| rough_gauss(r, &f)).sum(),
+        Curve::Traced(_) | Curve::Spline(_) | Curve::Free(_) => {
+            pieces.iter().map(|&r| rough_gauss(r, &f)).sum()
+        }
         _ => integral(&pieces, f),
     }
 }

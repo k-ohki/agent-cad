@@ -5,9 +5,9 @@ import pytest
 from helpers import App, RpcError, make_part, needs_real_kernel
 
 
-@pytest.fixture
-def api():
-    return App("solidcore")
+@pytest.fixture(params=["solidcore", "brep"])
+def api(request):
+    return App(request.param)
 
 
 def block(api, name="Block"):
@@ -64,7 +64,7 @@ def test_part_round_trip_stays_editable(api, tmp_path):
     # 保存して開き直しても同じ形
     saved = api.call("doc.save", {"doc": new, "path": str(tmp_path / "b.usda")})
     volume = api.call("doc.state", {"doc": new})["volume"]
-    again = App("solidcore")
+    again = App(st["kernel"])
     assert again.call("doc.open", {"path": saved["path"]})["volume"] == pytest.approx(volume)
 
 

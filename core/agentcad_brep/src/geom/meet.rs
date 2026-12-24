@@ -40,7 +40,7 @@ impl Near {
 }
 
 pub fn meet(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
-    match by_formula(a, b, near)? {
+    match known(a, b, near)? {
         Some(found) => Ok(found),
         None => along_both(a, b, near),
     }
@@ -48,14 +48,14 @@ pub fn meet(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
 
 /// 同じ曲面なら、法線の向きも同じか。交線は追わないので、[`meet`] よりずっと速い（同じ曲面かどうかは、いつも式で分かる）。
 pub fn same(a: &Surface, b: &Surface, near: Near) -> Option<bool> {
-    match by_formula(a, b, near) {
+    match known(a, b, near) {
         Ok(Some(Same { aligned })) => Some(aligned),
         _ => None,
     }
 }
 
 /// 式で求まる交わり。式の無い組では `None`。
-fn by_formula(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
+pub fn known(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
     match (a, b) {
         (Surface::Plane(a), Surface::Plane(b)) => return Ok(Some(planes(a, b, near))),
         (Surface::Plane(a), Surface::Cylinder(b)) | (Surface::Cylinder(b), Surface::Plane(a)) => {
@@ -72,6 +72,7 @@ fn by_formula(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
         (Surface::Plane(p), Surface::Tube(t)) | (Surface::Tube(t), Surface::Plane(p)) => {
             plane_along_tube(p, t, near)?
         }
+        (Surface::Nurbs(p), Surface::Nurbs(q)) if p == q => return Ok(Some(Same { aligned: true })),
         (Surface::Lofted(p), Surface::Lofted(q)) if p == q => return Ok(Some(Same { aligned: true })),
         (Surface::Plane(p), Surface::Lofted(l)) | (Surface::Lofted(l), Surface::Plane(p)) => {
             plane_and_lofted(p, l, near)

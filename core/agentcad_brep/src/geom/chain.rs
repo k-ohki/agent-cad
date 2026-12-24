@@ -341,6 +341,21 @@ impl Chain {
         Chain::new(points)
     }
 
+    /// 閉じた列を、始まりから s だけ進んだ所を始まりにしたもの。
+    pub fn started_at(&self, s: f64) -> Chain {
+        self.turned_to(self.at_length(s).x)
+    }
+
+    /// 閉じた列を、x の所を始まりにしたもの。
+    pub fn turned_to(&self, x: f64) -> Chain {
+        let least = 1e-6 * self.span();
+        if x < least || x > self.span() - least {
+            return self.clone();
+        }
+        let (tail, head) = (self.part(0.0, x), self.part(x, self.span()));
+        Chain::new([head.points(), &tail.points()[1..]].concat())
+    }
+
     pub fn reversed(&self) -> Chain {
         Chain::new(self.0.points.iter().rev().copied().collect())
     }

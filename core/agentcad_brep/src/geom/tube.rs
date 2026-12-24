@@ -7,7 +7,9 @@
 
 use std::f64::consts::TAU;
 
+use super::bspline::Grid;
 use super::curve::{on_curve, valley, wrap};
+use super::fit;
 use super::{Chain, Crossings, Curve, Form, Spline, Surface};
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -88,6 +90,31 @@ impl Tube {
         let pair = self.chain.beside([-half, half]);
         let pair = pair.ok_or(Error::Unsupported("通り道の曲がり方より太い管を切る形"))?;
         Ok(pair.map(lifted).to_vec())
+    }
+
+    /// 同じ面の B スプライン。s は通り道に沿い、t は管のまわりの角度（使う所の真ん中から両側へ `reach` まで）。
+    pub fn grid(&self, reach: f64) -> Result<Grid> {
+        let r = self.radius;
+        let corner = |[x, t]: P2, [inside, _]: P2| {
+            let (sin, cos) = (self.middle + t).sin_cos();
+            let [a, b] = self.chain.tangent(inside);
+            let (right, d) = (self.lifted([b, -a]), self.lifted(self.chain.velocity(inside)));
+            // 通り道が左へ曲がると、右側の点ほど長く進む
+            let bend = r * self.chain.curvature(inside);
+            let center = self.frame.point(self.chain.point(x), r * sin);
+            [
+                along(center, right, r * cos),
+                scale(d, 1.0 + bend * cos),
+                along(scale(right, -r * sin), self.frame.z, r * cos),
+                scale(d, -bend * sin),
+            ]
+        };
+        fit::grid(
+            self.chain.starts().to_vec(),
+            vec![-reach, 0.0, reach],
+            corner,
+            |p| self.height(p),
+        )
     }
 
     /// 直線の上で、高さが 0 になる所。

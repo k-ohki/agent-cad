@@ -402,15 +402,21 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
-    #[cfg(feature = "solidcore")]
     #[test]
     fn step_keeps_the_parts_their_places_and_colors() {
+        for name in Kernel::names().iter().filter(|n| !["auto", "prism"].contains(n)) {
+            step_goes_there_and_back(name);
+        }
+    }
+
+    fn step_goes_there_and_back(kernel: &str) {
+        let kernel = || Kernel::by_name(kernel).unwrap();
         let dir = folder("step");
         let path = dir.join("組.step").to_string_lossy().into_owned();
-        let mut ws = Workspace::new(Kernel::Solidcore);
+        let mut ws = Workspace::new(kernel());
         let id = pair(&mut ws);
         assert_eq!(ws.export(&id, &path, "standard").unwrap().objects, 2);
-        let mut again = Workspace::new(Kernel::Solidcore);
+        let mut again = Workspace::new(kernel());
         let id = again.open(&path).unwrap();
         assert!(again.open_notes.is_empty(), "{:?}", again.open_notes);
         let a = again.assembly(&id).unwrap();

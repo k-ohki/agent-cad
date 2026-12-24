@@ -544,10 +544,8 @@ impl Kernel {
         match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::read_step(text),
-            Kernel::Brep | Kernel::Prism => {
-                let _ = text;
-                Kernel::unsupported(" STEP ")
-            }
+            Kernel::Brep => brep::read_step(text),
+            Kernel::Prism => Kernel::unsupported(" STEP "),
         }
     }
 
@@ -556,10 +554,8 @@ impl Kernel {
         match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::imported(text).map(Made::imported),
-            Kernel::Brep | Kernel::Prism => {
-                let _ = text;
-                Kernel::unsupported(" STEP ")
-            }
+            Kernel::Brep => brep::imported(text).map(Made::imported),
+            Kernel::Prism => Kernel::unsupported(" STEP "),
         }
     }
 
@@ -573,10 +569,8 @@ impl Kernel {
         match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::write_step(name, parts, placed),
-            Kernel::Brep | Kernel::Prism => {
-                let _ = (name, parts, placed);
-                Kernel::unsupported(" STEP ")
-            }
+            Kernel::Brep => brep::write_step(name, parts, placed),
+            Kernel::Prism => Kernel::unsupported(" STEP "),
         }
     }
 }
