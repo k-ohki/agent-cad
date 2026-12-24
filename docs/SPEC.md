@@ -439,7 +439,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `drw.view_add {doc, parent, side, section: {line: [[x, y], [x, y]], uncut?, hatch?}}` | 断面図（D92）。親の図の切断線を side の側から見る。座標は親の図の座標（モデルの mm）。uncut = 切らない部品の ID |
 | `drw.view_add {doc, parent, detail: {center: [x, y], r}, x?, y?}` | 詳細図（D92）。親の図の円の中を拡大する |
 | `drw.view_set {doc, id, x?, y?, scale?, hidden?, centers?, plane?, uncut?, hatch?, radius?}` | 位置・ビューの縮尺（null = シートの縮尺）・隠線・中心線の表示。断面図は plane = 切る位置・uncut・hatch = ハッチングの間隔（用紙の mm、既定 2.5、0 で描かない）、詳細図は radius。`view_add` の centers は、省くとパートの図面なら真 |
-| `drw.dim_add {doc, view, a, b?, pos, dir?}` / `drw.dim_set {doc, id, pos}` | 寸法（a・b = `{src, hint}`。b なしで a が円なら直径・半径）/ 文字の位置 |
+| `drw.dim_add {doc, view, a, b?, pos, dir?}` / `drw.dim_set {doc, id, pos}` | 寸法（a・b = `{src, hint}`。b なしで a が円なら直径・半径。`@vertex` は hint に近い端に付き、モデルが動いても同じ側の端のまま。D132）/ 文字の位置 |
 | `drw.dim_text {doc, id, prefix?, suffix?, tolerance?}` | 寸法の値の前後の文字と公差 [上, 下]（[] で消す）。描いた寸法にも使う |
 | `drw.note_add {doc, text, view?, pos?, h?, leader?}` / `drw.note_set {doc, id, text?, h?, leader?}` | 注記（自由な文字。室名など。D73）。view を省くと用紙に付く。leader = 引出線の先（`note_set` で null なら消す）。pos = 文字の中心（ビューの位置からの用紙の mm）、h = 文字の高さ（mm、既定 3.5）。寸法と同じ一覧（`dims`、kind = "note"）に入り、移動は `drw.dim_set`、削除は `drw.delete` |
 | `drw.delete {doc, ids}` / `drw.export {doc, format: pdf \| dxf, path, scale: sheet \| model}` | 削除 / 書き出し |

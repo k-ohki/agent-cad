@@ -46,7 +46,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D131 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D132 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計と、作った段階（K1〜K9）。読み物は `docs/kernel-book/`（段階ごとに章を足す） |
 | `docs/HANDOFF_solidcore.md` | 以前のカーネル solidcore への置き換えの経緯（記録） |

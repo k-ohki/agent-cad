@@ -2,7 +2,9 @@
 
 use std::f64::consts::PI;
 
-use super::document::{Anchor, Detail, DimKind, NewSection, NewView, Scale, Side, ViewChange};
+use super::document::{
+    anchor_point, Anchor, Detail, DimKind, NewSection, NewView, OtherEnd, Scale, Side, ViewChange,
+};
 use super::render::{flatten, Item, Layer, Rendered, ViewLook};
 use super::view::{project, At, Form, Frame};
 use super::*;
@@ -91,6 +93,7 @@ fn corner(v: &ViewLook, p: P2) -> Anchor {
     Anchor {
         src: found.src.clone(),
         hint: Some(found.w),
+        other: OtherEnd(None),
     }
 }
 
@@ -175,6 +178,7 @@ fn dimensions_follow_the_model() {
     let circle = Anchor {
         src: circle.unwrap(),
         hint: None,
+        other: OtherEnd(None),
     };
     add(&circle, None, [35.0, 35.0]);
     let texts = |r: &Rendered| r.dims.iter().map(|d| d.text.clone()).collect::<Vec<_>>();
@@ -204,6 +208,20 @@ fn dimensions_follow_the_model() {
     // ビューを消すと、寸法も消える
     d.delete(&views[..1]).unwrap();
     assert!(d.definition.dims.is_empty() && d.view(&views[1]).unwrap().parent.is_none());
+}
+
+/// 短いエッジが自分の長さより大きく動いても、寸法は同じ側の端に付いたまま。
+#[test]
+fn a_dimension_stays_at_its_end_of_a_short_edge() {
+    let at = |x: f64| [x, 0.0, 0.0];
+    let (hint, other) = (at(100.0), OtherEnd(Some(at(95.0))));
+    for points in [[at(115.0), at(120.0)], [at(120.0), at(115.0)]] {
+        let (p, far) = anchor_point(&points, At::Vertex, hint, other).unwrap();
+        assert_eq!((p, far.0), (at(120.0), Some(at(115.0))));
+    }
+    // 反対の端を覚えていない、以前のファイルでは近いほう
+    let (p, _) = anchor_point(&[at(95.0), at(100.0)], At::Vertex, hint, OtherEnd(None)).unwrap();
+    assert_eq!(p, at(100.0));
 }
 
 fn sectioned(d: &mut Drawing, parent: &str, side: Side, line: [P2; 2], uncut: &[&str]) -> Result<String> {

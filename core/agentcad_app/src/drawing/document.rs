@@ -203,6 +203,28 @@ pub struct Anchor {
     /// 最後に見つけた位置（ワールド座標）。どちらの端かを決めるのと、名前が変わったときに探すのに使う。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hint: Option<P3>,
+    #[serde(default, skip_serializing_if = "OtherEnd::is_none")]
+    pub other: OtherEnd,
+}
+
+/// 寸法を付けた端の、反対の端の位置（ワールド座標）。
+///
+/// エッジが自分の長さより大きく動くと、前の位置に近いほうの端は、もう同じ端ではない。どちら側の端かを、これで決める。
+/// 控えなので、違っても文書の内容は同じとみなす（以前のファイルを開いただけで「変更あり」にしない）。
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct OtherEnd(pub Option<P3>);
+
+impl OtherEnd {
+    fn is_none(&self) -> bool {
+        self.0.is_none()
+    }
+}
+
+impl PartialEq for OtherEnd {
+    fn eq(&self, _: &OtherEnd) -> bool {
+        true
+    }
 }
 
 /// 長さ寸法の向き。
@@ -409,17 +431,23 @@ fn is_near(p: P3, known: P3) -> bool {
     geom::distance(p, known) <= 1e-6 * known.iter().fold(1.0, |m: f64, v| m.max(v.abs()))
 }
 
-/// エッジの折れ線の上の、寸法を付ける点（`Vertex` は `hint` に近いほうの端）。
-fn anchor_point(points: &[P3], at: At, hint: P3) -> Option<P3> {
+/// エッジの折れ線の上の、寸法を付ける点と、`Vertex` なら反対の端。
+///
+/// `Vertex` は、覚えていた 2 つの端と同じ向きに並ぶほうの端。反対の端を覚えていなければ、`hint` に近いほうの端。
+pub(super) fn anchor_point(points: &[P3], at: At, hint: P3, other: OtherEnd) -> Option<(P3, OtherEnd)> {
     let (a, b) = (points[0], points[points.len() - 1]);
     match at {
-        At::Vertex => Some(if geom::distance(b, hint) < geom::distance(a, hint) {
-            b
-        } else {
-            a
-        }),
-        At::Mid => Some(along(scale(a, 0.5), b, 0.5)),
-        At::Center => fit_circle(points).map(|c| c.0),
+        At::Vertex => {
+            let ahead = other.0.map_or(0.0, |o| dot(geom::sub(b, a), geom::sub(hint, o)));
+            let is_last = match ahead == 0.0 {
+                true => geom::distance(b, hint) < geom::distance(a, hint),
+                false => ahead > 0.0,
+            };
+            let (own, far) = if is_last { (b, a) } else { (a, b) };
+            Some((own, OtherEnd(Some(far))))
+        }
+        At::Mid => Some((along(scale(a, 0.5), b, 0.5), OtherEnd(None))),
+        At::Center => fit_circle(points).map(|c| (c.0, OtherEnd(None))),
     }
 }
 
@@ -1073,7 +1101,7 @@ impl Drawing {
             let at = at?;
             let index = mesh.edge_names.iter().position(|n| n == name);
             match index.and_then(|i| shapes.get(&(i as i64))) {
-                Some(shape) => anchor_point(&shape.points, at, hint),
+                Some(shape) => anchor_point(&shape.points, at, hint, anchor.other),
                 None => {
                     // 名前の `#n`（同じ名前の面・エッジの番号）だけが違うエッジが、前と同じ位置にあれば、そこへ付け替える（D80）
                     let hint = anchor.hint?;
@@ -1083,15 +1111,19 @@ impl Drawing {
                         if base_name(other) != base {
                             return None;
                         }
-                        let p = anchor_point(&shape.points, at, hint)?;
+                        let (p, end) = anchor_point(&shape.points, at, hint, OtherEnd(None))?;
                         let away = geom::distance(p, hint);
-                        is_near(p, hint).then_some((away, other, p))
+                        is_near(p, hint).then_some((away, other, (p, end)))
                     });
                     let (_, other, p) = same.min_by(|a, b| a.0.total_cmp(&b.0))?;
                     anchor.src = format!("edge:{other}@{}", at.name());
                     Some(p)
                 }
             }
+        });
+        let found = found.map(|(p, other)| {
+            anchor.other = other;
+            p
         });
         // 計算の丸めの分しか違わないなら覚え直さない（開いただけで「変更あり」になる）
         if let Some(p) = found.filter(|&p| !anchor.hint.is_some_and(|known| is_near(p, known))) {
@@ -1130,6 +1162,7 @@ impl Drawing {
                 let a = Anchor {
                     src: a.src.split('@').next().unwrap_or_default().into(),
                     hint: None,
+                    other: OtherEnd(None),
                 };
                 match closed {
                     true => DimKind::Diameter { a },
