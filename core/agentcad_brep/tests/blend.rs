@@ -469,16 +469,146 @@ fn what_does_not_fit_is_refused() {
     refused(&block(circle([0.0, 0.0], 2.0, TAU), vec![]), 2.5);
 }
 
-/// 小さな穴が、丸みの帯にまるごと入る。
+/// 丸い穴の上で `height(穴の中の点)` を積分する。中心からの向きと離れに分けたシンプソンの公式。
+fn over_disk(center: P2, r: f64, height: impl Fn(P2) -> f64) -> f64 {
+    const N: usize = 240;
+    let weight = |k: usize| match k {
+        0 | N => 1.0,
+        k if k % 2 == 1 => 4.0,
+        _ => 2.0,
+    };
+    let mut sum = 0.0;
+    for i in 0..N {
+        let (sin, cos) = (TAU * i as f64 / N as f64).sin_cos();
+        for k in 0..=N {
+            let s = r * k as f64 / N as f64;
+            sum += weight(k) * s * height(along2(center, [cos, sin], s));
+        }
+    }
+    sum * (TAU / N as f64) * (r / N as f64) / 3.0
+}
+
+/// 縁から y だけ入った所で、丸み・面取りが下げる深さ。
+fn drop(y: f64, size: f64, kind: Kind) -> f64 {
+    let left = (size - y).max(0.0);
+    match kind {
+        Kind::Chamfer => left,
+        Kind::Round => size - (size * size - left * left).max(0.0).sqrt(),
+    }
+}
+
+/// 縁のそばの穴に、丸みが届く。板を丸めてから穴をあけた形と同じで、浅い穴は消えることもある。
 #[test]
-fn a_hole_swallowed_by_the_blend_is_refused() {
-    let plate = block(rect([0.0, 0.0], [10.0, 6.0]), vec![circle([5.0, 0.6], 0.2, -TAU)]);
-    let rim: Vec<EdgeId> = edges_at(&plate, is_top)
-        .into_iter()
-        .filter(|e| plate.edges()[e.index()].ends[0] != plate.edges()[e.index()].ends[1])
+fn a_blend_runs_into_holes() {
+    let [w, h] = [10.0, 6.0];
+    let outer = rect([0.0, 0.0], [w, h]);
+    let seeds = std::env::var("AGENTCAD_SEEDS").map_or(120, |s| s.parse().unwrap());
+    let (mut reached, mut wrong) = (0, vec![]);
+    for seed in 0..seeds {
+        let mut dice = Dice::of(seed);
+        let (size, r) = (dice.roll(0.3, 1.8), dice.roll(0.1, 1.2));
+        let kind = [Kind::Round, Kind::Chamfer][seed as usize % 2];
+        let gap = r + 0.02;
+        let center = [dice.roll(gap, w - gap), dice.roll(gap, 0.6 * h)];
+        let depth = [HEIGHT, dice.roll(0.1, 2.0)][usize::from(dice.roll(0.0, 1.0) > 0.5)];
+        let plate = block(outer.clone(), vec![]);
+        let tool = Region {
+            outer: circle(center, r, TAU),
+            holes: vec![],
+        };
+        let tool = extrude(&tilted(), &[tool], HEIGHT - depth, HEIGHT).unwrap().0;
+        let body = boolean(Operation::Cut, &[&plate, &tool]).unwrap().0;
+        let is_straight = |e: &EdgeId| body.edge(*e).ends[0] != body.edge(*e).ends[1];
+        let rim: Vec<EdgeId> = edges_at(&body, is_top).into_iter().filter(is_straight).collect();
+        assert_eq!(rim.len(), 4);
+        let about = format!("種 {seed} {kind:?} {size} 穴 {center:?} {r} 深さ {depth}");
+        let made = match blend(&body, &rim, size, kind) {
+            Ok((made, _)) => made,
+            Err(e) => {
+                wrong.push(format!("{about}: {e}"));
+                continue;
+            }
+        };
+        // 隣り合う 2 辺の丸みは、低いほうが残る
+        let hole = over_disk(center, r, |[x, y]| {
+            let near = x.min(w - x).min(y).min(h - y);
+            (depth - drop(near, size, kind)).max(0.0)
+        });
+        let wanted = expected(std::slice::from_ref(&outer), size, kind) - hole;
+        let own = volume(&made);
+        if (own - wanted).abs() > 1e-3 * r * r {
+            wrong.push(format!("{about}: {own} != {wanted}"));
+        }
+        assert_watertight(&mesh(&made, 0.05).unwrap());
+        reached += u32::from(center[1] - r < size);
+    }
+    assert!(wrong.is_empty(), "{} 組\n{}", wrong.len(), wrong.join("\n"));
+    assert!(u64::from(reached) > seeds / 4, "{reached}");
+}
+
+/// ボスのまわりの丸みと、へこんだ縁の丸み。縁のそばのボスや穴に届いてもよいが、ボスの下はえぐれない。
+#[test]
+fn a_blend_runs_into_a_boss_but_never_under_it() {
+    // 段のある板。奥（y > 4）が高い
+    let low = block(rect([0.0, 0.0], [10.0, 6.0]), vec![]);
+    let raised = |outer: Loop, to: f64| {
+        let region = Region { outer, holes: vec![] };
+        extrude(&tilted(), &[region], HEIGHT, to).unwrap().0
+    };
+    let joined = |a: &Body, b: &Body, how: Operation| boolean(how, &[a, b]).unwrap().0;
+    let step = joined(
+        &low,
+        &raised(rect([0.0, 4.0], [10.0, 2.0]), 8.0),
+        Operation::Union,
+    );
+    // 段の付け根: 高さ HEIGHT で、奥行き 4 の所
+    let foot = |body: &Body| -> Vec<EdgeId> {
+        let is_foot = |e: &EdgeId| {
+            let [_, y, z] = tilted().local(body.edge(*e).point(0.5));
+            (y - 4.0).abs() < 1e-6 && (z - HEIGHT).abs() < 1e-6
+        };
+        (0..body.edges().len() as u32)
+            .map(EdgeId)
+            .filter(is_foot)
+            .collect()
+    };
+    let (center, r, size) = ([5.0, 2.8], 0.8, 1.0);
+    let fillet = 10.0 * (1.0 - PI / 4.0) * size * size;
+    let boss = joined(&step, &raised(circle(center, r, TAU), 7.5), Operation::Union);
+    let (made, _) = blend(&boss, &foot(&boss), size, Kind::Round).unwrap();
+    // 丸みの肉のうち、ボスの中に入る分は増えない
+    let inside = over_disk(center, r, |[_, y]| drop(4.0 - y, size, Kind::Round));
+    let wanted = volume(&boss) + fillet - inside;
+    assert!(
+        (volume(&made) - wanted).abs() < 1e-4,
+        "{} {wanted}",
+        volume(&made)
+    );
+    // 付け根のそばの穴は、丸みの肉を貫いて開いたままになる
+    let hole = extrude(&tilted(), &[solid(circle(center, r, TAU))], 0.0, HEIGHT);
+    let holed = joined(&step, &hole.unwrap().0, Operation::Cut);
+    let (made, _) = blend(&holed, &foot(&holed), size, Kind::Round).unwrap();
+    let wanted = volume(&holed) + fillet - inside;
+    assert!(
+        (volume(&made) - wanted).abs() < 1e-4,
+        "{} {wanted}",
+        volume(&made)
+    );
+    // ボスの下がえぐれる形は、断る
+    let refused = |body: &Body, edges: &[EdgeId]| match blend(body, edges, size, Kind::Round) {
+        Err(Error::Unsupported(why)) => assert!(why.contains("ぶつかる"), "{why}"),
+        other => panic!("{:?}", other.map(|m| volume(&m.0))),
+    };
+    let island = joined(&low, &raised(rect([3.0, 0.5], [2.0, 2.0]), 7.0), Operation::Union);
+    let front: Vec<EdgeId> = (0..island.edges().len() as u32)
+        .map(EdgeId)
+        .filter(|&e| {
+            let [_, y, z] = tilted().local(island.edge(e).point(0.5));
+            y.abs() < 1e-6 && (z - HEIGHT).abs() < 1e-6
+        })
         .collect();
-    assert_eq!(rim.len(), 4);
-    assert!(blend(&plate, &rim, 1.5, Kind::Round).is_err());
+    assert_eq!(front.len(), 1);
+    refused(&island, &front);
 }
 
 /// 点から線分までの距離。

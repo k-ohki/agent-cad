@@ -10,6 +10,7 @@
 //! | 2 | [`corner`] | 頂点ごとに、線の行き先と、帯の端をつなぐ線を決める |
 //! | 3 | このファイル | 面の輪を差し替えて立体にする |
 //! | 4 | [`clear`] | 丸みが、ほかの縁にぶつかっていないかを確かめる |
+//! | 5 | [`apart`] | ぶつかっていれば、選んでいない穴とボスを切り離して 0〜4 を行い、ブーリアンで合わせ直す |
 //!
 //! ```text
 //!        面 A                     面 A
@@ -31,6 +32,9 @@ use band::{is_point, Band};
 use crate::error::{Error, Result};
 use crate::geom::Curve;
 use crate::math::*;
+use crate::op::apart;
+use crate::op::boolean::{boolean, Operation};
+use crate::op::reface::reface;
 use crate::topo::{Body, Coedge, Draft, EdgeId, FaceId, VertexId};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,7 +79,82 @@ struct Bench<'a> {
 }
 
 /// 選んだエッジを置き換えた立体と、面ごとの元の面（帯と角は `None`）。
+///
+/// 帯が、選んでいない穴やボスに届く形では、それを切り離して丸め、合わせ直す。
 pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Body, Vec<Option<FaceId>>)> {
+    match attached(body, edges, size, kind) {
+        Err(Error::Unsupported(why)) => match detached(body, edges, size, kind) {
+            Ok(Some(made)) => Ok(made),
+            // 切り離しても作れなければ、はじめの理由を伝える
+            Ok(None) | Err(Error::Unsupported(_)) => Err(Error::Unsupported(why)),
+            Err(e) => Err(e),
+        },
+        made => made,
+    }
+}
+
+/// 穴とボスを切り離して丸め、合わせ直す。切り離す所が無ければ `None`。
+fn detached(
+    whole: &Body,
+    edges: &[EdgeId],
+    size: f64,
+    kind: Kind,
+) -> Result<Option<(Body, Vec<Option<FaceId>>)>> {
+    const HIT: Error = Error::Unsupported("丸みが、ほかの縁にぶつかる形");
+    let is_picked = |l: &[Coedge]| l.iter().any(|c| edges.contains(&c.edge));
+    let Some(parts) = apart::split(whole, is_picked)? else {
+        return Ok(None);
+    };
+    /// 面の由来: 元の面と、それが切り口のふたか
+    type From = Option<(FaceId, bool)>;
+    let moved = parts.iter().map(|part| {
+        let own = part.edges.iter().enumerate().filter(|(_, e)| edges.contains(e));
+        let own: Vec<EdgeId> = own.map(|(i, _)| EdgeId(i as u32)).collect();
+        let (body, from) = match own.is_empty() {
+            true => {
+                let all = (0..part.faces.len() as u32).map(|f| Some(FaceId(f)));
+                (part.body.clone(), all.collect())
+            }
+            false => attached(&part.body, &own, size, kind)?,
+        };
+        let is_lid = |f: &Option<FaceId>| f.is_some_and(|f| part.lids[f.index()]);
+        let body = match part.adds {
+            true => body,
+            false => raised(body, from.iter().map(is_lid).collect(), size, whole)?,
+        };
+        let from = from
+            .iter()
+            .map(|f| f.map(|f| (part.faces[f.index()], part.lids[f.index()])));
+        Ok(Some((body, from.collect())))
+    });
+    let moved = moved.collect::<Result<_>>()?;
+    let (made, from): apart::Made<From> = apart::joined(&parts, moved, &HIT)?;
+    // 切り口のふたは、元の面と重なって消えるはず。残れば、ボスの下がえぐれたか、穴の口がふさがっている
+    if from.iter().any(|f| matches!(f, Some((_, true)))) {
+        return Err(HIT);
+    }
+    Ok(Some((made, from.into_iter().map(|f| f.map(|f| f.0)).collect())))
+}
+
+/// 穴の形の、切り口のふたを、`by` だけ外へ持ち上げる。ふたが元の面の高さのままだと、丸みの面と線に沿って接し、ブーリアンのいちばん
+/// 苦手な形になる。持ち上げた所に材料（穴の上にかぶさる壁など）があれば、元のまま返す。
+fn raised(hole: Body, lids: Vec<bool>, by: f64, whole: &Body) -> Result<Body> {
+    let moved = hole.faces().iter().zip(&lids).map(|(face, is_lid)| match is_lid {
+        true => face.surface.shifted(if face.flipped { -by } else { by }),
+        false => Ok(Some(face.surface.clone())),
+    });
+    let Ok((longer, _)) = reface(&hole, &moved.collect::<Result<_>>()?) else {
+        return Ok(hole);
+    };
+    match boolean(Operation::Common, &[whole, &longer]) {
+        // 重なる所が無い
+        Err(Error::Invalid(_)) => Ok(longer),
+        _ => Ok(hole),
+    }
+}
+
+/// 穴もボスも付いたまま、選んだエッジを置き換える。
+fn attached(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Body, Vec<Option<FaceId>>)> {
     if size.is_nan() || size <= TOLERANCE {
         return Err(Error::Invalid("半径・距離は 0 より大きくしてください"));
     }

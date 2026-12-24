@@ -1,5 +1,6 @@
 //! 形を作る演算。どれも入力を変えない純粋な関数で、結果の面の由来も返す。
 
+mod apart;
 pub mod blend;
 pub mod boolean;
 pub mod extrude;

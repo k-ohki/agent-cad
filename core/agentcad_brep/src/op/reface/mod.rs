@@ -8,9 +8,8 @@
 //! | 2 | [`Bench::line`] | 縁ごとに、両側の新しい曲面の交線を求める |
 //! | 3 | [`Bench::corner`] | 頂点ごとに、縁が、ほかの面を通る点を求める |
 //! | 4 | [`clash`] | つながりが同じでも、面どうしがぶつかっていないかを確かめる |
-//! | 5 | [`apart`] | ぶつかっていれば、穴・ボスを切り離して 1〜4 を別々に行い、ブーリアンで合わせ直す |
+//! | 5 | [`detached`] | ぶつかっていれば、穴・ボスを切り離して 1〜4 を別々に行い、ブーリアンで合わせ直す |
 
-mod apart;
 pub(super) mod clash;
 mod links;
 
@@ -20,6 +19,7 @@ use crate::error::{Error, Result};
 use crate::geom::meet::{meet, Meet, Near};
 use crate::geom::{Crossings, Curve, Surface};
 use crate::math::*;
+use crate::op::apart;
 use crate::topo::{Body, Coedge, Draft, EdgeId, Face, FaceId, VertexId};
 
 /// 面ごとの新しい曲面。`None` の面は無くなる。
@@ -28,7 +28,7 @@ pub type Surfaces = Vec<Option<Surface>>;
 /// 曲面を取り替えた立体と、面ごとの元の面。
 pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
     match replaced(body, surfaces) {
-        Err(Error::Unsupported(why)) => match apart::reface(body, surfaces) {
+        Err(Error::Unsupported(why)) => match detached(body, surfaces) {
             Ok(Some(made)) => Ok(made),
             // 切り離しても作れなければ、はじめの理由を伝える
             Ok(None) | Err(Error::Unsupported(_)) => Err(Error::Unsupported(why)),
@@ -36,6 +36,25 @@ pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
         },
         made => made,
     }
+}
+
+/// 穴とボスを切り離し、部品ごとに曲面を取り替えて、合わせ直す。切り離す所が無ければ `None`。
+fn detached(body: &Body, surfaces: &Surfaces) -> Result<Option<(Body, Vec<FaceId>)>> {
+    let Some(parts) = apart::split(body, |_| false)? else {
+        return Ok(None);
+    };
+    let moved = parts.iter().map(|part| {
+        let own: Surfaces = part.faces.iter().map(|f| surfaces[f.index()].clone()).collect();
+        let mut all = own.iter().zip(&part.lids);
+        // まるごと縮んだ部品は、ふさがった穴
+        if !all.any(|(s, &is_lid)| s.is_some() && !is_lid) {
+            return Ok(None);
+        }
+        let (body, from) = replaced(&part.body, &own)?;
+        Ok(Some((body, from.iter().map(|f| part.faces[f.index()]).collect())))
+    });
+    let moved = moved.collect::<Result<_>>()?;
+    apart::joined(&parts, moved, &clash::HIT).map(Some)
 }
 
 /// 無くなる面を縮めるほかは、つながりを変えずに、曲面を取り替える。

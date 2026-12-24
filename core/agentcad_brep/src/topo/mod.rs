@@ -182,7 +182,7 @@ impl Body {
                 .flat_map(|&s| self.shells[s].iter().copied())
                 .collect();
             let own = faces.iter().map(|id| self.faces[id.index()].clone()).collect();
-            Ok((self.draft_of(own).finish()?, faces))
+            Ok((self.draft_of(own).0.finish()?, faces))
         };
         check::nesting(self)
             .map_err(Error::Broken)?
@@ -191,12 +191,14 @@ impl Body {
             .collect()
     }
 
-    /// この立体のエッジを使う面だけを集めた、作りかけの立体。
-    pub fn draft_of(&self, faces: Vec<Face>) -> Draft {
+    /// この立体のエッジを使う面だけを集めた、作りかけの立体と、エッジごとの元のエッジ。
+    pub fn draft_of(&self, faces: Vec<Face>) -> (Draft, Vec<EdgeId>) {
         let (mut draft, mut edges, mut vertices) = (Draft::default(), HashMap::new(), HashMap::new());
+        let mut from = Vec::new();
         for mut face in faces {
             for c in face.loops.iter_mut().flatten() {
                 c.edge = *edges.entry(c.edge).or_insert_with(|| {
+                    from.push(c.edge);
                     let e = self.edge(c.edge);
                     let mut place = |v| *vertices.entry(v).or_insert_with(|| draft.vertex(self.vertex(v)));
                     let ends = e.ends.map(&mut place);
@@ -205,7 +207,7 @@ impl Body {
             }
             draft.faces.push(face);
         }
-        draft
+        (draft, from)
     }
 
     /// エッジごとの、両側の面。先が、エッジを正の向きに使う面。

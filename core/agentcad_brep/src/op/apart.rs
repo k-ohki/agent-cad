@@ -1,6 +1,6 @@
-//! ぶつかる形のための回り道: 穴・ボスを切り離して、別々に動かしてから合わせ直す。
+//! 穴とボスを切り離して、別々に直してから合わせ直す。面を動かす演算（シェル・抜き勾配）と、丸み・面取りの、共通の回り道。
 //!
-//! 穴の壁が外の壁に食い込むほど動くと、面のつながりが変わり、縁を求め直すだけでは作れない。穴やボスは、元の面の内側の輪だけで
+//! 直した面がほかの壁に食い込むと、面のつながりが変わり、縁を求め直すだけでは作れない。穴やボスは、元の面の内側の輪だけで
 //! 残りとつながっている。そこで切り離して輪にふたをすれば、どれも 1 つの立体になる。
 //!
 //! ```text
@@ -9,53 +9,34 @@
 //!  └──╨──╨─────┘      └───────────┘     ╨──╨
 //! ```
 //!
-//! 部品の中のつながりは変わらないので、部品ごとの差し替えは、いつもの手順で済む。変わったつながりは、ブーリアンが見つける。
+//! 部品の中のつながりは変わらないので、部品ごとには、いつもの手順で済む。変わったつながりは、ブーリアンが見つける。
 
-use super::clash::HIT;
-use super::{replaced, Surfaces};
 use crate::error::{Error, Result};
 use crate::math::*;
 use crate::op::boolean::{boolean, Operation};
 use crate::query::locate::enclosed;
-use crate::topo::{Body, Face, FaceId};
+use crate::topo::{Body, Coedge, EdgeId, Face, FaceId};
 
 /// 切り離した立体。
-struct Part {
-    body: Body,
+pub struct Part {
+    pub body: Body,
     /// 面ごとの、元の面
-    faces: Vec<FaceId>,
+    pub faces: Vec<FaceId>,
+    /// エッジごとの、元のエッジ
+    pub edges: Vec<EdgeId>,
     /// 面ごとに、切り口のふたか
-    lids: Vec<bool>,
+    pub lids: Vec<bool>,
     /// 材料か（でなければ、引く形）
-    adds: bool,
+    pub adds: bool,
     /// 切り離す前に付いていた部品と、その先の部品
     above: Vec<usize>,
 }
 
-/// 立体と、面ごとの元の面。
-type Made = (Body, Vec<FaceId>);
+/// 直した立体と、面ごとの由来。
+pub type Made<T> = (Body, Vec<T>);
 
-/// 部品ごとに曲面を取り替えて、合わせ直す。切り離す所が無ければ `None`。
-pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<Option<Made>> {
-    let Some(parts) = split(body)? else {
-        return Ok(None);
-    };
-    let mut moved: Vec<Option<Made>> = Vec::with_capacity(parts.len());
-    for part in &parts {
-        let own: Surfaces = part.faces.iter().map(|f| surfaces[f.index()].clone()).collect();
-        // まるごと縮んだ部品は、ふさがった穴
-        let is_left = own
-            .iter()
-            .zip(&part.lids)
-            .any(|(s, &is_lid)| s.is_some() && !is_lid);
-        moved.push(match is_left {
-            true => {
-                let (body, from) = replaced(&part.body, &own)?;
-                Some((body, from.iter().map(|f| part.faces[f.index()]).collect()))
-            }
-            false => None,
-        });
-    }
+/// 直した部品を合わせ直す。`None` の部品は、まるごと無くなったもの。決められない形は `clash` で断る。
+pub fn joined<T: Clone>(parts: &[Part], mut moved: Vec<Option<Made<T>>>, clash: &Error) -> Result<Made<T>> {
     // 関わりの無いボスと穴が重なっていれば、穴が勝つ（ボスの中へ、下から開けた穴など）。動かして初めて重なるなら、決められない
     for i in (0..parts.len()).filter(|&i| parts[i].adds) {
         for j in (0..parts.len()).filter(|&j| !parts[j].adds) {
@@ -67,36 +48,36 @@ pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<Option<Made>> {
                 continue;
             }
             if !overlaps(&parts[i].body, &parts[j].body)? {
-                return Err(HIT);
+                return Err(clash.clone());
             }
-            moved[i] = Some(combined(Operation::Cut, boss, hole)?);
+            moved[i] = Some(combined(Operation::Cut, boss, hole, clash)?);
         }
     }
     // 付いていた側から順に。同じ深さでは、足してから引く
     let mut order: Vec<usize> = (0..parts.len()).collect();
     order.sort_by_key(|&i| (parts[i].above.len(), !parts[i].adds));
-    let mut made: Option<Made> = None;
+    let mut made: Option<Made<T>> = None;
     for i in order {
         let Some(part) = moved[i].take() else { continue };
         made = Some(match (made, parts[i].adds) {
             (None, true) => part,
-            (None, false) => return Err(HIT),
-            (Some(whole), true) => combined(Operation::Union, &whole, &part)?,
-            (Some(whole), false) => combined(Operation::Cut, &whole, &part)?,
+            (None, false) => return Err(clash.clone()),
+            (Some(whole), true) => combined(Operation::Union, &whole, &part, clash)?,
+            (Some(whole), false) => combined(Operation::Cut, &whole, &part, clash)?,
         });
     }
-    made.map(Some).ok_or(HIT)
+    made.ok_or_else(|| clash.clone())
 }
 
-fn combined(operation: Operation, a: &Made, b: &Made) -> Result<Made> {
+fn combined<T: Clone>(operation: Operation, a: &Made<T>, b: &Made<T>, clash: &Error) -> Result<Made<T>> {
     let (body, sources) = match boolean(operation, &[&a.0, &b.0]) {
         // 引いたら何も残らない
-        Err(Error::Invalid(_)) => return Err(HIT),
+        Err(Error::Invalid(_)) => return Err(clash.clone()),
         made => made?,
     };
     let from = |s: &Vec<u32>| {
         let i = s[0] as usize;
-        a.1.get(i).copied().unwrap_or_else(|| b.1[i - a.1.len()])
+        a.1.get(i).unwrap_or_else(|| &b.1[i - a.1.len()]).clone()
     };
     let faces = sources.iter().map(from).collect();
     Ok((body, faces))
@@ -118,13 +99,15 @@ fn overlaps(a: &Body, b: &Body) -> Result<bool> {
     }
 }
 
-/// 面の内側の輪で切り離す。
-fn split(body: &Body) -> Result<Option<Vec<Part>>> {
+/// 面の内側の輪で切り離す。切り離す所が無ければ `None`。`stays` の輪は、面に付けたままにする。
+pub fn split(body: &Body, stays: impl Fn(&[Coedge]) -> bool) -> Result<Option<Vec<Part>>> {
     // 節 = 面。内側の輪は、面から離して別の節にする
     let mut nodes: Vec<(FaceId, Vec<usize>, bool)> = Vec::new();
     for (i, face) in body.faces().iter().enumerate() {
         let id = FaceId(i as u32);
-        let is_hole = |l: &usize| enclosed(body, id, &face.loops[*l]).is_some_and(|area| area < 0.0);
+        let is_hole = |l: &usize| {
+            !stays(&face.loops[*l]) && enclosed(body, id, &face.loops[*l]).is_some_and(|area| area < 0.0)
+        };
         let (holes, rest): (Vec<usize>, Vec<usize>) = (0..face.loops.len()).partition(is_hole);
         nodes.push((id, rest, false));
         nodes.extend(holes.into_iter().map(|l| (id, vec![l], true)));
@@ -168,10 +151,12 @@ fn split(body: &Body) -> Result<Option<Vec<Part>>> {
             from.push(*id);
             lids.push(*is_hole);
         }
-        let (part, is_inverted) = body.draft_of(faces).righted()?;
+        let (draft, edges) = body.draft_of(faces);
+        let (part, is_inverted) = draft.righted()?;
         parts.push(Part {
             body: part,
             faces: from,
+            edges,
             lids,
             adds: !is_inverted,
             above: vec![],
@@ -181,7 +166,7 @@ fn split(body: &Body) -> Result<Option<Vec<Part>>> {
         let (mut all, mut next) = (Vec::new(), direct.clone());
         while let Some(h) = next.pop() {
             if h == g {
-                return Err(HIT); // 互いに付け合っている
+                return Ok(None); // 互いに付け合っている
             }
             if !all.contains(&h) {
                 all.push(h);
