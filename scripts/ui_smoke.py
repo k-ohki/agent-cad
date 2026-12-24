@@ -1796,8 +1796,10 @@ def scenario_shapes(pg, api, shot):
     assert (text["text"], text["height"]) == ("Agent", 14.0), text
     pg.wait_for_function("() => document.querySelectorAll('#text-font option').length > 1")
     shot("ui_shapes_sketch")
-    u, v = pg.evaluate("""() => { const e = window.__agentcad.sketch.sk.entities.find((x) => x.type === 'text');
-        return e.paths[0][0]; }""")
+    # 輪郭の点のうち、文字の基準の点から離れたもの（書体によっては始点が基準の点に重なり、点のほうが選ばれる）
+    u, v = pg.evaluate("""() => { const k = window.__agentcad.sketch, e = k.sk.entities.find((x) => x.type === 'text');
+        const at = k.P(e.at), far = (q) => Math.hypot(q[0] - at[0], q[1] - at[1]);
+        return e.paths[0].reduce((a, b) => (far(b) > far(a) ? b : a)); }""")
     at(u, v, 2)
     pg.wait_for_selector("textarea.dim-editor")
     pg.keyboard.type("CAD")
