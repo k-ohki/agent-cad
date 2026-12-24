@@ -123,6 +123,20 @@ def scenario_features(pg, shot):
     view(pg, "front")
     time.sleep(0.3)
     shot("ui_front")
+    # 画面でちょうど重なる手前と奥の縁は、手前のほうが選ばれる
+    behind = pg.evaluate("""async () => {
+        const { edgeAt } = await import('./core.js'), { viewer, app } = window.__agentcad, m = app.mesh, out = [];
+        const { eye, fwd } = viewer.cam, at = (k, i) => [0, 1, 2].map((j) => (m.edges[6 * k + j] + m.edges[6 * k + 3 + j]) / 2)[i];
+        const depth = (k) => [0, 1, 2].reduce((s, i) => s + (at(k, i) - eye[i]) * fwd[i], 0);
+        const near = {};  // エッジごとの、いちばん手前の深さ
+        m.edgeOfSegment.forEach((e, k) => { near[e] = Math.min(near[e] ?? Infinity, depth(k)); });
+        for (let k = 0; k < m.edgeOfSegment.length; k++) {
+            const e = edgeAt(viewer.project([0, 1, 2].map((i) => at(k, i))), -1);
+            if (near[e] > near[m.edgeOfSegment[k]] + 1e-3) out.push([m.edgeNames[m.edgeOfSegment[k]], m.edgeNames[e]]);
+        }
+        return out;
+    }""")
+    assert not behind, behind[:3]
 
 
 def scenario_sketch(pg, api, shot):

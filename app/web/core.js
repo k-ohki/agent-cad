@@ -83,12 +83,14 @@ export const featureOfFace = (name) => name.split("/")[0].split("~")[0];
 export const STATE_BADGE = { error: "✖", warning: "⚠", suppressed: "抑制", rolled_back: "" };
 export const SOLVE_LABEL = { full: "完全定義", under: "未定義", over: "過剰定義" };
 
-/** 画面位置の近く（6px 以内）にあるエッジの番号。face はその位置に見えている面（隠れたエッジを除くのに使う）。 */
+/** 画面位置の近く（6px 以内）にあるエッジの番号。face はその位置に見えている面（隠れたエッジを除くのに使う）。
+    真上から見た板の上下の縁のように、画面で重なるエッジは手前のほうを選ぶ。 */
 export function edgeAt(pos, face) {
   const m = app.mesh;
   if (!m || !m.edgeNames.length) return null;
-  let best = null, bd = 6;
-  const E = m.edges;
+  let best = null, bd = 6, bz = Infinity;
+  const E = m.edges, { eye, fwd } = viewer.cam || viewer._camera();
+  const SAME = 0.5; // これより差が小さければ、同じ近さとみなす（px）
   for (let k = 0; k < m.edgeOfSegment.length; k++) {
     const ei = m.edgeOfSegment[k];
     if (face >= 0 && !m.edgeFaces[ei].includes(face)) continue;
@@ -97,7 +99,10 @@ export function edgeAt(pos, face) {
     const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
     const t = l ? Math.max(0, Math.min(1, ((pos[0] - a[0]) * dx + (pos[1] - a[1]) * dy) / l)) : 0;
     const d = Math.hypot(a[0] + t * dx - pos[0], a[1] + t * dy - pos[1]);
-    if (d < bd) { bd = d; best = ei; }
+    if (d >= 6 || d > bd + SAME) continue;
+    const z = [0, 1, 2].reduce((sum, i) => sum + (E[6 * k + i] + t * (E[6 * k + 3 + i] - E[6 * k + i]) - eye[i]) * fwd[i], 0);
+    if (d < bd - SAME || z < bz) { bz = z; best = ei; }
+    bd = Math.min(bd, d);
   }
   return best;
 }
