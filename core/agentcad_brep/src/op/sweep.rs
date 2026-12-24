@@ -21,8 +21,11 @@ use crate::geom::{wrap, Curve, Plane, Surface};
 use crate::math::*;
 use crate::op::glide::glide;
 use crate::op::outline::{backward, forward, solid_from, Made, Origin};
-use crate::op::{extrude, revolve};
+use crate::op::{extrude, lapping, revolve};
 use crate::topo::{Coedge, Draft, EdgeId, VertexId};
+
+/// 1 続きの立体としては組み立てられない道筋。区間に分ければ作れる（[`lapping`]）。
+pub(super) const LAPPING: Error = Error::Unsupported("経路に沿った断面が、自分と重なるか触れ合うスイープ");
 
 /// 断面（平面 `plane`）を、`ground` の上の経路に沿って掃引する。断面は、経路の始点での傾きのまま運ぶ。
 pub fn sweep(plane: &Frame, regions: &[Region], ground: &Frame, path: &[Segment]) -> Result<Made> {
@@ -48,8 +51,16 @@ pub fn sweep(plane: &Frame, regions: &[Region], ground: &Frame, path: &[Segment]
             return revolve::revolve(plane, regions, axis, TAU);
         }
     }
-    let route = Route::new(ground, steps, spread(regions, &view))?;
-    solid_from(regions, |regions, _| route.raise(regions, &view))
+    let wide = spread(regions, &view);
+    let is_closed = steps.len() > 1 && is_closed(&steps);
+    let routes = match Route::new(ground, steps.clone(), is_closed, wide) {
+        // 区間は、端がたまたま始まりに戻っていても、閉じた経路ではない
+        Err(LAPPING) => lapping::runs(&steps, is_closed, |part| Route::new(ground, part, false, wide))?,
+        route => vec![route?],
+    };
+    solid_from(regions, |regions, _| {
+        lapping::merged(routes.iter().map(|r| r.raise(regions, &view)))
+    })
 }
 
 /// 経路の要素の上の点に立つ座標系: x は左、y は上、z は進む向き。
@@ -190,10 +201,14 @@ struct Route<'a> {
 }
 
 impl<'a> Route<'a> {
-    fn new(ground: &'a Frame, steps: Vec<Segment>, [right, left]: [f64; 2]) -> Result<Route<'a>> {
+    fn new(
+        ground: &'a Frame,
+        steps: Vec<Segment>,
+        is_closed: bool,
+        [right, left]: [f64; 2],
+    ) -> Result<Route<'a>> {
         let n = steps.len();
         let guides: Vec<Guide> = steps.iter().map(Guide::of).collect::<Result<_>>()?;
-        let is_closed = n > 1 && is_closed(&steps);
         let reach = right.abs().max(left.abs());
         let joint = |k: usize| {
             let (before, after) = ((k + n - 1) % n, k % n);
@@ -261,9 +276,7 @@ impl<'a> Route<'a> {
             .collect();
         match is_simple(&regions) {
             true => Ok(()),
-            false => Err(Error::Unsupported(
-                "経路に沿った断面が、自分と重なるか触れ合うスイープ",
-            )),
+            false => Err(LAPPING),
         }
     }
 

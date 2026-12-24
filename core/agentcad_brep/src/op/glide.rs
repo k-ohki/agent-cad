@@ -20,7 +20,8 @@ use crate::geom::section::{is_simple, reversed, Loop, Region, Segment, View};
 use crate::geom::{fit, Curve, Free, Lofted, Nurbs, Plane, Surface, Tube};
 use crate::math::*;
 use crate::op::outline::{backward, forward, solid_from, Made, Origin};
-use crate::op::{extrude, revolve};
+use crate::op::sweep::LAPPING;
+use crate::op::{extrude, lapping, revolve};
 use crate::topo::{Coedge, Draft, EdgeId, VertexId};
 
 /// 経路の上の 1 点。
@@ -182,15 +183,27 @@ pub(super) fn glide(plane: &Frame, regions: &[Region], ground: &Frame, path: &[S
         true => path.to_vec(),
         false => path.iter().flat_map(gently).collect(),
     };
-    let glide = Glide {
-        ground,
-        steps,
-        section,
-        is_square,
-        is_closed,
+    let part = |steps: Vec<Segment>, is_closed: bool| {
+        let glide = Glide {
+            ground,
+            steps,
+            section,
+            is_square,
+            is_closed,
+        };
+        glide.check(regions, &view).map(|()| glide)
     };
-    glide.check(regions, &view)?;
-    solid_from(regions, |regions, _| glide.raise(regions, &view))
+    let glides = match part(steps.clone(), is_closed) {
+        // 1 つの要素の中で重なることもあるので、細かく分けておく
+        Err(LAPPING) => {
+            let steps: Vec<Segment> = steps.iter().flat_map(gently).collect();
+            lapping::runs(&steps, is_closed, |steps| part(steps, false))?
+        }
+        glide => vec![glide?],
+    };
+    solid_from(regions, |regions, _| {
+        lapping::merged(glides.iter().map(|g| g.raise(regions, &view)))
+    })
 }
 
 /// 大きく曲がる要素を、B スプラインの面が 1 枚で済む曲がり方ずつに分ける。
@@ -219,6 +232,7 @@ fn gently(step: &Segment) -> Vec<Segment> {
 }
 
 /// 断面の平面。経路の上に立つ座標系 (左へ, 上へ, 前へ) で測る。
+#[derive(Clone, Copy)]
 struct Section {
     origin: P3,
     x: P3,
@@ -311,9 +325,7 @@ impl Glide<'_> {
             .collect();
         match is_simple(&band) {
             true => Ok(()),
-            false => Err(Error::Unsupported(
-                "経路に沿った断面が、自分と重なるか触れ合うスイープ",
-            )),
+            false => Err(LAPPING),
         }
     }
 

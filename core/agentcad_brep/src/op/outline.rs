@@ -84,7 +84,7 @@ pub fn solid_from(regions: &[Region], raise: impl Fn(&[Region], Role) -> Result<
 }
 
 /// ブーリアンの結果の由来を、元の立体の由来に置き換える。
-fn joined(operation: Operation, parts: Vec<Made>) -> Result<Made> {
+pub(super) fn joined(operation: Operation, parts: Vec<Made>) -> Result<Made> {
     let (bodies, origins): (Vec<Body>, Vec<Vec<Origin>>) = parts.into_iter().unzip();
     let origins = origins.concat();
     if bodies.is_empty() {

@@ -232,9 +232,7 @@ fn paths_that_cannot_be_swept_are_refused() {
     assert!(matches!(refused(tight), Some(Error::Invalid(_))));
     let short = Pen::new().line(10.0).turn(1.5).line(1.0).turn(1.5).line(10.0);
     assert!(matches!(refused(short), Some(Error::Invalid(_))));
-    // 自分を横切る経路は断り、近くを通るだけなら作る
-    let crossing = Pen::new().line(20.0).arc(5.0, 1.5 * PI).line(20.0);
-    assert!(matches!(refused(crossing), Some(Error::Unsupported(_))));
+    // 近くを通るだけなら、分けずに作る
     let beside = Pen::new()
         .line(20.0)
         .arc(1.5, PI)
@@ -257,6 +255,228 @@ fn level_faces_are_not_split() {
 }
 
 /// 滑らかな経路: 開いたスプライン、直線と円弧とスプライン、閉じたスプライン。
+/// 自分を横切る経路。体積は「断面積 × 長さ」から、直角に横切る所の共通部分を 1 回ずつ引いたもの。
+#[test]
+fn paths_may_cross_themselves() {
+    let tube = Region {
+        outer: rect([-2.0, -2.0], [4.0, 4.0]),
+        holes: vec![reversed(&rect([-1.0, -1.0], [2.0, 2.0]))],
+    };
+    // (断面, 面積, 直角に横切る所の共通部分)
+    let sections = [
+        ("角棒", solid(rect([-1.0, -1.0], [2.0, 2.0])), 4.0, 8.0),
+        ("丸棒", solid(circle([0.0; 2], 1.0, TAU)), PI, 16.0 / 3.0),
+        ("角管", tube, 12.0, 4.0 * 2.0 * 2.0 * 2.0 + 2.0 * 4.0),
+    ];
+    let turn = 1.5 * PI;
+    let corner = PI / 2.0;
+    // (経路, 長さ, 横切る回数)
+    let routes = || {
+        let ring = |pen: Pen| pen.line(20.0).arc(5.0, turn);
+        [
+            ("輪", ring(Pen::new()).line(20.0), 40.0 + 5.0 * turn, 1),
+            (
+                "輪 2 つ",
+                ring(ring(Pen::new())).line(20.0),
+                60.0 + 10.0 * turn,
+                2,
+            ),
+            (
+                "8 の字（閉じた経路）",
+                Pen::new().line(10.0).arc(5.0, turn).line(10.0).arc(5.0, -turn),
+                20.0 + 10.0 * turn,
+                1,
+            ),
+            (
+                "角のある輪",
+                Pen::new()
+                    .line(30.0)
+                    .turn(corner)
+                    .line(12.0)
+                    .turn(corner)
+                    .line(12.0)
+                    .turn(corner)
+                    .line(24.0),
+                78.0,
+                1,
+            ),
+        ]
+    };
+    for (what, section, area, shared) in sections {
+        for (route, pen, length, times) in routes() {
+            println!("{what}・{route}");
+            let body = pen.body(std::slice::from_ref(&section));
+            assert_sound(&body, area * length - f64::from(times) * shared);
+        }
+    }
+}
+
+/// 折れ線に幅 `wide` を付けた帯の面積。角は留め継ぎ。水平な線ごとに、四角形が切り取る区間を合わせて足す。
+fn band(points: &[P2], wide: f64) -> f64 {
+    let n = points.len();
+    let ahead = |k: usize| {
+        let d = sub2(points[k + 1], points[k]);
+        [d[0] / d[0].hypot(d[1]), d[1] / d[0].hypot(d[1])]
+    };
+    // k 番目の点で、帯の左の縁までの向き
+    let aside = |k: usize| {
+        let (a, b) = (ahead(k.max(1) - 1), ahead(k.min(n - 2)));
+        let size = 1.0 + a[0] * b[0] + a[1] * b[1];
+        [
+            -(a[1] + b[1]) / size * wide / 2.0,
+            (a[0] + b[0]) / size * wide / 2.0,
+        ]
+    };
+    let quads: Vec<[P2; 4]> = (0..n - 1)
+        .map(|k| {
+            let ([p, q], [a, b]) = ([points[k], points[k + 1]], [aside(k), aside(k + 1)]);
+            [
+                [p[0] - a[0], p[1] - a[1]],
+                [q[0] - b[0], q[1] - b[1]],
+                [q[0] + b[0], q[1] + b[1]],
+                [p[0] + a[0], p[1] + a[1]],
+            ]
+        })
+        .collect();
+    let heights = || quads.iter().flatten().map(|p| p[1]);
+    let (low, high) = (
+        heights().fold(f64::INFINITY, f64::min),
+        heights().fold(f64::NEG_INFINITY, f64::max),
+    );
+    const LINES: u32 = 2000;
+    let step = (high - low) / f64::from(LINES);
+    let covered = |k: u32| {
+        let y = low + (f64::from(k) + 0.5) * step;
+        let mut spans: Vec<[f64; 2]> = Vec::new();
+        for quad in &quads {
+            let hits = (0..4).filter_map(|i| {
+                let (p, q) = (quad[i], quad[(i + 1) % 4]);
+                ((p[1] < y) != (q[1] < y)).then(|| p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]))
+            });
+            let span = hits.fold([f64::INFINITY, f64::NEG_INFINITY], |s, x| {
+                [s[0].min(x), s[1].max(x)]
+            });
+            if span[0] < span[1] {
+                spans.push(span);
+            }
+        }
+        spans.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        let mut end = f64::NEG_INFINITY;
+        let mut total = 0.0;
+        for [from, to] in spans {
+            total += (to - from.max(end)).max(0.0);
+            end = end.max(to);
+        }
+        total * step
+    };
+    (0..LINES).map(covered).sum()
+}
+
+/// でたらめに折れて何度も横切る経路。体積は、水平に切った帯の面積を高さで積分した値と比べる。
+#[test]
+fn tangled_paths_are_swept() {
+    let seeds: u64 = std::env::var("AGENTCAD_SEEDS").map_or(400, |s| s.parse().unwrap());
+    let next = std::sync::atomic::AtomicU64::new(0);
+    let refused = std::sync::Mutex::new(Vec::new());
+    let work = || loop {
+        let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if seed >= seeds {
+            return;
+        }
+        let mut dice = Dice::of(seed);
+        // 角は 2.2 ラジアンまで。それでも留め継ぎに足りる長さにする
+        let mut pen = Pen::new();
+        for _ in 0..dice.roll(4.0, 9.0) as usize {
+            pen = pen.line(dice.roll(5.0, 25.0)).turn(dice.roll(-2.2, 2.2));
+        }
+        let path = pen.path;
+        let points: Vec<P2> = std::iter::once(path[0].point(0.0))
+            .chain(path.iter().map(|s| s.point(1.0)))
+            .collect();
+        let is_round = seed.is_multiple_of(2);
+        let ground = tilted();
+        let plane = stand(&ground, &path, 0.0);
+        let outline = match is_round {
+            true => circle([0.0; 2], 1.0, TAU),
+            false => rect([-1.0, -1.0], [2.0, 2.0]),
+        };
+        let body = match sweep(&plane, &[solid(outline)], &ground, &path) {
+            Ok((body, _)) => body,
+            Err(Error::Broken(why)) => panic!("{seed}: {why}"),
+            Err(e) => {
+                refused.lock().unwrap().push(format!("{seed}: {e}"));
+                continue;
+            }
+        };
+        let expected = match is_round {
+            true => {
+                let slices = 40;
+                let slice = |k: i32| {
+                    let turn = (f64::from(k) + 0.5) / f64::from(slices) * PI - PI / 2.0;
+                    band(&points, 2.0 * turn.cos()) * turn.cos() * PI / f64::from(slices)
+                };
+                (0..slices).map(slice).sum()
+            }
+            false => 2.0 * band(&points, 2.0),
+        };
+        let v = volume(&body);
+        assert!(
+            (v - expected).abs() < 2e-3 * expected,
+            "{seed}: {v} != {expected}"
+        );
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
+            scope.spawn(work);
+        }
+    });
+    let refused = refused.into_inner().unwrap();
+    assert!(
+        refused.is_empty(),
+        "断った組 {} / {seeds}: {refused:#?}",
+        refused.len()
+    );
+}
+
+/// 1 本のスプラインが自分を横切る形。真上から見た影の面積を、細かい升目で数えて比べる。
+#[test]
+fn a_spline_may_cross_itself() {
+    let points = [
+        [0.0, 0.0],
+        [10.0, 0.0],
+        [16.0, 6.0],
+        [10.0, 10.0],
+        [4.0, 6.0],
+        [10.0, -6.0],
+    ];
+    let path = [Segment::Spline(Chain::new(through(&points, false)))];
+    let ground = tilted();
+    let plane = stand(&ground, &path, 0.0);
+    let section = [solid(rect([-1.0, -1.0], [2.0, 2.0]))];
+    let (body, _) = sweep(&plane, &section, &ground, &path).unwrap();
+    // 影は、経路の細かい刻みごとの、幅 2 の四角形を合わせたもの
+    const FINE: f64 = 0.02;
+    let mut shade = std::collections::HashSet::new();
+    let steps = 8000;
+    let at = |k: u32| path[0].point(f64::from(k) / f64::from(steps));
+    for k in 0..steps {
+        let (p, q) = (at(k), at(k + 1));
+        let long = distance2(p, q);
+        let ahead = [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
+        for j in 0..400 {
+            let aside = (f64::from(j) + 0.5) / 200.0 - 1.0;
+            let spot = [p[0] - aside * ahead[1], p[1] + aside * ahead[0]];
+            shade.insert(spot.map(|x| (x / FINE).floor() as i64));
+        }
+    }
+    // 縁の升目は半分ほど数えすぎる
+    let edge = 2.0 * length(&path) * FINE;
+    let expected = 2.0 * shade.len() as f64 * FINE * FINE;
+    let v = volume(&body);
+    assert!((v - expected).abs() < 2.0 * edge, "{v} != {expected}");
+    assert!(4.0 * length(&path) - v > 8.0, "重なりを二重に数えた");
+}
+
 fn smooth_routes() -> Vec<(&'static str, Vec<Segment>)> {
     let chain = |points: &[P2], closed: bool| Segment::Spline(Chain::new(through(points, closed)));
     let wave = chain(&[[0.0, 0.0], [30.0, 20.0], [60.0, -10.0], [100.0, 0.0]], false);
