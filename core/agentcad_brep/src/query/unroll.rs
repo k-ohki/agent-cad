@@ -10,7 +10,7 @@
 //! | 1 周する輪が 1 つ（球のふた・円すい） | 足りないほうの縁を、極の 1 点を引き伸ばした線で補う |
 //! | 外形が無い（球やトーラスのほとんど全部） | 両方の縁を、極か、適当な高さの線で補う |
 
-use std::f64::consts::PI;
+use std::f64::consts::{PI, TAU};
 
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -33,9 +33,13 @@ struct View {
     flipped: bool,
     /// 縦に 1 周する輪で縁取られた面（管の輪切り）では、図を 90° 回し、1 周を横に見る
     turned: bool,
+    /// 横に 1 周する間に縦にも 1 周する輪（トーラスに斜めに巻き付く線）では、図を傾けて、輪の始まりと終わりの高さをそろえる。
+    /// 横に 1 進むごとに下げる量
+    lean: f64,
 }
 
 impl View {
+    /// 傾ける前の図の座標。1 周した分をつなぎ直してから傾ける。
     fn place(self, [u, v]: P2) -> P2 {
         let v = if self.flipped { -v } else { v };
         if self.turned {
@@ -46,6 +50,7 @@ impl View {
     }
 
     fn uv(self, [x, y]: P2) -> P2 {
+        let y = y + self.lean * x;
         let [u, v] = if self.turned { [-y, x] } else { [x, y] };
         [u, if self.flipped { -v } else { v }]
     }
@@ -57,6 +62,8 @@ struct Ring {
     at: Vec<P2>,
     number: Vec<usize>,
     turns: i32,
+    /// 縦に何周したか（図を傾けると 0 になる）
+    climbs: i32,
 }
 
 impl Ring {
@@ -82,6 +89,23 @@ impl Ring {
         self
     }
 
+    /// 点 `i` から向き `d` へ出ると、すぐ面の中（輪の左）に入るか。
+    ///
+    /// 面が 1 点でくびれていると、輪は同じ点を 2 回通る。どちらの回の間に開いているかは、前後の辺で決まる。
+    fn opens(&self, i: usize, d: P2, period: f64) -> bool {
+        let n = self.at.len();
+        let around = f64::from(self.turns) * period;
+        // 隣の点への向き。輪の始まりをまたぐときは、1 周した分を直す
+        let toward = |k: usize, by: f64| sub2([self.at[k][0] + by, self.at[k][1]], self.at[i]);
+        let next = toward((i + 1) % n, if i + 1 == n { around } else { 0.0 });
+        let last = toward((i + n - 1) % n, if i == 0 { -around } else { 0.0 });
+        let ahead = |v: P2| cross2(next, v).atan2(dot2(next, v)).rem_euclid(TAU);
+        // 辺に重なる向きへは出られない
+        const APART: f64 = 1e-9;
+        let wide = if ahead(last) < APART { TAU } else { ahead(last) };
+        (APART..wide - APART).contains(&ahead(d))
+    }
+
     fn middle(&self) -> f64 {
         self.at.iter().map(|p| p[1]).sum::<f64>() / self.at.len() as f64
     }
@@ -94,6 +118,9 @@ pub fn near(value: f64, last: f64, period: Option<f64>) -> f64 {
         None => value,
     }
 }
+
+/// 図を何周分ずらして写すか。近い順。
+const LAPS: [f64; 5] = [0.0, 1.0, -1.0, 2.0, -2.0];
 
 /// 図を作るときに要るもの。
 struct Sheet<'a> {
@@ -123,6 +150,7 @@ impl Map {
         let upright = View {
             flipped: face.flipped,
             turned: false,
+            lean: 0.0,
         };
         let mut sheet = Sheet {
             face,
@@ -138,7 +166,8 @@ impl Map {
         let rings =
             |s: &Sheet| -> Vec<Ring> { face.loops.iter().map(|l| s.ring(l, edges, points)).collect() };
         let mut all = rings(&sheet);
-        if sheet.lap.is_some() && !all.is_empty() && all.iter().all(|r| r.turns == 0) {
+        let is_upright = |r: &Ring| r.turns == 0 || r.turns.abs() > 1 && r.climbs.abs() == 1;
+        if sheet.lap.is_some() && !all.is_empty() && all.iter().all(is_upright) {
             sheet.view.turned = true;
             std::mem::swap(&mut sheet.period, &mut sheet.lap);
             sheet.fine = [fine[1], fine[0]];
@@ -157,6 +186,12 @@ impl Map {
                 }
             }
         }
+        if let (Some(period), Some(lap)) = (sheet.period, sheet.lap) {
+            if let Some(r) = all.iter().find(|r| r.turns != 0 && r.climbs != 0) {
+                sheet.view.lean = f64::from(r.climbs) * lap / (f64::from(r.turns) * period);
+                all = rings(&sheet);
+            }
+        }
         // 球やトーラスでは、輪が外形か穴かを向きだけで決める
         let is_closed = sheet.lap.is_some() || sheet.poles.iter().all(Option::is_some);
         let is_sound = |(l, ring): (&Vec<Coedge>, &Ring)| {
@@ -171,6 +206,31 @@ impl Map {
 
     pub fn uv(&self, at: P2) -> P2 {
         self.view.uv(at)
+    }
+
+    /// 縁の辺どうしの交差。辺は、両端のメッシュの点の番号で表す。
+    pub fn crossings(&self) -> Vec<([usize; 2], [usize; 2])> {
+        let mut sides: Vec<[usize; 2]> = Vec::new();
+        for l in &self.loops {
+            sides.extend((0..l.len()).map(|i| [l[i], l[(i + 1) % l.len()]]));
+        }
+        let ends = |s: &[usize; 2]| s.map(|i| self.at[i]);
+        let left = |s: &[usize; 2]| ends(s)[0][0].min(ends(s)[1][0]);
+        let right = |s: &[usize; 2]| ends(s)[0][0].max(ends(s)[1][0]);
+        sides.sort_by(|a, b| left(a).total_cmp(&left(b)));
+        let turn = |a: P2, b: P2, c: P2| cross2(sub2(b, a), sub2(c, a));
+        let mut out = Vec::new();
+        for (i, a) in sides.iter().enumerate() {
+            // 左の端の順に並んでいるので、右の端より先は見なくてよい
+            for b in sides[i + 1..].iter().take_while(|b| left(b) <= right(a)) {
+                let ([p, q], [r, s]) = (ends(a), ends(b));
+                let is_apart = |a: P2, b: P2, c: P2, d: P2| turn(a, b, c) * turn(a, b, d) >= 0.0;
+                if !is_apart(p, q, r, s) && !is_apart(r, s, p, q) {
+                    out.push([a, b].map(|s| s.map(|i| self.number[i])).into());
+                }
+            }
+        }
+        out
     }
 }
 
@@ -200,6 +260,14 @@ impl Sheet<'_> {
             }
             at[i][1] = near(at[i][1], at[i - 1][1], self.lap);
         }
+        let climbs = match self.lap {
+            Some(lap) => {
+                let (first, last) = (at[0][1], at[at.len() - 1][1]);
+                ((near(first, last, self.lap) - first) / lap).round() as i32
+            }
+            None => 0,
+        };
+        at.iter_mut().for_each(|p| p[1] -= self.view.lean * p[0]);
         // 極を引き伸ばした線にも、細かさを守って点を置く
         for i in (1..at.len()).rev().filter(|_| self.period.is_some()) {
             if number[i] == number[i - 1] {
@@ -215,19 +283,24 @@ impl Sheet<'_> {
             Some(period) => ((near(first[0], last[0], self.period) - first[0]) / period).round() as i32,
             None => 0,
         };
-        Ring { at, number, turns }
+        Ring {
+            at,
+            number,
+            turns,
+            climbs,
+        }
     }
 
     /// 本当の縁が図で囲む面積。極を通る輪では `None`。
     fn area<'b>(&self, spans: impl Iterator<Item = Span<'b>>) -> Option<f64> {
         const PIECES: usize = 24;
-        let on = |s: &Span, k: usize| {
-            self.view
-                .place(self.face.surface.uv(s.point(k as f64 / PIECES as f64)))
-        };
-        let mut at: Vec<P2> = spans
-            .flat_map(|s| (0..PIECES).map(|k| on(&s, k)).collect::<Vec<_>>())
-            .collect();
+        let surface = &self.face.surface;
+        let mut at: Vec<P2> = Vec::new();
+        for s in spans {
+            let steps = s.steps(surface, PIECES);
+            let on = steps[..steps.len() - 1].iter();
+            at.extend(on.map(|&k| self.view.place(surface.uv(s.point(k)))));
+        }
         if at.iter().any(|p| self.pole_at(p[1]).is_some()) {
             return None;
         }
@@ -245,7 +318,8 @@ impl Sheet<'_> {
     }
 
     fn pole_at(&self, y: f64) -> Option<usize> {
-        let close = |k: &usize| self.poles[*k].is_some_and(|v| (v - y).abs() < 1e-7);
+        let slack = TOLERANCE / self.face.surface.climb();
+        let close = |k: &usize| self.poles[*k].is_some_and(|v| (v - y).abs() < slack);
         [0, 1].into_iter().find(close)
     }
 
@@ -290,7 +364,6 @@ impl Sheet<'_> {
             loops: vec![],
             view: self.view,
         };
-        const LAPS: [f64; 5] = [0.0, 1.0, -1.0, 2.0, -2.0];
         let (width, height) = (self.period.unwrap_or(0.0), self.lap.unwrap_or(0.0));
         let holes: Vec<Ring> = rest
             .into_iter()
@@ -326,6 +399,9 @@ impl Sheet<'_> {
                 let gap = high.middle() - low.middle();
                 (low, high.shifted([0.0, gap.rem_euclid(lap) - gap]))
             }
+            (None, None, Some(lap)) if free_level(rest, lap).is_none() => self
+                .wall(rest, lap, period, points)
+                .ok_or(Error::Unsupported("穴が入り組んだトーラス"))?,
             (None, None, Some(lap)) => {
                 let low = self.level(rest, lap, period, points)?;
                 let mut high = low.clone().shifted([0.0, lap]);
@@ -354,6 +430,7 @@ impl Sheet<'_> {
                         number: vec![number; at.len()],
                         at,
                         turns,
+                        climbs: 0,
                     })
                 };
                 match (low, high) {
@@ -402,14 +479,89 @@ impl Sheet<'_> {
             number: (first..points.len()).collect(),
             at,
             turns: 1,
+            climbs: 0,
         })
+    }
+
+    /// 穴に邪魔されずに横へ 1 周する線が無いとき: 穴と、1 周先に写った同じ穴を切れ目でつなぎ、横へ続く壁にする。
+    ///
+    /// ```text
+    ///   ╭─╮        ╭─╮        ╭─╮
+    ///  ─┤穴├───────┤穴├───────┤穴├─     壁の上の面が下の縁、下の面が（1 段上の）上の縁になる
+    ///   ╰─╯        ╰─╯        ╰─╯
+    /// ```
+    fn wall(
+        &self,
+        holes: &mut Vec<Ring>,
+        lap: f64,
+        period: f64,
+        points: &mut Vec<P3>,
+    ) -> Option<(Ring, Ring)> {
+        let ahead = |hole: &Ring, j: usize| [hole.at[j][0] + period, hole.at[j][1]];
+        let is_clear = |p: P2, q: P2| {
+            holes.iter().all(|hole| {
+                let n = hole.at.len();
+                (0..n).all(|k| {
+                    // 縦横のどの写しにも当たらないこと
+                    LAPS.iter().all(|i| {
+                        LAPS.iter().all(|j| {
+                            let shift = |c: P2| [c[0] + i * period, c[1] + j * lap];
+                            !segments_cross(p, q, shift(hole.at[k]), shift(hole.at[(k + 1) % n]))
+                        })
+                    })
+                })
+            })
+        };
+        let link = |(h, hole): (usize, &Ring)| {
+            let n = hole.at.len();
+            let gap = |&(i, j): &(usize, usize)| distance2(hole.at[i], ahead(hole, j));
+            let mut pairs: Vec<(usize, usize)> = (0..n).flat_map(|i| (0..n).map(move |j| (i, j))).collect();
+            pairs.sort_by(|a, b| gap(a).total_cmp(&gap(b)));
+            let is_open = |&(i, j): &(usize, usize)| {
+                let (p, q) = (hole.at[i], ahead(hole, j));
+                hole.opens(i, sub2(q, p), period) && hole.opens(j, sub2(p, q), period) && is_clear(p, q)
+            };
+            pairs.into_iter().find(is_open).map(|(i, j)| (h, i, j))
+        };
+        let (h, i, j) = holes.iter().enumerate().find_map(link)?;
+        let hole = holes.swap_remove(h);
+        let cut = self.between(hole.at[i], ahead(&hole, j), points);
+        // 穴の輪は面を左に見る。`from` から `to` までの、始まりを含む点
+        let side = |from: usize, to: usize| {
+            let n = hole.at.len();
+            let count = (to + n - from) % n;
+            (0..=count).map(move |k| (from + k) % n)
+        };
+        let ring = |side: Vec<usize>, cut: Vec<(P2, usize)>, turns: i32| Ring {
+            at: side
+                .iter()
+                .map(|&k| hole.at[k])
+                .chain(cut.iter().map(|c| c.0))
+                .collect(),
+            number: side
+                .iter()
+                .map(|&k| hole.number[k])
+                .chain(cut.iter().map(|c| c.1))
+                .collect(),
+            turns,
+            climbs: 0,
+        };
+        // 右へ 1 周する縁（穴の上側と、切れ目）と、左へ 1 周する縁（穴の下側と、逆向きの切れ目）
+        let back = cut
+            .iter()
+            .rev()
+            .map(|&([x, y], k)| ([x - period, y], k))
+            .collect();
+        let low = ring(side(j, i).collect(), cut, 1);
+        let high = ring(side(i, j).collect(), back, -1).shifted([0.0, lap]);
+        Some((low, high))
     }
 
     /// p から q までの途中の点。長い切れ目は曲面から離れるので、細かく分ける。
     fn between(&self, p: P2, q: P2, points: &mut Vec<P3>) -> Vec<(P2, usize)> {
-        let size = ((q[0] - p[0]) / self.fine[0])
-            .abs()
-            .max(((q[1] - p[1]) / self.fine[1]).abs());
+        let across = q[0] - p[0];
+        let up = q[1] - p[1] + self.view.lean * across;
+        let size = (across / self.fine[0]).abs().max((up / self.fine[1]).abs());
         let n = size.ceil().max(1.0) as usize;
         let step = |i: usize| {
             let s = i as f64 / n as f64;
@@ -437,6 +589,7 @@ impl Sheet<'_> {
             at: vec![],
             number: vec![],
             turns: 0,
+            climbs: 0,
         };
         // 下は右へ、上は左へ 1 周する。始まりの点を、最後にもう一度置く
         out.follow(low, i, 0.0, period);
@@ -470,6 +623,7 @@ impl Sheet<'_> {
             at: low.at[..=i].to_vec(),
             number: low.number[..=i].to_vec(),
             turns: low.turns,
+            climbs: 0,
         };
         let add = |out: &mut Ring, (p, k): (P2, usize)| {
             out.at.push(p);
@@ -543,20 +697,45 @@ fn sight(a: &Ring, b: &Ring, walls: &[&Ring], period: f64) -> Option<(usize, usi
     };
     let (i, j) = pairs.find(|&(i, j)| {
         let (p, q) = (a.at[i], [b.at[j][0] + lap(i, j), b.at[j][1]]);
-        p[1] < q[1] && !walls.iter().any(|r| crosses(p, q, r))
+        p[1] < q[1]
+            && a.opens(i, sub2(q, p), period)
+            && b.opens(j, sub2(p, q), period)
+            && !walls.iter().any(|r| crosses(p, q, r))
     })?;
     Some((i, j, lap(i, j)))
 }
 
-/// 2 つの線分が、端以外で交わるか触れるか。
+/// 2 つの線分が、端以外で交わるか触れるか。一直線に並んで重なるときも含む。
 fn segments_cross(p: P2, q: P2, r: P2, s: P2) -> bool {
-    let turn = |a: P2, b: P2, c: P2| cross2(sub2(b, a), sub2(c, a));
-    let (a, b) = (turn(p, q, r), turn(p, q, s));
-    let (c, d) = (turn(r, s, p), turn(r, s, q));
+    /// 丸めの誤差で説明できる離れ
+    const APART: f64 = 1e-9;
     if [p, q].iter().any(|e| *e == r || *e == s) {
         return false;
     }
-    a * b <= 0.0 && c * d <= 0.0 && (a != b || c != d)
+    // 総当たりで調べることもあるので、離れていればすぐ答える
+    let is_past = |a: f64, b: f64| a + APART < b;
+    let is_apart =
+        |k: usize| is_past(p[k].max(q[k]), r[k].min(s[k])) || is_past(r[k].max(s[k]), p[k].min(q[k]));
+    if is_apart(0) || is_apart(1) {
+        return false;
+    }
+    // 線 ab から見た点 c の側。乗っていれば 0
+    let side = |a: P2, b: P2, c: P2| {
+        let turn = cross2(sub2(b, a), sub2(c, a));
+        match turn.abs() < APART * distance2(a, b) {
+            true => 0.0,
+            false => turn.signum(),
+        }
+    };
+    let (a, b) = (side(p, q, r), side(p, q, s));
+    let (c, d) = (side(r, s, p), side(r, s, q));
+    // 短いほうの線を延ばして見ると、ずれが大きく見える。どちらかの線から見て乗っていればよい
+    if [a, b] == [0.0; 2] || [c, d] == [0.0; 2] {
+        let along = |e: P2| dot2(sub2(e, p), sub2(q, p));
+        let (from, to) = (along(r).min(along(s)), along(r).max(along(s)));
+        return to >= 0.0 && from <= along(q);
+    }
+    a * b <= 0.0 && c * d <= 0.0
 }
 
 /// 点が輪の中にあるか（横切りの偶奇）。

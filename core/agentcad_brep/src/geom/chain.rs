@@ -445,6 +445,18 @@ impl Chain {
         self.solve(f, |x| (dot2(self.point(x), n) - level).abs())
     }
 
+    /// 直線 `n·p = level` に、ある長さにわたって重なる所が、点 `center` から `reach` 以内にあるか。
+    pub fn runs_along(&self, n: P2, level: f64, center: P2, reach: f64) -> bool {
+        (0..self.count()).map(|i| self.cubic(i).0).any(|p| {
+            // まっすぐなベジェは、両端の間から出ない
+            let (from, to) = (p[0], p[3]);
+            let along = sub2(to, from);
+            let s = dot2(sub2(center, from), along) / dot2(along, along).max(1e-300);
+            p.iter().all(|&c| (dot2(c, n) - level).abs() < TOLERANCE)
+                && distance2(along2(from, along, s.clamp(0.0, 1.0)), center) <= reach
+        })
+    }
+
     /// 2 次の曲線 `|a·p + b|² = 1`（a は 2 × 2 の行）を通る x。`size` は、左辺の 1 からのずれを長さに直す倍率。
     pub fn on_conic(&self, a: [P2; 2], b: P2, size: f64) -> Vec<f64> {
         let f = |c: Cubic| {

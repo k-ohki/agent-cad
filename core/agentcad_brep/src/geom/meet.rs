@@ -10,6 +10,9 @@ use super::{
 use crate::error::{Error, Result};
 use crate::math::*;
 
+/// 曲面の一部だけが、もう片方と同じ曲面になる組。
+pub(super) const PARTLY_SAME: Error = Error::Unsupported("スプラインの面が途中まで重なる形");
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Meet {
     /// 同じ曲面。`aligned` は法線の向きも同じか
@@ -64,7 +67,7 @@ pub fn known(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
         (Surface::Cylinder(a), Surface::Cylinder(b)) => return Ok(cylinders(a, b, near)),
         _ => {}
     }
-    if let Some(found) = coaxial::meet(a, b, near) {
+    if let Some(found) = coaxial::meet(a, b, near)? {
         return Ok(Some(found));
     }
     let curves = match (a, b) {
@@ -85,7 +88,7 @@ pub fn known(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
             plane_along_revolved(p, r)
         }
         (Surface::Plane(p), Surface::Extruded(e)) | (Surface::Extruded(e), Surface::Plane(p)) => {
-            Some(plane_and_extruded(p, e, near))
+            Some(plane_and_extruded(p, e, near)?)
         }
         (Surface::Cylinder(c), Surface::Extruded(e)) | (Surface::Extruded(e), Surface::Cylinder(c)) => {
             cylinder_beside_extruded(c, e, near)
@@ -187,7 +190,7 @@ fn plane_along_revolved(plane: &Plane, surface: &Revolved) -> Option<Vec<Curve>>
     })
 }
 
-fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Vec<Curve> {
+fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Result<Vec<Curve>> {
     let (n, f) = (plane.0.z, &wall.frame);
     let lean = dot(n, f.z);
     if near.is_parallel(lean.abs()) {
@@ -196,10 +199,13 @@ fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Vec<Curve> 
         let size = norm2(flat);
         let foot = along(near.center, n, -plane.height(near.center));
         let foot = along(foot, f.z, -dot(sub(foot, f.origin), f.z));
-        let on = wall
-            .chain
-            .on_line(flat.map(|v| v / size), dot(n, sub(foot, f.origin)) / size);
-        return on.into_iter().map(|x| wall.upright(x)).collect();
+        let (across, level) = (flat.map(|v| v / size), dot(n, sub(foot, f.origin)) / size);
+        let [x, y, _] = f.local(near.center);
+        if wall.chain.runs_along(across, level, [x, y], near.reach) {
+            return Err(PARTLY_SAME);
+        }
+        let on = wall.chain.on_line(across, level);
+        return Ok(on.into_iter().map(|x| wall.upright(x)).collect());
     }
     // 制御点を、掃いた向きに平面の上へ移す
     let place = |p: P2| {
@@ -212,7 +218,7 @@ fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Vec<Curve> 
         let [x, y, _] = on.local(place(p));
         [x, y]
     });
-    vec![Curve::Spline(Box::new(Spline { plane: on, chain }))]
+    Ok(vec![Curve::Spline(Box::new(Spline { plane: on, chain }))])
 }
 
 /// 通り道の平面に平行な平面。ほかの平面では `None`。
@@ -276,10 +282,7 @@ fn extruded_side_by_side(a: &Extruded, b: &Extruded, near: Near) -> Result<Optio
             aligned: dot(a.normal(p), b.normal(p)) > 0.0,
         }));
     }
-    let at = a
-        .chain
-        .meets(&other)
-        .ok_or(Error::Unsupported("スプラインの面が途中まで重なる形"))?;
+    let at = a.chain.meets(&other).ok_or(PARTLY_SAME)?;
     Ok(Some(Along(at.into_iter().map(|(x, _)| a.upright(x)).collect())))
 }
 

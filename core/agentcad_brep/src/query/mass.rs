@@ -10,7 +10,7 @@
 
 use std::f64::consts::TAU;
 
-use super::locate::{Patch, Place};
+use super::locate::{fans, poles, rings, Patch, Place, Span};
 use super::unroll::near;
 use crate::geom::{Curve, Surface};
 use crate::math::*;
@@ -41,8 +41,8 @@ pub fn shell_volume(body: &Body, shell: &[FaceId], exact: bool) -> f64 {
 fn flux(body: &Body, id: FaceId, from: P3, exact: bool) -> f64 {
     let face = &body.faces()[id.index()];
     let surface = &face.surface;
-    let along_edge = |c: &Coedge| {
-        let e = body.edge(c.edge);
+    let poles = poles(surface);
+    let along_edge = |e: Span, forward: bool| {
         let at = |t: f64| {
             let (p, dp) = e.curve.passing(t);
             let uv = surface.uv(p);
@@ -57,15 +57,19 @@ fn flux(body: &Body, id: FaceId, from: P3, exact: bool) -> f64 {
                 let slack = 1e-12 * (0..=8).map(size).fold(top, f64::max);
                 careful_integral(&e.curve.pieces(e.range), &at, slack)
             }
-            None => measured(surface, &e.curve, e.range, exact, at),
+            None => measured(surface, e.curve, e.range, exact, at),
         };
-        if c.forward {
+        if forward {
             around
         } else {
             -around
         }
     };
-    let rim: f64 = face.loops.iter().flatten().map(along_edge).sum();
+    let along_edges = |c: &Coedge| {
+        let parts = body.span(c.edge).between_poles(&poles).into_iter();
+        parts.map(|e| along_edge(e, c.forward)).sum::<f64>()
+    };
+    let rim: f64 = face.loops.iter().flatten().map(along_edges).sum();
     rim + if face.flipped { -1.0 } else { 1.0 } * around_top(body, id, from)
 }
 
@@ -74,33 +78,26 @@ fn around_top(body: &Body, id: FaceId, from: P3) -> f64 {
     let face = &body.faces()[id.index()];
     let surface = &face.surface;
     let Some(top) = surface.poles()[1] else { return 0.0 };
-    let pole = surface.point([0.0, top]);
     let across = |range: (f64, f64)| {
         let step = |k: u32| range.0 + (range.1 - range.0) * f64::from(k) / 8.0;
         let pieces: Vec<(f64, f64)> = (0..8).map(|k| (step(k), step(k + 1))).collect();
         integral(&pieces, |u| surface.below(from, [u, top]))
     };
-    match Patch::new(body, id).locate(pole) {
+    match Patch::new(body, id).locate(surface.point([0.0, top])) {
         Place::In => return across((0.0, TAU)),
         Place::Out => return 0.0,
         Place::On => {}
     }
     // 縁が極を通る: 入ってきた縦の線から、出ていく縦の線まで
+    let rings = rings(body, face, &poles(surface));
     let mut out = 0.0;
-    for l in &face.loops {
-        for (i, &c) in l.iter().enumerate() {
-            let (inward, outward) = (body.run(c), body.run(l[(i + 1) % l.len()]));
-            if distance(inward.ends[1], pole) < TOLERANCE {
-                let (a, b) = (
-                    surface.uv(inward.point(0.9))[0],
-                    surface.uv(outward.point(0.1))[0],
-                );
-                // 外から見て左が面。裏返しの面では、曲面の法線の側から見ると右になる
-                let (from, to) = if face.flipped { (a, b) } else { (b, a) };
-                let width = (to - from).rem_euclid(TAU);
-                out += across((from, from + if width < 1e-9 { TAU } else { width }));
-            }
-        }
+    for (from, wide) in rings.iter().flat_map(|ring| fans(surface, ring, true)) {
+        // 外から見て左が面。裏返しの面では、曲面の法線の側から見ると右、つまり扇形の残りになる
+        out += match face.flipped {
+            false => across((from, from + wide)),
+            true if wide == TAU => across((0.0, TAU)),
+            true => across((from + wide, from + TAU)),
+        };
     }
     out
 }
@@ -196,13 +193,16 @@ fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
         l.iter().map(table).collect()
     };
     let tables: Vec<Vec<Vec<P2>>> = face.loops.iter().map(lifted).collect();
-    let winds = |t: &Vec<Vec<P2>>| match (t.first().and_then(|e| e.first()), t.last().and_then(|e| e.last()))
-    {
-        (Some(a), Some(b)) => (a[0] - b[0]).abs() > 1.0,
-        _ => false,
+    // 輪が 1 周する間に進む (横, 縦)
+    let gone = |t: &Vec<Vec<P2>>| match (t.first().and_then(|e| e.first()), t.last().and_then(|e| e.last())) {
+        (Some(a), Some(b)) => sub2(*b, *a),
+        _ => [0.0; 2],
     };
     // 横に 1 周する輪があれば v を、無ければ u をつないだ値で足す（つないだ値は、1 周すると元に戻らないため）
-    let sideways = tables.iter().any(winds);
+    let around = tables.iter().map(gone).find(|by| by[0].abs() > 1.0);
+    let sideways = around.is_some();
+    // 斜めに巻き付く輪では、測り始めの高さも同じ傾きで上げる。どこから 1 周しても、同じ値になる
+    let lean = around.map_or(0.0, |[u, v]| (v / lap).round() * lap / u);
     let (mut area, mut total) = (0.0, 0.0);
     for (l, tables) in face.loops.iter().zip(&tables) {
         for (c, table) in l.iter().zip(tables) {
@@ -228,7 +228,7 @@ fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
             area += sum(&|t| {
                 let (u, v, du, dv) = at(t);
                 if sideways {
-                    -v * du
+                    (lean * u - v) * du
                 } else {
                     u * dv
                 }
@@ -237,7 +237,11 @@ fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
                 let (u, v, du, dv) = at(t);
                 let below = surface.below(from, [u, v]);
                 if sideways {
-                    -below * du
+                    let start = match lean == 0.0 {
+                        true => 0.0,
+                        false => surface.below(from, [u, lean * u]),
+                    };
+                    (start - below) * du
                 } else {
                     let grows = surface.below(from, [u, v + lap]) - below;
                     -(below - grows * v / lap) * du + surface.laps(from, u) / lap * dv

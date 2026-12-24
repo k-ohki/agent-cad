@@ -9,13 +9,14 @@
 //! 「外形と、その中の穴」を探すのではなく、「すぐ下の輪」をつなぐので、外形の無い円筒の帯も同じ手順で済む。
 
 use std::collections::HashMap;
-use std::f64::consts::TAU;
+use std::f64::consts::{PI, TAU};
 
 use super::board::{Board, Cell, Half, Lines};
 use crate::error::{Error, Result};
 use crate::geom::Surface;
 use crate::math::*;
-use crate::query::locate::{Hit, Span};
+use crate::query::locate::{between_poles, fans_out, poles, Hit, Span};
+use crate::query::unroll::difference;
 
 pub fn cut(board: &Board) -> Result<Vec<Cell>> {
     let mut out = Vec::new();
@@ -58,9 +59,13 @@ fn arrange(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<(Vec
         return Ok(vec![(vec![], surface.point([0.0, 0.0]))]); // まるごとの球やトーラス
     }
     let loops = trace(lines, surface, halves)?;
+    let poles = poles(surface);
     let shape: Vec<Vec<Span>> = loops
         .iter()
-        .map(|l| l.iter().map(|&h| lines.span(h).0).collect())
+        .map(|l| {
+            let ring: Vec<Span> = l.iter().map(|&h| lines.span(h).0).collect();
+            between_poles(&ring, &poles)
+        })
         .collect();
     let heights = match surface.lap() {
         Some(_) => shape
@@ -73,6 +78,7 @@ fn arrange(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<(Vec
         surface,
         loops: &shape,
         heights,
+        poles,
     };
     // 最後の 1 つは、下の極。縁が通らない極は 1 つのセルにしか入らないので、極が見える輪はどれも同じ組になる
     let pole = loops.len();
@@ -233,6 +239,8 @@ struct View<'a> {
     loops: &'a [Vec<Span<'a>>],
     /// 縦にも 1 周する曲面だけ: 縁ごとの高さの表
     heights: Vec<Vec<Vec<f64>>>,
+    /// 極の点
+    poles: Vec<P3>,
 }
 
 /// 縁の上の点 p で、どれだけ右（u の増える向き）へ進んでいるか（−1〜1）。
@@ -270,7 +278,7 @@ impl View<'_> {
             hits.clear();
             for span in spans {
                 let first = hits.len();
-                span.hits(surface, p, right, &mut hits, &mut corners);
+                span.hits(surface, &self.poles, (p, right), &mut hits, &mut corners);
                 // ほかの縁がすぐそばにある（接する角の近く）と、どちらが先か決まらない
                 let is_own = own.is_some_and(|o| std::ptr::eq(o.curve, span.curve));
                 let close = |h: &Hit| {
@@ -333,23 +341,8 @@ impl View<'_> {
 
     /// 向き u で極に着いたとき、そこを縁取る輪。縁が極を通ると、極のまわりは扇形に分かれて、別々のセルに入る。
     fn at_pole(&self, u: f64, up: bool) -> Option<usize> {
-        let surface = self.surface;
-        let v = surface.poles()[usize::from(up)]?;
-        let pole = surface.point([0.0, v]);
-        let angle = |s: &Span, k: f64| surface.uv(s.point(k))[0];
-        self.loops.iter().position(|spans| {
-            (0..spans.len()).any(|i| {
-                let (inward, outward) = (&spans[i], &spans[(i + 1) % spans.len()]);
-                if distance(inward.ends[1], pole) > TOLERANCE {
-                    return false;
-                }
-                // 内側は左なので、下の極では入った線から右へ、上の極では左へ、出る線まで
-                let (a, b) = (angle(inward, 0.99), angle(outward, 0.01));
-                let (from, to) = if up { (b, a) } else { (a, b) };
-                let wide = (to - from).rem_euclid(TAU);
-                wide < 1e-6 || (u - from).rem_euclid(TAU) < wide
-            })
-        })
+        let mut rings = self.loops.iter();
+        rings.position(|ring| fans_out(self.surface, ring, up, u) == Some(true))
     }
 
     /// 輪 i の、右へ進む縁から上を見る。
@@ -496,22 +489,34 @@ pub fn trace(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<Ve
             let (span, _) = lines.span(h);
             distance(span.point(0.5), span.ends[0])
         };
-        let shortest = out.iter().map(|&o| size(o)).fold(size(h.twin()), f64::min);
-        let reach = shortest * 0.02;
-        let back = heading(h.twin(), reach);
-        // 来た道を引き返すのは最後
-        let turn = |o: Half| {
-            if o == h.twin() {
-                TAU
-            } else {
-                (back - heading(o, reach)).rem_euclid(TAU)
+        // b から a へ、左回りに測った角度（−π〜π）。曲がった線の向きは測る所で変わるので、比べる線はどれも同じ長さだけ
+        // 進んだ所で測る。ほとんど同じ向き（接して出る 2 本）なら、その 2 本だけで、なるべく遠くで比べ直す
+        let nearest = 0.02 * out.iter().map(|&o| size(o)).fold(size(h.twin()), f64::min);
+        let angle = |a: Half, b: Half| {
+            const ALIKE: f64 = 0.02;
+            let at = |reach: f64| difference(heading(a, reach), heading(b, reach), Some(TAU));
+            match at(nearest) {
+                rough if rough.abs() < ALIKE => at(0.02 * size(a).min(size(b))),
+                rough => rough,
             }
         };
-        out.iter()
-            .copied()
-            .map(|o| (turn(o), o))
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, o)| o)
+        let back = h.twin();
+        // 来た道から、右回りに測った角度。引き返すのは最後
+        let turn = |o: Half| match o == back {
+            true => TAU,
+            false => angle(back, o).rem_euclid(TAU),
+        };
+        let mut all: Vec<(f64, Half)> = out.iter().map(|&o| (turn(o), o)).collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let first = all.into_iter().reduce(|best, o| {
+            // 角度が近いのに順番が逆なら、2 本を直に比べたほうを信じる
+            let is_close = o.1 != back && o.0 - best.0 < PI / 2.0;
+            match is_close && angle(o.1, best.1) > 0.0 {
+                true => o,
+                false => best,
+            }
+        });
+        first.map(|(_, o)| o)
     };
     let mut used: HashMap<Half, bool> = halves.iter().map(|&h| (h, false)).collect();
     let mut out = Vec::new();

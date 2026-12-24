@@ -4,11 +4,13 @@
 //! 数え始めが決まらないので、最初に当たった縁のどちら側にいるかで決める。立体の中かどうかは、
 //! 半直線を飛ばして最初に当たった面の表裏で決める。どちらも、曲面の種類を知らずに書ける。
 
+use std::f64::consts::TAU;
+
 use super::unroll::difference;
 use crate::error::{Error, Result};
 use crate::geom::{Crossings, Curve, Surface};
 use crate::math::*;
-use crate::topo::{Body, Coedge, FaceId};
+use crate::topo::{Body, Coedge, Face, FaceId};
 
 /// 縁の一部。曲線を `range.0` から `range.1` へ進む（減る向きでもよい）。端の座標は頂点のものを使い、隣と必ずそろえる。
 #[derive(Clone, Debug)]
@@ -29,7 +31,7 @@ pub struct Hit {
     pub rightward: bool,
 }
 
-impl Span<'_> {
+impl<'a> Span<'a> {
     pub fn point(&self, s: f64) -> P3 {
         self.curve.point(self.range.0 + (self.range.1 - self.range.0) * s)
     }
@@ -43,6 +45,91 @@ impl Span<'_> {
         self.curve.ahead(self.range, t) <= (self.range.1 - self.range.0).abs()
             && self.curve.ahead(self.range, t) >= 0.0
             && distance(self.curve.point(t), p) < TOLERANCE
+    }
+
+    /// 途中で通る極の所（0〜1、進む順）。
+    fn passes(&self, poles: &[P3]) -> Vec<f64> {
+        let length = (self.range.1 - self.range.0).abs();
+        let on = |&pole: &P3| {
+            let t = self.curve.parameter(pole);
+            let s = self.curve.ahead(self.range, t) / length;
+            let is_inside = s > 0.0 && s < 1.0 && self.ends.iter().all(|&e| distance(e, pole) > TOLERANCE);
+            (is_inside && distance(self.curve.point(t), pole) < TOLERANCE).then_some(s)
+        };
+        let mut out: Vec<f64> = poles.iter().filter_map(on).collect();
+        out.sort_by(f64::total_cmp);
+        out
+    }
+
+    /// 極で区切った縁。極に着く端は、ほんの少し手前で止める（`ends` は極のまま）。
+    ///
+    /// 極では横の位置 u が決まらない。手前で止めれば、どの縁の u も端まで決まり、極のまわりに残る扇形（[`fans_out`]）と
+    /// ぴったりつながる。
+    pub fn between_poles(&self, poles: &[P3]) -> Vec<Self> {
+        /// 極から離しておく長さ。近すぎると、座標の丸めが u の大きなずれになる。離れたことによる体積の誤差は、この 3 乗ほど
+        const GAP: f64 = 1e3 * TOLERANCE;
+        let is_pole = |p: P3| poles.iter().any(|&o| distance(o, p) < TOLERANCE);
+        if poles.is_empty() {
+            return vec![self.clone()];
+        }
+        let t = |s: f64| self.range.0 + (self.range.1 - self.range.0) * s;
+        let stops: Vec<(f64, P3)> = std::iter::once((0.0, self.ends[0]))
+            .chain(self.passes(poles).into_iter().map(|s| (s, self.point(s))))
+            .chain([(1.0, self.ends[1])])
+            .collect();
+        let part = |w: &[(f64, P3)]| {
+            let ((a, p), (b, q)) = (w[0], w[1]);
+            let middle = (a + b) / 2.0;
+            let clear = |from: f64, pole: P3| {
+                let off = |k: f64| distance(self.point(from + (middle - from) * k), pole) - GAP;
+                match is_pole(pole) && off(1.0) > 0.0 {
+                    true => from + (middle - from) * bisect(off, 0.0, 1.0, true),
+                    false => from,
+                }
+            };
+            Span {
+                curve: self.curve,
+                range: (t(clear(a, p)), t(clear(b, q))),
+                ends: [p, q],
+            }
+        };
+        stops.windows(2).map(part).collect()
+    }
+
+    /// `pieces` 等分に、曲面 `surface` の上で横の向きが急に変わる所を足した分け方（0〜1。両端も入る）。
+    ///
+    /// 縁が極のすぐそばを通ると、u は短い間に半周ほど回る。1 歩で回る角度が大きいと、どちら回りかを取り違える。
+    pub fn steps(&self, surface: &Surface, pieces: usize) -> Vec<f64> {
+        /// 1 歩で回ってよい角度（rad）
+        const TURN: f64 = 1.0;
+        let even = |k: usize| k as f64 / pieces as f64;
+        if surface.poles() == [None, None] || surface.period().is_none() {
+            return (0..=pieces).map(even).collect();
+        }
+        let poles = poles(surface);
+        let is_pole = |p: P3| poles.iter().any(|&o| distance(o, p) < TOLERANCE);
+        let at = |s: f64| (s, self.point(s));
+        let mut stops: Vec<f64> = (1..=pieces).map(even).chain(self.passes(&poles)).collect();
+        stops.sort_by(f64::total_cmp);
+        let mut out = vec![0.0];
+        let mut from = at(0.0);
+        for stop in stops {
+            // まだ見ていない、先の点の山
+            let mut ahead = vec![at(stop)];
+            while let Some(&to) = ahead.last() {
+                let turn = difference(surface.uv(to.1)[0], surface.uv(from.1)[0], surface.period());
+                // 極では u が決まらない
+                let is_known = !is_pole(from.1) && !is_pole(to.1);
+                if is_known && turn.abs() > TURN && distance(from.1, to.1) > TOLERANCE {
+                    ahead.push(at((from.0 + to.0) / 2.0));
+                } else {
+                    out.push(to.0);
+                    from = to;
+                    ahead.pop();
+                }
+            }
+        }
+        out
     }
 
     pub fn bounds(&self) -> Bounds {
@@ -96,9 +183,19 @@ impl Span<'_> {
     /// p を通る縦の線との交わり。折り返しの無い区間に分け、両端がちょうど線の上でも片側に数える。
     ///
     /// `corners` には、始まりの点と折り返す点を足す。縦の線がここをかすめると、縁に当たったかどうかが丸めで決まってしまう。
-    pub fn hits(&self, surface: &Surface, p: P3, right: P3, out: &mut Vec<Hit>, corners: &mut Vec<P3>) {
+    ///
+    /// 極 `poles` にはどの縦の線も集まるので、そこに着く縁は横切りに数えない。極のまわりは [`fans_out`] が見分ける。
+    pub fn hits(
+        &self,
+        surface: &Surface,
+        poles: &[P3],
+        (p, right): (P3, P3),
+        out: &mut Vec<Hit>,
+        corners: &mut Vec<P3>,
+    ) {
         let side = |q: P3| dot(sub(q, p), right);
-        let mut from = (self.range.0, side(self.ends[0]));
+        let is_pole = |q: P3| poles.iter().any(|&o| distance(o, q) < TOLERANCE);
+        let mut from = (self.range.0, side(self.ends[0]), is_pole(self.ends[0]));
         corners.push(self.ends[0]);
         if self.curve.is_beside(p, right) {
             return;
@@ -106,10 +203,11 @@ impl Span<'_> {
         let turns = self.turns(right).map(|t| (t, self.curve.point(t)));
         let stops = turns.map(|(t, q)| {
             corners.push(q);
-            (t, side(q))
+            (t, side(q), is_pole(q))
         });
-        for to in stops.chain([(self.range.1, side(self.ends[1]))]) {
-            if (from.1 >= 0.0) != (to.1 >= 0.0) {
+        for to in stops.chain([(self.range.1, side(self.ends[1]), is_pole(self.ends[1]))]) {
+            // 折り返しの無い区間が極に着くなら、区間の全部が片側にある
+            if !from.2 && !to.2 && (from.1 >= 0.0) != (to.1 >= 0.0) {
                 let t = match self.curve {
                     Curve::Line { .. } => from.0 + (to.0 - from.0) * from.1 / (from.1 - to.1),
                     _ => bisect(|t| side(self.curve.point(t)), from.0, to.0, to.1 >= 0.0),
@@ -127,6 +225,52 @@ impl Span<'_> {
     }
 }
 
+/// 続いた縁を、極で区切る。
+pub fn between_poles<'a>(ring: &[Span<'a>], poles: &[P3]) -> Vec<Span<'a>> {
+    ring.iter().flat_map(|s| s.between_poles(poles)).collect()
+}
+
+/// 面の輪を、極で区切ったもの。
+pub fn rings<'a>(body: &'a Body, face: &Face, poles: &[P3]) -> Vec<Vec<Span<'a>>> {
+    let ring = |l: &Vec<Coedge>| l.iter().flat_map(|&c| body.run(c).between_poles(poles)).collect();
+    face.loops.iter().map(ring).collect()
+}
+
+/// 曲面の極の点。
+pub fn poles(surface: &Surface) -> Vec<P3> {
+    let at = surface.poles().into_iter().flatten();
+    at.map(|v| surface.point([0.0, v])).collect()
+}
+
+/// 縁が下の極（`up` なら上の極）を通ると、極のまわりは扇形に分かれる。輪の左にある扇形の、(始まりの向き, 広さ)。
+///
+/// `ring` は、極で区切った輪（[`Span::between_poles`]）。
+pub fn fans(surface: &Surface, ring: &[Span], up: bool) -> Vec<(f64, f64)> {
+    let Some(v) = surface.poles()[usize::from(up)] else {
+        return vec![];
+    };
+    let pole = surface.point([0.0, v]);
+    let angle = |s: &Span, k: f64| surface.uv(s.point(k))[0];
+    let fan = |(i, inward): (usize, &Span)| {
+        if distance(inward.ends[1], pole) > TOLERANCE {
+            return None;
+        }
+        // 下の極では入った線から右へ、上の極では左へ、出る線まで
+        let (a, b) = (angle(inward, 1.0), angle(&ring[(i + 1) % ring.len()], 0.0));
+        let (from, to) = if up { (b, a) } else { (a, b) };
+        // 同じ向きへ引き返すなら、極のまわり全部
+        let wide = (to - from).rem_euclid(TAU);
+        Some((from, if wide < 1e-6 { TAU } else { wide }))
+    };
+    ring.iter().enumerate().filter_map(fan).collect()
+}
+
+/// 極のまわりの向き u が、輪の左にあるか。輪が極を通らなければ `None`。
+pub fn fans_out(surface: &Surface, ring: &[Span], up: bool, u: f64) -> Option<bool> {
+    let fans = fans(surface, ring, up);
+    (!fans.is_empty()).then(|| fans.iter().any(|(from, wide)| (u - from).rem_euclid(TAU) < *wide))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
     In,
@@ -140,6 +284,9 @@ pub struct Patch<'a> {
     pub surface: &'a Surface,
     pub flipped: bool,
     pub spans: Vec<Span<'a>>,
+    /// 極で区切った輪
+    rings: Vec<Vec<Span<'a>>>,
+    poles: Vec<P3>,
     pub bounds: Bounds,
 }
 
@@ -150,14 +297,14 @@ impl<'a> Patch<'a> {
         let spans: Vec<Span> = coedges.map(|&c| body.run(c)).collect();
         // 縦の線がまっすぐな曲面では、面は縁（と極）の箱に収まる
         let mut bounds = spans.iter().fold(Bounds::EMPTY, |b, s| b.join(&s.bounds()));
+        let poles = poles(&face.surface);
         match face.surface.bounds() {
             Some(whole) => bounds = whole,
-            None => {
-                let poles = face.surface.poles().into_iter().flatten();
-                poles.for_each(|v| bounds.include(face.surface.point([0.0, v])));
-            }
+            None => poles.iter().for_each(|&p| bounds.include(p)),
         }
         Patch {
+            rings: rings(body, face, &poles),
+            poles,
             surface: &face.surface,
             flipped: face.flipped,
             spans,
@@ -182,14 +329,8 @@ impl<'a> Patch<'a> {
     /// 縦の線を下（無ければ上）へたどって最初に当たる縁の、内側にいるか。
     fn is_inside(&self, p: P3, may_move: bool) -> bool {
         let surface = self.surface;
-        let (right, v) = (surface.rightward(p), surface.uv(p)[1]);
-        let mut hits = Vec::new();
-        let gather = |right: P3, p: P3, hits: &mut Vec<Hit>| {
-            let mut corners = Vec::new();
-            let spans = self.spans.iter();
-            spans.for_each(|s| s.hits(surface, p, right, hits, &mut corners));
-        };
-        gather(right, p, &mut hits);
+        let v = surface.uv(p)[1];
+        let (p, hits) = self.upright(p);
         let [bottom, top] = surface.poles();
         if surface.lap().is_none() && bottom.is_none() && top.is_none() {
             return hits.iter().filter(|h| h.v < v).count() % 2 == 1;
@@ -210,12 +351,15 @@ impl<'a> Patch<'a> {
         if self.spans.is_empty() {
             return true;
         }
+        // 極まで同じ側にある。極を縁が通っていれば、どの扇形に入るか
+        let u = surface.uv(p)[0];
+        if let Some(is_left) = [false, true].into_iter().find_map(|up| self.at_pole(up, u)) {
+            return is_left != self.flipped;
+        }
         if bottom.is_some() && top.is_some() {
-            // 極まで同じ側なので、下の極から、縁に当たる別の縦の線を上へたどる
+            // 下の極から、縁に当たる別の縦の線を上へたどる
             let up = |s: &Span| {
-                let q = s.point(0.5);
-                let mut hits = Vec::new();
-                gather(surface.rightward(q), q, &mut hits);
+                let (_, hits) = self.upright(s.point(0.5));
                 hits.into_iter().min_by(|a, b| a.v.total_cmp(&b.v))
             };
             return self
@@ -225,6 +369,53 @@ impl<'a> Patch<'a> {
                 .is_some_and(|h| h.rightward == self.flipped);
         }
         surface.lap().is_some() && may_move && self.is_inside_sideways(p)
+    }
+
+    /// p のすぐそばの縦の線が縁を横切る所と、その線の通る点。
+    ///
+    /// 縦の線が縁の角や折り返しに重なると、当たったかどうかが丸めで決まる。縁の上に無い点は、どの縁からも `TOLERANCE` より
+    /// 離れているので、それより短いずれなら縁をまたがない。角にかからない線を、その中から選ぶ。極ではどの向きへ動くかで
+    /// 縦の線が決まるので、動く向きも変えて試す。
+    fn upright(&self, p: P3) -> (P3, Vec<Hit>) {
+        // (右, 上) へのずれ
+        const TRIES: [P2; 9] = [
+            [0.0, 0.0],
+            [0.31, 0.0],
+            [-0.31, 0.4],
+            [0.53, 0.2],
+            [-0.53, -0.3],
+            [0.17, -0.6],
+            [-0.17, 0.6],
+            [0.71, 0.3],
+            [-0.71, -0.1],
+        ];
+        let ahead = self.surface.rightward(p);
+        let up = cross(self.surface.normal(p), ahead);
+        let (mut hits, mut corners) = (Vec::new(), Vec::new());
+        let mut at = p;
+        for [x, y] in TRIES {
+            at = along(along(p, ahead, x * TOLERANCE), up, y * TOLERANCE);
+            let right = self.surface.rightward(at);
+            hits.clear();
+            corners.clear();
+            for s in self.rings.iter().flatten() {
+                s.hits(self.surface, &self.poles, (at, right), &mut hits, &mut corners);
+            }
+            let is_pole = |q: P3| self.poles.iter().any(|&o| distance(o, q) < TOLERANCE);
+            let grazes = |&q: &P3| dot(sub(q, at), right).abs() < 0.02 * TOLERANCE && !is_pole(q);
+            if !corners.iter().any(grazes) {
+                break;
+            }
+        }
+        (at, hits)
+    }
+
+    /// 極のまわりの扇形のうち、向き u の所が、輪の左の側か。極を縁が通らなければ `None`。
+    fn at_pole(&self, up: bool, u: f64) -> Option<bool> {
+        let rings = self.rings.iter();
+        rings
+            .filter_map(|ring| fans_out(self.surface, ring, up, u))
+            .reduce(|a, b| a || b)
     }
 
     /// 縦に 1 周しても縁に当たらないとき: 横へ進んで最初に当たる縁を見る。それも無ければ、縁のある縦の線まで横へ移る。
@@ -330,7 +521,10 @@ impl<'a> Scene<'a> {
 pub fn enclosed(body: &Body, id: FaceId, around: &[Coedge]) -> Option<f64> {
     let face = &body.faces()[id.index()];
     let runs = around.iter().map(|&c| body.run(c));
-    let points = runs.flat_map(|s| (0..8).map(move |k| s.point(f64::from(k) / 8.0)));
+    let points = runs.flat_map(|s| {
+        let steps = s.steps(&face.surface, 8);
+        steps[1..].iter().map(|&k| s.point(k)).collect::<Vec<_>>()
+    });
     let points: Vec<P2> = points.map(|p| face.surface.uv(p)).collect();
     let turns = [face.surface.period(), face.surface.lap()];
     // 1 周する向きでは、前の点からの差を足していく
@@ -354,6 +548,7 @@ pub fn is_nested(body: &Body, id: FaceId) -> bool {
     let [outer] = outer[..] else { return false };
     let mut whole = Patch::new(body, id);
     whole.spans = outer.iter().map(|&c| body.run(c)).collect();
+    whole.rings = vec![between_poles(&whole.spans, &whole.poles)];
     holes
         .iter()
         .all(|h| whole.locate(body.edge(h[0].edge).point(0.5)) == Place::In)

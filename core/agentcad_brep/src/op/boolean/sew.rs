@@ -204,7 +204,10 @@ fn join(old: &Lines, seams: &[usize]) -> Result<(Lines, HashMap<usize, Half>)> {
             [a, b] if b == h.twin() => a,
             _ => return None,
         };
-        let same = next.piece != h.piece && old.pieces[h.piece].curve.same(&old.pieces[next.piece].curve);
+        let curve = &old.pieces[h.piece].curve;
+        // くびれから出て戻る線の先は角で、通り抜けられない
+        let is_tip = curve.returns() && distance(curve.point(0.0), old.nodes[old.span(h).1[1]]) < JOINT;
+        let same = next.piece != h.piece && !is_tip && curve.same(&old.pieces[next.piece].curve);
         same.then_some(next)
     };
     let mut lines = Lines::on(old.nodes.clone());

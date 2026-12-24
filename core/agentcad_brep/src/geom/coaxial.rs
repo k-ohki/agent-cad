@@ -3,8 +3,9 @@
 //! 軸を含む平面で切ると、どの面も 1 本の線か円弧になる（母線）。交わりは、母線の交点を軸のまわりに回した円。
 //! 接している所（円筒の端を丸めたトーラスなど）も、平面の中の 2 本の線の話になるので、確かに求まる。
 
-use super::meet::{Meet, Near};
+use super::meet::{Meet, Near, PARTLY_SAME};
 use super::{Chain, Curve, Form, Surface};
+use crate::error::Result;
 use crate::math::*;
 
 /// 曲面がどう回転面に見えるか。
@@ -110,14 +111,22 @@ fn shared_axis(a: &Surface, b: &Surface, near: Near) -> Option<Frame> {
 }
 
 /// 軸を共有していれば、交わり。していなければ `None`。
-pub fn meet(a: &Surface, b: &Surface, near: Near) -> Option<Meet> {
-    let axis = shared_axis(a, b, near)?;
+pub fn meet(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
+    let Some(axis) = shared_axis(a, b, near) else {
+        return Ok(None);
+    };
     let (p, q) = (meridian(a, &axis), meridian(b, &axis));
     if is_same(&p, &q) {
         let on = near_point(a, near.center);
-        return Some(Meet::Same {
+        return Ok(Some(Meet::Same {
             aligned: dot(a.normal(on), b.normal(on)) > 0.0,
-        });
+        }));
+    }
+    if let (Line { at, along }, Smooth(chain)) | (Smooth(chain), Line { at, along }) = (&p, &q) {
+        let ([x, y, z], across) = (axis.local(near.center), [-along[1], along[0]]);
+        if chain.runs_along(across, dot2(*at, across), [x.hypot(y), z], near.reach) {
+            return Err(PARTLY_SAME);
+        }
     }
     let mut at = cross_points(&p, &q);
     // 軸の上の点は、円にならない（触れるだけ）。母線の、曲面でない側（円すいの頂点の向こうなど）も除く
@@ -126,7 +135,7 @@ pub fn meet(a: &Surface, b: &Surface, near: Near) -> Option<Meet> {
         r > TOLERANCE && a.height(p).abs() < TOLERANCE && b.height(p).abs() < TOLERANCE
     });
     let circle = |[r, z]: P2| Curve::circle(&axis.moved_to(along(axis.origin, axis.z, z)), r);
-    Some(Meet::Along(at.into_iter().map(circle).collect()))
+    Ok(Some(Meet::Along(at.into_iter().map(circle).collect())))
 }
 
 /// 曲面の上の、p に近い点。

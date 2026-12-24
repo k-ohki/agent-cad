@@ -4,6 +4,7 @@
 //! 並べ、隣り合う点の間が両方の面に乗っているかを見るだけでよい。例外は、2 つの曲面が接する点で交わりの曲線どうしが
 //! 交差するとき（同じ太さの円筒の直交など）で、その点はここで足す。
 
+use std::collections::HashSet;
 use std::f64::consts::TAU;
 
 use super::board::Board;
@@ -36,6 +37,9 @@ pub fn mark(board: &mut Board) -> Result<()> {
     for sheet in board.sheets.iter_mut().flatten() {
         sheet.marks.sort_unstable();
         sheet.marks.dedup();
+        // 縁とほとんど重なる交線は、盤では縁と同じ線になる。縁をもう一度刻むと、同じ片側が 2 つできる
+        let rim: HashSet<usize> = sheet.rim.iter().map(|h| h.piece).collect();
+        sheet.marks.retain(|piece| !rim.contains(piece));
     }
     Ok(())
 }

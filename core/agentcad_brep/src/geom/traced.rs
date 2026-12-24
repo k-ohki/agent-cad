@@ -343,16 +343,21 @@ pub fn trace(a: &Surface, b: &Surface, lines: &[Curve], center: P3, reach: f64) 
             }
             let curve = follow(&surfaces, p, center, reach)?;
             // くびれからは、ほかの線も出ている
-            seeds.extend(
-                curve
-                    .pinches()
-                    .flat_map(|p| branches(&surfaces, p, 2e-3 * (1.0 + reach))),
-            );
+            for p in curve.pinches() {
+                let out = branches(&surfaces, p, 2e-3 * (1.0 + reach));
+                // X の形なら 4 本。2 本しか無いのは、線に沿って接している所の端で、交線がとがっている
+                if out.len() < 4 {
+                    return Err(TOUCHING);
+                }
+                seeds.extend(out);
+            }
             found.push(curve);
         }
     }
     Ok(found.into_iter().map(|c| Curve::Traced(Box::new(c))).collect())
 }
+
+const TOUCHING: Error = Error::Unsupported("曲面が接しながら交わる形");
 
 /// 曲面の終わりから、これだけ先へ出たら止める。
 const BRINK: f64 = 10.0 * TOLERANCE;
@@ -464,7 +469,6 @@ fn walk(surfaces: &[Surface; 2], seed: P3, sign: f64, center: P3, reach: f64) ->
     const BEND: f64 = 0.12;
     /// くびれの手前の、まっすぐとみなす長さ
     const STRAIGHT: f64 = 1e-4;
-    const TOUCHING: Error = Error::Unsupported("曲面が接しながら交わる形");
     let heading = |p: P3| {
         let t = tangent(surfaces, p);
         (norm(t) > 1e-5).then(|| scale(t, sign / norm(t)))

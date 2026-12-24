@@ -80,12 +80,14 @@ fn loops_are_closed(body: &Body, out: &mut Vec<String>) {
 }
 
 /// エッジが、使われている面の曲面の上にある。
+///
+/// ブーリアンの盤は `JOINT` まで離れた 2 本の線を 1 本にまとめるので、残った線は、消えた線の面から同じだけ離れてよい。
 fn edges_lie_on_faces(body: &Body, out: &mut Vec<String>) {
     for (i, face) in body.faces().iter().enumerate() {
         for c in face.loops.iter().flatten() {
             let e = body.edge(c.edge);
             let off = |k: i32| face.surface.height(e.point(f64::from(k) / 8.0)).abs();
-            if (0..=8).any(|k| off(k) > TOLERANCE) {
+            if (0..=8).any(|k| off(k) > JOINT) {
                 out.push(format!("エッジ {} が面 {i} から離れています", c.edge.0));
             }
         }

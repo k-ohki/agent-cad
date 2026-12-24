@@ -10,12 +10,13 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use super::locate::Span;
 use super::triangulate::triangulate;
 use super::unroll::{difference, Map};
 use crate::error::{Error, Result};
 use crate::geom::Surface;
 use crate::math::*;
-use crate::topo::{Body, Coedge, Edge, Face};
+use crate::topo::{Body, Edge, EdgeId, Face};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mesh {
@@ -28,137 +29,238 @@ pub struct Mesh {
 
 /// `chord` は、本当の曲面からの離れの上限。
 pub fn mesh(body: &Body, chord: f64) -> Result<Mesh> {
-    // 薄い面では、向かい合う縁の折れ線どうしが交差することがある。そのときは、その面の縁だけを細かくしてやり直す
-    const MOST: usize = 8;
-    let mut finer = vec![1; body.edges().len()];
-    let mut beside = vec![None; body.edges().len()];
+    // 薄い面では、向かい合う縁の折れ線どうしが交差することがある。交差した辺だけを割って、やり直す
+    const MOST: usize = 200;
+    let mut cuts = Cuts::even(body, chord);
+    let mut tangled: Vec<&Face> = Vec::new();
     for _ in 0..MOST {
-        match attempt(body, chord, &finer, &beside)? {
+        let lines = cuts.lines();
+        // もつれた面が残っている間は、その面だけを調べ直す
+        tangled = lines.tangled(tangled.into_iter(), chord, &mut cuts)?;
+        if !tangled.is_empty() {
+            continue;
+        }
+        match lines.filled(chord)? {
             Ok(mesh) => return Ok(mesh),
-            Err(tangled) => {
-                let mut by = vec![1; finer.len()];
-                for face in &tangled {
-                    let own = || face.loops.iter().flatten().map(|c| c.edge.index());
-                    let radius = |e: usize| body.edges()[e].curve.radius();
-                    let tightest = own()
-                        .map(radius)
-                        .filter(|&r| r > 0.0)
-                        .fold(f64::INFINITY, f64::min);
-                    // 曲がりの違う 2 本が接していると、同じ割合で細かくしても、接点のそばの交差は消えない。ゆるいほうを
-                    // 余計に細かくする
-                    for e in own() {
-                        by[e] = by[e].max(if radius(e) > 1.01 * tightest { 3 } else { 2 });
-                    }
-                }
-                finer.iter_mut().zip(by).for_each(|(n, by)| *n *= by);
-                for face in tangled {
-                    // 2 本の縁が端で接する三日月形の面は、いくら細かくしても、端のそばで交差する。片方の点を、もう片方の点の
-                    // すぐ横に置く
-                    if let [Some([a, b]), None] =
-                        [face.loops.first(), face.loops.get(1)].map(|l| l.and_then(|l| pair(l)))
-                    {
-                        beside[a.max(b)] = Some(a.min(b));
-                    }
-                }
-            }
+            Err(faces) => tangled = lines.tangled(faces.into_iter(), chord, &mut cuts)?,
         }
     }
     Err(Error::Broken("面を三角形に分けられません".into()))
 }
 
-/// 2 本のエッジだけの輪なら、その 2 本。
-fn pair(l: &[Coedge]) -> Option<[usize; 2]> {
-    match *l {
-        [a, b] if a.edge != b.edge => Some([a.edge.index(), b.edge.index()]),
-        _ => None,
+/// エッジごとの、折れ線にするときに分ける所（0〜1。両端は入らない）。
+struct Cuts<'a> {
+    body: &'a Body,
+    at: Vec<Vec<f64>>,
+    /// どこが粗いのか分からないまま、面の縁を全部割った回数
+    blind: usize,
+}
+
+/// 立体のエッジを折れ線にしたもの。
+struct Lines<'a> {
+    body: &'a Body,
+    /// 頂点の番号は立体の頂点と同じ。その後ろに、エッジの途中の点が続く
+    points: Vec<P3>,
+    edges: Vec<Vec<usize>>,
+}
+
+impl<'a> Cuts<'a> {
+    /// 弦の離れが `chord` に収まるように、等間隔に分ける。
+    fn even(body: &'a Body, chord: f64) -> Cuts<'a> {
+        let sides = body.sides();
+        let cut = |(i, e): (usize, &Edge)| {
+            let around = sides[i].map(|f| &body.faces()[f.index()].surface);
+            let n = if e.curve.radius() == 0.0 {
+                // まっすぐでも、ねじれた面の縁なら割る
+                coarseness(e, 1, around, chord, f64::INFINITY)
+            } else {
+                let turn = (e.range.1 - e.range.0).abs();
+                let n = (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize;
+                n * coarseness(e, n, around, chord, 8.0)
+            };
+            steps(&body.span(EdgeId(i as u32)), n, around)
+        };
+        Cuts {
+            body,
+            at: body.edges().iter().enumerate().map(cut).collect(),
+            blind: 0,
+        }
+    }
+
+    fn lines(&self) -> Lines<'a> {
+        let mut points = self.body.vertices().to_vec();
+        let line = |(e, cuts): (&Edge, &Vec<f64>)| {
+            let first = points.len();
+            points.extend(cuts.iter().map(|&s| e.point(s)));
+            let [a, b] = e.ends.map(|v| v.index());
+            std::iter::once(a).chain(first..points.len()).chain([b]).collect()
+        };
+        let edges = self.body.edges().iter().zip(&self.at).map(line).collect();
+        Lines {
+            body: self.body,
+            points,
+            edges,
+        }
+    }
+
+    /// エッジ `edge` の、`i` 番目の辺を半分に割る。もともとの並びの番号で、うしろから順に渡すこと。
+    fn halve(&mut self, edge: usize, i: usize) {
+        let at = &mut self.at[edge];
+        let from = if i == 0 { 0.0 } else { at[i - 1] };
+        let to = at.get(i).copied().unwrap_or(1.0);
+        at.insert(i, (from + to) / 2.0);
     }
 }
 
-/// メッシュを作ってみる。縁の折れ線がもつれた面があれば、その面を全部返す。
-fn attempt<'a>(
-    body: &'a Body,
-    chord: f64,
-    finer: &[usize],
-    beside: &[Option<usize>],
-) -> Result<std::result::Result<Mesh, Vec<&'a Face>>> {
-    // 頂点の番号は立体の頂点と同じ。その後ろに、エッジの途中の点、面の中の点が続く
-    let mut points = body.vertices().to_vec();
-    let sides = body.sides();
-    let pieces = |(i, e): (usize, &Edge)| {
-        let around = sides[i].map(|f| &body.faces()[f.index()].surface);
-        if e.curve.radius() == 0.0 {
-            // まっすぐでも、ねじれた面の縁なら割る
-            return coarseness(e, 1, around, chord, f64::INFINITY);
-        }
-        let turn = (e.range.1 - e.range.0).abs();
-        let n = (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize;
-        n * coarseness(e, n, around, chord, 8.0) * finer[i]
-    };
-    let mut count: Vec<usize> = body.edges().iter().enumerate().map(pieces).collect();
-    for (i, &by) in beside.iter().enumerate().rev() {
-        if let Some(by) = by {
-            count[by] = count[by].max(count[i]);
-        }
-    }
-    let mut edges: Vec<Vec<usize>> = Vec::with_capacity(count.len());
-    for (i, (e, n)) in body.edges().iter().zip(count).enumerate() {
-        let first = points.len();
-        match beside[i] {
-            Some(by) => {
-                let path = &edges[by];
-                let mut inner = path[1..path.len() - 1].to_vec();
-                if path[0] != e.ends[0].index() {
-                    inner.reverse();
-                }
-                points.extend(
-                    inner
-                        .into_iter()
-                        .map(|k| e.curve.point(e.curve.parameter(points[k])))
-                        .collect::<Vec<_>>(),
-                );
-            }
-            None => points.extend((1..n).map(|i| e.point(i as f64 / n as f64))),
-        }
-        let [a, b] = e.ends.map(|v| v.index());
-        let inner = first..points.len();
-        edges.push(std::iter::once(a).chain(inner).chain([b]).collect());
-    }
-    let mut faces = Vec::with_capacity(body.faces().len());
-    let mut tangled = Vec::new();
-    for face in body.faces() {
+/// 面の縁の辺: (エッジ, その何番目の辺か)
+type Side = (usize, usize);
+
+impl<'a> Lines<'a> {
+    /// 面を平らに広げた図。切れ目や極の点は `points` に足す。
+    fn unrolled(&self, face: &Face, chord: f64, points: &mut Vec<P3>) -> Result<Option<Map>> {
         let surface = &face.surface;
-        let rim = face.loops.iter().flatten().flat_map(|c| &edges[c.edge.index()]);
-        let far = rim.map(|&k| surface.uv(points[k])[1].abs()).fold(0.0, f64::max);
+        Map::unrolled(
+            self.body,
+            face,
+            &self.edges,
+            points,
+            self.fine(face, chord, surface),
+        )
+    }
+
+    /// 辺が (u, v) の向きにまたいでよい長さ。
+    fn fine(&self, face: &Face, chord: f64, surface: &Surface) -> P2 {
+        let rim = face
+            .loops
+            .iter()
+            .flatten()
+            .flat_map(|c| &self.edges[c.edge.index()]);
+        let far = rim
+            .map(|&k| surface.uv(self.points[k])[1].abs())
+            .fold(0.0, f64::max);
         let widest_at = if surface.tallest(chord).is_finite() {
             0.0
         } else {
             far
         };
-        let fine = [surface.widest(chord, widest_at), surface.tallest(chord)];
-        let Some(mut map) = Map::unrolled(body, face, &edges, &mut points, fine)? else {
-            tangled.push(face);
-            continue;
-        };
-        let Some(mut triangles) = triangulate(&map.at, &map.loops) else {
-            tangled.push(face);
-            continue;
-        };
-        if fine[0].is_finite() {
-            let grain = Grain::new(surface, chord, &map);
-            flip_wide(&map, &mut triangles, &grain);
-            split_wide(&mut map, &mut triangles, &grain, &mut points);
-        } else {
-            fatten(&map, &mut triangles, surface);
-        }
-        let mut triangles: Vec<[usize; 3]> = triangles.iter().map(|t| t.map(|i| map.number[i])).collect();
-        // 極の 1 点を引き伸ばした線の上の三角形は、つぶれている
-        triangles.retain(|[a, b, c]| a != b && b != c && c != a);
-        faces.push(triangles);
+        [surface.widest(chord, widest_at), surface.tallest(chord)]
     }
-    Ok(match tangled.is_empty() {
-        true => Ok(Mesh { points, faces, edges }),
-        false => Err(tangled),
-    })
+
+    /// `faces` のうち、縁の折れ線がもつれているもの。もつれている辺は割っておく。
+    fn tangled(
+        &self,
+        faces: impl Iterator<Item = &'a Face>,
+        chord: f64,
+        cuts: &mut Cuts,
+    ) -> Result<Vec<&'a Face>> {
+        let mut out = Vec::new();
+        let mut split: BTreeSet<Side> = BTreeSet::new();
+        let mut is_blind = false;
+        for face in faces {
+            let map = self.unrolled(face, chord, &mut self.points.clone())?;
+            if map
+                .as_ref()
+                .is_some_and(|m| triangulate(&m.at, &m.loops).is_some())
+            {
+                continue;
+            }
+            out.push(face);
+            let own: HashMap<[usize; 2], Side> = face
+                .loops
+                .iter()
+                .flatten()
+                .flat_map(|c| {
+                    let e = c.edge.index();
+                    let pairs = self.edges[e].windows(2).enumerate();
+                    pairs.map(move |(i, w)| ([w[0].min(w[1]), w[0].max(w[1])], (e, i)))
+                })
+                .collect();
+            let crossed = map.map_or(vec![], |m| m.crossings());
+            let known = crossed.into_iter().filter_map(|(a, b)| {
+                let side = |[p, q]: [usize; 2]| own.get(&[p.min(q), p.max(q)]).copied();
+                Some((side(a)?, side(b)?))
+            });
+            let count = split.len();
+            for (a, b) in known {
+                // 長いほうを割る。同じくらいなら両方
+                let [long, short] = [a, b].map(|s| self.length(s));
+                if long > short / 2.0 {
+                    split.insert(a);
+                }
+                if short > long / 2.0 {
+                    split.insert(b);
+                }
+            }
+            if split.len() == count {
+                // 交差は無いのに、向きが逆に見える
+                split.extend(own.into_values());
+                is_blind = true;
+            }
+        }
+        if is_blind {
+            const MOST: usize = 6;
+            cuts.blind += 1;
+            if cuts.blind > MOST {
+                return Err(Error::Broken("面を三角形に分けられません".into()));
+            }
+        }
+        // これより短い辺は、割っても丸めの誤差が見えるだけ
+        if split.iter().any(|&s| self.length(s) < TOLERANCE) {
+            return Err(Error::Broken("面の縁どうしが交差しています".into()));
+        }
+        split.into_iter().rev().for_each(|(e, i)| cuts.halve(e, i));
+        Ok(out)
+    }
+
+    fn length(&self, (e, i): Side) -> f64 {
+        distance(self.points[self.edges[e][i]], self.points[self.edges[e][i + 1]])
+    }
+
+    /// 面の中を三角形で埋める。縁の折れ線がもつれた面があれば、その面を全部返す。
+    fn filled(&self, chord: f64) -> Result<std::result::Result<Mesh, Vec<&'a Face>>> {
+        let mut points = self.points.clone();
+        let mut faces = Vec::with_capacity(self.body.faces().len());
+        let mut tangled = Vec::new();
+        for face in self.body.faces() {
+            let surface = &face.surface;
+            let Some(mut map) = self.unrolled(face, chord, &mut points)? else {
+                tangled.push(face);
+                continue;
+            };
+            let Some(mut triangles) = triangulate(&map.at, &map.loops) else {
+                tangled.push(face);
+                continue;
+            };
+            if self.fine(face, chord, surface)[0].is_finite() {
+                let grain = Grain::new(surface, chord, &map);
+                flip_wide(&map, &mut triangles, &grain);
+                split_wide(&mut map, &mut triangles, &grain, &mut points);
+            } else {
+                fatten(&map, &mut triangles, surface);
+            }
+            let mut triangles: Vec<[usize; 3]> = triangles.iter().map(|t| t.map(|i| map.number[i])).collect();
+            // 極の 1 点を引き伸ばした線の上の三角形は、つぶれている
+            triangles.retain(|[a, b, c]| a != b && b != c && c != a);
+            faces.push(triangles);
+        }
+        Ok(match tangled.is_empty() {
+            true => Ok(Mesh {
+                points,
+                faces,
+                edges: self.edges.clone(),
+            }),
+            false => Err(tangled),
+        })
+    }
+}
+
+/// 縁を n 本に分ける、途中の点（0〜1）。両側のどちらの曲面でも、極のそばで回る向きを取り違えないように足す。
+fn steps(span: &Span, n: usize, around: [&Surface; 2]) -> Vec<f64> {
+    let [a, b] = around.map(|surface| span.steps(surface, n));
+    let mut out = [&a[1..a.len() - 1], &b[1..b.len() - 1]].concat();
+    out.sort_by(f64::total_cmp);
+    out.dedup();
+    out
 }
 
 /// n 本に分けた縁の辺が、両側の曲面の許す長さの何倍か（1〜`most` の整数）。

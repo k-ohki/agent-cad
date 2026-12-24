@@ -399,9 +399,8 @@ fn smooth_shape(dice: &mut Dice, snap: bool) -> Body {
     }
 }
 
-/// 種 `seed` の列の、スプラインの形と、ほかの形の組。
-fn smooth_pairs(seed: u64) -> impl Iterator<Item = (usize, Body, Body)> {
-    let mut dice = Dice(seed * 7919 + 29);
+/// スプラインの形と、ほかの形の組の列。
+fn smooth_pairs(mut dice: Dice) -> impl Iterator<Item = (usize, Body, Body)> {
     (0..).map(move |round| {
         let snap = round % 2 == 0;
         let a = smooth_shape(&mut dice, snap);
@@ -413,9 +412,8 @@ fn smooth_pairs(seed: u64) -> impl Iterator<Item = (usize, Body, Body)> {
     })
 }
 
-/// 種 `seed` の列の、`round` 番目の組。
-fn round_pairs(seed: u64) -> impl Iterator<Item = (usize, Body, Body)> {
-    let mut dice = Dice(seed * 7919 + 13);
+/// 平面と円・円すい・球・輪だけの形の組の列。
+fn round_pairs(mut dice: Dice) -> impl Iterator<Item = (usize, Body, Body)> {
     (0..).map(move |round| {
         let snap = round % 2 == 0;
         let a = round_shape(&mut dice, snap);
@@ -423,21 +421,36 @@ fn round_pairs(seed: u64) -> impl Iterator<Item = (usize, Body, Body)> {
     })
 }
 
-/// メッシュが閉じていて、体積が弦の離れ × 表面積の範囲で合う。
+/// メッシュが閉じていて、体積が合う。
+///
+/// どこも同じ向きに曲がった面では、折れ線と弧の離れの平均は弦の離れの 2/3 なので、体積の差は 2/3 × 弦の離れ × 表面積を超えない。
+/// 差がその半分より大きいときは、細かいメッシュで測り直す。体積の小さな誤りと、粗いメッシュではつぶれる薄い形を見分けられる。
 fn assert_mesh_fits(body: &Body) {
     const CHORD: f64 = 0.02;
-    let mesh = mesh(body, CHORD).unwrap_or_else(|e| panic!("{e}\n{body}"));
-    assert_watertight(&mesh);
-    let (exact, rough) = (volume(body), mesh_volume(&mesh));
-    assert!(
-        (exact - rough).abs() < CHORD * mesh_area(&mesh) + 1e-6,
-        "{exact} {rough}\n{body}"
-    );
+    let exact = volume(body);
+    let measured = |chord: f64| {
+        let mesh = mesh(body, chord).unwrap_or_else(|e| panic!("{e}\n{body}"));
+        assert_watertight(&mesh);
+        (mesh_volume(&mesh), chord * mesh_area(&mesh))
+    };
+    let (rough, layer) = measured(CHORD);
+    if (exact - rough).abs() > layer / 3.0 {
+        let (close, layer) = measured(CHORD / 8.0);
+        assert!(
+            (exact - close).abs() < 0.7 * layer + 1e-6,
+            "{exact} {rough} {close}\n{body}"
+        );
+    }
 }
 
 /// 種ごとに 30 組ずつ、式が成り立つことを確かめる。1 つ失敗しても止まらず、失敗した組を全部並べる。
+/// `known` は、断ると分かっている組。作れるようになったら、ここも減らす。
 /// 広く調べるときは種を増やす: `AGENTCAD_SEEDS=60`
-fn assert_all_add_up<I: Iterator<Item = (usize, Body, Body)>>(pairs: impl Fn(u64) -> I + Sync, seeds: u64) {
+fn assert_all_add_up<I: Iterator<Item = (usize, Body, Body)>>(
+    pairs: impl Fn(Dice) -> I + Sync,
+    seeds: u64,
+    known: &[&str],
+) {
     let wider = std::env::var("AGENTCAD_SEEDS").ok().and_then(|n| n.parse().ok());
     let seeds: u64 = wider.unwrap_or(seeds);
     let next = AtomicU64::new(0);
@@ -448,7 +461,7 @@ fn assert_all_add_up<I: Iterator<Item = (usize, Body, Body)>>(pairs: impl Fn(u64
             if seed >= seeds {
                 return (refused, failed);
             }
-            for (round, a, b) in pairs(seed).take(30) {
+            for (round, a, b) in pairs(Dice::of(seed)).take(30) {
                 let name = format!("{seed}/{round}");
                 match std::panic::catch_unwind(|| assert_adds_up(&name, &a, &b, assert_mesh_fits)) {
                     Ok(0) => {}
@@ -463,76 +476,127 @@ fn assert_all_add_up<I: Iterator<Item = (usize, Body, Body)>>(pairs: impl Fn(u64
         let all: Vec<_> = (0..workers).map(|_| scope.spawn(run)).collect();
         all.into_iter().map(|h| h.join().unwrap()).unzip()
     });
-    let (refused, failed) = (refused.concat(), failed.concat());
+    let (mut refused, failed) = (refused.concat(), failed.concat());
+    refused.sort();
     assert!(failed.is_empty(), "失敗した組 {failed:?}");
-    assert!(refused.is_empty(), "断った組 {refused:?}");
+    assert_eq!(refused, known, "断った組");
 }
 
 #[test]
 fn volumes_add_up_for_round_shapes() {
-    assert_all_add_up(round_pairs, 6);
+    // 特例: まだ作れない形（docs/PLAN.md 7.1）。前の 2 つは曲面が線に沿って接しながら交わり、最後はほとんど接する
+    assert_all_add_up(round_pairs, 6, &["1/20", "5/18", "5/20"]);
 }
 
 #[test]
 fn volumes_add_up_for_smooth_shapes() {
-    assert_all_add_up(smooth_pairs, 4);
+    assert_all_add_up(smooth_pairs, 4, &[]);
 }
 
-/// 一度は失敗した組。どれも、まれな置き方で見つかった。
+/// 一度は失敗した組（種・番目・わけ）。どれも、まれな置き方で見つかった。
+type Stubborn<'a> = &'a [(u64, usize, &'a str)];
+
+fn assert_stubborn<I: Iterator<Item = (usize, Body, Body)>>(pairs: impl Fn(u64) -> I + Sync, all: Stubborn) {
+    std::thread::scope(|scope| {
+        for (seed, round, why) in all {
+            let pairs = &pairs;
+            scope.spawn(move || {
+                let (_, a, b) = pairs(*seed).nth(*round).unwrap();
+                let name = format!("{seed}/{round}（{why}）");
+                assert_eq!(assert_adds_up(&name, &a, &b, assert_mesh_fits), 0, "{name}");
+            });
+        }
+    });
+}
+
 #[test]
 fn stubborn_pairs_of_round_shapes() {
-    const PAIRS: [(u64, usize, &str); 13] = [
-        (0, 21, "球の薄い三日月。粗い折れ線では、外形の向きが逆に見える"),
-        (
-            0,
-            32,
-            "縁が円すいの頂点を通り、頂点のまわりが 2 つのセルに分かれる",
-        ),
-        (0, 4, "トーラスの面を、左右両方の側から刻む"),
-        (2, 9, "トーラスの穴が、切り開く線より 1 周下に写る"),
-        (4, 90, "円に双曲線の頂上が接する角"),
-        (6, 63, "管の輪切りの帯に、もう 1 つ穴がある"),
-        (7, 35, "縁が球の極をかすめる"),
-        (8, 1, "円すいの頂点の向こう側を、平面が通る"),
-        (11, 1, "円すいの先が、相手の縁を 0.005 だけ越える"),
-        (22, 20, "弧の横の端が、ちょうど視線の上にある"),
-        (22, 72, "空洞が、外の殻に 1 点で触れる"),
-        (33, 74, "トーラスに、上下対称な 2 つの穴"),
-        (
-            38,
-            21,
-            "円の縁が箱の稜線をかすめ、2 つの交点が 1.25e-6 だけ離れて並ぶ",
-        ),
-    ];
-    std::thread::scope(|scope| {
-        for (seed, round, why) in PAIRS {
-            scope.spawn(move || {
-                let (_, a, b) = round_pairs(seed).nth(round).unwrap();
-                let name = format!("{seed}/{round}（{why}）");
-                assert_eq!(assert_adds_up(&name, &a, &b, assert_mesh_fits), 0, "{name}");
-            });
-        }
-    });
+    // 見つけたときの乱数の種の作り方が 2 通りある
+    let early = |seed: u64| round_pairs(Dice(seed * 7919 + 13));
+    assert_stubborn(
+        early,
+        &[
+            (0, 21, "球の薄い三日月。粗い折れ線では、外形の向きが逆に見える"),
+            (
+                0,
+                32,
+                "縁が円すいの頂点を通り、頂点のまわりが 2 つのセルに分かれる",
+            ),
+            (0, 4, "トーラスの面を、左右両方の側から刻む"),
+            (2, 9, "トーラスの穴が、切り開く線より 1 周下に写る"),
+            (4, 90, "円に双曲線の頂上が接する角"),
+            (6, 63, "管の輪切りの帯に、もう 1 つ穴がある"),
+            (7, 35, "縁が球の極をかすめる"),
+            (8, 1, "円すいの頂点の向こう側を、平面が通る"),
+            (11, 1, "円すいの先が、相手の縁を 0.005 だけ越える"),
+            (22, 20, "弧の横の端が、ちょうど視線の上にある"),
+            (22, 72, "空洞が、外の殻に 1 点で触れる"),
+            (33, 74, "トーラスに、上下対称な 2 つの穴"),
+            (
+                38,
+                21,
+                "円の縁が箱の稜線をかすめ、2 つの交点が 1.25e-6 だけ離れて並ぶ",
+            ),
+        ],
+    );
+    assert_stubborn(
+        |seed| round_pairs(Dice::of(seed)),
+        &[
+            (17, 7, "長い縁の一部だけが、隣の縁とすれすれに並ぶ"),
+            (39, 3, "長い縁の一部だけが、隣の縁とすれすれに並ぶ"),
+            (160, 15, "縁とぴったり重なる交線で、縁をもう一度刻む"),
+            (172, 8, "1 点でくびれた面を、くびれの点から切り開く"),
+            (193, 21, "縁が極のすぐそばを通り、横の角度が急に変わる"),
+            (277, 1, "縁が極のすぐそばを通り、横の角度が急に変わる"),
+            (374, 0, "切り開く線が、穴の縁と一直線に重なる"),
+            (803, 18, "角から 2 本の線が、接しながら出ていく"),
+            (831, 13, "トーラスに、縦にも横にも 1 周する縁"),
+            (5111, 14, "切り開く線が、1 周先に写った穴の縁と重なる"),
+            (5406, 19, "積が、粗いメッシュではつぶれるほど薄い"),
+            (5410, 27, "トーラスの穴が、縦にも横にもまっすぐ切る線を通さない"),
+            (5772, 5, "トーラスの穴が、縦にも横にもまっすぐ切る線を通さない"),
+            (10495, 22, "角から、曲がり方の違う 2 本の線が接して出ていく"),
+        ],
+    );
 }
 
-/// 以前に失敗した、スプラインの形の組。
 #[test]
 fn stubborn_pairs_of_smooth_shapes() {
-    const PAIRS: [(u64, usize, &str); 4] = [
-        (0, 24, "8 の字の交点と、横へ見る高さがちょうど同じ"),
-        (22, 24, "交線の枝が浅く交差し、隣の枝へ乗り移りやすい"),
-        (11, 12, "交線が、くびれから出て同じくびれへ戻る"),
-        (8, 8, "縦にも 1 周する面に、切れ込みが 1 つだけ付く"),
-    ];
-    std::thread::scope(|scope| {
-        for (seed, round, why) in PAIRS {
-            scope.spawn(move || {
-                let (_, a, b) = smooth_pairs(seed).nth(round).unwrap();
-                let name = format!("{seed}/{round}（{why}）");
-                assert_eq!(assert_adds_up(&name, &a, &b, assert_mesh_fits), 0, "{name}");
-            });
+    let early = |seed: u64| smooth_pairs(Dice(seed * 7919 + 29));
+    assert_stubborn(
+        early,
+        &[
+            (0, 24, "8 の字の交点と、横へ見る高さがちょうど同じ"),
+            (22, 24, "交線の枝が浅く交差し、隣の枝へ乗り移りやすい"),
+            (11, 12, "交線が、くびれから出て同じくびれへ戻る"),
+            (8, 8, "縦にも 1 周する面に、切れ込みが 1 つだけ付く"),
+        ],
+    );
+    assert_stubborn(
+        |seed| smooth_pairs(Dice::of(seed)),
+        &[
+            (14, 24, "しずく形に閉じた交線の、とがった先の角"),
+            (80, 22, "縁が極のすぐそばを通り、横の角度が急に変わる"),
+            (233, 18, "縁が、途中で極をちょうど通る"),
+            (284, 0, "1 点でくびれた面を、くびれの点から切り開く"),
+            (
+                10018,
+                6,
+                "極から縦の線を下ろす 2 つの向きが、どちらも縁の角に当たる",
+            ),
+        ],
+    );
+}
+
+/// 一部が平らなスプラインの面に、箱の平面がちょうど重なる形と、曲面が線に沿って接する形。どちらもまだ作れないので、断る。
+#[test]
+fn spline_walls_with_a_flat_part_are_refused() {
+    for (seed, round) in [(5044, 0), (10035, 24)] {
+        let (_, a, b) = smooth_pairs(Dice::of(seed)).nth(round).unwrap();
+        for operation in [Common, Cut, Union] {
+            assert!(matches!(both(operation, &a, &b), Err(Error::Unsupported(_))));
         }
-    });
+    }
 }
 
 /// 大きな曲面の隅にかかる小さな箱。交線を探す網の目が箱より大きいと、線を見落とす。
