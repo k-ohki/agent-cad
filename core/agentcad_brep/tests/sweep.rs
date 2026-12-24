@@ -596,6 +596,138 @@ fn a_closed_path_carries_sections() {
     carry_sections(3);
 }
 
+/// 角のある経路に、傾いた断面や、スプラインの混ざった経路。重心が経路の上にあり、角のそばがまっすぐなら、体積は
+/// 「面積 × cos(傾き) × 経路の長さ」。
+#[test]
+fn cornered_paths_carry_any_section() {
+    let bent = |pen: Pen, ahead: f64| {
+        // 今の向きからなめらかに出て、`ahead` 進んで元の向きに戻るスプライン
+        let (sin, cos) = pen.heading.sin_cos();
+        let from = pen.at;
+        let to = |x: f64, y: f64| [from[0] + x * cos - y * sin, from[1] + x * sin + y * cos];
+        let curve = vec![pen.at, to(0.4 * ahead, 0.0), to(0.6 * ahead, 8.0), to(ahead, 8.0)];
+        let mut pen = pen;
+        pen.at = to(ahead, 8.0);
+        pen.path.push(Segment::Spline(Chain::new(curve)));
+        pen
+    };
+    let line = |pen: Pen| pen.line(15.0).turn(1.1).line(20.0).turn(-1.8).line(14.0);
+    let mixed = |pen: Pen| {
+        bent(pen.line(15.0).turn(1.1).line(12.0), 30.0)
+            .line(12.0)
+            .turn(-0.7)
+            .line(12.0)
+    };
+    let loops = |pen: Pen| {
+        let quarter = PI / 2.0;
+        let pen = pen.line(40.0).turn(quarter).line(30.0).turn(quarter);
+        pen.line(40.0).turn(quarter).line(30.0)
+    };
+    let sections = [
+        ("長方形", rect([-2.0, -1.0], [4.0, 2.0])),
+        ("円", circle([0.0; 2], 1.5, TAU)),
+        ("閉じた曲線", blob([0.0; 2], &[1.5, 2.0, 1.5, 2.0])),
+    ];
+    let routes = [
+        ("折れ線", line(Pen::new()).path),
+        ("曲線の混ざった経路", mixed(Pen::new()).path),
+        ("閉じた折れ線", loops(Pen::new()).path),
+    ];
+    std::thread::scope(|scope| {
+        for (route, path) in &routes {
+            for (name, outline) in &sections {
+                scope.spawn(move || {
+                    for lean in [0.0, 0.35] {
+                        let what = format!("{route}・{name}・傾き {lean}");
+                        let ground = tilted();
+                        let made = sweep(
+                            &stand(&ground, path, lean),
+                            &[solid(outline.clone())],
+                            &ground,
+                            path,
+                        );
+                        let (body, _) = made.unwrap_or_else(|e| panic!("{what}: {e}"));
+                        let size = agentcad_brep::geom::section::area(outline);
+                        let expected = size * f64::cos(lean) * length(path);
+                        let v = volume(&body);
+                        assert!(
+                            (v - expected).abs() < 2e-6 * expected,
+                            "{what}: {v} != {expected}"
+                        );
+                        let m = agentcad_brep::query::mesh::mesh(&body, 0.02).unwrap();
+                        assert_watertight(&m);
+                    }
+                });
+            }
+        }
+    });
+}
+
+/// でたらめな折れ線に傾けた断面を沿わせても、横切らなければ、体積は「面積 × cos(傾き) × 経路の長さ」。
+#[test]
+fn leaning_sections_turn_random_corners() {
+    let seeds: u64 = std::env::var("AGENTCAD_SEEDS").map_or(60, |s| s.parse().unwrap());
+    for seed in 0..seeds {
+        let mut dice = Dice::of(seed);
+        let mut pen = Pen::new();
+        for _ in 0..dice.roll(2.0, 6.0) as usize {
+            pen = pen.line(dice.roll(12.0, 25.0)).turn(dice.roll(-1.8, 1.8));
+        }
+        let (path, lean) = (pen.path, dice.roll(-0.6, 0.6));
+        let ground = tilted();
+        let plain = 4.0 * lean.cos() * length(&path);
+        // 自分を横切る経路では、端の傾きも交差に掛かる。両端を延ばしても重ならない経路だけを比べる
+        let mut longer = path.clone();
+        let last = longer.len() - 1;
+        longer[0] = longer[0].part(-0.1, 1.0);
+        longer[last] = longer[last].part(0.0, 1.1);
+        let whole = sweep(
+            &stand(&ground, &longer, 0.0),
+            &[solid(rect([-1.0, -1.0], [2.0, 2.0]))],
+            &ground,
+            &longer,
+        );
+        if (volume(&whole.unwrap().0) - 4.0 * length(&longer)).abs() > 1e-6 * plain {
+            continue;
+        }
+        let section = [solid(rect([-1.0, -1.0], [2.0, 2.0]))];
+        let made = sweep(&stand(&ground, &path, lean), &section, &ground, &path);
+        let (body, _) = made.unwrap_or_else(|e| panic!("{seed}: {e}"));
+        let v = volume(&body);
+        assert!((v - plain).abs() < 1e-6 * plain, "{seed}: {v} != {plain}");
+    }
+}
+
+/// 曲がったまま角に来る経路。両側が鏡に映した形なら、切り口がそろう。そろわない形は断る。
+#[test]
+fn curves_may_meet_at_a_corner_in_mirror() {
+    let wave = |points: &[P2]| Segment::Spline(Chain::new(through(points, false)));
+    let left = wave(&[[0.0, 0.0], [20.0, 8.0], [40.0, 0.0]]);
+    let right = wave(&[[40.0, 0.0], [60.0, 8.0], [80.0, 0.0]]);
+    let other = wave(&[[40.0, 0.0], [50.0, 20.0], [40.0, 40.0]]);
+    let ground = tilted();
+    for outline in [rect([-1.5, -1.0], [3.0, 2.0]), circle([0.0; 2], 1.5, TAU)] {
+        let made = |second: &Segment| {
+            let path = [left.clone(), second.clone()];
+            sweep(
+                &stand(&ground, &path, 0.0),
+                &[solid(outline.clone())],
+                &ground,
+                &path,
+            )
+        };
+        let (body, _) = made(&right).unwrap();
+        // 角のそばは、内側と外側で失う分と得る分がそろわない。ずれは「断面積 × 幅」に比べて小さい
+        let area = agentcad_brep::geom::section::area(&outline);
+        let expected = area * length(&[left.clone(), right.clone()]);
+        let v = volume(&body);
+        assert!((v - expected).abs() < 0.1 * area * 3.0, "{v} != {expected}");
+        assert_watertight(&agentcad_brep::query::mesh::mesh(&body, 0.02).unwrap());
+        let refused = made(&other).err();
+        assert!(matches!(refused, Some(Error::Unsupported(_))), "{refused:?}");
+    }
+}
+
 /// 曲がった管も、ほかの立体と足し引きでき、STEP に書いて読み戻せる。
 #[test]
 fn a_bent_pipe_is_a_solid_like_any_other() {

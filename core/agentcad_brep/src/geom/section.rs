@@ -117,7 +117,7 @@ impl Segment {
     }
 
     /// 進む向き。
-    fn tangent(&self, t: f64) -> P2 {
+    pub fn tangent(&self, t: f64) -> P2 {
         match *self {
             Line { start, end } => sub2(end, start).map(|v| v / distance2(start, end)),
             Arc { start, sweep, .. } => {

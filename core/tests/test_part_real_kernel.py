@@ -318,6 +318,17 @@ def test_sweep_on_real_kernel():
     st = api.call("feature.add", {"doc": d, "type": "sweep", "sketch": prof, "path": path})
     assert node(st, st["created"][0])["state"] == "ok", node(st, st["created"][0]).get("message")
     assert st["volume"] == pytest.approx(math.pi * 4 * 140, rel=3e-3)
+    # 経路に垂直でない断面を、角をまたいで運ぶ（D141）。体積 = 面積 × cos 30° × 経路の長さ
+    d = api.call("doc.new")["doc"]
+    rise = 30 * math.tan(math.radians(30))
+    path = sk(d, "Top", [("line", [[0, 0], [30, rise]]), ("line", [[30, rise], [70, rise]])])
+    prof = sk(d, "Right", [("rect", [[-2, -2], [2, 2]])])
+    st = api.call("feature.add", {"doc": d, "type": "sweep", "sketch": prof, "path": path})
+    # 描いた傾きのまま作り、垂直でないことを知らせる
+    assert node(st, st["created"][0])["state"] == "warning"
+    assert "垂直ではありません" in node(st, st["created"][0])["message"]
+    cos = math.cos(math.radians(30))
+    assert st["volume"] == pytest.approx(16 * cos * (30 / cos + 40), rel=1e-6)
 
 
 def test_drawing_on_real_kernel(tmp_path):

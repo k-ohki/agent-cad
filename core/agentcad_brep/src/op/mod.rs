@@ -3,6 +3,7 @@
 mod apart;
 pub mod blend;
 pub mod boolean;
+mod corners;
 pub mod extrude;
 mod glide;
 mod lapping;

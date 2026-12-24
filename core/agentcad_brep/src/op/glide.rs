@@ -1,7 +1,7 @@
 //! なめらかな経路に沿ったスイープ。断面を、経路に対する傾きを変えずに、そのまま運ぶ。
 //!
-//! 角のある経路は [`super::sweep`] が受け持つ。こちらは、経路にスプラインがあるときと、断面が経路に垂直でないときに使う。
-//! 角が無いので、どの区切りでも縁は断面そのもので、面と柱だけを決めればよい。
+//! 経路にスプラインがあるときと、断面が経路に垂直でないときに使う。経路に角があれば、角の無い区間に分けてから留め継ぎで合わせる
+//! （[`corners`]）。区間には角が無いので、どの区切りでも縁は断面そのもので、面と柱だけを決めればよい。
 //!
 //! 側面は、式のある形をできるだけ選ぶ。円筒だと分かれば、同心の合致にも使えるため。
 //!
@@ -11,18 +11,19 @@
 //! | 経路の平面に垂直な線 | 平面 | 円筒 | スプラインを掃いた面 |
 //! | 斜めの線 | 平面 | 円すい | まっすぐなロフトの面 |
 //! | 円弧 | 円筒 | トーラス | 管（[`Tube`]） |
-//! | スプライン・傾いた断面 | B スプライン | B スプライン | B スプライン |
+//! | スプライン | スプラインを掃いた面 | B スプライン | B スプライン |
+//! | 傾いた断面の円弧 | B スプライン | B スプライン | B スプライン |
 
 use std::f64::consts::TAU;
 
 use crate::error::{Error, Result};
 use crate::geom::section::{is_simple, reversed, Loop, Region, Segment, View};
-use crate::geom::{fit, Curve, Free, Lofted, Nurbs, Plane, Surface, Tube};
+use crate::geom::{fit, Chain, Curve, Free, Lofted, Nurbs, Plane, Surface, Tube};
 use crate::math::*;
 use crate::op::outline::{backward, forward, solid_from, Made, Origin};
-use crate::op::sweep::LAPPING;
-use crate::op::{extrude, lapping, revolve};
-use crate::topo::{Coedge, Draft, EdgeId, VertexId};
+use crate::op::sweep::{joined, LAPPING};
+use crate::op::{corners, extrude, lapping, revolve};
+use crate::topo::{Coedge, Draft, EdgeId, Face, VertexId};
 
 /// 経路の上の 1 点。
 struct Spot {
@@ -113,19 +114,10 @@ fn stops(s: &Segment) -> Vec<f64> {
     }
 }
 
-/// なめらかにつながった経路に沿って掃引する。
+/// 経路に沿って掃引する。
 pub(super) fn glide(plane: &Frame, regions: &[Region], ground: &Frame, path: &[Segment]) -> Result<Made> {
     let n = path.len();
     let is_closed = distance2(path[0].point(0.0), path[n - 1].point(1.0)) < TOLERANCE;
-    let is_smooth = |k: usize| {
-        let (a, b) = (Spot::of(&path[k], 1.0), Spot::of(&path[(k + 1) % n], 0.0));
-        cross2(a.along, b.along).abs() < 1e-7 && dot2(a.along, b.along) > 0.0
-    };
-    if !(0..n).all(|k| (k == n - 1 && !is_closed) || is_smooth(k)) {
-        return Err(Error::Unsupported(
-            "スプラインの経路の角や、傾けた断面を角のある経路に沿わせるスイープ",
-        ));
-    }
     let start = Spot::of(&path[0], 0.0).frame(ground);
     // 断面を、進む向きの側から見る
     let ahead = dot(plane.z, start.z);
@@ -179,10 +171,7 @@ pub(super) fn glide(plane: &Frame, regions: &[Region], ground: &Frame, path: &[S
             }),
             Segment::Spline(_) => false,
         });
-    let steps = match is_plain {
-        true => path.to_vec(),
-        false => path.iter().flat_map(gently).collect(),
-    };
+    let whole = section.bounds(regions, &view);
     let part = |steps: Vec<Segment>, is_closed: bool| {
         let glide = Glide {
             ground,
@@ -191,19 +180,55 @@ pub(super) fn glide(plane: &Frame, regions: &[Region], ground: &Frame, path: &[S
             is_square,
             is_closed,
         };
-        glide.check(regions, &view).map(|()| glide)
+        glide.check(&whole).map(|()| glide)
     };
-    let glides = match part(steps.clone(), is_closed) {
-        // 1 つの要素の中で重なることもあるので、細かく分けておく
-        Err(LAPPING) => {
-            let steps: Vec<Segment> = steps.iter().flat_map(gently).collect();
-            lapping::runs(&steps, is_closed, |steps| part(steps, false))?
+    let smooth = |path: &[Segment], is_closed: bool| {
+        let steps: Vec<Segment> = match is_plain {
+            true => path.to_vec(),
+            false => path.iter().flat_map(gently).collect(),
+        };
+        match part(steps.clone(), is_closed) {
+            // 1 つの要素の中で重なることもあるので、細かく分けておく
+            Err(LAPPING) => {
+                let steps: Vec<Segment> = steps.iter().flat_map(gently).collect();
+                lapping::runs(&steps, is_closed, |steps| part(steps, false))
+            }
+            glide => Ok(vec![glide?]),
         }
-        glide => vec![glide?],
     };
-    solid_from(regions, |regions, _| {
+    let raise = |glides: &[Glide], regions: &[Region]| {
         lapping::merged(glides.iter().map(|g| g.raise(regions, &view)))
-    })
+    };
+    let Some(legs) = corners::legs(path, is_closed, &whole)? else {
+        let glides = smooth(path, is_closed)?;
+        return solid_from(regions, |regions, _| raise(&glides, regions));
+    };
+    let legs: Vec<(Vec<Glide>, corners::Leg)> = legs
+        .into_iter()
+        .map(|leg| Ok((smooth(&joined(&leg.steps)?, false)?, leg)))
+        .collect::<Result<_>>()?;
+    let (body, origins) = solid_from(regions, |regions, _| {
+        let made =
+            |(glides, leg): &(Vec<Glide>, corners::Leg)| leg.trimmed(ground, &whole, raise(glides, regions)?);
+        lapping::merged(legs.iter().map(made))
+    })?;
+    // 角と区間の切り口は、合わせると消えるはず。残る端面は、経路の両端だけ
+    let ends = [(0, 0.0), (n - 1, 1.0)].map(|(k, t)| {
+        let on = Spot::of(&path[k], t).frame(ground);
+        along(
+            on.point([section.origin[0], section.origin[1]], 0.0),
+            on.z,
+            section.origin[2],
+        )
+    });
+    let is_end = |s: &Surface| !is_closed && ends.iter().any(|&p| s.height(p).abs() < JOINT);
+    let is_left_over = |(face, origin): (&Face, &Origin)| {
+        matches!(origin, Origin::Bottom { .. } | Origin::Top { .. }) && !is_end(&face.surface)
+    };
+    match body.faces().iter().zip(&origins).any(is_left_over) {
+        true => Err(Error::Unsupported("曲がったまま角に来る経路のスイープ")),
+        false => Ok((body, origins)),
+    }
 }
 
 /// 大きく曲がる要素を、B スプラインの面が 1 枚で済む曲がり方ずつに分ける。
@@ -247,6 +272,20 @@ impl Section {
     fn direction(&self, [u, v]: P2) -> P3 {
         add(scale(self.x, u), scale(self.y, v))
     }
+
+    /// 断面の入る箱。
+    fn bounds(&self, regions: &[Region], view: &View) -> Bounds {
+        let mut out = Bounds::EMPTY;
+        for s in regions.iter().flat_map(|r| &r.outer) {
+            let s = s.seen(view);
+            for w in stops(&s).windows(2) {
+                (0..=8).for_each(|k| {
+                    out.include(self.point(s.point(w[0] + (w[1] - w[0]) * f64::from(k) / 8.0)))
+                });
+            }
+        }
+        out
+    }
 }
 
 struct Glide<'a> {
@@ -284,18 +323,8 @@ impl Glide<'_> {
     }
 
     /// 断面の通る帯が、折り返さず、自分と重ならないこと。
-    fn check(&self, regions: &[Region], view: &View) -> Result<()> {
-        let mut spread = [f64::INFINITY, f64::NEG_INFINITY];
-        for s in regions.iter().flat_map(|r| &r.outer) {
-            let s = s.seen(view);
-            for t in stops(&s)
-                .windows(2)
-                .flat_map(|w| (0..=8).map(move |k| w[0] + (w[1] - w[0]) * f64::from(k) / 8.0))
-            {
-                let [a, ..] = self.section.point(s.point(t));
-                spread = [spread[0].min(a), spread[1].max(a)];
-            }
-        }
+    fn check(&self, whole: &Bounds) -> Result<()> {
+        let spread = [whole.lo[0], whole.hi[0]];
         let tight = || Error::Invalid("経路の曲がりが、断面の幅に対して急すぎます");
         for step in &self.steps {
             for k in 0..=64 {
@@ -514,6 +543,15 @@ impl Glide<'_> {
                 };
                 return Some(Plane(Frame::new(add(on.origin, world(a)), x, on.z)).into());
             }
+        }
+        if let (Segment::Line { .. }, Segment::Spline(chain)) = (step, s) {
+            // 傾いた断面でも、経路に垂直な平面へ写せば、まっすぐ押し出した形
+            let square = |&p: &P2| {
+                let [a, h, _] = self.section.point(p);
+                [a, h]
+            };
+            let chain = Chain::new(chain.points().iter().map(square).collect());
+            return Some(extrude::swept(&on, &Segment::Spline(chain)).0);
         }
         if !self.is_square {
             return None;

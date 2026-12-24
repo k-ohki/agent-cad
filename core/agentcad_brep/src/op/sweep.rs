@@ -116,7 +116,7 @@ fn spread(regions: &[Region], view: &View) -> [f64; 2] {
 }
 
 /// まっすぐ続く線どうし・同じ円の円弧どうしをつないだ経路。閉じた経路では、始まりをまたいでもつなぐ。
-fn joined(path: &[Segment]) -> Result<Vec<Segment>> {
+pub(super) fn joined(path: &[Segment]) -> Result<Vec<Segment>> {
     if path
         .iter()
         .any(|s| distance2(s.point(0.0), s.point(0.5)) < TOLERANCE)
