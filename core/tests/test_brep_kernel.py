@@ -140,6 +140,7 @@ def test_a_square_lofted_to_a_circle_through_the_api():
     st = on("feature.add", type="loft", sections=["Sketch1", "Sketch2"])
     assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
     # 角と角の間のつながり方には決まりが無いので、正解に幅がある（solidcore では 3288.8）
+    # 特例: 理論値ではなく、2 つのカーネルの値（自前 3293.0・solidcore 3288.8）が両方入る幅にしてある
     assert st["volume"] == pytest.approx(3291, rel=2e-3)
     names = set(st["mesh"]["face_names"])
     assert len(names) == 6 and {"Loft1/start", "Loft1/end"} <= names

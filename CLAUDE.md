@@ -141,6 +141,8 @@ run.bat            利用者用の起動（cargo run --release --）
   - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）
   - 殻: `cargo build -p agentcad-desktop`
   - 性能: ドラッグ 100ms 以内は `cargo test` で監視。再生成は `cargo build --release` のあと `python scripts/bench_regen.py`
+- テストを通すために条件をゆるめる・例外にする・飛ばす所には、理由を付けて `特例:` とコメントに書く（一覧は `git grep -n '特例:' -- core`）。
+  製品のコードには、テストのためだけの分岐を書かない
 - git: 1 論点 1 コミット。仕様・判断・計画が変わるときは同じ変更で `docs/` も更新する。
   コミットメッセージは英語、ドキュメントとコード内コメントは日本語
 - 新しい判断は `docs/DECISIONS.md` に D 番号を振って追記。計画と変更履歴は `docs/PLAN.md`

@@ -64,10 +64,12 @@ fn compare(profile: &Profile) -> std::result::Result<&'static str, String> {
         (Ok(a), Ok(b)) => (a, b),
         (Err(a), Err(_)) => return Err(format!("両方とも断った: {a}")),
         (Err(e), Ok(_)) => return Err(format!("自前だけが断った: {e}")),
+        // 特例: 自分と交わる輪郭は、solidcore が断っても合格にする
         (Ok(_), Err(_)) if is_tangled(profile) => return Ok("自分と交わる輪郭（少し違ってよい）"),
         (Ok(_), Err(e)) => return Err(format!("solidcore だけが断った: {e}")),
     };
     let (a, b) = (own.shape.volume().unwrap(), other.shape.volume().unwrap());
+    // 特例: 自分と交わる輪郭は、体積が 1 % まで違っても合格にする
     if is_tangled(profile) && (a - b).abs() < 0.01 * b {
         return Ok("自分と交わる輪郭（少し違ってよい）");
     }
@@ -78,6 +80,7 @@ fn compare(profile: &Profile) -> std::result::Result<&'static str, String> {
     let names = |m: &Made| -> BTreeSet<String> { m.history.iter().map(|o| format!("{o:?}")).collect() };
     match names(&other).is_subset(&names(&own)) {
         true if own.shape.faces().len() == other.shape.faces().len() => Ok("一致"),
+        // 特例: 面の枚数が違っても、名前が足りていれば合格にする
         true => Ok("一致（まとめ方だけ違う）"),
         false => Err("面の由来が違う".into()),
     }
@@ -161,6 +164,7 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
         _ => false,
     };
     let any = own.results.values().any(|r| r.data.as_ref().is_some_and(tangled));
+    // 特例: 自分と交わる輪郭のあるパートは、体積が 1 % まで違っても合格にし、面の名前は比べない
     if any && (v - w).abs() < 0.01 * w {
         return Some(("自分と交わる輪郭（少し違ってよい）".into(), time));
     }
@@ -168,12 +172,14 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     // してから混ぜるので、断面に沿った進み方がわずかに違い、間のふくらみも違う
     let lofted = own.features().iter().any(|f| f.type_name() == "loft");
     let between = lofted && (v - w).abs() > 1e-6 * w;
+    // 特例: ロフトのあるパートだけ、体積の許す差を 300 倍にゆるめる
     if (v - w).abs() > if lofted { 3e-4 } else { 1e-6 } * w {
         return Some((format!("!! 体積 {v} / {w}"), time));
     }
     // Tiles・Name: 薄い殻と文字や刻みを合わせると、solidcore は外側の面まで内側の線の名前で呼ぶ
     // Entrance: スロープの 2 本の辺が一直線に並び、片方だけが壁に隠れる。solidcore は、見えている面を隠れたほうの名前で呼ぶ
     // BallBearing60: 2 つの弧で描いた溝が玉の穴で分かれ、solidcore は後の弧の名前だけを覚えている
+    // 特例: この 4 つのパートは、名指しで面の名前を比べない（比べるのは体積まで）
     if ["Mansion/Entrance", "BallBearing60", "Rocket/Tiles", "Rocket/Name"]
         .iter()
         .any(|n| file.to_string_lossy().contains(n))
@@ -188,27 +194,32 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     };
     let (mine, theirs) = (missing(p, q), missing(q, p));
     // solidcore は、まとまった面の片方の名前を忘れることがある（2 つの弧で描いた円を回した溝など）
+    // 特例: solidcore で引けない名前があっても合格にする
     if p.faces.len() == q.faces.len() && theirs.is_empty() && !mine.is_empty() {
         return Some(("一致（自前のほうが多くの名前で引ける）".into(), time));
     }
     // 経路の角で、solidcore は円弧を短い直線で延ばすので、細い面が増える。自前は前後の面をそのまま出会わせる
     let is_sliver = |n: &String| n.starts_with("Sweep") && n.contains('#');
+    // 特例: スイープの角で、面の枚数が違っても合格にする
     if p.faces.len() < q.faces.len() && mine.is_empty() && theirs.iter().all(is_sliver) {
         return Some(("一致（スイープの角の細い面だけ違う）".into(), time));
     }
     // 文字の輪郭のわずかな折れ目で、自前は面を分け、solidcore は続きとみなす
     let is_crease = |n: &String| n.contains("/side/T") && n.contains('#');
     let creases = mine.iter().filter(|n| is_crease(n)).count();
+    // 特例: 文字の側面で、面の枚数が違っても合格にする
     if creases > 0 && p.faces.len() == q.faces.len() + creases && theirs.is_empty() {
         return Some(("一致（文字の側面の分け方だけ違う）".into(), time));
     }
     // 丸みの面の名前は、元のエッジ（両側の面の名前）から付く。面がまとまっていると、どちらの名前を使うかが違ってよい。
     // 角の球は、同じ近さの 3 本のどれかの名前になる
     let is_blend = |n: &String| n.contains("/fillet/") || n.contains("/chamfer/");
+    // 特例: 丸み・面取りの面の名前が違っても合格にする
     if p.faces.len() == q.faces.len() && !theirs.is_empty() && theirs.iter().all(is_blend) {
         return Some(("一致（丸みの面の呼び方だけ違う）".into(), time));
     }
     // 円の面取りの円すいを、solidcore は 2 枚に分けたまま残すことがある
+    // 特例: 面取りの面の枚数が違っても合格にする
     if p.faces.len() < q.faces.len() && mine.iter().chain(&theirs).all(|n| n.contains("/chamfer/")) {
         return Some(("一致（面取りの円すいの分け方だけ違う）".into(), time));
     }

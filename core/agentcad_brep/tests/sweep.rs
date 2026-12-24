@@ -330,6 +330,7 @@ fn carry_sections(route: usize) {
     let (route, path) = smooth_routes().swap_remove(route);
     {
         let long = length(&path);
+        // 特例: 時間を縮めるため、長い経路ではひし形を省く（2026-12-25 に省かず流して、合格した）
         for (name, outline) in sections.iter().filter(|s| is_short || s.0 != "ひし形") {
             let size = agentcad_brep::geom::section::area(outline);
             for lean in [0.0, 0.35] {

@@ -419,6 +419,7 @@ fn random_rims_are_right_or_refused() {
             continue;
         };
         if body.faces().len() != n + 3 || mesh(&body, 0.05).is_err() {
+            // 特例: メッシュにできない形も、黙って飛ばす（2026-12-25 は 7 組。どれも穴が輪郭の外にある、正しくない入力）
             continue; // 穴が輪郭にかかったか、外にある
         }
         match blend(&body, &edges_at(&body, is_top), size, kind) {
@@ -437,5 +438,6 @@ fn random_rims_are_right_or_refused() {
     }
     println!("作れた {made}・断った {refused}");
     // 半径は輪郭の割に大きいものも多いので、断るほうが多くてもよい
+    // 特例: 断った形が本当に作れない形かは確かめていない（2026-12-25 は、作れた 90・断った 148）
     assert!(made > refused / 4);
 }
