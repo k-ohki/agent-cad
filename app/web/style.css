@@ -196,7 +196,7 @@ ol.list li button { padding: 0 6px; font-size: 11px; }
 #tree li.item.drop-before { box-shadow: 0 -2px 0 var(--accent); }
 #tree li.item.drop-after { box-shadow: 0 2px 0 var(--accent); }
 #tree.no-drop, #tree.no-drop li.item { cursor: not-allowed; }
-#ctx-menu { position: fixed; top: 0; left: 0; }
+#ctx-menu { position: fixed; top: 0; left: 0; max-height: calc(100vh - 8px); overflow-y: auto; }
 /* ツリー: 平面、名前の編集 */
 #tree li.item.plane .ico { color: #b7791f; }
 #tree li.item input.rename { flex: 1; min-width: 0; height: 20px; }

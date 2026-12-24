@@ -56,11 +56,17 @@ async function pollOthers() {
     const r = await rpcRaw("ws.rev", { since: app.rev || 0, me: CLIENT_ID });
     app.rev = r.rev;
     if (r.others) {
-      try { ui.render(await rpcRaw("doc.state", { doc: app.doc })); }
-      catch {                                              // ほかのウィンドウで閉じられた
+      let doc, st;
+      do {                                                 // 待つ間に文書を切り替えたら、前の文書は描かずに取り直す
+        doc = app.doc;
+        st = await rpcRaw("doc.state", { doc }).catch(() => null);
+      } while (doc !== app.doc);
+      if (!st) {                                           // ほかのウィンドウで閉じられた
         const docs = await rpcRaw("doc.list");
-        if (docs.length) { app.doc = docs[0].doc; app.selected = null; clearProps(); ui.render(await rpcRaw("doc.state", { doc: app.doc })); }
+        if (docs.length) st = await rpcRaw("doc.state", { doc: docs[0].doc });
+        if (st && doc === app.doc) { app.doc = st.doc; app.selected = null; clearProps(); }
       }
+      if (st && st.doc === app.doc) ui.render(st);
     }
   } catch { /* サーバが止まっている */ }
   pollOthers.busy = false;

@@ -1796,8 +1796,10 @@ def scenario_shapes(pg, api, shot):
     assert (text["text"], text["height"]) == ("Agent", 14.0), text
     pg.wait_for_function("() => document.querySelectorAll('#text-font option').length > 1")
     shot("ui_shapes_sketch")
-    u, v = pg.evaluate("""() => { const e = window.__agentcad.sketch.sk.entities.find((x) => x.type === 'text');
-        return e.paths[0][0]; }""")
+    # 輪郭の点のうち、文字の基準の点から離れたもの（書体によっては始点が基準の点に重なり、点のほうが選ばれる）
+    u, v = pg.evaluate("""() => { const k = window.__agentcad.sketch, e = k.sk.entities.find((x) => x.type === 'text');
+        const at = k.P(e.at), far = (q) => Math.hypot(q[0] - at[0], q[1] - at[1]);
+        return e.paths[0].reduce((a, b) => (far(b) > far(a) ? b : a)); }""")
     at(u, v, 2)
     pg.wait_for_selector("textarea.dim-editor")
     pg.keyboard.type("CAD")
@@ -2299,6 +2301,37 @@ def scenario_windows(pg, api, shot, url):
     time.sleep(1.6)  # 1 秒ごとに確かめて取り直す
     assert len(pg.evaluate("() => window.__agentcad.app.state.tree")) == n + 1
     api.call("sketch.end", {"doc": did})
+    # ほかのウィンドウの変更を取り直している間に文書を切り替えても、遅れて届いた前の文書を描かない
+    held = []
+
+    def hold(route):
+        if not held and json.loads(route.request.post_data)["method"] == "doc.state":
+            held.append((route, route.fetch()))
+        else:
+            route.continue_()
+
+    pg2.route("**/rpc", hold)
+    api.call("variable.set", {"doc": other, "name": "w", "expr": "1"})
+    for _ in range(100):
+        if held:
+            break
+        pg2.wait_for_timeout(50)
+    assert held, "ほかのウィンドウの変更を取り直していない"
+    pg2.select_option("#doc-select", did)
+    pg2.wait_for_function("(doc) => window.__agentcad.app.state.doc === doc", arg=did)
+    route, answer = held[0]
+    route.fulfill(response=answer)
+    pg2.wait_for_timeout(500)
+    assert pg2.evaluate("() => [window.__agentcad.app.doc, window.__agentcad.app.state.doc]") == [did, did]
+    pg2.unroute("**/rpc")
+    # 開いている文書をほかで閉じられたら、残っている文書に移る
+    gone = api.call("doc.new", {"name": "Gone"})["doc"]
+    pg2.goto(f"{url}?doc={gone}")
+    pg2.wait_for_selector("body[data-ready='1']", timeout=15000)
+    api.call("doc.close", {"doc": gone})
+    pg2.wait_for_function(
+        "(doc) => { const a = window.__agentcad.app; return a.doc !== doc && a.state.doc === a.doc; }", arg=gone
+    )
     with pg.expect_popup() as pop:  # ブラウザでは「⧉」→ 文書 → 新しいウィンドウ
         pg.click("#btn-window")
         pg.click("#ctx-menu button:has-text('Other')")
