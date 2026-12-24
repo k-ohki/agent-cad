@@ -1,0 +1,268 @@
+//! フィレットと面取り: 選んだエッジを、帯の面に置き換える。
+//!
+//! 帯の立体を作ってブーリアンで合わせるのではなく、縁を差し替えて直接組み立てる（スイープと同じ考え）。帯は両側の面に
+//! なめらかに接するので、ブーリアンのいちばん苦手な形になるため。
+//!
+//! | 段 | ファイル | すること |
+//! |---|---|---|
+//! | 1 | [`band`] | エッジごとに、帯の曲面と、両側の面に触れる線を決める |
+//! | 2 | [`corner`] | 頂点ごとに、線の行き先と、帯の端をつなぐ線を決める |
+//! | 3 | このファイル | 面の輪を差し替えて立体にする |
+//! | 4 | [`clear`] | 丸みが、ほかの縁にぶつかっていないかを確かめる |
+//!
+//! ```text
+//!        面 A                     面 A
+//!   ────────────         ────────────  触れる線（contact）
+//!        e         →      ( 帯 band )  ┃ 帯の端（seam）
+//!   ────────────         ────────────  触れる線
+//!        面 B                     面 B
+//! ```
+
+mod band;
+mod clear;
+mod corner;
+
+use std::collections::HashMap;
+
+use band::{is_point, Band};
+
+use crate::error::{Error, Result};
+use crate::geom::Curve;
+use crate::math::*;
+use crate::topo::{Body, Coedge, Draft, EdgeId, FaceId, VertexId};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// 半径 `size` の丸み
+    Round,
+    /// 両側の面を `size` ずつ削る平らな面取り
+    Chamfer,
+}
+
+/// 線の端。`side` は、触れる線なら帯のどちら側か（0 = エッジを正の向きに使う面）、残すエッジなら 0。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct End {
+    edge: EdgeId,
+    side: usize,
+    /// 0 = 始点、1 = 終点
+    end: usize,
+}
+
+/// 帯の端をつなぐ線。`ends` は新しい頂点。
+struct Seam {
+    curve: Curve,
+    range: (f64, f64),
+    ends: [VertexId; 2],
+}
+
+/// 作業台。段が順に書き進める。
+struct Bench<'a> {
+    body: &'a Body,
+    /// エッジごとの両側の面
+    sides: Vec<[FaceId; 2]>,
+    /// 選んだエッジ
+    bands: HashMap<EdgeId, Band>,
+    draft: Draft,
+    /// 動いた端の (パラメータ, 新しい頂点)
+    moved: HashMap<End, (f64, VertexId)>,
+    seams: Vec<Seam>,
+    /// 角を埋める球の面: 半径を決める帯と、使う `seams` の番号
+    balls: Vec<(crate::geom::Surface, bool, Vec<usize>)>,
+}
+
+/// 選んだエッジを置き換えた立体と、面ごとの元の面（帯と角は `None`）。
+pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Body, Vec<Option<FaceId>>)> {
+    if size.is_nan() || size <= TOLERANCE {
+        return Err(Error::Invalid("半径・距離は 0 より大きくしてください"));
+    }
+    if edges.iter().any(|e| e.index() >= body.edges().len()) {
+        return Err(Error::Invalid("エッジがありません"));
+    }
+    let mut bench = Bench {
+        body,
+        sides: body.sides(),
+        bands: HashMap::new(),
+        draft: Draft::default(),
+        moved: HashMap::new(),
+        seams: vec![],
+        balls: vec![],
+    };
+    for &e in edges {
+        let band = Band::new(body, e, bench.sides[e.index()], size, kind)?;
+        bench.bands.insert(e, band);
+    }
+    corner::turn(&mut bench)?;
+    bench.assemble(edges)
+}
+
+impl Bench<'_> {
+    fn assemble(mut self, picked: &[EdgeId]) -> Result<(Body, Vec<Option<FaceId>>)> {
+        let mut kept = HashMap::new();
+        let mut lines: HashMap<(EdgeId, usize), EdgeId> = HashMap::new();
+        let (mut fresh, first) = (Vec::new(), self.seams.len());
+        // 帯の端。番号は `seams` と同じになる
+        for s in std::mem::take(&mut self.seams) {
+            fresh.push(self.draft.edge(s.curve, s.range, s.ends));
+        }
+        // 触れる線と、残すエッジ
+        for i in 0..self.body.edges().len() {
+            let id = EdgeId(i as u32);
+            let old = self.body.edge(id);
+            let curves = match self.bands.get(&id) {
+                Some(band) => band.contacts.to_vec(),
+                None => vec![old.curve.clone()],
+            };
+            for (side, curve) in curves.into_iter().enumerate() {
+                let mut place = |end: usize| {
+                    let known = self.moved.get(&End { edge: id, side, end }).copied();
+                    known.unwrap_or_else(|| {
+                        let v = old.ends[end];
+                        let new = kept
+                            .entry(v)
+                            .or_insert_with(|| self.draft.vertex(self.body.vertex(v)));
+                        ([old.range.0, old.range.1][end], *new)
+                    })
+                };
+                let ((from, a), (to, b)) = (place(0), place(1));
+                if is_point(&curve) {
+                    if a != b {
+                        return Err(Error::Unsupported("半径が、円の弧の半径より大きい形"));
+                    }
+                    continue;
+                }
+                let speed = norm(curve.velocity(from));
+                if (to - from) * (old.range.1 - old.range.0).signum() * speed < 10.0 * TOLERANCE {
+                    return Err(Error::Unsupported("丸みが、隣のエッジを使い切る形"));
+                }
+                let new = self.draft.edge(curve, (from, to), [a, b]);
+                lines.insert((id, side), new);
+                if self.bands.contains_key(&id) {
+                    fresh.push(new);
+                }
+            }
+        }
+        let mut origins = Vec::new();
+        for (i, face) in self.body.faces().iter().enumerate() {
+            // 1 点に縮んだ線は、輪から抜ける
+            let turned = |c: &Coedge| {
+                let side = usize::from(!c.forward && self.bands.contains_key(&c.edge));
+                let edge = *lines.get(&(c.edge, side))?;
+                Some(Coedge {
+                    edge,
+                    forward: c.forward,
+                })
+            };
+            let loops = face.loops.iter();
+            let loops = loops.map(|l| self.bridged(l.iter().filter_map(turned).collect(), &fresh[..first]));
+            let loops = loops.collect::<Result<_>>()?;
+            self.draft.face(face.surface.clone(), face.flipped, loops);
+            origins.push(Some(FaceId(i as u32)));
+        }
+        let mut done = Vec::new();
+        for &e in picked {
+            if done.contains(&e) {
+                continue;
+            }
+            done.push(e);
+            // 触れる線は、帯から見ると、両側の面が使うのと逆の向き
+            let own = [(1, true), (0, false)].into_iter().filter_map(|(side, forward)| {
+                let edge = *lines.get(&(e, side))?;
+                Some(Coedge { edge, forward })
+            });
+            let own: Vec<Coedge> = own.collect();
+            let is_ring = |c: &Coedge| {
+                let ends = self.draft.edges[c.edge.index()].ends;
+                ends[0] == ends[1]
+            };
+            let loops = match own.iter().all(is_ring) {
+                true => own.into_iter().map(|c| vec![c]).collect(),
+                false => vec![self.bridged(own, &fresh[..first])?],
+            };
+            let band = &self.bands[&e];
+            let (surface, flipped) = (band.surface.clone(), band.flipped);
+            self.draft.face(surface, flipped, loops);
+            origins.push(None);
+        }
+        for (surface, flipped, seams) in std::mem::take(&mut self.balls) {
+            let around = ring_of(&self.draft, seams.into_iter().map(|k| fresh[k]).collect())?;
+            self.draft.face(surface, flipped, vec![around]);
+            origins.push(None);
+        }
+        let body = self.draft.finish()?;
+        clear::check(self.body, &self.bands, &body, &fresh)?;
+        Ok((body, origins))
+    }
+
+    /// 離れた端どうしを、帯の端でつないだ輪。
+    fn bridged(&self, steps: Vec<Coedge>, seams: &[EdgeId]) -> Result<Vec<Coedge>> {
+        let ends = |c: Coedge| ends(&self.draft, c);
+        if steps.is_empty() {
+            return Err(Error::Unsupported("丸みが、面を使い切る形"));
+        }
+        let mut out = Vec::with_capacity(steps.len());
+        for (k, &step) in steps.iter().enumerate() {
+            out.push(step);
+            let gap = [ends(step)[1], ends(steps[(k + 1) % steps.len()])[0]];
+            if gap[0] == gap[1] {
+                continue;
+            }
+            let halves = || {
+                let both = seams
+                    .iter()
+                    .map(|&edge| [true, false].map(|forward| Coedge { edge, forward }));
+                both.flatten()
+            };
+            // 片側が 1 点に縮んだ帯では、その点を通って 2 本でつなぐ
+            let through = || {
+                let mut firsts = halves().filter(|&c| steps.len() == 1 && ends(c)[0] == gap[0]);
+                firsts.find_map(|c| {
+                    let rest = halves().find(|&d| ends(d) == [ends(c)[1], gap[1]])?;
+                    Some(vec![c, rest])
+                })
+            };
+            let bridge = halves()
+                .find(|&c| ends(c) == gap)
+                .map(|c| vec![c])
+                .or_else(through);
+            out.extend(bridge.ok_or(Error::Unsupported("角に集まるエッジの一部だけを丸める形"))?);
+        }
+        Ok(out)
+    }
+}
+
+/// 進む向きにそろえた、線の両端。
+fn ends(draft: &Draft, c: Coedge) -> [VertexId; 2] {
+    let [a, b] = draft.edges[c.edge.index()].ends;
+    match c.forward {
+        true => [a, b],
+        false => [b, a],
+    }
+}
+
+/// 帯の端だけでできた輪（球の角）。帯が使うのと逆の向きにたどる。
+fn ring_of(draft: &Draft, seams: Vec<EdgeId>) -> Result<Vec<Coedge>> {
+    // 帯が使っている向きは、もう面に入っている
+    let used = |edge: EdgeId| {
+        draft
+            .faces
+            .iter()
+            .flat_map(|f| f.loops.iter().flatten())
+            .find(|c| c.edge == edge)
+    };
+    let mut left: Vec<Coedge> = Vec::new();
+    for edge in seams {
+        let there = used(edge).ok_or(Error::Broken("帯の端が使われていません".into()))?;
+        left.push(Coedge {
+            edge,
+            forward: !there.forward,
+        });
+    }
+    let ends = |c: Coedge| ends(draft, c);
+    let mut out: Vec<Coedge> = left.pop().into_iter().collect();
+    while !left.is_empty() {
+        let at = out.last().map(|&c| ends(c)[1]);
+        let next = left.iter().position(|&c| Some(ends(c)[0]) == at);
+        out.push(left.remove(next.ok_or(Error::Broken("角の輪がつながりません".into()))?));
+    }
+    Ok(out)
+}

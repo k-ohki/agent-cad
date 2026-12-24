@@ -1,5 +1,5 @@
 """自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は、線・円弧・スプラインの断面の
-押し出し・回転・スイープとブーリアン。"""
+押し出し・回転・スイープと、ブーリアン・フィレット・面取り。"""
 
 import math
 
@@ -106,9 +106,25 @@ def test_a_spline_outline_through_the_api():
     assert 2 * five - math.pi * 4 * 24 < st["volume"] < 2 * five - math.pi * 4 * 8
 
 
+def test_rounded_and_bevelled_edges_through_the_api():
+    """上の縁を全部丸め、下の縁を 1 本面取りする。"""
+    call = sketched(App("brep"), ("rect", [[0, 0], [10, 6]]))
+    st = call("feature.add", type="extrude", sketch="Sketch1", distance=5)
+    top = [n for n in st["mesh"]["edge_names"] if "Extrude1/end" in n]
+    st = call("feature.add", type="fillet", edges=top, radius=1)
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    removed = 32 * (1 - math.pi / 4) - 4 * (5 / 3 - math.pi / 2)
+    assert st["volume"] == pytest.approx(300 - removed, rel=1e-9)
+    assert sum("Fillet1/fillet/" in n for n in st["mesh"]["face_names"]) == 4
+    bottom = next(n for n in st["mesh"]["edge_names"] if "Extrude1/start" in n)
+    before = st["volume"]
+    st = call("feature.add", type="chamfer", edges=[bottom], distance=0.5)
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    assert before - 0.125 * 10.01 < st["volume"] < before
+
+
 def test_what_it_cannot_do_yet_is_an_error_not_a_wrong_shape():
     call = sketched(App("brep"), ("rect", [[0, 0], [10, 6]]))
     st = call("feature.add", type="extrude", sketch="Sketch1", distance=2)
-    edge = st["mesh"]["edge_names"][0]
-    st = call("feature.add", type="fillet", edges=[edge], radius=1)
+    st = call("feature.add", type="shell", faces=["Extrude1/end"], thickness=0.5)
     assert st["tree"][-1]["state"] == "error" and "対応していません" in st["tree"][-1]["message"]

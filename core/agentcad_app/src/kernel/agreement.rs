@@ -194,8 +194,19 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     }
     // 文字の輪郭のわずかな折れ目で、自前は面を分け、solidcore は続きとみなす
     let is_crease = |n: &String| n.contains("/side/T") && n.contains('#');
-    if p.faces.len() > q.faces.len() && theirs.is_empty() && mine.iter().all(is_crease) {
+    let creases = mine.iter().filter(|n| is_crease(n)).count();
+    if creases > 0 && p.faces.len() == q.faces.len() + creases && theirs.is_empty() {
         return Some(("一致（文字の側面の分け方だけ違う）".into(), time));
+    }
+    // 丸みの面の名前は、元のエッジ（両側の面の名前）から付く。面がまとまっていると、どちらの名前を使うかが違ってよい。
+    // 角の球は、同じ近さの 3 本のどれかの名前になる
+    let is_blend = |n: &String| n.contains("/fillet/") || n.contains("/chamfer/");
+    if p.faces.len() == q.faces.len() && !theirs.is_empty() && theirs.iter().all(is_blend) {
+        return Some(("一致（丸みの面の呼び方だけ違う）".into(), time));
+    }
+    // 円の面取りの円すいを、solidcore は 2 枚に分けたまま残すことがある
+    if p.faces.len() < q.faces.len() && mine.iter().chain(&theirs).all(|n| n.contains("/chamfer/")) {
+        return Some(("一致（面取りの円すいの分け方だけ違う）".into(), time));
     }
     if p.faces.len() != q.faces.len() || !mine.is_empty() || !theirs.is_empty() {
         let count = (p.faces.len(), q.faces.len());

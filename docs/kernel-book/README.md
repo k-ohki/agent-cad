@@ -16,6 +16,7 @@
 | [6 回転と曲面](06-revolve.md) | 円すい・球・トーラスで何が変わるか | `op/revolve.rs`・`geom/coaxial.rs`・`geom/traced.rs`・`query/unroll.rs` |
 | [7 スイープ](07-sweep.md) | 曲がった経路と、その角を、どうつなぐか | `op/sweep.rs`・`geom/mitre.rs` |
 | [8 スプライン](08-spline.md) | 決まった形の無い曲線を、どう扱うか | `geom/chain.rs`・`geom/extruded.rs`・`geom/revolved.rs` |
+| [9 フィレットと面取り](09-blend.md) | 角を、どう丸めるか | `op/blend/` |
 
 このあとの章は、[計画](../KERNEL.md)の段階が済むたびに増えます。
 

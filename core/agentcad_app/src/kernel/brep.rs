@@ -1,15 +1,17 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧・スプラインの断面の押し出し・回転・スイープと、そのブーリアン。ほかは「対応していません」と断る。
+//! 今できるのは、線・円弧・スプラインの断面の押し出し・回転・スイープと、そのブーリアン、
+//! フィレット・面取り。ほかは「対応していません」と断る。
 
 use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::geom::Chain;
 use agentcad_brep::math::Frame;
+use agentcad_brep::op::blend::{self, Kind};
 use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
 use agentcad_brep::op::{extrude, revolve, sweep};
 use agentcad_brep::query::mesh::mesh;
-use agentcad_brep::topo::Body;
+use agentcad_brep::topo::{Body, EdgeId};
 
 use super::facemesh::{FaceMesh, TopoEdge};
 use super::profile::{outline, Loop, Profile, Region};
@@ -147,6 +149,15 @@ pub fn boolean(op: Boolean, shapes: &[&Shape]) -> Result<(Shape, Sources)> {
         Boolean::Common => Operation::Common,
     };
     let (body, sources) = boolean::boolean(operation, &bodies)?;
+    Ok((shaped(body)?, sources))
+}
+
+pub fn blend(shape: &Shape, edges: &[usize], size: f64, chamfer: bool) -> Result<(Shape, Sources)> {
+    let kind = if chamfer { Kind::Chamfer } else { Kind::Round };
+    let records = edges.iter().flat_map(|&e| &shape.edges()[e].source);
+    let records: Vec<EdgeId> = records.map(|&e| EdgeId(e as u32)).collect();
+    let (body, from) = blend::blend(body_of(shape)?, &records, size, kind)?;
+    let sources = from.iter().map(|f| f.iter().map(|f| f.0).collect()).collect();
     Ok((shaped(body)?, sources))
 }
 

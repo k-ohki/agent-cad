@@ -1,0 +1,320 @@
+//! フィレットと面取り。体積は、断面積を高さで積分した値と比べる。
+
+mod common;
+
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
+
+use agentcad_brep::error::Error;
+use agentcad_brep::geom::section::{area, Loop, Region, Segment};
+use agentcad_brep::math::*;
+use agentcad_brep::op::blend::{blend, Kind};
+use agentcad_brep::op::extrude::extrude;
+use agentcad_brep::query::{mass::volume, mesh::mesh};
+use agentcad_brep::topo::{Body, EdgeId};
+use common::*;
+
+const HEIGHT: f64 = 5.0;
+
+fn block(outer: Loop, holes: Vec<Loop>) -> Body {
+    extrude(&tilted(), &[Region { outer, holes }], 0.0, HEIGHT)
+        .unwrap()
+        .0
+}
+
+/// 押し出しの向きに測った高さで選んだエッジ。
+fn edges_at(body: &Body, wanted: impl Fn([f64; 3]) -> bool) -> Vec<EdgeId> {
+    let level = |i: usize| {
+        let e = &body.edges()[i];
+        [0.0, 0.5, 1.0].map(|s| tilted().local(e.point(s))[2])
+    };
+    let all = 0..body.edges().len();
+    all.filter(|&i| wanted(level(i)))
+        .map(|i| EdgeId(i as u32))
+        .collect()
+}
+
+fn is_top(z: [f64; 3]) -> bool {
+    z.iter().all(|z| (z - HEIGHT).abs() < 1e-6)
+}
+
+/// 輪郭を i だけ内側へ縮めた面積の係数 [i⁰, i¹, i²]。角は折れたまま、弧は半径だけが変わる。
+fn shrinking(outline: &Loop) -> [f64; 3] {
+    let ends = |s: &Segment| -> ([P2; 2], f64, f64) {
+        match s {
+            Segment::Line { start, end } => {
+                let d = unit2(sub2(*end, *start));
+                ([d, d], distance2(*start, *end), 0.0)
+            }
+            Segment::Arc {
+                radius, start, sweep, ..
+            } => {
+                let along = |a: f64| [-a.sin() * sweep.signum(), a.cos() * sweep.signum()];
+                (
+                    [along(*start), along(start + sweep)],
+                    radius * sweep.abs(),
+                    *sweep,
+                )
+            }
+            _ => unreachable!(),
+        }
+    };
+    let n = outline.len();
+    let (mut round, mut turn) = (0.0, 0.0);
+    for i in 0..n {
+        let ([_, out], length, sweep) = ends(&outline[i]);
+        let ([into, _], ..) = ends(&outline[(i + 1) % n]);
+        round += length;
+        turn += sweep / 2.0 + (cross2(out, into).atan2(dot2(out, into)) / 2.0).tan();
+    }
+    [area(outline), -round, turn]
+}
+
+fn unit2(a: P2) -> P2 {
+    [a[0] / norm2(a), a[1] / norm2(a)]
+}
+
+/// 上の縁を全部丸めた（削った）柱の体積。
+fn expected(loops: &[Loop], size: f64, kind: Kind) -> f64 {
+    let k = loops
+        .iter()
+        .map(shrinking)
+        .fold([0.0; 3], |a, b| [0, 1, 2].map(|i| a[i] + b[i]));
+    // ∫i dz と ∫i² dz（i は、上から z 下がった所での縮み）
+    let [first, second] = match kind {
+        Kind::Round => [1.0 - PI / 4.0, 5.0 / 3.0 - FRAC_PI_2],
+        Kind::Chamfer => [0.5, 1.0 / 3.0],
+    };
+    k[0] * HEIGHT + k[1] * size * size * first + k[2] * size.powi(3) * second
+}
+
+/// 角丸の長方形。
+fn rounded([w, h]: P2, r: f64) -> Loop {
+    let mut out = vec![];
+    let corners = [[w - r, r], [w - r, h - r], [r, h - r], [r, r]];
+    for (k, center) in corners.into_iter().enumerate() {
+        let start = FRAC_PI_2 * (k as f64 - 1.0);
+        let next = corners[(k + 1) % 4];
+        let at = |c: P2| along2(c, [(start + FRAC_PI_2).cos(), (start + FRAC_PI_2).sin()], r);
+        out.push(Segment::Arc {
+            center,
+            radius: r,
+            start,
+            sweep: FRAC_PI_2,
+        });
+        out.push(Segment::Line {
+            start: at(center),
+            end: at(next),
+        });
+    }
+    out
+}
+
+fn outlines() -> Vec<(&'static str, Vec<Loop>)> {
+    let el = polygon(&[
+        [0.0, 0.0],
+        [10.0, 0.0],
+        [10.0, 4.0],
+        [4.0, 4.0],
+        [4.0, 9.0],
+        [0.0, 9.0],
+    ]);
+    let skew = polygon(&[[0.0, 0.0], [12.0, 1.0], [9.0, 8.0], [2.0, 6.0]]);
+    vec![
+        ("箱", vec![rect([0.0, 0.0], [10.0, 6.0])]),
+        (
+            "穴のある箱",
+            vec![rect([0.0, 0.0], [10.0, 9.0]), circle([5.0, 4.5], 1.5, -TAU)],
+        ),
+        ("丸棒", vec![circle([0.0, 0.0], 4.0, TAU)]),
+        ("へこんだ角", vec![el]),
+        ("斜めの四角", vec![skew]),
+        ("角丸", vec![rounded([12.0, 8.0], 2.0)]),
+    ]
+}
+
+#[test]
+fn the_rim_of_a_post_is_blended() {
+    for (name, loops) in outlines() {
+        let body = block(loops[0].clone(), loops[1..].to_vec());
+        for (kind, size) in [(Kind::Round, 0.7), (Kind::Chamfer, 0.7), (Kind::Round, 1.3)] {
+            let made = blend(&body, &edges_at(&body, is_top), size, kind);
+            let (out, from) = made.unwrap_or_else(|e| panic!("{name} {kind:?} {size}: {e}"));
+            println!("{name} {kind:?} {size}");
+            assert_sound(&out, expected(&loops, size, kind));
+            assert_eq!(from.iter().flatten().count(), body.faces().len(), "{name}");
+        }
+    }
+}
+
+/// 輪郭の角の丸みと同じ半径で丸めると、角は球になり、上の面の弧は 1 点に縮む。
+#[test]
+fn a_blend_as_large_as_the_corner_is_a_ball() {
+    let outline = vec![rounded([12.0, 8.0], 1.5)];
+    let body = block(outline[0].clone(), vec![]);
+    for kind in [Kind::Round, Kind::Chamfer] {
+        let (out, _) = blend(&body, &edges_at(&body, is_top), 1.5, kind).unwrap();
+        assert_sound(&out, expected(&outline, 1.5, kind));
+    }
+}
+
+/// 弧と直線が角を作って出会う所では、縮めた輪郭の面積が 2 次式にならないので、数値で積分する。
+#[test]
+fn an_arc_meets_a_line_at_an_angle() {
+    let half = vec![
+        Segment::Arc {
+            center: [0.0, 0.0],
+            radius: 6.0,
+            start: 0.0,
+            sweep: PI,
+        },
+        Segment::Line {
+            start: [-6.0, 0.0],
+            end: [6.0, 0.0],
+        },
+    ];
+    let body = block(half, vec![]);
+    for (kind, size) in [(Kind::Round, 0.7), (Kind::Chamfer, 0.7), (Kind::Round, 1.3)] {
+        let (out, _) = blend(&body, &edges_at(&body, is_top), size, kind).unwrap();
+        let area = |i: f64| {
+            let r = 6.0 - i;
+            r * r * (i / r).acos() - i * (r * r - i * i).sqrt()
+        };
+        // 丸みの角度 a で積分する（縮みは size(1 − cos a)、高さは size·sin a）
+        let steps = (0..40).map(|k| f64::from(k) / 40.0);
+        let slice = |s: f64| match kind {
+            Kind::Round => {
+                let a = s * FRAC_PI_2;
+                area(size * (1.0 - a.cos())) * size * a.cos() * FRAC_PI_2
+            }
+            Kind::Chamfer => area(size * s) * size,
+        };
+        let top: f64 = steps.map(|s| gauss((s, s + 1.0 / 40.0), slice)).sum();
+        assert_sound(&out, area(0.0) * (HEIGHT - size) + top);
+    }
+}
+
+/// 全部の辺を丸めた箱: 縮めた箱から r 以内の点の集まり。
+#[test]
+fn a_box_is_rounded_all_over() {
+    let body = block(rect([0.0, 0.0], [10.0, 6.0]), vec![]);
+    let r = 0.8;
+    let (out, _) = blend(&body, &edges_at(&body, |_| true), r, Kind::Round).unwrap();
+    let [a, b, c] = [10.0, 6.0, HEIGHT].map(|v| v - 2.0 * r);
+    let faces = 2.0 * r * (a * b + b * c + c * a);
+    let volume = a * b * c + faces + PI * r * r * (a + b + c) + 4.0 / 3.0 * PI * r.powi(3);
+    assert_sound(&out, volume);
+    assert_eq!(out.faces().len(), 6 + 12 + 8);
+}
+
+/// 1 本だけの丸みは、両端の面で切れる。
+#[test]
+fn a_single_edge_runs_out_at_its_ends() {
+    let body = block(rect([0.0, 0.0], [10.0, 6.0]), vec![]);
+    let upright = edges_at(&body, |z| (z[0] - z[2]).abs() > 1.0);
+    let volume = 10.0 * 6.0 * HEIGHT;
+    for (kind, gone) in [(Kind::Round, 1.0 - PI / 4.0), (Kind::Chamfer, 0.5)] {
+        let (one, _) = blend(&body, &upright[..1], 1.5, kind).unwrap();
+        assert_sound(&one, volume - gone * 1.5 * 1.5 * HEIGHT);
+        let (all, _) = blend(&body, &upright, 1.5, kind).unwrap();
+        assert_sound(&all, volume - 4.0 * gone * 1.5 * 1.5 * HEIGHT);
+        // 丸めたあとの縁も、続けて丸められる
+        let (again, _) = blend(&all, &edges_at(&all, is_top), 0.5, kind).unwrap();
+        assert!(again.faces().len() > all.faces().len());
+    }
+}
+
+/// へこんだ角には、材料が付く。
+#[test]
+fn an_inner_corner_is_filled() {
+    let el = [
+        [0.0, 0.0],
+        [10.0, 0.0],
+        [10.0, 4.0],
+        [4.0, 4.0],
+        [4.0, 9.0],
+        [0.0, 9.0],
+    ];
+    let body = block(polygon(&el), vec![]);
+    let inner = tilted().point([4.0, 4.0], HEIGHT / 2.0);
+    let edge = (0..body.edges().len()).find(|&i| distance(body.edges()[i].point(0.5), inner) < 1e-6);
+    let (out, _) = blend(&body, &[EdgeId(edge.unwrap() as u32)], 1.0, Kind::Round).unwrap();
+    assert_sound(&out, (60.0 + 1.0 - PI / 4.0) * HEIGHT);
+}
+
+#[test]
+fn what_does_not_fit_is_refused() {
+    let plate = block(rect([0.0, 0.0], [10.0, 6.0]), vec![circle([5.0, 1.6], 1.0, -TAU)]);
+    let refused = |body: &Body, size: f64| {
+        let made = blend(body, &edges_at(body, is_top), size, Kind::Round);
+        assert!(matches!(made, Err(Error::Unsupported(_))), "{size}");
+    };
+    // 縁の丸みと、穴の丸みがぶつかる
+    refused(&plate, 0.5);
+    refused(&block(rect([0.0, 0.0], [10.0, 6.0]), vec![]), 3.5);
+    refused(&block(circle([0.0, 0.0], 2.0, TAU), vec![]), 2.5);
+}
+
+/// 小さな穴が、丸みの帯にまるごと入る。
+#[test]
+fn a_hole_swallowed_by_the_blend_is_refused() {
+    let plate = block(rect([0.0, 0.0], [10.0, 6.0]), vec![circle([5.0, 0.6], 0.2, -TAU)]);
+    let rim: Vec<EdgeId> = edges_at(&plate, is_top)
+        .into_iter()
+        .filter(|e| plate.edges()[e.index()].ends[0] != plate.edges()[e.index()].ends[1])
+        .collect();
+    assert_eq!(rim.len(), 4);
+    assert!(blend(&plate, &rim, 1.5, Kind::Round).is_err());
+}
+
+/// でたらめな多角形の柱（穴つきもある）の、上の縁を全部丸める。作れたなら体積が式と合い、合わない形は断る。
+#[test]
+fn random_rims_are_right_or_refused() {
+    let seeds = std::env::var("AGENTCAD_SEEDS").map_or(300, |s| s.parse().unwrap());
+    let (mut made, mut refused) = (0, 0);
+    for seed in 0..seeds {
+        let mut dice = Dice(seed * 6007 + 5);
+        let n = dice.roll(3.0, 8.99) as usize;
+        let corner = |k: usize| {
+            let (r, a) = (
+                dice.roll(4.0, 10.0),
+                TAU * (k as f64 + dice.roll(0.0, 0.6)) / n as f64,
+            );
+            [r * a.cos(), r * a.sin()]
+        };
+        let outer = polygon(&(0..n).map(corner).collect::<Vec<_>>());
+        let hole = circle([dice.roll(-2.0, 2.0), 0.0], dice.roll(0.2, 1.2), -TAU);
+        let size = dice.roll(0.05, 1.5);
+        let kind = [Kind::Round, Kind::Chamfer][usize::from(dice.roll(0.0, 1.0) > 0.5)];
+        let loops = vec![outer, hole];
+        let Ok((body, _)) = extrude(
+            &tilted(),
+            &[Region {
+                outer: loops[0].clone(),
+                holes: vec![loops[1].clone()],
+            }],
+            0.0,
+            HEIGHT,
+        ) else {
+            continue;
+        };
+        if body.faces().len() != n + 3 || mesh(&body, 0.05).is_err() {
+            continue; // 穴が輪郭にかかったか、外にある
+        }
+        match blend(&body, &edges_at(&body, is_top), size, kind) {
+            Ok((out, _)) => {
+                let (own, wanted) = (volume(&out), expected(&loops, size, kind));
+                assert!(
+                    (own - wanted).abs() < 1e-8 * wanted,
+                    "種 {seed}: {own} != {wanted}\n{body}"
+                );
+                assert_watertight(&mesh(&out, 0.05).unwrap());
+                made += 1;
+            }
+            Err(Error::Unsupported(_)) => refused += 1,
+            Err(e) => panic!("種 {seed} {kind:?} {size}: {e}\n{body}"),
+        }
+    }
+    println!("作れた {made}・断った {refused}");
+    // 半径は輪郭の割に大きいものも多いので、断るほうが多くてもよい
+    assert!(made > refused / 4);
+}

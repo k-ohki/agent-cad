@@ -429,10 +429,8 @@ impl Kernel {
         let (result, sources): (Shape, Sources) = match self {
             #[cfg(feature = "solidcore")]
             Kernel::Solidcore => solidcore::blend(shape, edges, size, chamfer)?,
-            Kernel::Brep | Kernel::Prism => {
-                let _ = size;
-                Kernel::unsupported(if chamfer { "面取り" } else { "フィレット" })?
-            }
+            Kernel::Brep => brep::blend(shape, edges, size, chamfer)?,
+            Kernel::Prism => Kernel::unsupported(if chamfer { "面取り" } else { "フィレット" })?,
         };
         let mut made = carried(result, &sources, &[shape]);
         // 演算が作った面は、いちばん近い対象のエッジから生まれたものとする
