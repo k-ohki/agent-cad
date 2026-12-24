@@ -104,7 +104,7 @@ pub fn nesting(body: &Body) -> Result<Vec<Vec<usize>>, String> {
     let volumes: Vec<f64> = body
         .shells()
         .iter()
-        .map(|s| mass::shell_volume(body, s))
+        .map(|s| mass::shell_volume(body, s, false))
         .collect();
     let mut lumps: Vec<Vec<usize>> = Vec::new();
     for (i, &volume) in volumes.iter().enumerate() {

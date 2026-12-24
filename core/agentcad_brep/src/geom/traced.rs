@@ -278,7 +278,8 @@ pub fn trace(a: &Surface, b: &Surface, lines: &[Curve], center: P3, reach: f64) 
             continue;
         };
         let mut seeds: Vec<P3> = at.into_iter().map(|t| line.point(t)).collect();
-        seeds.retain(|&p| distance(p, center) <= reach && a.height(p).abs() <= TOLERANCE);
+        let is_there = |p: P3| overrun(&surfaces, p) < BRINK && a.height(p).abs() <= TOLERANCE;
+        seeds.retain(|&p| distance(p, center) <= reach && is_there(p));
         while let Some(p) = seeds.pop() {
             // もう追った線の上か
             let on = |c: &Traced| distance(c.point(c.parameter(p)), p) < 1e-4 * (1.0 + reach).min(1.0);
@@ -301,12 +302,19 @@ pub fn trace(a: &Surface, b: &Surface, lines: &[Curve], center: P3, reach: f64) 
     Ok(found.into_iter().map(|c| Curve::Traced(Box::new(c))).collect())
 }
 
+/// 曲面の終わりから、これだけ先へ出たら止める。
+const BRINK: f64 = 10.0 * TOLERANCE;
+
+fn overrun(surfaces: &[Surface; 2], p: P3) -> f64 {
+    surfaces[0].overrun(p).max(surfaces[1].overrun(p))
+}
+
 /// 追うのをやめた理由。
 #[derive(Clone, Copy, PartialEq)]
 enum Stop {
     /// 1 周した
     Closed,
-    /// 箱を出た
+    /// 箱か、曲面の終わりを出た
     Outside,
     Pinch,
 }
@@ -416,7 +424,8 @@ fn walk(surfaces: &[Surface; 2], seed: P3, sign: f64, center: P3, reach: f64) ->
     let mut step = longest / 8.0;
     while out.len() < MOST {
         let next = settle(surfaces, along(p, d, step), d)
-            .filter(|&q| distance(q, p) < 1.5 * step)
+            // 曲面の終わりの先は、すぐそこまでしか当てにならない
+            .filter(|&q| distance(q, p) < 1.5 * step && overrun(surfaces, q) < 1e-3 * reach + BRINK)
             .map(|q| (q, heading(q)));
         // 向きが無くなるか逆を向いたら、くびれに着いたか、通り越したか。枝が浅く交わる所では、向きがあまり変わらないまま
         // 隣の枝へ乗り移ることもあるので、2 つの面が平行に近ければ、進む道のすぐ脇も確かめる
@@ -458,7 +467,7 @@ fn walk(surfaces: &[Surface; 2], seed: P3, sign: f64, center: P3, reach: f64) ->
             return Ok((out, Stop::Closed));
         }
         out.push(q);
-        if distance(q, center) > reach {
+        if distance(q, center) > reach || overrun(surfaces, q) > BRINK {
             return Ok((out, Stop::Outside));
         }
         let bend = dot(d, e).clamp(-1.0, 1.0).acos();

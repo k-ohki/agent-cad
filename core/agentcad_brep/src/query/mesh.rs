@@ -57,13 +57,14 @@ fn attempt<'a>(
     let mut edges = Vec::with_capacity(body.edges().len());
     let sides = body.sides();
     for (i, (e, finer)) in body.edges().iter().zip(finer).enumerate() {
+        let around = sides[i].map(|f| &body.faces()[f.index()].surface);
         let n = if e.curve.radius() == 0.0 {
-            1
+            // まっすぐでも、ねじれた面の縁なら割る
+            coarseness(e, 1, around, chord, f64::INFINITY)
         } else {
             let turn = (e.range.1 - e.range.0).abs();
             let n = (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize;
-            let around = sides[i].map(|f| &body.faces()[f.index()].surface);
-            n * coarseness(e, n, around, chord) * finer
+            n * coarseness(e, n, around, chord, 8.0) * finer
         };
         let first = points.len();
         points.extend((1..n).map(|i| e.point(i as f64 / n as f64)));
@@ -107,11 +108,11 @@ fn attempt<'a>(
     })
 }
 
-/// n 本に分けた縁の辺が、両側の曲面の許す長さの何倍か（1〜8 の整数）。
+/// n 本に分けた縁の辺が、両側の曲面の許す長さの何倍か（1〜`most` の整数）。
 ///
 /// 縁そのものはゆるく曲がっていても、面のほかの所がきつく曲がっていると、面の中は細かい。縁が粗いままだと、
 /// そろえるために面全体を粗くすることになる（[`Grain::slack`]）。
-fn coarseness(e: &Edge, n: usize, around: [&Surface; 2], chord: f64) -> usize {
+fn coarseness(e: &Edge, n: usize, around: [&Surface; 2], chord: f64, most: f64) -> usize {
     let over = |surface: &Surface| {
         if !surface.tallest(chord).is_finite() && !surface.widest(chord, 0.0).is_finite() {
             return 1.0; // 平面
@@ -129,7 +130,7 @@ fn coarseness(e: &Edge, n: usize, around: [&Surface; 2], chord: f64) -> usize {
     // 弦の離れの見積もりの違い（√2 倍まで）は、そのままにする
     match around.map(over).into_iter().fold(1.0, f64::max) {
         r if r < 1.5 => 1,
-        r => r.min(8.0).ceil() as usize,
+        r => r.min(most).ceil() as usize,
     }
 }
 

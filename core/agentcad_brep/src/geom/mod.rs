@@ -5,12 +5,15 @@
 //!
 //! 曲面を足すとき: ファイルを 1 つ作って [`Form`] を実装し、[`Surface`] に足し、[`meet`] の表に組を足す。
 
+mod across;
 mod chain;
 mod coaxial;
 mod cone;
 mod curve;
 mod cylinder;
 mod extruded;
+mod iso;
+mod lofted;
 pub mod meet;
 pub mod mitre;
 mod plane;
@@ -23,12 +26,15 @@ mod spline;
 mod torus;
 mod traced;
 
+pub use across::Across;
 pub use chain::Chain;
 pub use cone::Cone;
 pub(crate) use curve::wrap;
 pub use curve::Curve;
 pub use cylinder::Cylinder;
 pub use extruded::Extruded;
+pub use iso::Iso;
+pub use lofted::Lofted;
 pub use mitre::Mitre;
 pub use plane::Plane;
 pub use revolved::Revolved;
@@ -67,6 +73,11 @@ pub trait Form {
     /// 点のある区画の番号。区画の境目では、曲がり方が急に変わる（スプラインの、ベジェのつなぎ目）。
     fn piece(&self, _: P3) -> usize {
         0
+    }
+
+    /// 終わりのある曲面で、点が終わりから先へ出た長さ。先は形だけ延ばしてあり、離れると形が崩れるので、交線はそこまでで止める。
+    fn overrun(&self, _: P3) -> f64 {
+        0.0
     }
 
     /// u が増える向きの単位ベクトル。点を通る縦の線は、これに直角な平面の上にある。
@@ -117,6 +128,23 @@ pub trait Form {
     /// 縦の線に沿って、測り始め（下の極か v = 0）から v まで、(p − from)·n dA を足したもの（u の幅 1 あたり）。
     fn below(&self, from: P3, uv: P2) -> f64;
 
+    /// `below` を、縦の線ではなく横の線（v が一定の線）に沿って、測り始めの u から足すか。このときは v の幅 1 あたりの量になる。
+    ///
+    /// 横に終わりがあって縦に 1 周する曲面でも、測り始めが 1 つに決まる。
+    fn sums_sideways(&self) -> bool {
+        false
+    }
+
+    /// 曲面の式が切り替わる所の、u の並びと v の並び。そこでは高い階の微分が跳ぶので、積分の区間を分ける。
+    fn creases(&self) -> [Vec<f64>; 2] {
+        [vec![], vec![]]
+    }
+
+    /// 曲面の上の点 p が速さ `d` で動くときの、v の増え方。
+    fn climbing(&self, p: P3, d: P3) -> f64 {
+        dot(d, cross(self.normal(p), self.rightward(p))) / self.climb()
+    }
+
     /// 縦にも 1 周する曲面で、縦の 1 周分（`below` の増え方）を u で積分したもの。
     fn laps(&self, _from: P3, _u: f64) -> f64 {
         0.0
@@ -157,6 +185,7 @@ pub enum Surface {
     Torus(Torus),
     Extruded(Extruded),
     Revolved(Revolved),
+    Lofted(Lofted),
 }
 
 impl std::ops::Deref for Surface {
@@ -171,6 +200,7 @@ impl std::ops::Deref for Surface {
             Surface::Torus(s) => s,
             Surface::Extruded(s) => s,
             Surface::Revolved(s) => s,
+            Surface::Lofted(s) => s,
         }
     }
 }

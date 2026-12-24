@@ -12,21 +12,25 @@ use std::f64::consts::TAU;
 
 use super::locate::{Patch, Place};
 use super::unroll::near;
-use crate::geom::Surface;
+use crate::geom::{Curve, Surface};
 use crate::math::*;
 use crate::topo::{Body, Coedge, Face, FaceId};
 
 pub fn volume(body: &Body) -> f64 {
-    body.shells().iter().map(|s| shell_volume(body, s)).sum()
+    let exact = |s: &Vec<FaceId>| shell_volume(body, s, true);
+    body.shells().iter().map(exact).sum()
 }
 
-pub fn shell_volume(body: &Body, shell: &[FaceId]) -> f64 {
+/// 殻の囲む体積（裏返しなら負）。`exact` でなければ、曲面の式の切り替わりを気にせずに足す。
+/// 表と裏・大きさの順を知るだけなら、それで足りて、ロフトの面でずっと速い。
+pub fn shell_volume(body: &Body, shell: &[FaceId], exact: bool) -> f64 {
     let Some(&first) = shell.first() else { return 0.0 };
     // 原点から遠い形で桁落ちしないよう、殻の上の点から測る
     let from = body.point_on(first);
     let flux = |f: &FaceId| {
         let face = &body.faces()[f.index()];
         match face.surface.lap() {
+            _ if face.surface.sums_sideways() => sideways_flux(body, face, from, exact),
             Some(lap) => winding_flux(body, face, from, lap),
             None => flux(body, *f, from),
         }
@@ -111,6 +115,57 @@ fn around_top(body: &Body, id: FaceId, from: P3) -> f64 {
     out
 }
 
+/// 横の線に沿って先に足す曲面。縁の積分は ∮ K dv になる。
+fn sideways_flux(body: &Body, face: &Face, from: P3, exact: bool) -> f64 {
+    let surface = &face.surface;
+    let along_edge = |c: &Coedge| {
+        let e = body.edge(c.edge);
+        let pieces = e.curve.pieces(e.range);
+        let smooth = match exact {
+            true => pieces
+                .iter()
+                .flat_map(|&r| unbroken(surface, &e.curve, r))
+                .collect(),
+            false => pieces,
+        };
+        let around = integral(&smooth, |t| {
+            let (p, dp) = e.curve.passing(t);
+            surface.below(from, surface.uv(p)) * surface.climbing(p, dp)
+        });
+        if c.forward {
+            around
+        } else {
+            -around
+        }
+    };
+    face.loops.iter().flatten().map(along_edge).sum()
+}
+
+/// 縁の区間を、曲面の式の切り替わる線（[`Form::creases`]）を横切る所で分ける。
+///
+/// [`Form::creases`]: crate::geom::Form::creases
+fn unbroken(surface: &Surface, curve: &Curve, range: (f64, f64)) -> Vec<(f64, f64)> {
+    let uv = |t: f64| surface.uv(curve.point(t));
+    let (a, b) = (uv(range.0), uv(range.1));
+    let periods = [surface.period(), surface.lap()];
+    let mut at = vec![0.0, 1.0];
+    for (k, creases) in surface.creases().iter().enumerate() {
+        let far = near(b[k], a[k], periods[k]);
+        for &c in creases {
+            // 1 周する向きでは、区間の始まりのそばに直した値で比べる
+            let own = near(c, (a[k] + far) / 2.0, periods[k]);
+            if (a[k] - own) * (far - own) < 0.0 {
+                let side = |s: f64| near(uv(range.0 + (range.1 - range.0) * s)[k], own, periods[k]) - own;
+                at.push(bisect(side, 0.0, 1.0, far > own));
+            }
+        }
+    }
+    at.sort_by(f64::total_cmp);
+    at.dedup_by(|a, b| *a - *b < 1e-12);
+    let t = |s: f64| range.0 + (range.1 - range.0) * s;
+    at.windows(2).map(|w| (t(w[0]), t(w[1]))).collect()
+}
+
 /// 縦にも 1 周する曲面。u・v を輪に沿ってつなぎ直しながら足す。
 fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
     const PIECES: usize = 48;
@@ -153,8 +208,7 @@ fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
                 let close = table[(s * PIECES as f64).round() as usize];
                 let (u, v) = (near(u, close[0], surface.period()), near(v, close[1], Some(lap)));
                 let du = turning(surface, p, dp, v);
-                let up = cross(surface.normal(p), surface.rightward(p));
-                (u, v, du, dot(dp, up) / surface.climb())
+                (u, v, du, surface.climbing(p, dp))
             };
             let sum = |f: &dyn Fn(f64) -> f64| {
                 let whole = integral(&e.curve.pieces(e.range), f);

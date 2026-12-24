@@ -164,7 +164,11 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
     if any && (v - w).abs() < 0.01 * w {
         return Some(("自分と交わる輪郭（少し違ってよい）".into(), time));
     }
-    if (v - w).abs() > 1e-6 * w {
+    // 断面と断面の間は、途中の形に決まりが無い（どちらも、描いた断面はぴったり通る）。solidcore は円弧や楕円を有理スプラインに
+    // してから混ぜるので、断面に沿った進み方がわずかに違い、間のふくらみも違う
+    let lofted = own.features().iter().any(|f| f.type_name() == "loft");
+    let between = lofted && (v - w).abs() > 1e-6 * w;
+    if (v - w).abs() > if lofted { 3e-4 } else { 1e-6 } * w {
         return Some((format!("!! 体積 {v} / {w}"), time));
     }
     // Tiles・Name: 薄い殻と文字や刻みを合わせると、solidcore は外側の面まで内側の線の名前で呼ぶ
@@ -215,7 +219,10 @@ fn compare_part(file: &Path) -> Option<(String, [f64; 2])> {
             time,
         ));
     }
-    Some(("一致".into(), time))
+    Some(match between {
+        true => ("一致（ロフトの断面の間のふくらみだけ違う）".into(), time),
+        false => ("一致".into(), time),
+    })
 }
 
 #[test]

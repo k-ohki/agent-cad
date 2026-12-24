@@ -231,19 +231,16 @@ impl<'a> Patch<'a> {
     fn is_inside_sideways(&self, p: P3) -> bool {
         let surface = self.surface;
         let [u, v] = surface.uv(p);
-        let mut nearest: Option<(f64, bool)> = None;
-        for (w, rising) in self
-            .spans
-            .iter()
-            .flat_map(|s| s.levels(surface, &s.heights(surface), v))
-        {
-            let ahead = (w - u).rem_euclid(surface.period().unwrap_or(f64::MAX));
-            if nearest.is_none_or(|(best, _)| ahead < best) {
-                nearest = Some((ahead, rising));
-            }
-        }
-        match nearest {
-            Some((_, rising)) => rising != self.flipped,
+        let levels = |s: &Span| s.levels(surface, &s.heights(surface), v);
+        let all: Vec<(f64, bool)> = self.spans.iter().flat_map(levels).collect();
+        let ahead = |w: f64| match surface.period() {
+            Some(period) => (w - u).rem_euclid(period),
+            None if w > u => w - u,
+            None => f64::INFINITY,
+        };
+        match all.iter().min_by(|a, b| ahead(a.0).total_cmp(&ahead(b.0))) {
+            // 横に 1 周しない曲面で、右に縁が無ければ外
+            Some(&(w, rising)) => ahead(w).is_finite() && rising != self.flipped,
             None => {
                 let q = surface.uv(self.spans[0].point(0.5));
                 self.is_inside(surface.point([q[0], v]), false)

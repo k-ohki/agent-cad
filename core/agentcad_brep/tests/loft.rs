@@ -1,0 +1,331 @@
+//! ロフト。式で書ける体積・メッシュの体積・ブーリアンの足し算と突き合わせる。
+
+mod common;
+
+use agentcad_brep::error::Error;
+use agentcad_brep::geom::meet::{meet, Meet, Near};
+use agentcad_brep::geom::section::{area, Loop, Segment};
+use agentcad_brep::geom::{Plane, Surface};
+use agentcad_brep::math::*;
+use agentcad_brep::op::boolean::{boolean, Operation};
+use agentcad_brep::op::extrude::extrude;
+use agentcad_brep::op::loft::loft;
+use agentcad_brep::op::outline::Origin;
+use agentcad_brep::query::mass::volume;
+use agentcad_brep::query::mesh::mesh;
+use agentcad_brep::topo::Body;
+use common::*;
+
+/// 平面 `on` から高さ z ずつ離した断面。
+fn stacked(on: &Frame, sections: Vec<(f64, Loop)>) -> Vec<(Frame, Loop)> {
+    let raised = |z: f64| on.moved_to(on.point([0.0; 2], z));
+    sections.into_iter().map(|(z, l)| (raised(z), l)).collect()
+}
+
+fn made(sections: Vec<(f64, Loop)>, straight: bool) -> Body {
+    loft(&stacked(&tilted(), sections), straight).unwrap().0
+}
+
+fn rounded([w, h]: P2, r: f64) -> Loop {
+    let (x, y) = (w / 2.0, h / 2.0);
+    let corner = |cx: f64, cy: f64, quarter: f64| Segment::Arc {
+        center: [cx, cy],
+        radius: r,
+        start: quarter * std::f64::consts::FRAC_PI_2,
+        sweep: std::f64::consts::FRAC_PI_2,
+    };
+    let line = |start: P2, end: P2| Segment::Line { start, end };
+    vec![
+        line([-x + r, -y], [x - r, -y]),
+        corner(x - r, -y + r, 3.0),
+        line([x, -y + r], [x, y - r]),
+        corner(x - r, y - r, 0.0),
+        line([x - r, y], [-x + r, y]),
+        corner(-x + r, y - r, 1.0),
+        line([-x, y - r], [-x, -y + r]),
+        corner(-x + r, -y + r, 2.0),
+    ]
+}
+
+/// 直線でつなぐと、切り口の面積は高さの 2 次式になる。シンプソンの公式がそのまま正確。
+fn simpson(height: f64, [a, m, b]: [f64; 3]) -> f64 {
+    height * (a + 4.0 * m + b) / 6.0
+}
+
+#[test]
+fn a_tapered_box_and_a_cone_have_plain_faces() {
+    let body = made(
+        vec![
+            (0.0, rect([-2.0, -1.0], [4.0, 2.0])),
+            (3.0, rect([-1.0, -0.5], [2.0, 1.0])),
+        ],
+        true,
+    );
+    assert_sound(&body, simpson(3.0, [8.0, 4.5, 2.0]));
+    assert!(
+        body.faces().iter().all(|f| f.surface.describe() == "plane"),
+        "{body}"
+    );
+    let round = made(
+        vec![
+            (0.0, circle([1.0, 2.0], 3.0, std::f64::consts::TAU)),
+            (4.0, circle([1.0, 2.0], 1.0, std::f64::consts::TAU)),
+        ],
+        true,
+    );
+    assert_sound(&round, std::f64::consts::PI * 4.0 * 13.0 / 3.0);
+    assert_eq!(round.faces().len(), 3);
+}
+
+#[test]
+fn a_twisted_box_and_a_leaning_tube() {
+    // 45° ねじった正方形: 真ん中の切り口は、角の中点を結ぶ四角
+    let square = |turn: f64| -> Loop {
+        let corner = |k: usize| {
+            let (sin, cos) = (turn + k as f64 * std::f64::consts::FRAC_PI_2).sin_cos();
+            [2.0 * cos, 2.0 * sin]
+        };
+        polygon(&[0, 1, 2, 3].map(corner))
+    };
+    let half = (std::f64::consts::PI / 8.0).cos();
+    let body = made(
+        vec![(0.0, square(0.0)), (3.0, square(std::f64::consts::FRAC_PI_4))],
+        true,
+    );
+    assert_sound(&body, simpson(3.0, [8.0, 8.0 * half * half, 8.0]));
+    // 斜めに立つ円の管と、角の丸い四角の管（カバリエリの原理で、面積 × 高さと同じ考え方）
+    let turn = std::f64::consts::TAU;
+    let body = made(
+        vec![
+            (0.0, circle([0.0, 0.0], 2.0, turn)),
+            (5.0, circle([4.0, 1.0], 1.0, turn)),
+        ],
+        true,
+    );
+    assert_sound(&body, std::f64::consts::PI * simpson(5.0, [4.0, 2.25, 1.0]));
+    let size = |s: f64| [6.0 * s, 4.0 * s];
+    let own = |s: f64| area(&rounded(size(s), 0.8 * s));
+    let body = made(
+        vec![(0.0, rounded(size(1.0), 0.8)), (5.0, rounded(size(0.5), 0.4))],
+        true,
+    );
+    assert_sound(&body, simpson(5.0, [own(1.0), own(0.75), own(0.5)]));
+}
+
+/// 同じ形を大きさだけ変えて並べると、なめらかなロフトの切り口は、割合で混ぜた大きさの同じ形になる。
+#[test]
+fn smooth_lofts_blend_their_sizes() {
+    let shape = |s: f64| {
+        blob(
+            [0.0, 0.0],
+            &[3.0 * s, 2.0 * s, 2.6 * s, 2.0 * s, 3.2 * s, 2.4 * s],
+        )
+    };
+    // 大きさが高さの 1 次式なら、円すいの切れ端と同じ体積
+    let sections = |sizes: &[(f64, f64)]| sizes.iter().map(|&(z, s)| (z, shape(s))).collect::<Vec<_>>();
+    let body = made(
+        sections(&[(0.0, 1.0), (2.0, 1.2), (5.0, 1.5), (6.0, 1.6), (10.0, 2.0)]),
+        false,
+    );
+    assert_sound(&body, area(&shape(1.0)) * 10.0 * (1.0 + 2.0 + 4.0) / 3.0);
+    assert_eq!(body.faces().len(), 3);
+    // 大きさが 2 次式で変わる 3 つの断面。等しい間隔なので、割合は高さの 2 次式
+    let body = made(sections(&[(0.0, 1.0), (2.0, 1.5), (4.0, 1.0)]), false);
+    let size = |z: f64| 1.0 + 0.5 * (1.0 - (z / 2.0 - 1.0).powi(2));
+    let exact = area(&shape(1.0)) * gauss((0.0, 4.0), |z| size(z).powi(2));
+    assert_sound(&body, exact);
+}
+
+#[test]
+fn corners_find_their_partners() {
+    // 四角から円へ: 円は、四角の角の向きで 4 つに分かれる
+    let square = rect([-2.0, -2.0], [4.0, 4.0]);
+    let round = circle([0.0, 0.0], 2.0, std::f64::consts::TAU);
+    let sections = stacked(&flat(), vec![(0.0, square.clone()), (3.0, round.clone())]);
+    let (body, origins) = loft(&sections, true).unwrap();
+    assert_eq!(body.faces().len(), 6);
+    assert_eq!(
+        origins
+            .iter()
+            .filter(|o| matches!(o, Origin::Side { .. }))
+            .count(),
+        4
+    );
+    let v = volume(&body);
+    assert!(
+        (mesh_volume(&mesh(&body, 1e-3).unwrap()) - v).abs() < 1e-3 * v,
+        "{v}"
+    );
+    // 始まりの要素を回しても、裏から描いても、同じ形になる
+    let mut turned = square.clone();
+    turned.rotate_left(3);
+    let same = loft(&stacked(&flat(), vec![(0.0, turned), (3.0, round)]), true)
+        .unwrap()
+        .0;
+    assert!((volume(&same) - v).abs() < 1e-9 * v);
+    let f = flat();
+    let back = Frame::new([0.0, 0.0, 3.0], f.x, scale(f.y, -1.0));
+    let body = loft(&[(f, square.clone()), (back, square)], true).unwrap().0;
+    assert_sound(&body, 48.0);
+}
+
+/// 和 + 積 = 2 つの体積の和、差 + 積 = 元の体積。
+fn assert_adds_up(a: &Body, b: &Body, what: &str) {
+    let of = |operation| {
+        let (body, _) = boolean(operation, &[a, b]).unwrap_or_else(|e| panic!("{what} {operation:?}: {e}"));
+        let v = volume(&body);
+        let mesh = mesh(&body, 1e-2).unwrap_or_else(|e| panic!("{what} {operation:?}: {e}"));
+        assert_watertight(&mesh);
+        assert!(
+            (mesh_volume(&mesh) - v).abs() < 2e-2 * v,
+            "{what} {operation:?}: {} {v}",
+            mesh_volume(&mesh)
+        );
+        v
+    };
+    let (sum, both, rest) = (of(Operation::Union), of(Operation::Common), of(Operation::Cut));
+    let (v, w) = (volume(a), volume(b));
+    assert!(
+        (sum + both - v - w).abs() < 1e-7 * (v + w),
+        "{what}: {sum} + {both} != {v} + {w}"
+    );
+    assert!(
+        (rest + both - v).abs() < 1e-7 * v,
+        "{what}: {rest} + {both} != {v}"
+    );
+}
+
+/// ブーリアンに使う、まっすぐ立ったロフト。
+fn standing(sections: Vec<(f64, Loop)>, straight: bool) -> Body {
+    loft(&stacked(&flat(), sections), straight).unwrap().0
+}
+
+fn hull(s: f64) -> Loop {
+    blob(
+        [0.0, 0.0],
+        &[3.0 * s, 2.0 * s, 2.6 * s, 2.0 * s, 3.2 * s, 2.4 * s],
+    )
+}
+
+/// 継ぎ目の無い管。
+fn tube() -> Body {
+    standing(
+        vec![
+            (0.0, hull(1.0)),
+            (3.0, hull(1.4)),
+            (6.0, hull(1.2)),
+            (9.0, hull(0.6)),
+        ],
+        false,
+    )
+}
+
+/// 側面が 8 枚の管。
+fn duct() -> Body {
+    let sizes = [
+        (0.0, [6.0, 4.0], 0.8),
+        (4.0, [5.0, 5.0], 1.5),
+        (9.0, [3.0, 2.0], 0.5),
+    ];
+    standing(sizes.map(|(z, size, r)| (z, rounded(size, r))).into(), false)
+}
+
+/// x の向きに押し出す平面。輪郭は (y, z) で描く。
+fn side() -> Frame {
+    Frame::new([0.0; 3], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0])
+}
+
+fn block(outer: Loop, from: f64, to: f64) -> Body {
+    extrude(&side(), &[solid(outer)], from, to).unwrap().0
+}
+
+fn assert_all_add_up(own: &Body) {
+    let round = || circle([0.2, 4.3], 0.7, std::f64::consts::TAU);
+    for (what, tool) in [
+        ("slab", block(rect([-9.0, 3.1], [18.0, 2.2]), -9.0, 9.0)),
+        ("quarter", block(rect([-0.3, 2.1], [18.0, 3.3]), -9.0, 9.0)),
+        ("pin", block(round(), -9.0, 9.0)),
+        ("boss", block(round(), 0.5, 9.0)),
+        ("window", block(rect([0.4, 4.1], [0.6, 0.9]), 0.0, 9.0)),
+        // ふたと同じ高さの面: 側面の切り口が、ふたの縁と同じ線になる（進む速さは違う）
+        ("flush", block(rect([-9.0, 6.5], [9.4, 2.5]), -9.0, 9.0)),
+    ] {
+        assert_adds_up(own, &tool, what);
+    }
+}
+
+#[test]
+fn a_seamless_loft_joins_and_cuts() {
+    assert_all_add_up(&tube());
+}
+
+#[test]
+fn a_loft_with_corners_joins_and_cuts() {
+    assert_all_add_up(&duct());
+}
+
+#[test]
+fn lofts_meet_each_other() {
+    let slim = |s: f64| blob([0.3, 0.2], &[1.5 * s, 1.1 * s, 1.3 * s, 1.2 * s, 1.6 * s]);
+    let up = standing(
+        vec![(-1.0, slim(1.0)), (4.0, slim(1.2)), (10.0, slim(0.9))],
+        false,
+    );
+    assert_adds_up(&tube(), &up, "up");
+    let across = Frame::new([0.0, 0.1, 4.0], side().x, side().y);
+    let wing = vec![(-8.0, rounded([2.0, 1.0], 0.4)), (8.0, rounded([4.0, 2.0], 0.8))];
+    let wing = loft(&stacked(&across, wing), true).unwrap().0;
+    assert_adds_up(&tube(), &wing, "wing");
+    assert_adds_up(&duct(), &wing, "duct wing");
+}
+
+/// 最後の断面の先へ形を延ばすと、すぐに崩れる。交線は、曲面の終わりのすぐ先で止まる。
+#[test]
+fn curves_stop_just_past_the_last_section() {
+    let sizes = [
+        (0.0, 1.0),
+        (15.0, 1.1),
+        (30.0, 1.0),
+        (38.0, 0.8),
+        (39.6, 0.5),
+        (40.0, 0.2),
+    ];
+    let nose = standing(sizes.map(|(z, s)| (z, hull(s))).into(), false);
+    let upright = Plane(Frame::new([0.0, 0.3, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]));
+    let near = Near {
+        center: [0.0, 0.0, 20.0],
+        reach: 60.0,
+    };
+    let Meet::Along(curves) = meet(&nose.faces()[0].surface, &Surface::Plane(upright), near).unwrap() else {
+        panic!("同じ曲面ではない");
+    };
+    assert_eq!(curves.len(), 2);
+    for curve in &curves {
+        let heights = [0.0, std::f64::consts::TAU].map(|t| curve.point(t)[2]);
+        let (low, high) = (heights[0].min(heights[1]), heights[0].max(heights[1]));
+        assert!(
+            (-0.1..0.0).contains(&low) && (40.0..40.1).contains(&high),
+            "{low} {high}"
+        );
+    }
+    assert_adds_up(&nose, &block(rect([0.3, -1.0], [9.0, 50.0]), -9.0, 9.0), "nose");
+}
+
+#[test]
+fn unusual_sections_are_refused() {
+    let f = flat();
+    let square = || rect([-1.0, -1.0], [2.0, 2.0]);
+    let refused = |sections: &[(Frame, Loop)]| match loft(sections, false) {
+        Err(Error::Unsupported(why)) => why,
+        other => panic!("{:?}", other.map(|m| m.0.faces().len())),
+    };
+    let leaning = Frame::new([0.0, 0.0, 4.0], [1.0, 0.0, 0.0], [0.0, 0.8, 0.6]);
+    assert!(refused(&[(f, square()), (leaning, square())]).contains("平行"));
+    let three = polygon(&[[-1.0, -1.0], [1.0, -1.0], [0.0, 1.0]]);
+    assert!(refused(&stacked(&f, vec![(0.0, square()), (2.0, three)])).contains("角の数"));
+    let back = stacked(&f, vec![(0.0, square()), (4.0, square()), (2.0, square())]);
+    assert!(refused(&back).contains("行き来"));
+    // 急にすぼむ断面を、間をあけてなめらかにつなぐ: 途中で大きさが 0 を通り越し、裏返る
+    let sizes = [(0.0, 1.0), (30.0, 1.0), (38.0, 0.8), (40.0, 0.2)];
+    assert!(refused(&stacked(&f, sizes.map(|(z, s)| (z, hull(s))).into())).contains("自分と交わる"));
+}

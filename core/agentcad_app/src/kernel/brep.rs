@@ -1,7 +1,7 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧・スプラインの断面の押し出し・回転・スイープと、そのブーリアン、
-//! フィレット・面取り。ほかは「対応していません」と断る。
+//! 今できるのは、線・円弧・スプラインの断面の押し出し・回転・スイープ・ロフトと、
+//! そのブーリアン、フィレット・面取り。ほかは「対応していません」と断る。
 
 use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::geom::Chain;
@@ -9,7 +9,7 @@ use agentcad_brep::math::Frame;
 use agentcad_brep::op::blend::{self, Kind};
 use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
-use agentcad_brep::op::{extrude, revolve, sweep};
+use agentcad_brep::op::{extrude, loft, revolve, sweep};
 use agentcad_brep::query::mesh::mesh;
 use agentcad_brep::topo::{Body, EdgeId};
 
@@ -132,6 +132,21 @@ pub fn sweep(profile: &Profile, regions: &[Region], path: &Profile) -> Result<(S
     let (areas, names) = areas(regions);
     let (body, sources) = sweep::sweep(&plane, &areas, &ground, &steps)?;
     Ok((shaped(body)?, named(&sources, &names, ["start", "end"])))
+}
+
+pub fn loft(sections: &[Profile], straight: bool) -> Result<(Shape, Vec<Origin>)> {
+    let mut outlines = vec![];
+    let mut names = vec![];
+    for profile in sections {
+        let [outer] = profile.loops.as_slice() else {
+            fail!("ロフト: 断面の輪郭は 1 つずつにしてください");
+        };
+        let (outline, own) = outlined(outer, true);
+        outlines.push((frame(profile), outline));
+        names.push(vec![vec![own]]);
+    }
+    let (body, sources) = loft::loft(&outlines, straight)?;
+    Ok((shaped(body)?, named(&sources, &names[0], ["start", "end"])))
 }
 
 fn body_of(shape: &Shape) -> Result<&Body> {

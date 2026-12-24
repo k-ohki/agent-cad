@@ -38,7 +38,17 @@ pub fn check(old: &Body, bands: &HashMap<EdgeId, Band>, body: &Body, fresh: &[Ed
         if face.surface.period().is_some() || !face.loops.iter().any(is_new) {
             continue;
         }
-        for hole in face.loops.iter().skip(1) {
+        // 輪の並び順に決まりは無い。外形は、いちばん大きく広がる輪
+        let size = |l: &Vec<Coedge>| {
+            let mut bounds = Bounds::EMPTY;
+            let points = l
+                .iter()
+                .flat_map(|&c| [0.0, 0.25, 0.5, 0.75].map(|s| body.run(c).point(s)));
+            points.for_each(|p| bounds.include(p));
+            distance(bounds.lo, bounds.hi)
+        };
+        let outer = face.loops.iter().max_by(|a, b| size(a).total_cmp(&size(b)));
+        for hole in face.loops.iter().filter(|l| Some(*l) != outer) {
             let mut rest = Patch::new(body, FaceId(i as u32));
             let others = face.loops.iter().filter(|l| *l != hole).flatten();
             rest.spans = others.map(|&c| body.run(c)).collect();

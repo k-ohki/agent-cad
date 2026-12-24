@@ -6,7 +6,7 @@ use std::f64::consts::{PI, TAU};
 
 use super::extruded::Extruded;
 use super::saddle::Saddle;
-use super::{Crossings, Form, Mitre, Plane, Spline, Surface, Traced};
+use super::{Crossings, Form, Iso, Mitre, Plane, Spline, Surface, Traced};
 use crate::math::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -23,6 +23,8 @@ pub enum Curve {
     Mitre(Box<Mitre>),
     /// 2 つの曲面の、式の無い交線
     Traced(Box<Traced>),
+    /// ロフトの側面の、切り口か、断面の角をつなぐ縁
+    Iso(Box<Iso>),
 }
 
 use Curve::{Ellipse, Line};
@@ -45,6 +47,7 @@ impl Curve {
             Curve::Mitre(s) => s.point(t),
             Curve::Spline(s) => s.point(t),
             Curve::Traced(s) => s.point(t),
+            Curve::Iso(s) => s.point(t),
         }
     }
 
@@ -65,6 +68,7 @@ impl Curve {
             Curve::Mitre(s) => s.velocity(t),
             Curve::Spline(s) => s.velocity(t),
             Curve::Traced(s) => s.velocity(t),
+            Curve::Iso(s) => s.velocity(t),
         }
     }
 
@@ -73,6 +77,7 @@ impl Curve {
         match self {
             Line { .. } => false,
             Curve::Traced(s) => s.is_closed(),
+            Curve::Iso(s) => s.is_closed(),
             Curve::Spline(s) => s.chain.is_closed(),
             _ => true,
         }
@@ -95,6 +100,7 @@ impl Curve {
             Curve::Mitre(s) => s.parameter(p),
             Curve::Spline(s) => s.parameter(p),
             Curve::Traced(s) => s.parameter(p),
+            Curve::Iso(s) => s.parameter(p),
         }
     }
 
@@ -112,7 +118,8 @@ impl Curve {
                 let known = s.headings().iter().map(|&d| dot(d, n)).collect();
                 roots_through(&s.nodes(), known, s.is_closed(), |t| dot(unit(s.velocity(t)), n))
             }
-            Curve::Saddle(_) | Curve::Mitre(_) => self.roots(|t| dot(self.velocity(t), n)),
+            Curve::Iso(s) if s.is_steady(n) => vec![],
+            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Iso(_) => self.roots(|t| dot(self.velocity(t), n)),
         }
     }
 
@@ -142,7 +149,7 @@ impl Curve {
         match self {
             Line { .. } => 0.0,
             Ellipse { x, y, .. } => norm(*x).max(norm(*y)),
-            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) | Curve::Spline(_) => {
+            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Traced(_) | Curve::Spline(_) | Curve::Iso(_) => {
                 // 節の所では速さがわずかに変わるので、節をまたがない所で測る
                 let stops = self.stops();
                 let bend = |w: &[f64]| {
@@ -163,6 +170,7 @@ impl Curve {
             Curve::Saddle(_) | Curve::Mitre(_) => even(48),
             Curve::Traced(s) => s.stops().collect(),
             Curve::Spline(s) => s.stops(),
+            Curve::Iso(s) => s.stops(),
         }
     }
 
@@ -190,6 +198,11 @@ impl Curve {
                 let at = open_or_around(s.stops(), s.chain.is_closed());
                 let value = at.iter().map(|&t| f(t)).collect();
                 roots_through(&at, value, s.chain.is_closed(), f)
+            }
+            Curve::Iso(s) => {
+                let at = open_or_around(s.stops(), s.is_closed());
+                let value = at.iter().map(|&t| f(t)).collect();
+                roots_through(&at, value, s.is_closed(), f)
             }
             _ => roots_around(f),
         }
@@ -267,6 +280,14 @@ impl Curve {
         let mut at: Vec<P3> = match (self, other) {
             (Curve::Traced(s), other) | (other, Curve::Traced(s)) => through(s.surfaces(), other),
             (Curve::Mitre(s), other) | (other, Curve::Mitre(s)) => through(s.surfaces(), other),
+            (Curve::Iso(s), other) | (other, Curve::Iso(s)) => {
+                let at = match s.surface().crossings(other) {
+                    Crossings::At(at) => at,
+                    // 同じ面の上の線どうし
+                    Crossings::Within => other.roots(|t| s.aside(other.point(t))),
+                };
+                at.into_iter().map(|t| other.point(t)).collect()
+            }
             (Curve::Spline(a), Curve::Spline(b)) => a.meets(b),
             (Curve::Spline(s), other @ Line { origin, direction })
             | (other @ Line { origin, direction }, Curve::Spline(s)) => {
@@ -359,6 +380,7 @@ impl Curve {
             Curve::Mitre(s) => s.describe(),
             Curve::Spline(s) => s.describe(),
             Curve::Traced(s) => s.describe(),
+            Curve::Iso(s) => s.describe(),
         }
     }
 }

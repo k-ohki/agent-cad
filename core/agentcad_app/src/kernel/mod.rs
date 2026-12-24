@@ -333,7 +333,11 @@ impl Kernel {
                 let (shape, history) = solidcore::loft(sections, straight)?;
                 Ok(Made::new(shape, history))
             }
-            Kernel::Brep | Kernel::Prism => {
+            Kernel::Brep => {
+                let (shape, history) = brep::loft(sections, straight)?;
+                Ok(Made::new(shape, history))
+            }
+            Kernel::Prism => {
                 let _ = (sections, straight);
                 Kernel::unsupported("ロフト")
             }

@@ -12,7 +12,7 @@ use super::board::{Board, Half, Lines, Piece, SheetId};
 use super::cells::trace;
 use super::choose::Kept;
 use crate::error::{Error, Result};
-use crate::geom::meet::{meet, Meet, Near};
+use crate::geom::meet::{same, Near};
 use crate::math::*;
 use crate::topo::{Body, Coedge, Draft, EdgeId, VertexId};
 
@@ -181,11 +181,7 @@ fn is_one_surface(board: &Board, a: &Kept, b: &Kept) -> bool {
         center,
         reach: size(&p.bounds).max(size(&q.bounds)),
     };
-    // 交線を作れない組は、同じ曲面ではない
-    match meet(p.surface, q.surface, near) {
-        Ok(Meet::Same { aligned }) => aligned == (a.flipped == b.flipped),
-        _ => false,
-    }
+    same(p.surface, q.surface, near) == Some(a.flipped == b.flipped)
 }
 
 /// 通り抜けるだけの点を消して、線をつなぐ。(新しい線の一覧, 元の線の番号 → 新しい線と、向きが同じか)

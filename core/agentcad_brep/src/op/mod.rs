@@ -3,6 +3,7 @@
 pub mod blend;
 pub mod boolean;
 pub mod extrude;
+pub mod loft;
 pub mod outline;
 pub mod revolve;
 pub mod sweep;

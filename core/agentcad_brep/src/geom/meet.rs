@@ -4,8 +4,8 @@
 
 use super::traced::trace;
 use super::{
-    coaxial, Cone, Crossings, Curve, Cylinder, Extruded, Form, Plane, Revolved, Saddle, Spline, Surface,
-    Torus,
+    coaxial, Cone, Crossings, Curve, Cylinder, Extruded, Form, Lofted, Plane, Revolved, Saddle, Spline,
+    Surface, Torus,
 };
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -40,40 +40,55 @@ impl Near {
 }
 
 pub fn meet(a: &Surface, b: &Surface, near: Near) -> Result<Meet> {
-    match (a, b) {
-        (Surface::Plane(a), Surface::Plane(b)) => Ok(planes(a, b, near)),
-        (Surface::Plane(a), Surface::Cylinder(b)) | (Surface::Cylinder(b), Surface::Plane(a)) => {
-            Ok(Along(plane_and_cylinder(a, b, near)))
-        }
-        (Surface::Cylinder(a), Surface::Cylinder(b)) => cylinders(a, b, near),
-        _ => {
-            if let Some(found) = coaxial::meet(a, b, near) {
-                return Ok(found);
-            }
-            let by_formula = match (a, b) {
-                (Surface::Plane(p), Surface::Cone(c)) | (Surface::Cone(c), Surface::Plane(p)) => {
-                    plane_and_cone(p, c)
-                }
-                (Surface::Plane(p), Surface::Torus(t)) | (Surface::Torus(t), Surface::Plane(p)) => {
-                    plane_along_torus(p, t)
-                }
-                (Surface::Plane(p), Surface::Revolved(r)) | (Surface::Revolved(r), Surface::Plane(p)) => {
-                    plane_along_revolved(p, r)
-                }
-                (Surface::Plane(p), Surface::Extruded(e)) | (Surface::Extruded(e), Surface::Plane(p)) => {
-                    Some(plane_and_extruded(p, e, near))
-                }
-                (Surface::Cylinder(c), Surface::Extruded(e))
-                | (Surface::Extruded(e), Surface::Cylinder(c)) => cylinder_beside_extruded(c, e, near),
-                (Surface::Extruded(a), Surface::Extruded(b)) => match extruded_side_by_side(a, b, near)? {
-                    Some(found) => return Ok(found),
-                    None => None,
-                },
-                _ => None,
-            };
-            by_formula.map_or_else(|| along_both(a, b, near), |curves| Ok(Along(curves)))
-        }
+    match by_formula(a, b, near)? {
+        Some(found) => Ok(found),
+        None => along_both(a, b, near),
     }
+}
+
+/// 同じ曲面なら、法線の向きも同じか。交線は追わないので、[`meet`] よりずっと速い（同じ曲面かどうかは、いつも式で分かる）。
+pub fn same(a: &Surface, b: &Surface, near: Near) -> Option<bool> {
+    match by_formula(a, b, near) {
+        Ok(Some(Same { aligned })) => Some(aligned),
+        _ => None,
+    }
+}
+
+/// 式で求まる交わり。式の無い組では `None`。
+fn by_formula(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
+    match (a, b) {
+        (Surface::Plane(a), Surface::Plane(b)) => return Ok(Some(planes(a, b, near))),
+        (Surface::Plane(a), Surface::Cylinder(b)) | (Surface::Cylinder(b), Surface::Plane(a)) => {
+            return Ok(Some(Along(plane_and_cylinder(a, b, near))));
+        }
+        (Surface::Cylinder(a), Surface::Cylinder(b)) => return Ok(cylinders(a, b, near)),
+        _ => {}
+    }
+    if let Some(found) = coaxial::meet(a, b, near) {
+        return Ok(Some(found));
+    }
+    let curves = match (a, b) {
+        (Surface::Lofted(p), Surface::Lofted(q)) if p == q => return Ok(Some(Same { aligned: true })),
+        (Surface::Plane(p), Surface::Lofted(l)) | (Surface::Lofted(l), Surface::Plane(p)) => {
+            plane_and_lofted(p, l, near)
+        }
+        (Surface::Plane(p), Surface::Cone(c)) | (Surface::Cone(c), Surface::Plane(p)) => plane_and_cone(p, c),
+        (Surface::Plane(p), Surface::Torus(t)) | (Surface::Torus(t), Surface::Plane(p)) => {
+            plane_along_torus(p, t)
+        }
+        (Surface::Plane(p), Surface::Revolved(r)) | (Surface::Revolved(r), Surface::Plane(p)) => {
+            plane_along_revolved(p, r)
+        }
+        (Surface::Plane(p), Surface::Extruded(e)) | (Surface::Extruded(e), Surface::Plane(p)) => {
+            Some(plane_and_extruded(p, e, near))
+        }
+        (Surface::Cylinder(c), Surface::Extruded(e)) | (Surface::Extruded(e), Surface::Cylinder(c)) => {
+            cylinder_beside_extruded(c, e, near)
+        }
+        (Surface::Extruded(a), Surface::Extruded(b)) => return extruded_side_by_side(a, b, near),
+        _ => None,
+    };
+    Ok(curves.map(Along))
 }
 
 /// 式の無い組: 片方の曲面に網を張り、もう片方を通る点から追う。
@@ -195,6 +210,20 @@ fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Vec<Curve> 
     vec![Curve::Spline(Box::new(Spline { plane: on, chain }))]
 }
 
+/// 断面に平行な平面。ほかの平面では `None`。
+fn plane_and_lofted(plane: &Plane, wall: &Lofted, near: Near) -> Option<Vec<Curve>> {
+    let axis = wall.rightward(near.center);
+    near.is_parallel(norm(cross(plane.0.z, axis))).then(|| {
+        let z = wall.uv(near.center)[0] - plane.height(near.center) * dot(plane.0.z, axis).signum();
+        let [low, high] = wall.ends();
+        // 端の断面の先には、面が無い
+        match (low - TOLERANCE..=high + TOLERANCE).contains(&z) {
+            true => vec![wall.slice(z.clamp(low, high))],
+            false => vec![],
+        }
+    })
+}
+
 /// 向きの平行な円筒。ほかの向きでは `None`。
 fn cylinder_beside_extruded(cylinder: &Cylinder, wall: &Extruded, near: Near) -> Option<Vec<Curve>> {
     let f = &wall.frame;
@@ -296,7 +325,8 @@ fn plane_and_cylinder(plane: &Plane, cylinder: &Cylinder, near: Near) -> Vec<Cur
     }]
 }
 
-fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Result<Meet> {
+/// 細いほうが太いほうからはみ出して、縁をかすめる形では `None`。
+fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Option<Meet> {
     let from = near.foot(&a.frame);
     let between = sub(near.foot(&b.frame), from);
     let turn = cross(a.frame.z, b.frame.z);
@@ -304,7 +334,7 @@ fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Result<Meet> {
         let across = along(between, a.frame.z, -dot(between, a.frame.z));
         let d = norm(across);
         if d < TOLERANCE {
-            return Ok(match (a.radius - b.radius).abs() < TOLERANCE {
+            return Some(match (a.radius - b.radius).abs() < TOLERANCE {
                 true => Same { aligned: true },
                 false => Along(vec![]),
             });
@@ -317,7 +347,7 @@ fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Result<Meet> {
             direction: a.frame.z,
         };
         let (gap, nested) = (d - a.radius - b.radius, (a.radius - b.radius).abs() - d);
-        return Ok(Along(if gap.max(nested) > TOLERANCE {
+        return Some(Along(if gap.max(nested) > TOLERANCE {
             vec![]
         } else if gap.max(nested) > -TOLERANCE {
             vec![line(0.0)]
@@ -328,7 +358,7 @@ fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Result<Meet> {
     }
     let gap = dot(between, unit(turn)).abs();
     if gap > a.radius + b.radius + TOLERANCE {
-        return Ok(Along(vec![]));
+        return Some(Along(vec![]));
     }
     if gap < TOLERANCE && (a.radius - b.radius).abs() < TOLERANCE {
         // 同じ太さで軸が交わる: 2 つの軸の中間の平面で切った、2 つの楕円
@@ -340,11 +370,8 @@ fn cylinders(a: &Cylinder, b: &Cylinder, near: Near) -> Result<Meet> {
             plane_and_cylinder(&plane, a, near)
         };
         let (p, q) = (a.frame.z, b.frame.z);
-        return Ok(Along([cut(add(p, q)), cut(sub(p, q))].concat()));
+        return Some(Along([cut(add(p, q)), cut(sub(p, q))].concat()));
     }
-    match Saddle::between(a, b) {
-        Some(curves) => Ok(Along(curves.map(|s| Curve::Saddle(Box::new(s))).to_vec())),
-        // 細いほうがはみ出して、縁をかすめる形
-        None => along_both(&Surface::Cylinder(a.clone()), &Surface::Cylinder(b.clone()), near),
-    }
+    let curves = Saddle::between(a, b)?;
+    Some(Along(curves.map(|s| Curve::Saddle(Box::new(s))).to_vec()))
 }

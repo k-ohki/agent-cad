@@ -1,5 +1,5 @@
 """自前のカーネル（`--kernel brep`。docs/KERNEL.md）を、本体の API から通しで使う。今の段階は、線・円弧・スプラインの断面の
-押し出し・回転・スイープと、ブーリアン・フィレット・面取り。"""
+押し出し・回転・スイープ・ロフトと、ブーリアン・フィレット・面取り。"""
 
 import math
 
@@ -121,6 +121,35 @@ def test_rounded_and_bevelled_edges_through_the_api():
     st = call("feature.add", type="chamfer", edges=[bottom], distance=0.5)
     assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
     assert before - 0.125 * 10.01 < st["volume"] < before
+
+
+def test_a_square_lofted_to_a_circle_through_the_api():
+    """四角から円へつなぎ、横から穴をあける。"""
+    call = App("brep").call
+    doc = call("doc.new", {"name": "Own"})["doc"]
+    on = lambda m, **p: call(m, {"doc": doc, **p})
+    st = on("feature.add", type="plane", base={"plane": "Top"}, offset=15)
+    far = st["tree"][-1]["id"]
+    for plane, kind, points in (
+        ({"plane": "Top"}, "rect", [[-10, -10], [10, 10]]),
+        ({"feature": far}, "circle", [[0, 0], [5, 0]]),
+    ):
+        on("sketch.new", plane=plane)
+        on("sketch.add", kind=kind, points=points)
+        on("sketch.end")
+    st = on("feature.add", type="loft", sections=["Sketch1", "Sketch2"])
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    # 角と角の間のつながり方には決まりが無いので、正解に幅がある（solidcore では 3288.8）
+    assert st["volume"] == pytest.approx(3291, rel=2e-3)
+    names = set(st["mesh"]["face_names"])
+    assert len(names) == 6 and {"Loft1/start", "Loft1/end"} <= names
+    before = st["volume"]
+    on("sketch.new", plane={"plane": "Front"})
+    on("sketch.add", kind="circle", points=[[0, 7], [2, 7]])
+    on("sketch.end")
+    st = on("feature.add", type="extrude", sketch="Sketch3", distance=40, op="cut", end="mid")
+    assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
+    assert before - math.pi * 4 * 20 < st["volume"] < before - math.pi * 4 * 11
 
 
 def test_what_it_cannot_do_yet_is_an_error_not_a_wrong_shape():

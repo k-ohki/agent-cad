@@ -194,8 +194,7 @@ fn link_around(view: &View, groups: &mut Groups, inside: &mut [Widest]) {
                     .flat_map(|s| [0.5, 0.23, 0.81].map(|k| s.point(k)))
             };
             for to in targets().map(|p| view.surface.uv(p)[0]) {
-                let ahead = (to - u).rem_euclid(TAU);
-                if ahead >= right && TAU - ahead >= left {
+                if view.ahead(u, to, true) >= right && view.ahead(u, to, false) >= left {
                     // どちらへ進んでも途中に輪がある。それも同じセルを縁取っている
                     for seen in [false, true].iter().filter_map(|&r| view.look_aside(from, r)) {
                         groups.join(i, seen.what.unwrap_or(i));
@@ -368,12 +367,23 @@ impl View<'_> {
         spans.flat_map(move |(s, heights)| s.levels(self.surface, heights, v))
     }
 
+    /// 横の位置 u から、右（`right` でなければ左）へ w まで進む量。1 周しない曲面で、反対側にあれば無限大。
+    fn ahead(&self, u: f64, w: f64, right: bool) -> f64 {
+        let d = if right { w - u } else { u - w };
+        match self.surface.period() {
+            Some(period) => d.rem_euclid(period),
+            None if d > 0.0 => d,
+            None => f64::INFINITY,
+        }
+    }
+
     /// 同じ高さを (左, 右) へ、輪に当たらずに進める角度。
     fn clear_width(&self, p: P3) -> (f64, f64) {
         let [u, v] = self.surface.uv(p);
         let levels = (0..self.loops.len()).flat_map(|i| self.levels(i, v));
-        let right = levels.map(|(w, _)| (w - u).rem_euclid(TAU));
-        right.fold((TAU, TAU), |(l, r), ahead| (l.min(TAU - ahead), r.min(ahead)))
+        levels.fold((f64::INFINITY, f64::INFINITY), |(l, r), (w, _)| {
+            (l.min(self.ahead(u, w, false)), r.min(self.ahead(u, w, true)))
+        })
     }
 
     /// 高さ v に、輪の角があるか。
@@ -416,8 +426,8 @@ impl View<'_> {
         let mut nearest: Option<(f64, bool, usize)> = None;
         for i in 0..self.loops.len() {
             for (w, rising) in self.levels(i, v) {
-                let ahead = (sign * (w - u)).rem_euclid(TAU);
-                if ahead < slack || ahead > TAU - slack {
+                let ahead = self.ahead(u, w, right);
+                if ahead < slack || ahead > surface.period().unwrap_or(f64::MAX) - slack {
                     continue;
                 }
                 // 刻みは両方の片側が同じ所にある。右にあって面を縁取るのは上へ、左なら下へ進むほう

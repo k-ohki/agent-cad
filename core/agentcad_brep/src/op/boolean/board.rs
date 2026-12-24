@@ -126,12 +126,10 @@ impl Lines {
         for &piece in there.iter() {
             let old = &self.pieces[piece];
             // 両端が同じなので、途中の点で見分ける
-            let near = |s: f64, t: f64| distance(old.at(s), new.at(t)) < JOINT;
-            if near(0.5, 0.5) {
-                let forward = if a == b {
-                    near(0.25, 0.25)
-                } else {
-                    old.ends == ends
+            if let Some(middle) = old.place(new.at(0.5)) {
+                let forward = match a == b {
+                    true => old.place(new.at(0.25)).is_some_and(|quarter| quarter < middle),
+                    false => old.ends == ends,
                 };
                 return Half { piece, forward };
             }
@@ -161,6 +159,16 @@ impl Lines {
 impl Piece {
     fn at(&self, s: f64) -> P3 {
         self.curve.point(self.range.0 + (self.range.1 - self.range.0) * s)
+    }
+
+    /// 点 p が線の途中に乗っていれば、始まりからそこまでの量（パラメータの幅）。
+    ///
+    /// 同じ形の線でも、スプラインとロフトの切り口のように、進む速さが違うことがある。だから、割合ではなく位置で比べる。
+    fn place(&self, p: P3) -> Option<f64> {
+        let t = self.curve.parameter(p);
+        let ahead = self.curve.ahead(self.range, t);
+        let is_within = ahead > 0.0 && ahead < (self.range.1 - self.range.0).abs();
+        (is_within && distance(self.curve.point(t), p) < JOINT).then_some(ahead)
     }
 }
 
