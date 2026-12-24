@@ -373,7 +373,7 @@ impl NewFeature {
             "chamfer" => match &self.edges {
                 Some(edges) => Feature::new(ChamferFeature {
                     edges: edges.clone(),
-                    distance: self.distance.unwrap_or(10.0),
+                    distance: self.distance.unwrap_or(1.0),
                 }),
                 None => fail!("面取りするエッジを選んでください"),
             },
