@@ -3,9 +3,7 @@
 import math
 
 import pytest
-from helpers import App, names, needs_real_kernel, states
-
-pytestmark = needs_real_kernel
+from helpers import App, names, states
 
 
 @pytest.fixture

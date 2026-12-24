@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from helpers import App, RpcError, comp, make_part, needs_real_kernel
+from helpers import App, RpcError, comp, make_part
 
 
 def test_add_mate_solve_and_follow_part_edit(setup):
@@ -178,7 +178,6 @@ def test_a_part_is_added_with_its_orientation_and_name():
         api.call("asm.add", doc=asm, part=part, rotation=[0, 0, 0, 0])
 
 
-@needs_real_kernel
 def test_faces_report_their_exact_shape():
     api = App("brep")
     faces = api.call("doc.faces", doc=api.call("doc.demo")["doc"])

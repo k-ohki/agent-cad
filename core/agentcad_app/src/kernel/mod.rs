@@ -3,8 +3,7 @@
 //! カーネルに求める最も大事な機能は「履歴」: 演算の結果の各面が、入力の何から生まれたか（[`Origin`]）。
 //! これが永続名の土台になる。
 //!
-//! - [`solidcore`] … 実カーネル（feature `solidcore`）
-//! - [`brep`] … 自前のカーネル（作りかけ。`docs/KERNEL.md`）
+//! - [`brep`] … 実カーネル。自前の `agentcad_brep`（`docs/KERNEL.md`）
 //! - [`prism`] … 押し出しだけの簡易カーネル
 //! - [`meshbody`] … 取り込んだメッシュ（どちらのカーネルでも使える）
 
@@ -13,15 +12,11 @@ pub mod facemesh;
 pub mod meshbody;
 mod prism;
 pub mod profile;
-#[cfg(feature = "solidcore")]
-mod solidcore;
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use crate::curves2::{Curve, P2};
-#[cfg(feature = "solidcore")]
-use crate::error::Error;
 use crate::error::{fail, Result};
 use crate::geom::{along, distance, sub, unit, Plane, P3};
 use facemesh::{adjacency, diagonal, distance_to_segment, welded, FaceMesh, TopoEdge};
@@ -41,9 +36,7 @@ const WELD: f64 = 1e-9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kernel {
-    #[cfg(feature = "solidcore")]
-    Solidcore,
-    /// 自前のカーネル（作りかけ）
+    /// 自前のカーネル
     Brep,
     Prism,
 }
@@ -101,8 +94,6 @@ pub struct Cylinder {
 
 /// カーネルの中の形。
 enum Raw {
-    #[cfg(feature = "solidcore")]
-    Solid(Box<agentcad_kernel::solid::Solid>),
     Brep(Box<agentcad_brep::topo::Body>),
     /// 面のメッシュがそのまま形（簡易カーネル）
     Faces,
@@ -147,8 +138,6 @@ impl Shape {
 
     pub fn volume(&self) -> Result<f64> {
         let measure = || match &self.raw {
-            #[cfg(feature = "solidcore")]
-            Raw::Solid(solid) => Ok(solid.volume()?),
             Raw::Brep(body) => Ok(agentcad_brep::query::mass::volume(body)),
             Raw::Faces => Ok(self.faces.iter().map(FaceMesh::volume_part).sum()),
             Raw::Mesh(mesh) => Ok(mesh.volume()),
@@ -198,16 +187,11 @@ impl Shape {
     }
 
     /// 書き出し用の、細かさを変えた面ごとのメッシュ（D71）。面の番号は [`Shape::faces`] と同じ。
-    /// `chord` はモデルの大きさに対する弦誤差、`degrees` は角度の許容値。取り込んだメッシュはそのまま。
-    pub fn finer_faces(&self, chord: f64, degrees: Option<f64>) -> Result<Vec<FaceMesh>> {
+    /// `chord` はモデルの大きさに対する弦誤差。取り込んだメッシュはそのまま。
+    pub fn finer_faces(&self, chord: f64) -> Result<Vec<FaceMesh>> {
         match &self.raw {
-            #[cfg(feature = "solidcore")]
-            Raw::Solid(solid) => solidcore::finer(solid, chord, degrees),
             Raw::Brep(body) => brep::finer(body, chord),
-            _ => {
-                let _ = (chord, degrees);
-                Ok(self.faces.clone())
-            }
+            _ => Ok(self.faces.clone()),
         }
     }
 }
@@ -246,18 +230,11 @@ type Sources = Vec<Vec<u32>>;
 impl Kernel {
     /// 使えるカーネルの名前（使いたい順）。
     pub fn names() -> Vec<&'static str> {
-        vec![
-            "brep",
-            #[cfg(feature = "solidcore")]
-            "solidcore",
-            "prism",
-        ]
+        vec!["brep", "prism"]
     }
 
     pub fn by_name(name: &str) -> Result<Kernel> {
         match name {
-            #[cfg(feature = "solidcore")]
-            "solidcore" => Ok(Kernel::Solidcore),
             "auto" | "brep" => Ok(Kernel::Brep),
             "prism" => Ok(Kernel::Prism),
             _ => fail!(
@@ -269,8 +246,6 @@ impl Kernel {
 
     pub fn name(self) -> &'static str {
         match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => "solidcore",
             Kernel::Brep => "brep",
             Kernel::Prism => "prism",
         }
@@ -288,8 +263,6 @@ impl Kernel {
         }
         let regions = group_loops(&profile.loops);
         let (mut shape, history): (Shape, Vec<Origin>) = match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::extrude(profile, &regions, length)?,
             Kernel::Brep => brep::extrude(profile, &regions, length)?,
             Kernel::Prism => {
                 let (faces, origins) = prism::extrude(profile, &regions, length)?;
@@ -311,11 +284,6 @@ impl Kernel {
     pub fn extrude_drafted(self, profile: &Profile, length: f64, degrees: f64) -> Result<Made> {
         let regions = group_loops(&profile.loops);
         match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => {
-                let (shape, history) = solidcore::extrude_drafted(profile, &regions, length, degrees)?;
-                Ok(Made::new(shape, history))
-            }
             Kernel::Brep => {
                 let (shape, history) = brep::extrude_drafted(profile, &regions, length, degrees)?;
                 Ok(Made::new(shape, history))
@@ -330,11 +298,6 @@ impl Kernel {
     /// ロフト: 1 つずつの輪郭を順につなぐ。`straight` なら直線で、そうでなければ全部をなめらかに通る面で。
     pub fn loft(self, sections: &[Profile], straight: bool) -> Result<Made> {
         match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => {
-                let (shape, history) = solidcore::loft(sections, straight)?;
-                Ok(Made::new(shape, history))
-            }
             Kernel::Brep => {
                 let (shape, history) = brep::loft(sections, straight)?;
                 Ok(Made::new(shape, history))
@@ -350,8 +313,6 @@ impl Kernel {
     pub fn revolve(self, profile: &Profile, axis: [P2; 2], degrees: f64) -> Result<Made> {
         let regions = group_loops(&profile.loops);
         let (mut shape, history): (Shape, Vec<Origin>) = match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::revolve(profile, &regions, axis, degrees)?,
             Kernel::Brep => brep::revolve(profile, &regions, axis, degrees)?,
             Kernel::Prism => {
                 let _ = (regions, degrees);
@@ -385,11 +346,6 @@ impl Kernel {
     pub fn sweep(self, profile: &Profile, path: &Profile) -> Result<Made> {
         let regions = group_loops(&profile.loops);
         match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => {
-                let (shape, history) = solidcore::sweep(profile, &regions, path)?;
-                Ok(Made::new(shape, history))
-            }
             Kernel::Brep => {
                 let (shape, history) = brep::sweep(profile, &regions, path)?;
                 Ok(Made::new(shape, history))
@@ -406,8 +362,6 @@ impl Kernel {
     pub fn boolean(self, op: Boolean, shapes: &[&Shape]) -> Result<Made> {
         shapes.iter().try_for_each(|s| s.require_editable())?;
         let (shape, sources) = match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::boolean(op, shapes)?,
             Kernel::Brep => brep::boolean(op, shapes)?,
             Kernel::Prism => {
                 if op != Boolean::Union {
@@ -433,8 +387,6 @@ impl Kernel {
     fn blend(self, shape: &Shape, edges: &[usize], size: f64, chamfer: bool) -> Result<Made> {
         shape.require_editable()?;
         let (result, sources): (Shape, Sources) = match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::blend(shape, edges, size, chamfer)?,
             Kernel::Brep => brep::blend(shape, edges, size, chamfer)?,
             Kernel::Prism => Kernel::unsupported(if chamfer { "面取り" } else { "フィレット" })?,
         };
@@ -467,8 +419,6 @@ impl Kernel {
             fail!("厚さは 0 より大きくしてください");
         }
         let (result, kept, walls): (Shape, Sources, Sources) = match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::shell(shape, faces, thickness)?,
             Kernel::Brep => brep::shell(shape, faces, thickness)?,
             Kernel::Prism => {
                 let _ = faces;
@@ -489,8 +439,6 @@ impl Kernel {
     pub fn draft(self, shape: &Shape, faces: &[usize], neutral: &Plane, degrees: f64) -> Result<Made> {
         shape.require_editable()?;
         let (result, sources): (Shape, Sources) = match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::draft(shape, faces, neutral, degrees)?,
             Kernel::Brep => brep::draft(shape, faces, neutral, degrees)?,
             Kernel::Prism => {
                 let _ = (neutral, degrees);
@@ -511,8 +459,6 @@ impl Kernel {
     /// 離れた固まりごとに分ける。由来は `made` のものを引き継ぐ。
     pub fn lumps(self, made: &Made) -> Result<Vec<Made>> {
         let parts = match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::lumps(&made.shape)?,
             Kernel::Brep => brep::lumps(&made.shape)?,
             Kernel::Prism => vec![],
         };
@@ -540,8 +486,6 @@ impl Kernel {
     /// STEP のファイルの中身を読む。2 つ目の値は、読めなかったものの理由。
     pub fn read_step(self, text: &str) -> Result<(Vec<StepBody>, Vec<String>)> {
         match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::read_step(text),
             Kernel::Brep => brep::read_step(text),
             Kernel::Prism => Kernel::unsupported(" STEP "),
         }
@@ -550,8 +494,6 @@ impl Kernel {
     /// [`StepBody::text`] を形にする。
     pub fn imported_solid(self, text: &str) -> Result<Made> {
         match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::imported(text).map(Made::imported),
             Kernel::Brep => brep::imported(text).map(Made::imported),
             Kernel::Prism => Kernel::unsupported(" STEP "),
         }
@@ -565,8 +507,6 @@ impl Kernel {
         placed: &[(usize, Pose, String)],
     ) -> Result<String> {
         match self {
-            #[cfg(feature = "solidcore")]
-            Kernel::Solidcore => solidcore::write_step(name, parts, placed),
             Kernel::Brep => brep::write_step(name, parts, placed),
             Kernel::Prism => Kernel::unsupported(" STEP "),
         }
@@ -681,14 +621,5 @@ pub fn straight_edge(edge: &TopoEdge) -> Option<(P3, P3)> {
     straight.then_some((first, d))
 }
 
-#[cfg(feature = "solidcore")]
-impl From<agentcad_kernel::error::Error> for Error {
-    fn from(e: agentcad_kernel::error::Error) -> Error {
-        Error(e.0)
-    }
-}
-
-#[cfg(all(test, feature = "solidcore"))]
-mod agreement;
 #[cfg(test)]
 mod tests;

@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from helpers import App, RpcError, make_part, needs_real_kernel
+from helpers import App, RpcError, make_part
 
 
 @pytest.fixture
@@ -21,7 +21,6 @@ def block(api, name="Block"):
     return d
 
 
-@needs_real_kernel
 def test_part_round_trip_stays_editable(api, tmp_path):
     d = block(api, "板")
     api.call("appearance.set", {"doc": d, "color": "#336699"})
@@ -68,7 +67,6 @@ def test_part_round_trip_stays_editable(api, tmp_path):
     assert again.call("doc.open", {"path": saved["path"]})["volume"] == pytest.approx(volume)
 
 
-@needs_real_kernel
 def test_assembly_round_trip(api, tmp_path):
     a, plate, pin = (
         api.call("asm.new")["doc"],
@@ -95,7 +93,6 @@ def test_assembly_round_trip(api, tmp_path):
     assert api.call("doc.unsaved", {"doc": st["doc"]}) == []
 
 
-@needs_real_kernel
 def test_errors(api, tmp_path):
     bad = tmp_path / "bad.step"
     bad.write_text("hello")

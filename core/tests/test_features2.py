@@ -3,7 +3,7 @@
 import math
 
 import pytest
-from helpers import App, RpcError, names, needs_real_kernel
+from helpers import App, RpcError, names
 
 
 @pytest.fixture
@@ -70,7 +70,6 @@ def test_extrude_through_all(api):
     assert (bbox(st)[0][2], bbox(st)[1][2]) == pytest.approx((-0.4, 40.4))
 
 
-@needs_real_kernel
 def test_cut_direction_and_reverse():
     """カットは平面の法線と逆（材料の中へ）、反転で法線の向き。距離 0 以下はエラー。"""
     api = App("brep")
@@ -270,7 +269,6 @@ def test_view_rollback_for_picking_references(api):
 
 
 # ---------------------------------------------------------------- 面取り・シェル
-@needs_real_kernel
 def test_names_of_chamfered_and_shelled_faces():
     api = App("brep")
     did = block(api)

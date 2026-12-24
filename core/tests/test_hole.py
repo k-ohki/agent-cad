@@ -1,9 +1,7 @@
 """穴ウィザード（D57）: 位置・名前・規格の寸法・パターン・エラー。形（体積）は test_part_real_kernel.py で見る。"""
 
 import pytest
-from helpers import App, RpcError, needs_real_kernel
-
-pytestmark = needs_real_kernel
+from helpers import App, RpcError
 
 
 @pytest.fixture

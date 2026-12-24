@@ -8,7 +8,7 @@ import zipfile
 
 import numpy as np
 import pytest
-from helpers import App, RpcError, make_part, needs_real_kernel
+from helpers import App, RpcError, make_part
 
 
 def box(lx=40.0, ly=20.0, lz=10.0):
@@ -175,7 +175,6 @@ def test_export_errors(api, tmp_path):
         api.call("doc.export", {"doc": d, "path": str(tmp_path / "e.stl"), "quality": "ultra"})
 
 
-@needs_real_kernel
 def test_export_quality_real_kernel(tmp_path):
     api = App("brep")
     d = make_part(api, "circle", [[0, 0], [10, 0]], 5, "Disk")

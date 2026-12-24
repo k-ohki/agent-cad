@@ -3,9 +3,7 @@
 import math
 
 import pytest
-from helpers import App, RpcError, names, needs_real_kernel
-
-pytestmark = needs_real_kernel
+from helpers import App, RpcError, names
 
 
 def test_feature_add_arguments_and_missing_ids():

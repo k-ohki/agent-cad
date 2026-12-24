@@ -5,7 +5,7 @@ import urllib.request
 
 import numpy as np
 import pytest
-from helpers import App, RpcError, names, needs_real_kernel
+from helpers import App, RpcError, names
 
 
 @pytest.fixture
@@ -148,7 +148,6 @@ def test_feature_options_delete_and_edge_faces(api):
     assert [t["name"] for t in st["tree"]][-1] == "Fillet1"
 
 
-@needs_real_kernel
 def test_fillet_from_selected_edge_names():
     api = App("brep")
     did = api.call("doc.new")["doc"]

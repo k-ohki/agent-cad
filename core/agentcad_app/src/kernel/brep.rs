@@ -1,8 +1,9 @@
 //! 自前のカーネル（`agentcad_brep`）への接続。段階と計画は `docs/KERNEL.md`。
 //!
-//! 今できるのは、線・円弧・スプラインの断面の押し出し（勾配付きも）・回転・スイープ・ロフトと、
-//! そのブーリアン、フィレット・面取り・シェル・抜き勾配、STEP の読み書き。ほかは「対応していません」と断る。
+//! できるのは、線・円弧・スプラインの断面の押し出し（勾配付きも）・回転・スイープ・ロフトと、
+//! そのブーリアン、フィレット・面取り・シェル・抜き勾配、STEP の読み書き。できない形は「対応していません」と断る。
 
+use std::cmp::Ordering;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
@@ -55,7 +56,9 @@ fn plain(curve: Curve) -> Vec<section::Segment> {
 }
 
 /// 輪の要素と、要素ごとのスケッチの名前。
-pub(super) fn outlined(l: &Loop, ccw: bool) -> (section::Loop, Vec<String>) {
+type Outlined = (section::Loop, Vec<String>);
+
+fn outlined(l: &Loop, ccw: bool) -> Outlined {
     let mut out = (vec![], vec![]);
     for (segment, curve) in outline(l, ccw) {
         for part in plain(curve) {
@@ -70,17 +73,51 @@ pub(super) fn outlined(l: &Loop, ccw: bool) -> (section::Loop, Vec<String>) {
 type Names = Vec<Vec<Vec<String>>>;
 
 /// 断面の領域と、その要素の名前。
+///
+/// 並びは、描いた順によらず場所だけで決める。1 枚にまとまった面の名前は面の番号で決まるので、描いた順のままだと、
+/// 同じ形でも名前が変わる。
 fn areas(regions: &[Region]) -> (Vec<Area>, Names) {
-    let (mut areas, mut names) = (vec![], vec![]);
-    for region in regions {
-        let (outer, first) = outlined(region.outer, true);
-        let holes = region.holes.iter().map(|h| outlined(h, false));
-        let (holes, mut rest): (Vec<_>, Vec<_>) = holes.unzip();
+    let mut out: Vec<_> = regions
+        .iter()
+        .map(|region| {
+            let outer = from_corner(outlined(region.outer, true));
+            let mut holes: Vec<_> = region
+                .holes
+                .iter()
+                .map(|h| from_corner(outlined(h, false)))
+                .collect();
+            holes.sort_by(|a, b| by_place(corner(&a.0), corner(&b.0)));
+            (outer, holes)
+        })
+        .collect();
+    out.sort_by(|(a, _), (b, _)| by_place(corner(&a.0), corner(&b.0)));
+    let split = |((outer, first), holes): (Outlined, Vec<Outlined>)| {
+        let (holes, mut rest): (Vec<_>, Vec<_>) = holes.into_iter().unzip();
         rest.insert(0, first);
-        areas.push(Area { outer, holes });
-        names.push(rest);
+        (Area { outer, holes }, rest)
+    };
+    out.into_iter().map(split).unzip()
+}
+
+/// 輪の始まりを、x、y の順でいちばん小さい要素の始点にする。
+fn from_corner((mut segments, mut tags): Outlined) -> Outlined {
+    let starts = segments.iter().map(|s| s.point(0.0)).enumerate();
+    if let Some((first, _)) = starts.min_by(|a, b| by_place(a.1, b.1)) {
+        segments.rotate_left(first);
+        tags.rotate_left(first);
     }
-    (areas, names)
+    (segments, tags)
+}
+
+fn corner(outline: &section::Loop) -> P2 {
+    outline.first().map_or([0.0; 2], |s| s.point(0.0))
+}
+
+/// x、y の順に比べる。拘束の計算の丸めで並びが入れ替わらないように、1e-6 mm の目盛りで比べる。
+fn by_place(a: P2, b: P2) -> Ordering {
+    a.map(|v| (v * 1e6).round())
+        .partial_cmp(&b.map(|v| (v * 1e6).round()))
+        .unwrap_or(Ordering::Equal)
 }
 
 fn frame(profile: &Profile) -> Frame {

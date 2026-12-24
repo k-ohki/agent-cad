@@ -25,12 +25,8 @@ use crate::quat;
 use crate::usd::write_file;
 use crate::workspace::{Document, Loading, Workspace};
 
-/// 書き出しの細かさ: 名前 → (弦誤差 / モデル寸法, 曲面の角度の許容値 度)。`standard` は画面の表示と同じメッシュ。
-const QUALITY: [(&str, Option<(f64, f64)>); 3] = [
-    ("coarse", Some((4e-3, 30.0))),
-    ("standard", None),
-    ("fine", Some((2e-4, 8.0))),
-];
+/// 書き出しの細かさ: 名前 → 弦誤差 / モデル寸法（曲面は、どの細かさでも 15° 以下に分ける）。`standard` は画面の表示と同じメッシュ。
+const QUALITY: [(&str, Option<f64>); 3] = [("coarse", Some(4e-3)), ("standard", None), ("fine", Some(2e-4))];
 
 pub fn is_step_file(path: &str) -> bool {
     matches!(extension(path).as_str(), "step" | "stp")
@@ -58,13 +54,13 @@ fn colored_faces<'a>(doc: &'a PartDocument, name: &str) -> Result<(&'a crate::pa
 }
 
 /// パートのボディを、書き出す物体にする。
-fn part_object(doc: &PartDocument, name: &str, quality: Option<(f64, f64)>) -> Result<MeshObject> {
+fn part_object(doc: &PartDocument, name: &str, quality: Option<f64>) -> Result<MeshObject> {
     let (body, colors) = colored_faces(doc, name)?;
     let finer;
     let faces = match quality {
         None => body.shape.faces(),
-        Some((chord, degrees)) => {
-            finer = body.shape.finer_faces(chord, Some(degrees))?;
+        Some(chord) => {
+            finer = body.shape.finer_faces(chord)?;
             &finer
         }
     };
@@ -404,13 +400,7 @@ mod tests {
 
     #[test]
     fn step_keeps_the_parts_their_places_and_colors() {
-        for name in Kernel::names().iter().filter(|n| !["auto", "prism"].contains(n)) {
-            step_goes_there_and_back(name);
-        }
-    }
-
-    fn step_goes_there_and_back(kernel: &str) {
-        let kernel = || Kernel::by_name(kernel).unwrap();
+        let kernel = || Kernel::Brep;
         let dir = folder("step");
         let path = dir.join("組.step").to_string_lossy().into_owned();
         let mut ws = Workspace::new(kernel());

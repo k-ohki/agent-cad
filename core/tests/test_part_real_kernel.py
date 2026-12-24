@@ -6,9 +6,7 @@ import time
 
 import numpy as np
 import pytest
-from helpers import App, make_part, names, needs_real_kernel, states
-
-pytestmark = needs_real_kernel
+from helpers import App, make_part, names, states
 
 
 def block_with_hole_and_fillet(api):

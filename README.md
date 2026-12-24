@@ -7,9 +7,8 @@
 > The author accepts no liability for any use of the code or for anything else related to this project.
 
 A parametric 3D CAD, developed by one person as an experimental project.
-The sketch constraint solver, the feature tree and the assembly mates are implemented from scratch; the geometry
-kernel (BRep) is [solidcore](https://github.com/tangency-labs/solidcore), which is being replaced step by step by an in-house kernel
-([design and plan](docs/KERNEL.md), [how it works](docs/kernel-book/README.md), both in Japanese). The whole application is written in Rust and
+The sketch constraint solver, the feature tree, the assembly mates and the geometry kernel (BRep) are all implemented
+from scratch ([kernel design](docs/KERNEL.md), [how it works](docs/kernel-book/README.md), both in Japanese). The whole application is written in Rust and
 builds into one executable. The UI is a hand-written WebGL2 front end with no external libraries, and the desktop version
 uses Tauri. The AI assistant is a plugin in Python; everything else runs without Python. Files are saved as OpenUSD (`.usda`).
 
@@ -333,13 +332,6 @@ This builds the application the first time (and after the code changes) and open
 holes, fillets). `run.bat --demo car` shows the car demo part (also available from 新規 ▾ → 「デモ（車）」).
 Press Ctrl+C in the console to quit. It is the same as `cargo run --release -- --demo`, which also works on macOS and Linux.
 
-solidcore is a large crate: the first build takes about 20 minutes and up to about 8 GB of memory with 2 jobs. Limit the
-jobs with `set CARGO_BUILD_JOBS=2` (or `1` on a machine with less memory). Later builds reuse it. To try the application
-without it, on a simplified kernel (extrude and union only):
-```
-cargo run --release --no-default-features -- --demo
-```
-
 ## AI assistant
 Click 「AI」 on the standard toolbar (or 新規 ▾ → 「AI で作成…」) to open the panel on the right. The first time, enter
 your API key under ⚙ (for Claude, an Anthropic API key; the default model is claude-opus-5-5). Set the provider to
@@ -465,4 +457,4 @@ Japanese). The older `.ucpart` / `.ucasm` files can still be opened.
 
 ## License
 [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial purposes only, such as personal use, research and education. **Commercial use is not permitted.**
-Dependencies such as solidcore are under their own licenses.
+Dependencies are under their own licenses.

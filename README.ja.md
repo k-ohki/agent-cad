@@ -7,9 +7,8 @@
 > コードの利用など、本プロジェクトに関して作者は一切の責任を負いません。
 
 パラメトリック 3D CAD（個人で開発している実験的なプロジェクト）。
-スケッチの拘束ソルバ・フィーチャーツリー・アセンブリの合致を自前で実装し、形状演算（BRep）は
-[solidcore](https://github.com/tangency-labs/solidcore) に任せていますが、自前のカーネルへ段階的に置き換えています
-（[設計と計画](docs/KERNEL.md)、[しくみの読み物](docs/kernel-book/README.md)）。本体はすべて Rust で、実行ファイル 1 つになります。
+スケッチの拘束ソルバ・フィーチャーツリー・アセンブリの合致・形状カーネル（BRep）を、すべて自前で実装しています
+（[カーネルの設計](docs/KERNEL.md)、[しくみの読み物](docs/kernel-book/README.md)）。本体はすべて Rust で、実行ファイル 1 つになります。
 UI は自作の WebGL2（外部ライブラリなし）、デスクトップ版は Tauri。AI アシスタントは Python のプラグインで、それ以外は Python 無しで
 動きます。保存形式は OpenUSD（`.usda`）。
 
@@ -328,13 +327,6 @@ run.bat --demo
 `run.bat --demo car` なら車のデモ部品（新規 ▾ →「デモ（車）」でも作れます）。終了はコンソールで Ctrl+C。
 中身は `cargo run --release -- --demo` で、macOS・Linux でも同じように動きます。
 
-solidcore は大きな crate で、初回のビルドは約 20 分、並列 2 でメモリを最大約 8 GB 使います。並列の数は
-`set CARGO_BUILD_JOBS=2` で抑えられます（メモリが少ない PC では `1`）。2 回目からはそれを使い回します。
-solidcore 無しで、簡易カーネル（押し出しと和のみ）で試すなら:
-```
-cargo run --release --no-default-features -- --demo
-```
-
 ## AI アシスタント
 標準ツールバーの「AI」（または 新規 ▾ →「AI で作成…」）で右にパネルが開きます。初回は ⚙ で API キーを入れてください
 （Claude なら Anthropic の API キー。既定のモデルは claude-opus-5-5）。接続先を「OpenAI 互換」にすると ChatGPT や、
@@ -453,4 +445,4 @@ USD のテキスト形式（`.usda`）。パートはフィーチャー定義・
 
 ## ライセンス
 [PolyForm Noncommercial 1.0.0](LICENSE)。個人の利用・研究・教育などの非商用の目的に限って使えます。**商用利用はできません。**
-solidcore などの依存ライブラリは、それぞれのライセンスに従います。
+依存ライブラリは、それぞれのライセンスに従います。

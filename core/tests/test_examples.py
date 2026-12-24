@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 import pytest
-from helpers import App, needs_real_kernel
+from helpers import App
 
 DATA = Path(__file__).resolve().parents[2] / "Data"
 FAMILIES = (
@@ -28,8 +28,6 @@ FAMILIES = (
     "Unit",
 )  # 利用者の手元だけの作業データは対象にしない
 QUICK = "Unit/Unit_drawing"
-
-pytestmark = needs_real_kernel
 
 FILES = [p for f in FAMILIES for p in sorted((DATA / f).glob("*.usda")) if not p.stem.endswith("_body")]
 

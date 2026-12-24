@@ -4,10 +4,6 @@
 （core/agentcad_core・core/agentcad_app の `cargo test`）にある。
 """
 
-import functools
-
-import pytest
-
 from agentcad import AgentCAD
 from agentcad import CadError as RpcError
 
@@ -26,19 +22,6 @@ class App(AgentCAD):
     def close_all(cls):
         while cls.running:
             cls.running.pop().close()
-
-
-@functools.cache
-def has_real_kernel():
-    """実カーネルを入れてビルドした本体か。"""
-    try:
-        with AgentCAD("solidcore"):
-            return True
-    except RuntimeError:
-        return False
-
-
-needs_real_kernel = pytest.mark.skipif(not has_real_kernel(), reason="実カーネル（solidcore）が無い")
 
 
 def make_part(api, kind, pts, dist, name):
@@ -63,4 +46,4 @@ def states(st):
     return {t["id"]: t["state"] for t in st["tree"]}
 
 
-__all__ = ["App", "RpcError", "comp", "has_real_kernel", "make_part", "names", "needs_real_kernel", "states"]
+__all__ = ["App", "RpcError", "comp", "make_part", "names", "states"]

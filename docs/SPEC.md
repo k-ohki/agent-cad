@@ -10,7 +10,7 @@ core/agentcad_app    本体。文書と操作のすべて。UI 無しでテス�
   sketch/            2D スケッチ
   part/              フィーチャーツリー・再生成
   naming.rs          トポロジカルネーミング・参照の解決
-  kernel/            形状カーネルの入口（prism / solidcore）
+  kernel/            形状カーネルの入口（brep / prism）
   assembly/          アセンブリ・合致
   drawing/           2 次元図面
   history.rs・expr.rs・workspace.rs・usd.rs・exchange.rs・meshio/
@@ -18,7 +18,7 @@ core/agentcad_app    本体。文書と操作のすべて。UI 無しでテス�
   api/・server.rs    API と HTTP サーバ
   plugins.rs         プラグイン（9.5 節）
 core/agentcad_core   形状カーネルに依存しない計算（拘束ソルバ・隠線処理・干渉など）。何にも依存しない
-core/agentcad_kernel 外部カーネル solidcore を包む
+core/agentcad_brep   自前の形状カーネル（`docs/KERNEL.md`）。何にも依存しない
 app/src-tauri        デスクトップ版の殻
 plugins/ai           AI アシスタント（Python のプラグイン）
 ```
@@ -182,11 +182,10 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
   法線を鏡映する（平面が左手系にならないように。円弧は始点と終点を入れ替え、回転は軸の向きを逆にする）。
   カーネルに必要なのは押し出し・回転とブーリアンだけ。面の名前は `<パターンのID>~<番号>/…`、500 インスタンスまで。
   同じ操作が続く複製は 1 回のブーリアンでまとめて合成する（穴ウィザードの複数の穴も。D80）
-- 面取り（`chamfer`）: `edges`（永続エッジ名）、`distance`。solidcore の `blend`（`Blend::Chamfer`）。
+- 面取り（`chamfer`）: `edges`（永続エッジ名）、`distance`（API の既定は画面と同じ 1 mm）。
   円のフィレットが面に接する線どうしを平らにつなぐので、90° のエッジでは distance が各面の後退量（一般的な 3D CAD の「距離」）。
   90° でないエッジでは後退量が少し違う。新しい面の名前は `<ID>/chamfer/<元のエッジ>`
 - シェル（`shell`）: `faces`（取り除く面の永続名。空なら閉じた中空）、`thickness`、`outward`（既定は内側）。
-  solidcore の `offset::shell`（取り除く面は点で `pick::faces`）。
   壁の面の名前は `<ID>/wall/<厚さだけ離れた元の面>`（`nearest_offset_face`）
 - フィーチャーの移動（`PartDocument.move`）: 順番を入れ替える。依存が逆転したものは再生成でエラー表示になる
 - インポート（`import`。D71・D89）: `source`（取り込んだファイル・部品の名前）と、`mesh`（頂点と三角形を zlib + base64）か `step`（部品 1 つの STEP を zlib + base64。
@@ -231,25 +230,21 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
 | R8 | 速度 |
 
 - 受け入れ: `agentcad_app/src/kernel/tests.rs`（どのカーネルにも同じ条件を課す。簡易カーネルにできない演算は省く）
-- 選び方: `--kernel auto|solidcore|brep|prism`。auto は solidcore → prism の順で、ビルドに入っているもの
-  （solidcore は feature `solidcore`。既定で入り、`--no-default-features` で外せる）
+- 選び方: `--kernel auto|brep|prism`。auto は brep
 - 実装:
-  - `solidcore`: 実カーネル（D76・D77）。形状は不変。`core/agentcad_kernel` 経由
-  - `brep`: 自前のカーネル（作りかけ。D119、`docs/KERNEL.md`）。auto では選ばない。今は線・円弧・スプラインの断面の押し出し・回転・スイープ・ロフトと、
-    それでできる面どうしのブーリアン・フィレット・面取り・シェル・抜き勾配（カット・追加・共通部分・パターン・ミラー）
+  - `brep`: 実カーネル。自前の `core/agentcad_brep`（D119・D131、`docs/KERNEL.md`）。形状は不変。線・円弧・スプラインの断面の押し出し・回転・スイープ・ロフトと、
+    それでできる面どうしのブーリアン・フィレット・面取り・シェル・抜き勾配（カット・追加・共通部分・パターン・ミラー）、STEP の読み書き。できない形は理由を付けて断る
   - `prism`: 押し出しだけの簡易カーネル（開発・画面の確認用）
   - `meshbody`: 取り込んだメッシュ（D71）。どちらのカーネルでも使える
 
 ### 6.1 形状と面の由来
 - 断面のループは領域 (外形, 穴) に分けて渡す（入れ子の深さの偶奇）
-- solidcore の押し出しは、輪郭が互いに離れていればそのまま掃引し、重なり・接触があれば平面の中で整理してから押し出す（D81）。
-  1 点だけで接する輪郭は断る（厚さ 0 のつながりになる）
-- solidcore の立体は、中では中心の近くを原点とする座標で持つことがある（合わせた中心が今の原点から 1000 mm より遠くなったとき）。
-  `agentcad_kernel` の外とのやりとりはすべてワールドの座標。原点の近くで演算が断られたらワールドの座標でやり直し、その形は以後もワールドのまま演算する（D83）
+- 押し出しは、輪郭が互いに離れていればそのまま立体にし、重なり・接触があれば整理してから合わせる。
+  1 点だけで接する輪郭は、縁の線で触れ合う 2 つの固まりになる
+- 輪の始まりと、領域・穴の並びは、場所だけで決める（描いた順によらない）。まとまった面にどの名前が残るかが、これで決まる（D131）
 - 面・エッジは番号で指す（フィレット対象のエッジ・シェルで開ける面も）。永続名は `naming.rs` が付ける
 - 面の由来（R5。D77）:
-  - 押し出し・回転・スイープ: solidcore では断面と面の形から決める（`agentcad_kernel/src/origins.rs`）。頂点がすべて端の平面に乗る面が端面、
-    残りはいちばん近いスケッチ要素の側面。prism は面を並べた順で答える（D84）
+  - 押し出し・回転・スイープ・ロフト: 演算が、面を作るときに由来も一緒に答える（`agentcad_brep/src/op/outline.rs` の `Origin`）
   - ブーリアン・フィレット・面取り・シェル: カーネルが「結果の面ごとの、由来の入力の面の番号」を返す。空なら演算が作った面。
     重なった面・同じ曲面でつながって 1 枚になった面は由来が複数になり、番号の小さい方（先にあった形 → 先のフィーチャー）の名前になる
 - 許容値: 弦誤差 = モデル寸法の 0.1%。曲面の判定は弦誤差の数倍、平面の判定はモデル寸法の 1e-6
@@ -259,9 +254,8 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
 | モジュール | 内容 |
 |---|---|
 | `agentcad_app/src/curves2.rs` | 平面の線分・円弧・スプライン（向き付き）。点・接線・標本化・交点 |
-| `agentcad_app/src/kernel` | `mod.rs`（カーネルの型と演算）、`profile.rs`（断面のループと領域）、`facemesh.rs`（面のメッシュ・平面の当てはめ・隣接）、`solidcore.rs`・`prism.rs`・`meshbody.rs` |
+| `agentcad_app/src/kernel` | `mod.rs`（カーネルの型と演算）、`profile.rs`（断面のループと領域）、`facemesh.rs`（面のメッシュ・平面の当てはめ・隣接）、`brep.rs`・`prism.rs`・`meshbody.rs` |
 | `agentcad_brep/src` | 自前の形状カーネル（`docs/KERNEL.md`）。本体からは `kernel/brep.rs` で使う |
-| `agentcad_kernel/src` | `profile.rs`（断面・経路 → 曲線）、`curve2.rs`（平面の線分・円弧・スプライン）、`solid.rs`（立体と演算）、`mitre.rs`（角のある経路の分け方と、角の切り方）、`faces.rs`（同じ曲面の面をまとめる）、`view.rs`（メッシュとエッジ）、`facemesh.rs`（面ごとのメッシュ・溶接）、`origins.rs`（押し出し・回転・スイープ・ロフトの面の由来）、`vec3.rs`、`error.rs` |
 | `agentcad_core/src` | 形状カーネルに依存しない計算（D94・D96）: 拘束ソルバ（2 章）、`hlr.rs`（隠線処理）、`polyline.rs`（エッジの折れ線・直線と円の当てはめ）、`loops.rs`（スケッチの閉じた輪）、`interference.rs`（干渉チェック）、`naming.rs`（名前の `#n`）、`usd.rs`、`bezier.rs`（スプライン・楕円） |
 
 ## 7. アセンブリ（assembly/）
@@ -327,11 +321,11 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 
 - 単位は mm（STL・OBJ は単位を持たないので mm とみなす）。読み込んだ物体は 1 つのメッシュにまとめ、インポートのフィーチャーだけの
   未保存のパートにする。色は読まない
-- 細かさ（`quality`）: `coarse` / `standard`（表示と同じメッシュ）/ `fine`。アセンブリは部品の姿勢（`Component.matrix()`）を掛ける
+- 細かさ（`quality`）: `coarse` / `standard`（表示と同じメッシュ）/ `fine`。曲面はどれでも 15° 以下に分ける。アセンブリは部品の姿勢（`Component.matrix()`）を掛ける
 
 ## 9. Workspace・API・UI（E1 で実装）
 ### 9.1 起動
-`run.bat [--demo [car]] [--kernel auto|solidcore|brep|prism] [--port 8710] [--no-browser] [--exit-with-stdin]`
+`run.bat [--demo [car]] [--kernel auto|brep|prism] [--port 8710] [--no-browser] [--exit-with-stdin]`
 （= `cargo run --release -- …`）。localhost の HTTP サーバが UI（`app/web`）と API を提供し、ブラウザが開く。
 `--exit-with-stdin` は、標準入力が閉じたら終わる（スクリプト・テストから起動するとき。`scripts/agentcad.py`）。
 場所の解決: リポジトリのルートは 環境変数 `AGENTCAD_ROOT` → 実行ファイルから上へ → 作業フォルダから上へ（`app/web/index.html` がある所）。

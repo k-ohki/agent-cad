@@ -1,9 +1,7 @@
 """スイープ（D58）。形（体積）は実カーネルのテストで見る。ここでは経路のつなぎ方・名前・選び方・エラー。"""
 
 import pytest
-from helpers import App, RpcError, needs_real_kernel
-
-pytestmark = needs_real_kernel
+from helpers import App, RpcError
 
 
 @pytest.fixture

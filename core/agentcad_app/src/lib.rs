@@ -45,7 +45,6 @@ pub mod sketch;
 pub mod usd;
 pub mod workspace;
 
-/// solidcore は小さな確保と解放がとても多いので、メモリの確保を速いものに替える（D83）。
-#[cfg(feature = "solidcore")]
+/// 形状の演算は小さな確保と解放が多いので、メモリの確保を速いものに替える（D83）。
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;

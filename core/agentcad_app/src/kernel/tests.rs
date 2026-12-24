@@ -255,14 +255,13 @@ fn corners_of_a_path_are_mitred() {
     }
 }
 
-#[cfg(feature = "solidcore")]
-mod solidcore {
+mod solid {
     use std::collections::BTreeSet;
 
     use super::*;
     use crate::geom::add;
 
-    const K: Kernel = Kernel::Solidcore;
+    const K: Kernel = Kernel::Brep;
 
     fn extrude(loops: Vec<Loop>, length: f64) -> Made {
         K.extrude(&front(loops), length).unwrap()
@@ -307,7 +306,10 @@ mod solidcore {
         assert!(shape.faces().len() == 10 && close(volume(&shape), 350.0, 1e-9));
         let shape = extrude(two([10.0, 0.0]), 2.0).shape;
         assert!(shape.faces().len() == 6 && close(volume(&shape), 400.0, 1e-9));
-        assert!(K.extrude(&front(two([10.0, 10.0])), 2.0).is_err()); // 1 点だけで接する
+        // 1 点だけで接する: 縁の線で触れ合う 2 つの固まり
+        let made = extrude(two([10.0, 10.0]), 2.0);
+        assert!(made.shape.faces().len() == 12 && close(volume(&made.shape), 400.0, 1e-9));
+        assert_eq!(K.lumps(&made).unwrap().len(), 2);
     }
 
     #[test]
@@ -326,8 +328,6 @@ mod solidcore {
         assert!(histories.iter().all(|h| *h == histories[0]));
     }
 
-    // ------------------------------------------------------------ 回転・スイープ（D84）
-    /// 矩形（r 5〜9、y 0〜6）に丸い穴のある断面を y 軸のまわりに回す。1 周なら端面は無い。
     // ------------------------------------------------------------ 演算の後の由来
     #[test]
     fn every_face_of_a_cut_comes_from_an_input() {
@@ -461,24 +461,19 @@ mod solidcore {
     }
 
     #[test]
-    fn a_body_growing_away_from_its_first_origin_stays_in_place() {
+    fn a_long_row_of_blocks_joins_into_one_body() {
         let mut body = block([0.0; 3], [1000.0, 100.0, 100.0]);
         for i in 1..8 {
             let i = f64::from(i);
             let next = block([i * 1000.0, 0.0, 0.0], [1000.0, 100.0, 100.0 + 10.0 * i]);
             body = K.boolean(Boolean::Union, &[&body, &next]).unwrap().shape;
         }
-        let Raw::Solid(solid) = &body.raw else { panic!() };
-        assert!(
-            solid.origin() != [0.0; 3],
-            "原点が動いていない（テストの意味がない）"
-        );
         let (lo, hi) = extent(&body);
         assert!(near(lo, [0.0; 3]) && near(hi, [8000.0, 100.0, 170.0]));
         assert!(close(volume(&body), 1e5 * (800.0 + 280.0), 1e-9));
     }
 
-    /// 原点の近くへ動かすと断られる形は、ワールドの座標でやり直す。以後の演算も続けられる。
+    /// 原点から遠く、傾いた円柱でも、続けて切って丸められる。
     #[test]
     fn slanted_cylinders_far_away_can_be_cut_and_rounded() {
         for at in [[1514.3, -1200.7, 900.1], [123456.7, -65432.1, 2345.6]] {
