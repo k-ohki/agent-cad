@@ -9,6 +9,7 @@ use agentcad_brep::geom::section::{area, Loop, Region, Segment};
 use agentcad_brep::geom::Chain;
 use agentcad_brep::math::*;
 use agentcad_brep::op::blend::{blend, Kind};
+use agentcad_brep::op::boolean::{boolean, Operation};
 use agentcad_brep::op::extrude::extrude;
 use agentcad_brep::query::{mass::volume, mesh::mesh};
 use agentcad_brep::topo::{Body, EdgeId};
@@ -325,6 +326,99 @@ fn a_box_is_rounded_all_over() {
     let volume = a * b * c + faces + PI * r * r * (a + b + c) + 4.0 / 3.0 * PI * r.powi(3);
     assert_sound(&out, volume);
     assert_eq!(out.faces().len(), 6 + 12 + 8);
+}
+
+/// 角が 1 つへこんだ輪郭。へこみは (4, 4)。
+const EL: [P2; 6] = [
+    [0.0, 0.0],
+    [10.0, 0.0],
+    [10.0, 4.0],
+    [4.0, 4.0],
+    [4.0, 9.0],
+    [0.0, 9.0],
+];
+
+/// 面取りの面どうしは、角で 1 点に集まる。エッジごとの三角柱の重なりは、角の形ごとに式で求まる。
+#[test]
+fn chamfers_meet_in_a_point_at_a_corner() {
+    let d = 0.8;
+    // 出っ張りだけの角では、3 本の三角柱（d³/2 ずつ）の和が 3/4 d³ になる
+    let body = block(rect([0.0, 0.0], [10.0, 6.0]), vec![]);
+    let (out, _) = blend(&body, &edges_at(&body, |_| true), d, Kind::Chamfer).unwrap();
+    let edges = 4.0 * (10.0 + 6.0 + HEIGHT);
+    let cut = edges * d * d / 2.0 - 8.0 * 0.75 * d.powi(3);
+    assert_sound(&out, 300.0 - cut);
+    assert_eq!(out.faces().len(), 6 + 12);
+
+    // へこんだ角では、上の縁の面取りが、角に付いた材料と、角の先の四角も削る（1/2 + 1/12 + 1/3）
+    let body = block(polygon(&EL), vec![]);
+    let (out, _) = blend(&body, &edges_at(&body, |_| true), d, Kind::Chamfer).unwrap();
+    let edges = 2.0 * 38.0 + (5.0 - 1.0) * HEIGHT;
+    let cut = edges * d * d / 2.0 - 10.0 * 0.75 * d.powi(3) + 2.0 * 11.0 / 12.0 * d.powi(3);
+    assert_sound(&out, 60.0 * HEIGHT - cut);
+    assert_eq!(out.faces().len(), 8 + 18);
+}
+
+/// へこんだ縦のエッジと、出っ張った上の縁を一緒に丸めると、角を丸めた輪郭の縁を丸めた形になる。
+#[test]
+fn an_inner_corner_is_blended_together_with_the_rim() {
+    let r = 0.8;
+    let mut outline = polygon(&EL);
+    let (before, after) = ([4.0 + r, 4.0], [4.0, 4.0 + r]);
+    outline[2] = Segment::Line {
+        start: EL[2],
+        end: before,
+    };
+    outline[3] = Segment::Line {
+        start: after,
+        end: EL[4],
+    };
+    let arc = Segment::Arc {
+        center: [4.0 + r, 4.0 + r],
+        radius: r,
+        start: -FRAC_PI_2,
+        sweep: -FRAC_PI_2,
+    };
+    outline.insert(3, arc);
+    let body = block(polygon(&EL), vec![]);
+    let inner = tilted().point([4.0, 4.0], HEIGHT / 2.0);
+    let mut picked = edges_at(&body, is_top);
+    picked.extend(edges_at(&body, |z| (z[0] - z[2]).abs() > 1.0));
+    picked.retain(|e| {
+        let p = body.edges()[e.index()].point(0.5);
+        is_top([tilted().local(p)[2]; 3]) || distance(p, inner) < 1e-6
+    });
+    assert_eq!(picked.len(), 7);
+    let (out, from) = blend(&body, &picked, r, Kind::Round).unwrap();
+    assert_sound(&out, expected(&[outline], r, Kind::Round));
+    assert_eq!(from.iter().flatten().count(), body.faces().len());
+
+    // 全部のエッジ。角は 12 か所、どれも 1 枚の面になる
+    let (out, _) = blend(&body, &edges_at(&body, |_| true), r, Kind::Round).unwrap();
+    assert_sound(&out, volume(&out));
+    assert_eq!(out.faces().len(), 8 + 18 + 12);
+}
+
+/// 段が重なる形では、丸める順番が 3 段になる。
+#[test]
+fn a_blend_may_take_three_passes() {
+    let base = block(rect([0.0, 0.0], [12.0, 9.0]), vec![]);
+    let above = tilted().moved_to(tilted().point([0.0, 0.0], HEIGHT));
+    let step = Region {
+        outer: rect([0.0, 0.0], [6.0, 4.0]),
+        holes: vec![],
+    };
+    let (step, _) = extrude(&above, &[step], 0.0, 3.0).unwrap();
+    let (body, _) = boolean(Operation::Union, &[&base, &step]).unwrap();
+    let all: Vec<EdgeId> = (0..body.edges().len()).map(|i| EdgeId(i as u32)).collect();
+    let (out, from) = blend(&body, &all, 0.6, Kind::Round).unwrap();
+    assert_sound(&out, volume(&out));
+    assert_eq!(from.iter().flatten().count(), body.faces().len());
+    let corners = body.vertices().len();
+    assert_eq!(
+        out.faces().len(),
+        body.faces().len() + body.edges().len() + corners
+    );
 }
 
 /// 1 本だけの丸みは、両端の面で切れる。

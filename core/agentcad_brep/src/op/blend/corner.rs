@@ -9,7 +9,7 @@
 //! |---|---|
 //! | 1 | 帯が、行き止まりの面とぶつかる線 |
 //! | 2 | なめらかに続くなら、共通の断面（円弧か線分）。折れていれば、2 つの帯がぶつかる線 |
-//! | 3 | 3 つの面に触れる球を置き、帯ごとに断面で終わる |
+//! | 3 以上 | 丸みは、全部の面に触れる球を置き、帯ごとに断面で終わる。面取りは、全部の帯が 1 点で出会う |
 //!
 //! 出会う点が決まりどおりに求まらない形が 2 つあり、帯の端をもう 1 本の線でつなぎ足す。
 //!
@@ -179,8 +179,13 @@ fn around(bench: &mut Bench, v: VertexId, corners: &[Corner]) -> Result<()> {
             };
             seam(bench, sides(bench, one), curves, from).map(|_| ())
         }
-        [_, _, _] if corners.len() == 3 => ball(bench, &ends, corners, from),
-        _ => Err(Error::Unsupported("4 本以上のエッジが集まる角の丸み")),
+        _ if corners.len() != ends.len() => {
+            Err(Error::Unsupported("4 本以上集まるエッジの一部だけを丸める角"))
+        }
+        _ => match bench.bands[&ends[0].0].kind {
+            Kind::Round => ball(bench, &ends, corners, from),
+            Kind::Chamfer => peak(bench, &ends, corners, from),
+        },
     }
 }
 
@@ -460,33 +465,38 @@ fn continues(bench: &Bench, one: (EdgeId, usize), two: (EdgeId, usize)) -> bool 
     norm(cross(d, e)) < 1e-6 && (same(p, r) && same(q, s) || same(p, s) && same(q, r))
 }
 
-/// 3 本が集まる角: 3 つの面に触れる球。
+/// 面取りの角: 帯どうしが、面の角から出る線でぶつかり、全部が 1 点で出会う。1 本ずつ順に面取りした形と同じになる。
+fn peak(bench: &mut Bench, ends: &[(EdgeId, usize)], corners: &[Corner], from: P3) -> Result<()> {
+    let bands = ends.iter().map(|e| Wall {
+        surface: &bench.bands[&e.0].surface,
+        flipped: false,
+    });
+    let top = shared(&bands.collect::<Vec<_>>(), 0.0, from);
+    let top = top.ok_or(Error::Unsupported("面取りの面が 1 点で出会わない角"))?;
+    let top = bench.vertex(top);
+    for corner in corners {
+        let [one, two] = corner.lines;
+        let foot = bench.moved[&one].1;
+        let other = bench.bands[&two.edge].surface.clone();
+        let curves = crossing(bench, (one.edge, one.end), &other, from)?;
+        seam(bench, [foot, top], curves, from)?;
+    }
+    Ok(())
+}
+
+/// 丸みの角: 全部の面に触れる球。
 fn ball(bench: &mut Bench, ends: &[(EdgeId, usize)], corners: &[Corner], from: P3) -> Result<()> {
     let bands: Vec<&Band> = ends.iter().map(|e| &bench.bands[&e.0]).collect();
-    let (first, size) = (bands[0], bands[0].size);
-    if first.kind == Kind::Chamfer {
-        return Err(Error::Unsupported("3 本が集まる角の面取り"));
-    }
-    if bands.iter().any(|b| b.convex != first.convex) {
+    let (convex, size) = (bands[0].convex, bands[0].size);
+    if bands.iter().any(|b| b.convex != convex) {
         return Err(Error::Unsupported(
-            "出っ張ったエッジとへこんだエッジが集まる角の丸み",
+            "出っ張ったエッジとへこんだエッジが 4 本以上集まる角の丸み",
         ));
     }
-    let offset = if first.convex { -size } else { size };
-    let flipped = !first.convex;
-    let walls = [0, 1, 2].map(|k| Wall::of(bench.body, corners[k].face));
-    let start = along(
-        from,
-        walls.iter().fold([0.0; 3], |n, w| add(n, w.near(from).1)),
-        offset,
-    );
-    let center = settle(start, |q| {
-        walls.map(|w| {
-            let (h, n) = w.near(q);
-            (h - offset, n)
-        })
-    });
-    let center = center.ok_or(Error::Unsupported("3 つの面に触れる球が置けない角"))?;
+    let offset = if convex { -size } else { size };
+    let walls: Vec<Wall> = corners.iter().map(|c| Wall::of(bench.body, c.face)).collect();
+    let center = shared(&walls, offset, from);
+    let center = center.ok_or(Error::Unsupported("全部の面に触れる球が置けない角"))?;
     let mut seams = Vec::new();
     for &end in ends {
         let [p, q] = sides(bench, end).map(|v| bench.draft.vertices[v.index()]);
@@ -495,6 +505,19 @@ fn ball(bench: &mut Bench, ends: &[(EdgeId, usize)], corners: &[Corner], from: P
     }
     bench
         .balls
-        .push((Surface::Sphere(Sphere::new(center, size)), flipped, seams));
+        .push((Surface::Sphere(Sphere::new(center, size)), !convex, seams));
     Ok(())
+}
+
+/// どの面からも高さ `offset` にある点。初めの 3 面で決め、残りの面も同じ高さかを確かめる。
+fn shared(walls: &[Wall], offset: f64, from: P3) -> Option<P3> {
+    let start = walls[..3].iter().fold([0.0; 3], |n, w| add(n, w.near(from).1));
+    let center = settle(along(from, start, offset), |q| {
+        [0, 1, 2].map(|k| {
+            let (h, n) = walls[k].near(q);
+            (h - offset, n)
+        })
+    })?;
+    let fits = |w: &Wall| (w.near(center).0 - offset).abs() < TOLERANCE;
+    walls.iter().all(fits).then_some(center)
 }

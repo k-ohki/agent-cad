@@ -5,6 +5,7 @@
 //!
 //! | 段 | ファイル | すること |
 //! |---|---|---|
+//! | 0 | [`order`] | 出っ張りとへこみが混ざる角があれば、丸める順番に組を分ける。1〜4 は組ごとに行う |
 //! | 1 | [`band`] | エッジごとに、帯の曲面と、両側の面に触れる線を決める |
 //! | 2 | [`corner`] | 頂点ごとに、線の行き先と、帯の端をつなぐ線を決める |
 //! | 3 | このファイル | 面の輪を差し替えて立体にする |
@@ -21,6 +22,7 @@
 mod band;
 mod clear;
 mod corner;
+mod order;
 
 use std::collections::HashMap;
 
@@ -80,6 +82,26 @@ pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Bo
     if edges.iter().any(|e| e.index() >= body.edges().len()) {
         return Err(Error::Invalid("エッジがありません"));
     }
+    let mut left = match kind {
+        Kind::Round => order::passes(body, edges)?,
+        Kind::Chamfer => vec![edges.to_vec()],
+    };
+    let first = left.remove(0);
+    let (mut made, mut origins) = replaced(body, &first, size, kind)?;
+    let (mut before, mut last) = (body.clone(), origins.clone());
+    while !left.is_empty() {
+        left = order::carried(&before, &made, &last, &left)?;
+        let next = left.remove(0);
+        let (body, from) = replaced(&made, &next, size, kind)?;
+        origins = from.iter().map(|f| f.and_then(|f| origins[f.index()])).collect();
+        before = std::mem::replace(&mut made, body);
+        last = from;
+    }
+    Ok((made, origins))
+}
+
+/// 1 組のエッジを置き換える。
+fn replaced(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Body, Vec<Option<FaceId>>)> {
     let mut bench = Bench {
         body,
         sides: body.sides(),
