@@ -106,6 +106,21 @@ fn a_pin_goes_into_its_hole() {
     assert!(near(turned(&a, "p", Z), Z)); // 面を突き合わせるので、上を向く
 }
 
+/// 開いて解き直すだけで、保存した内容から変わらない。
+#[test]
+fn solving_again_does_not_move_parts_by_rounding() {
+    let mut a = block_and_pin();
+    into_hole(&mut a);
+    mate(&mut a, Coincident, at("b", "B/end"), at("p", "P/start"), None);
+    a.solve().unwrap();
+    for (slip, is_kept) in [(4e-10, true), (1e-4, false)] {
+        a.component_mut("p").unwrap().rotation[1] += slip;
+        let saved = a.definition.clone();
+        assert_eq!(a.solve().unwrap().status, "ok");
+        assert_eq!(a.definition == saved, is_kept, "{slip}");
+    }
+}
+
 #[test]
 fn distances_and_angles_are_kept() {
     let mut a = block_and_pin();

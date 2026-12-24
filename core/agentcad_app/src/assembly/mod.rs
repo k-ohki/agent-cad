@@ -23,7 +23,7 @@ pub use mates::{Mate, MateKind, Ref};
 
 use crate::error::{fail, Error, Result};
 use crate::expr::{evaluate, evaluate_all, Values, Variables};
-use crate::geom::{add, along, cross, dot, norm, sub, unit, P3};
+use crate::geom::{add, along, cross, distance, dot, norm, sub, unit, P3};
 use crate::history::{History, Undoable};
 use crate::kernel::Pose;
 use crate::part::Body;
@@ -54,6 +54,14 @@ pub struct Component {
 }
 
 impl Component {
+    /// 姿勢の違いが、計算の丸めの分だけか。
+    fn is_near(&self, other: &Component) -> bool {
+        let size = other.position.iter().fold(1.0, |m: f64, v| m.max(v.abs()));
+        let turns = self.rotation.iter().zip(&other.rotation);
+        distance(self.position, other.position) <= 1e-9 * size
+            && turns.into_iter().all(|(a, b)| (a - b).abs() <= 1e-9)
+    }
+
     /// この部品の中の部品 `inner` を、この部品の外から見たもの（名前は `<この部品>/<中の部品>`）。
     pub fn within(&self, inner: &Component) -> Component {
         Component {
@@ -607,7 +615,16 @@ impl Assembly {
         let before = self.definition.components.clone();
         let solved = self.solve_or_turn(&before);
         let ok = matches!(solved, Ok((_, true)));
-        if !ok {
+        // 計算の丸めの分しか動いていないなら、元のまま（開いただけで「変更あり」になる）
+        let still = |(a, b): (&Component, &Component)| a.is_near(b);
+        if !ok
+            || self
+                .definition
+                .components
+                .values()
+                .zip(before.values())
+                .all(still)
+        {
             self.definition.components = before;
         }
         self.diagnosed(solved?.0, ok)
