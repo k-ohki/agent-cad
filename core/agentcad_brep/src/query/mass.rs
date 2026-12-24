@@ -32,23 +32,13 @@ pub fn shell_volume(body: &Body, shell: &[FaceId], exact: bool) -> f64 {
         match face.surface.lap() {
             _ if face.surface.sums_sideways() => sideways_flux(body, face, from, exact),
             Some(lap) => winding_flux(body, face, from, lap),
-            None => flux(body, *f, from),
+            None => flux(body, *f, from, exact),
         }
     };
     shell.iter().map(flux).sum::<f64>() / 3.0
 }
 
-/// 点 p を速度 dp で通るときの、u の進み方。
-fn turning(surface: &Surface, p: P3, dp: P3, v: f64) -> f64 {
-    let across = dot(dp, surface.rightward(p));
-    // 極を通る縁は、縦の線に沿っている
-    match across.abs() < 1e-9 * norm(dp) {
-        true => 0.0,
-        false => across / surface.around(v),
-    }
-}
-
-fn flux(body: &Body, id: FaceId, from: P3) -> f64 {
+fn flux(body: &Body, id: FaceId, from: P3, exact: bool) -> f64 {
     let face = &body.faces()[id.index()];
     let surface = &face.surface;
     let along_edge = |c: &Coedge| {
@@ -56,7 +46,7 @@ fn flux(body: &Body, id: FaceId, from: P3) -> f64 {
         let at = |t: f64| {
             let (p, dp) = e.curve.passing(t);
             let uv = surface.uv(p);
-            -surface.below(from, uv) * turning(surface, p, dp, uv[1])
+            -surface.below(from, uv) * surface.turning(p, dp)
         };
         // 上の極のそばを通る縁では、u が急に進む
         let around = match surface.poles()[1] {
@@ -67,7 +57,7 @@ fn flux(body: &Body, id: FaceId, from: P3) -> f64 {
                 let slack = 1e-12 * (0..=8).map(size).fold(top, f64::max);
                 careful_integral(&e.curve.pieces(e.range), &at, slack)
             }
-            None => integral(&e.curve.pieces(e.range), at),
+            None => measured(surface, &e.curve, e.range, exact, at),
         };
         if c.forward {
             around
@@ -120,23 +110,11 @@ fn sideways_flux(body: &Body, face: &Face, from: P3, exact: bool) -> f64 {
     let surface = &face.surface;
     let along_edge = |c: &Coedge| {
         let e = body.edge(c.edge);
-        let pieces = e.curve.pieces(e.range);
-        let smooth = match exact {
-            true => pieces
-                .iter()
-                .flat_map(|&r| unbroken(surface, &e.curve, r))
-                .collect(),
-            false => pieces,
-        };
         let at = |t: f64| {
             let (p, dp) = e.curve.passing(t);
             surface.below(from, surface.uv(p)) * surface.climbing(p, dp)
         };
-        // 追った線は節が細かく、1 点を求めるのも重い。表と裏を知るだけなら、区間ごとの点は少しでよい
-        let around: f64 = match e.curve {
-            Curve::Traced(_) if !exact => smooth.iter().map(|&r| rough_gauss(r, at)).sum(),
-            _ => integral(&smooth, at),
-        };
+        let around = measured(surface, &e.curve, e.range, exact, at);
         if c.forward {
             around
         } else {
@@ -146,10 +124,27 @@ fn sideways_flux(body: &Body, face: &Face, from: P3, exact: bool) -> f64 {
     face.loops.iter().flatten().map(along_edge).sum()
 }
 
+/// 縁に沿った積分。`exact` なら、曲面の側の式の切り替わりでも区間を分けて、丸めまで正確に測る。
+fn measured(surface: &Surface, curve: &Curve, range: (f64, f64), exact: bool, f: impl Fn(f64) -> f64) -> f64 {
+    let pieces = curve.pieces(range);
+    match curve {
+        _ if exact => {
+            let smooth: Vec<_> = pieces.iter().flat_map(|&r| unbroken(surface, curve, r)).collect();
+            integral(&smooth, f)
+        }
+        // もともと区間が細かく、1 点を求めるのも重い。表と裏を知るだけなら、区間ごとの点は少しでよい
+        Curve::Traced(_) | Curve::Spline(_) => pieces.iter().map(|&r| rough_gauss(r, &f)).sum(),
+        _ => integral(&pieces, f),
+    }
+}
+
 /// 縁の区間を、曲面の式の切り替わる線（[`Form::creases`]）を横切る所で分ける。
 ///
 /// [`Form::creases`]: crate::geom::Form::creases
 fn unbroken(surface: &Surface, curve: &Curve, range: (f64, f64)) -> Vec<(f64, f64)> {
+    if surface.creases().iter().all(Vec::is_empty) {
+        return vec![range];
+    }
     let uv = |t: f64| surface.uv(curve.point(t));
     let (a, b) = (uv(range.0), uv(range.1));
     let periods = [surface.period(), surface.lap()];
@@ -212,7 +207,7 @@ fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
                 let [u, v] = surface.uv(p);
                 let close = table[(s * PIECES as f64).round() as usize];
                 let (u, v) = (near(u, close[0], surface.period()), near(v, close[1], Some(lap)));
-                let du = turning(surface, p, dp, v);
+                let du = surface.turning(p, dp);
                 (u, v, du, surface.climbing(p, dp))
             };
             let sum = |f: &dyn Fn(f64) -> f64| {

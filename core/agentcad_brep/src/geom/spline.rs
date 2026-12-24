@@ -41,12 +41,13 @@ impl Spline {
         at.into_iter().map(turn).collect()
     }
 
-    /// 1 本のベジェを 8 つに分けた区切り。
+    /// 1 本のベジェを 8 つに分けた区切り。もともと細かく分かれた曲線では、分ける数を減らす。
     pub fn stops(&self) -> Vec<f64> {
         let starts = self.chain.starts();
+        let parts = (128 / (starts.len() - 1)).clamp(2, 8);
         let part = |w: &[f64]| {
-            (0..8)
-                .map(|k| w[0] + (w[1] - w[0]) * f64::from(k) / 8.0)
+            (0..parts)
+                .map(|k| w[0] + (w[1] - w[0]) * k as f64 / parts as f64)
                 .collect::<Vec<_>>()
         };
         let mut out: Vec<f64> = starts.windows(2).flat_map(part).collect();

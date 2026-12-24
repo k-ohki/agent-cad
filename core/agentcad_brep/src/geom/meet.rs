@@ -5,7 +5,7 @@
 use super::traced::trace;
 use super::{
     coaxial, Cone, Crossings, Curve, Cylinder, Extruded, Form, Lofted, Plane, Revolved, Saddle, Spline,
-    Surface, Torus,
+    Surface, Torus, Tube,
 };
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -68,6 +68,10 @@ fn by_formula(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
         return Ok(Some(found));
     }
     let curves = match (a, b) {
+        (Surface::Tube(p), Surface::Tube(q)) if p == q => return Ok(Some(Same { aligned: true })),
+        (Surface::Plane(p), Surface::Tube(t)) | (Surface::Tube(t), Surface::Plane(p)) => {
+            plane_along_tube(p, t, near)?
+        }
         (Surface::Lofted(p), Surface::Lofted(q)) if p == q => return Ok(Some(Same { aligned: true })),
         (Surface::Plane(p), Surface::Lofted(l)) | (Surface::Lofted(l), Surface::Plane(p)) => {
             plane_and_lofted(p, l, near)
@@ -208,6 +212,15 @@ fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Vec<Curve> 
         [x, y]
     });
     vec![Curve::Spline(Box::new(Spline { plane: on, chain }))]
+}
+
+/// 通り道の平面に平行な平面。ほかの平面では `None`。
+fn plane_along_tube(plane: &Plane, tube: &Tube, near: Near) -> Result<Option<Vec<Curve>>> {
+    if !near.is_parallel(norm(cross(plane.0.z, tube.frame.z))) {
+        return Ok(None);
+    }
+    let h = -plane.height(tube.frame.origin) * dot(plane.0.z, tube.frame.z).signum();
+    tube.slice(h).map(Some)
 }
 
 /// 断面に平行な平面。ほかの平面では `None`。

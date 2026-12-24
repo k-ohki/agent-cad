@@ -26,7 +26,7 @@ fn spine(s: &Surface) -> Spine<'_> {
         Surface::Cone(s) => Spine::Axis(&s.frame),
         Surface::Torus(s) => Spine::Axis(&s.frame),
         Surface::Revolved(s) => Spine::Axis(&s.frame),
-        Surface::Extruded(_) | Surface::Lofted(_) => Spine::None,
+        Surface::Extruded(_) | Surface::Lofted(_) | Surface::Tube(_) => Spine::None,
     }
 }
 
@@ -71,7 +71,7 @@ fn meridian(s: &Surface, axis: &Frame) -> Meridian {
             Smooth(s.chain.mapped(|[r, z]| [r, from + up * z]))
         }
         // 回転面ではないので、ここには来ない
-        Surface::Extruded(_) | Surface::Lofted(_) => Line {
+        Surface::Extruded(_) | Surface::Lofted(_) | Surface::Tube(_) => Line {
             at: [0.0; 2],
             along: [1.0, 0.0],
         },

@@ -66,6 +66,8 @@ struct Bench<'a> {
     /// 動いた端の (パラメータ, 新しい頂点)
     moved: HashMap<End, (f64, VertexId)>,
     seams: Vec<Seam>,
+    /// 触れる線に追い越されて消えるエッジ
+    gone: Vec<EdgeId>,
     /// 角を埋める球の面: 半径を決める帯と、使う `seams` の番号
     balls: Vec<(crate::geom::Surface, bool, Vec<usize>)>,
 }
@@ -85,6 +87,7 @@ pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Bo
         draft: Draft::default(),
         moved: HashMap::new(),
         seams: vec![],
+        gone: vec![],
         balls: vec![],
     };
     for &e in edges {
@@ -96,6 +99,15 @@ pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Bo
 }
 
 impl Bench<'_> {
+    /// p にある頂点。無ければ作る。
+    fn vertex(&mut self, p: P3) -> VertexId {
+        let near = |q: &P3| distance(*q, p) < TOLERANCE;
+        match self.draft.vertices.iter().position(near) {
+            Some(n) => VertexId(n as u32),
+            None => self.draft.vertex(p),
+        }
+    }
+
     fn assemble(mut self, picked: &[EdgeId]) -> Result<(Body, Vec<Option<FaceId>>)> {
         let mut kept = HashMap::new();
         let mut lines: HashMap<(EdgeId, usize), EdgeId> = HashMap::new();
@@ -107,6 +119,9 @@ impl Bench<'_> {
         // 触れる線と、残すエッジ
         for i in 0..self.body.edges().len() {
             let id = EdgeId(i as u32);
+            if self.gone.contains(&id) {
+                continue;
+            }
             let old = self.body.edge(id);
             let curves = match self.bands.get(&id) {
                 Some(band) => band.contacts.to_vec(),
@@ -117,10 +132,10 @@ impl Bench<'_> {
                     let known = self.moved.get(&End { edge: id, side, end }).copied();
                     known.unwrap_or_else(|| {
                         let v = old.ends[end];
-                        let new = kept
-                            .entry(v)
-                            .or_insert_with(|| self.draft.vertex(self.body.vertex(v)));
-                        ([old.range.0, old.range.1][end], *new)
+                        // 丸みがエッジをちょうど使い切ると、動いた頂点と重なる
+                        let new = kept.entry(v).or_insert_with(|| self.vertex(self.body.vertex(v)));
+                        let own = [old.range.0, old.range.1][end];
+                        (self.bands.get(&id).map_or(own, |b| b.end(side, end)), *new)
                     })
                 };
                 let ((from, a), (to, b)) = (place(0), place(1));
@@ -131,7 +146,11 @@ impl Bench<'_> {
                     continue;
                 }
                 let speed = norm(curve.velocity(from));
-                if (to - from) * (old.range.1 - old.range.0).signum() * speed < 10.0 * TOLERANCE {
+                let left = (to - from) * (old.range.1 - old.range.0).signum() * speed;
+                if a == b && left.abs() < 10.0 * TOLERANCE {
+                    continue;
+                }
+                if left < 10.0 * TOLERANCE {
                     return Err(Error::Unsupported("丸みが、隣のエッジを使い切る形"));
                 }
                 let new = self.draft.edge(curve, (from, to), [a, b]);
@@ -188,6 +207,7 @@ impl Bench<'_> {
             self.draft.face(surface, flipped, vec![around]);
             origins.push(None);
         }
+        self.collapse(&mut origins, &mut fresh);
         let body = self.draft.finish()?;
         clear::check(self.body, &self.bands, &body, &fresh)?;
         Ok((body, origins))
@@ -206,27 +226,90 @@ impl Bench<'_> {
             if gap[0] == gap[1] {
                 continue;
             }
-            let halves = || {
-                let both = seams
-                    .iter()
-                    .map(|&edge| [true, false].map(|forward| Coedge { edge, forward }));
-                both.flatten()
-            };
-            // 片側が 1 点に縮んだ帯では、その点を通って 2 本でつなぐ
-            let through = || {
-                let mut firsts = halves().filter(|&c| steps.len() == 1 && ends(c)[0] == gap[0]);
-                firsts.find_map(|c| {
-                    let rest = halves().find(|&d| ends(d) == [ends(c)[1], gap[1]])?;
-                    Some(vec![c, rest])
-                })
-            };
-            let bridge = halves()
-                .find(|&c| ends(c) == gap)
-                .map(|c| vec![c])
-                .or_else(through);
+            // 帯の端は、ふつう 1 本。途中で折れる帯では 2〜3 本をつなぐ
+            let bridge = (1..=3).find_map(|most| self.path(gap, seams, most));
             out.extend(bridge.ok_or(Error::Unsupported("角に集まるエッジの一部だけを丸める形"))?);
         }
         Ok(out)
+    }
+}
+
+impl Bench<'_> {
+    /// `seams` をちょうど `count` 本つないで、`from` から `to` へ行く道。
+    fn path(&self, [from, to]: [VertexId; 2], seams: &[EdgeId], count: usize) -> Option<Vec<Coedge>> {
+        let halves = seams
+            .iter()
+            .flat_map(|&edge| [true, false].map(|forward| Coedge { edge, forward }));
+        let mut leaving = halves.filter(|&c| ends(&self.draft, c)[0] == from);
+        leaving.find_map(|c| {
+            let there = ends(&self.draft, c)[1];
+            if count == 1 {
+                return (there == to).then(|| vec![c]);
+            }
+            let left: Vec<EdgeId> = seams.iter().copied().filter(|&e| e != c.edge).collect();
+            let rest = self.path([there, to], &left, count - 1)?;
+            Some([vec![c], rest].concat())
+        })
+    }
+
+    /// 丸みがちょうど使い切った面は、重なった 2 本の線だけになる。その面を消して、2 本を 1 本にする。
+    fn collapse(&mut self, origins: &mut Vec<Option<FaceId>>, fresh: &mut Vec<EdgeId>) {
+        let mut same: HashMap<EdgeId, Coedge> = HashMap::new();
+        let mut flat = vec![false; self.draft.faces.len()];
+        for (i, face) in self.draft.faces.iter().enumerate() {
+            let around: Vec<Coedge> = face.loops.iter().flatten().copied().collect();
+            let [a, b] = around[..] else { continue };
+            let ends = |c| ends(&self.draft, c);
+            let edge = |c: Coedge| &self.draft.edges[c.edge.index()];
+            let lies = [0.3, 0.5].iter().all(|&s| {
+                let p = edge(a).point(s);
+                let on = &edge(b).curve;
+                distance(on.point(on.parameter(p)), p) < TOLERANCE
+            });
+            if ends(a)[0] == ends(b)[1] && ends(a)[1] == ends(b)[0] && lies {
+                // 新しい線を、元からある線で置き換える
+                let (new, old) = if fresh.contains(&a.edge) { (a, b) } else { (b, a) };
+                let turned = Coedge {
+                    edge: old.edge,
+                    forward: new.forward != old.forward,
+                };
+                same.insert(new.edge, turned);
+                flat[i] = true;
+            }
+        }
+        if same.is_empty() {
+            return;
+        }
+        let keep = |i: usize| !same.contains_key(&EdgeId(i as u32));
+        let mut number = vec![EdgeId(0); self.draft.edges.len()];
+        let mut edges = Vec::new();
+        for (i, edge) in std::mem::take(&mut self.draft.edges).into_iter().enumerate() {
+            if keep(i) {
+                number[i] = EdgeId(edges.len() as u32);
+                edges.push(edge);
+            }
+        }
+        self.draft.edges = edges;
+        fresh.retain(|e| keep(e.index()));
+        fresh.iter_mut().for_each(|e| *e = number[e.index()]);
+        let mut stays = flat.iter().map(|f| !f);
+        origins.retain(|_| stays.next().unwrap_or(true));
+        let mut stays = flat.iter().map(|f| !f);
+        self.draft.faces.retain(|_| stays.next().unwrap_or(true));
+        for c in self
+            .draft
+            .faces
+            .iter_mut()
+            .flat_map(|f| f.loops.iter_mut().flatten())
+        {
+            if let Some(to) = same.get(&c.edge) {
+                *c = Coedge {
+                    edge: to.edge,
+                    forward: c.forward == to.forward,
+                };
+            }
+            c.edge = number[c.edge.index()];
+        }
     }
 }
 

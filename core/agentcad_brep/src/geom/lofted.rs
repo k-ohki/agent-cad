@@ -218,7 +218,9 @@ impl Lofted {
     }
 
     fn woven(frame: Frame, strands: Vec<Strand>, closed: bool, across: Arc<Across>) -> Lofted {
-        let columns = (6 * strands.iter().map(Strand::pieces).max().unwrap_or(1)).max(8);
+        // もともと細かく分かれた断面では、分ける数を減らす
+        let pieces = strands.iter().map(Strand::pieces).max().unwrap_or(1);
+        let columns = (pieces * (192 / pieces).clamp(1, 6)).max(8);
         let xs = || (0..=columns).map(|k| k as f64 / columns as f64);
         let table: Vec<Vec<P2>> = strands
             .iter()

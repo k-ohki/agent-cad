@@ -483,7 +483,7 @@ fn roots_through(at: &[f64], value: Vec<f64>, around: bool, f: impl Fn(f64) -> f
 }
 
 /// 0 に近づいて離れる谷の、零点（0〜2 個）。
-fn valley(f: &impl Fn(f64) -> f64, from: f64, to: f64, positive: bool) -> Vec<f64> {
+pub fn valley(f: &impl Fn(f64) -> f64, from: f64, to: f64, positive: bool) -> Vec<f64> {
     let height = |t: f64| if positive { f(t) } else { -f(t) };
     let (mut lo, mut hi) = (from, to);
     let mut ends = (height(lo), height(hi));

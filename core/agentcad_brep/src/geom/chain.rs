@@ -385,6 +385,17 @@ impl Chain {
         Some(out.map(Chain::new))
     }
 
+    /// 両端を、向きのまま `by` だけまっすぐ延ばした列。
+    pub fn extended(&self, by: f64) -> Chain {
+        let (start, end) = (self.point(0.0), self.point(self.span()));
+        let (ahead, on) = (self.tangent(0.0), self.tangent(self.span()));
+        let third = by / 3.0;
+        let before = [3.0, 2.0, 1.0].map(|k| along2(start, ahead, -third * k));
+        let after = [1.0, 2.0, 3.0].map(|k| along2(end, on, third * k));
+        let points = self.0.points.iter().copied();
+        Chain::new(before.into_iter().chain(points).chain(after).collect())
+    }
+
     pub fn seen(&self, by: &View) -> Chain {
         self.mapped(|p| by.point(p))
     }

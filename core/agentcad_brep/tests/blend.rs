@@ -6,6 +6,7 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use agentcad_brep::error::Error;
 use agentcad_brep::geom::section::{area, Loop, Region, Segment};
+use agentcad_brep::geom::Chain;
 use agentcad_brep::math::*;
 use agentcad_brep::op::blend::{blend, Kind};
 use agentcad_brep::op::extrude::extrude;
@@ -55,7 +56,10 @@ fn shrinking(outline: &Loop) -> [f64; 3] {
                     *sweep,
                 )
             }
-            _ => unreachable!(),
+            Segment::Spline(c) => {
+                let turning = gauss_all(c, |x| c.curvature(x) * norm2(c.velocity(x)));
+                ([c.tangent(0.0), c.tangent(c.span())], c.length(), turning)
+            }
         }
     };
     let n = outline.len();
@@ -67,6 +71,19 @@ fn shrinking(outline: &Loop) -> [f64; 3] {
         turn += sweep / 2.0 + (cross2(out, into).atan2(dot2(out, into)) / 2.0).tan();
     }
     [area(outline), -round, turn]
+}
+
+/// ベジェごとに足した積分。
+fn gauss_all(c: &Chain, f: impl Fn(f64) -> f64) -> f64 {
+    let part = |w: &[f64]| {
+        (0..8)
+            .map(|k| {
+                let at = |k: i32| w[0] + (w[1] - w[0]) * f64::from(k) / 8.0;
+                gauss((at(k), at(k + 1)), &f)
+            })
+            .sum::<f64>()
+    };
+    c.starts().windows(2).map(part).sum()
 }
 
 fn unit2(a: P2) -> P2 {
@@ -129,6 +146,10 @@ fn outlines() -> Vec<(&'static str, Vec<Loop>)> {
         ("へこんだ角", vec![el]),
         ("斜めの四角", vec![skew]),
         ("角丸", vec![rounded([12.0, 8.0], 2.0)]),
+        (
+            "スプラインの輪",
+            vec![blob([0.0; 2], &[7.0, 6.0, 6.5, 5.0, 6.0, 6.6, 5.5])],
+        ),
     ]
 }
 
@@ -155,6 +176,106 @@ fn a_blend_as_large_as_the_corner_is_a_ball() {
         let (out, _) = blend(&body, &edges_at(&body, is_top), 1.5, kind).unwrap();
         assert_sound(&out, expected(&outline, 1.5, kind));
     }
+}
+
+/// スプラインと直線が、出っ張った角・へこんだ角で出会う輪郭。縮めた輪郭の面積は、細かい折れ線を縮めて確かめる代わりに、
+/// 丸みと面取りの間の決まった関係で見る: 削る量は size² にほぼ比例し、比は (1 − π/4) : 1/2 になる。
+#[test]
+fn a_spline_meets_lines_at_corners() {
+    let shapes = [
+        arch(
+            &[[8.0, 0.0], [7.0, 5.0], [3.0, 7.0], [0.0, 4.0]],
+            &[[-3.0, 4.0], [-3.0, 0.0]],
+        ),
+        arch(
+            &[[8.0, 0.0], [9.0, 4.0], [5.0, 8.0], [1.0, 6.0], [0.0, 3.0]],
+            &[[-4.0, 3.0], [-4.0, 0.0]],
+        ),
+    ];
+    for outline in shapes {
+        let body = block(outline, vec![]);
+        let cut = |kind, size| {
+            let (out, _) = blend(&body, &edges_at(&body, is_top), size, kind).unwrap();
+            assert_sound(&out, volume(&out));
+            (volume(&body) - volume(&out)) / (size * size)
+        };
+        let (fine, round) = (cut(Kind::Round, 0.02), cut(Kind::Round, 0.7));
+        assert!((round / fine - 1.0).abs() < 0.1, "{round} {fine}");
+        let share = cut(Kind::Chamfer, 0.02) / fine;
+        assert!((share - 0.5 / (1.0 - PI / 4.0)).abs() < 5e-3, "{share}");
+    }
+}
+
+/// 高さと同じ半径で丸めると、側面は消えて、帯が下の面に直接つながる。
+#[test]
+fn a_blend_as_tall_as_the_wall_uses_it_up() {
+    for (name, loops) in [
+        ("丸棒", vec![circle([0.0, 0.0], 8.0, TAU)]),
+        ("箱", vec![rect([0.0, 0.0], [20.0, 16.0])]),
+        ("角丸", vec![rounded([20.0, 18.0], 6.0)]),
+    ] {
+        let body = block(loops[0].clone(), vec![]);
+        for kind in [Kind::Round, Kind::Chamfer] {
+            let (out, from) = blend(&body, &edges_at(&body, is_top), HEIGHT, kind).unwrap();
+            assert_sound(&out, expected(&loops, HEIGHT, kind));
+            // 残るのは、上と下の面だけ
+            assert_eq!(from.iter().flatten().count(), 2, "{name}");
+        }
+    }
+}
+
+/// 角の丸み（半径 1）より大きく、1 本のエッジだけを丸めると、触れる線は角の弧を追い越して、その先の辺に届く。
+#[test]
+fn a_contact_line_may_overrun_a_short_edge() {
+    let (width, r, size) = (12.0, 1.0, 1.8);
+    let body = block(rounded([width, 8.0], r), vec![]);
+    let front = |i: &EdgeId| {
+        let e = &body.edges()[i.index()];
+        [0.0, 1.0]
+            .iter()
+            .all(|&s| tilted().local(e.point(s))[1].abs() < 1e-6)
+    };
+    let edge: Vec<EdgeId> = edges_at(&body, is_top).into_iter().filter(front).collect();
+    assert_eq!(edge.len(), 1);
+    let (out, _) = blend(&body, &edge, size, Kind::Round).unwrap();
+    // 手前から y の所で、削る深さ × 幅を足す
+    let depth = |y: f64| size - (size * size - (size - y) * (size - y)).sqrt();
+    let wide = |y: f64| {
+        width
+            - 2.0
+                * if y < r {
+                    r - (r * r - (r - y) * (r - y)).sqrt()
+                } else {
+                    0.0
+                }
+    };
+    // 端で傾きが無限大になるので、y = s² と置く
+    let cut = |(from, to): (f64, f64)| {
+        let step = |k: i32| from.sqrt() + (to.sqrt() - from.sqrt()) * f64::from(k) / 40.0;
+        let slice = |s: f64| depth(s * s) * wide(s * s) * 2.0 * s;
+        (0..40).map(|k| gauss((step(k), step(k + 1)), slice)).sum::<f64>()
+    };
+    assert_sound(&out, volume(&body) - cut((0.0, r)) - cut((r, size)));
+}
+
+/// 直角でない壁に囲まれた面の縁では、隣り合う丸みの触れる高さがそろわない。
+#[test]
+fn neighbours_may_touch_at_different_heights() {
+    let skew = polygon(&[[0.0, 0.0], [12.0, 0.0], [9.0, 8.0], [2.0, 8.0]]);
+    let body = block(skew, vec![]);
+    // 手前の側面のまわりの 4 本
+    let front: Vec<EdgeId> = (0..body.edges().len())
+        .filter(|&i| {
+            [0.0, 1.0]
+                .iter()
+                .all(|&s| tilted().local(body.edges()[i].point(s))[1].abs() < 1e-6)
+        })
+        .map(|i| EdgeId(i as u32))
+        .collect();
+    assert_eq!(front.len(), 4);
+    let (out, _) = blend(&body, &front, 1.0, Kind::Round).unwrap();
+    assert_sound(&out, volume(&out));
+    assert!(volume(&out) < volume(&body));
 }
 
 /// 弧と直線が角を作って出会う所では、縮めた輪郭の面積が 2 次式にならないので、数値で積分する。

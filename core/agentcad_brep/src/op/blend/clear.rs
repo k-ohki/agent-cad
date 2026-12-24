@@ -22,8 +22,18 @@ pub fn check(old: &Body, bands: &HashMap<EdgeId, Band>, body: &Body, fresh: &[Ed
             for &other in edges.iter().filter(|&&e| e != new) {
                 let span = body.span(other);
                 let shared = |p: P3| {
-                    let near = |q: &P3| distance(*q, p) < 10.0 * TOLERANCE;
-                    own.ends.iter().any(near) && span.ends.iter().any(near)
+                    own.ends.iter().any(|&q| {
+                        let is_end = span.ends.iter().any(|&e| distance(e, q) < 10.0 * TOLERANCE);
+                        // なめらかにつながる線どうしは、端のそばでは区別が付かないほど近い
+                        let heading = |c: &Curve| unit(c.velocity(c.parameter(q)));
+                        let is_smooth = is_end && norm(cross(heading(own.curve), heading(span.curve))) < 1e-4;
+                        let reach = if is_smooth {
+                            1e-2 * distance(own.ends[0], own.ends[1])
+                        } else {
+                            0.0
+                        };
+                        is_end && distance(q, p) < reach.max(10.0 * TOLERANCE)
+                    })
                 };
                 let mut at = own.curve.meets(span.curve).into_iter();
                 if at.any(|p| own.touches(p) && span.touches(p) && !shared(p)) {
@@ -35,7 +45,8 @@ pub fn check(old: &Body, bands: &HashMap<EdgeId, Band>, body: &Body, fresh: &[Ed
     // 線が交わらなくても、広がった穴が、縮んだ外形をまるごと飲み込むことがある
     for (i, face) in body.faces().iter().enumerate() {
         let is_new = |l: &Vec<Coedge>| l.iter().any(|c| fresh.contains(&c.edge));
-        if face.surface.period().is_some() || !face.loops.iter().any(is_new) {
+        let wraps = face.surface.period().or(face.surface.lap()).is_some();
+        if wraps || !face.loops.iter().any(is_new) {
             continue;
         }
         // 輪の並び順に決まりは無い。外形は、いちばん大きく広がる輪
@@ -73,7 +84,7 @@ pub fn check(old: &Body, bands: &HashMap<EdgeId, Band>, body: &Body, fresh: &[Ed
                 let t = edge.curve.parameter(p);
                 let (foot, reach) = (edge.curve.point(t), edge.curve.ahead(edge.range, t));
                 let is_beside = (0.0..=(edge.range.1 - edge.range.0).abs()).contains(&reach);
-                let wide = |c: &Curve| distance(c.point(t), foot);
+                let wide = |c: &Curve| distance(c.point(c.parameter(foot)), foot);
                 if is_beside && distance(p, foot) < band.contacts.iter().map(wide).fold(0.0, f64::max) {
                     return Err(HIT);
                 }

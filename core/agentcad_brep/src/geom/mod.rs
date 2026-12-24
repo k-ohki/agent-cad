@@ -25,6 +25,7 @@ mod sphere;
 mod spline;
 mod torus;
 mod traced;
+mod tube;
 mod weave;
 
 pub use across::Across;
@@ -44,6 +45,7 @@ pub use sphere::Sphere;
 pub use spline::Spline;
 pub use torus::Torus;
 pub use traced::Traced;
+pub use tube::Tube;
 
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -147,6 +149,16 @@ pub trait Form {
         dot(d, cross(self.normal(p), self.rightward(p))) / self.climb()
     }
 
+    /// 曲面の上の点 p が速さ `d` で動くときの、u の増え方。
+    fn turning(&self, p: P3, d: P3) -> f64 {
+        let across = dot(d, self.rightward(p));
+        // 極を通る縁は、縦の線に沿っている
+        match across.abs() < 1e-9 * norm(d) {
+            true => 0.0,
+            false => across / self.around(self.uv(p)[1]),
+        }
+    }
+
     /// 縦にも 1 周する曲面で、縦の 1 周分（`below` の増え方）を u で積分したもの。
     fn laps(&self, _from: P3, _u: f64) -> f64 {
         0.0
@@ -220,6 +232,7 @@ pub enum Surface {
     Extruded(Extruded),
     Revolved(Revolved),
     Lofted(Lofted),
+    Tube(Tube),
 }
 
 impl std::ops::Deref for Surface {
@@ -235,6 +248,7 @@ impl std::ops::Deref for Surface {
             Surface::Extruded(s) => s,
             Surface::Revolved(s) => s,
             Surface::Lofted(s) => s,
+            Surface::Tube(s) => s,
         }
     }
 }

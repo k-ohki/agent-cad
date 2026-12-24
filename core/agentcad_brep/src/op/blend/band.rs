@@ -5,7 +5,7 @@
 
 use super::Kind;
 use crate::error::{Error, Result};
-use crate::geom::{Cone, Curve, Cylinder, Plane, Sphere, Surface, Torus};
+use crate::geom::{Chain, Cone, Curve, Cylinder, Lofted, Plane, Sphere, Spline, Surface, Torus, Tube};
 use crate::math::*;
 use crate::topo::{Body, EdgeId, FaceId};
 
@@ -38,8 +38,10 @@ impl<'a> Wall<'a> {
 pub struct Band {
     pub surface: Surface,
     pub flipped: bool,
-    /// 両側の面に触れる線。パラメータは、元のエッジとそろえてある。1 点に縮むこともある
+    /// 両側の面に触れる線。1 点に縮むこともある
     pub contacts: [Curve; 2],
+    /// 元のエッジの始点・終点に向かい合う所の、触れる線のパラメータ
+    pub ranges: [(f64, f64); 2],
     /// 出っ張った角（材料を削る）か
     pub convex: bool,
     pub kind: Kind,
@@ -47,6 +49,12 @@ pub struct Band {
 }
 
 impl Band {
+    /// 触れる線の、元のエッジの端 `end`（0 = 始点、1 = 終点）に向かい合う所のパラメータ。
+    pub fn end(&self, side: usize, end: usize) -> f64 {
+        let (from, to) = self.ranges[side];
+        [from, to][end]
+    }
+
     pub fn new(body: &Body, id: EdgeId, sides: [FaceId; 2], size: f64, kind: Kind) -> Result<Band> {
         let edge = body.edge(id);
         let walls = sides.map(|f| Wall::of(body, f));
@@ -92,7 +100,7 @@ impl Band {
                 (p, touch)
             }
         };
-        let (surface, contacts) = match &edge.curve {
+        let (surface, contacts, ranges) = match &edge.curve {
             Curve::Line { origin, direction } => {
                 let moved = |q: P3| Curve::Line {
                     origin: add(*origin, sub(q, p)),
@@ -112,7 +120,7 @@ impl Band {
                         unit(sub(touch[1], touch[0])),
                     ))),
                 };
-                (surface, touch.map(moved))
+                (surface, touch.map(moved), [edge.range; 2])
             }
             Curve::Ellipse { center: o, x, y } if is_round(*x, *y) => {
                 let radius = norm(*x);
@@ -143,15 +151,26 @@ impl Band {
                     }
                     Kind::Chamfer => turned(&axis, rings),
                 };
-                (surface, rings.map(moved))
+                (surface, rings.map(moved), [edge.range; 2])
             }
-            _ => return Err(Error::Unsupported("直線と円でないエッジの丸み")),
+            Curve::Spline(s) => {
+                // 面取りでは、両側へ進んだ分を足した点が、丸みの中心と同じ所になる
+                let center = match kind {
+                    Kind::Round => center,
+                    Kind::Chamfer => sub(add(touch[0], touch[1]), p),
+                };
+                beside_spline(s, edge.range, &walls, [p, center], size, kind)?
+            }
+            _ => return Err(Error::Unsupported("直線・円・スプラインでないエッジの丸み")),
         };
         // 断面の形が、エッジに沿って変わらないか
         for k in 0..=6 {
-            let t = edge.range.0 + (edge.range.1 - edge.range.0) * f64::from(k) / 6.0;
-            let off = |(c, w): (&Curve, &Wall)| w.surface.height(c.point(t)).abs();
-            if contacts.iter().zip(&walls).any(|pair| off(pair) > TOLERANCE) {
+            let off = |i: usize| {
+                let (from, to) = ranges[i];
+                let p = contacts[i].point(from + (to - from) * f64::from(k) / 6.0);
+                walls[i].surface.height(p).abs()
+            };
+            if off(0).max(off(1)) > TOLERANCE {
                 return Err(Error::Unsupported("断面の形が途中で変わるエッジの丸み"));
             }
         }
@@ -160,11 +179,93 @@ impl Band {
             surface,
             flipped,
             contacts,
+            ranges,
             convex,
             kind,
             size,
         })
     }
+}
+
+/// 帯の曲面・触れる線・そのパラメータ（[`Band`] の同じ名前のもの）。
+type Strip = (Surface, [Curve; 2], [(f64, f64); 2]);
+
+/// スプラインのエッジの帯。片側がスプラインの平面、もう片側がそこにまっすぐ立つ壁のときは、円の中心も、
+/// エッジから等しく離れた平面の曲線を描く。`p` はエッジの上の点、`center` はそこでの円の中心。
+fn beside_spline(
+    edge: &Spline,
+    range: (f64, f64),
+    walls: &[Wall; 2],
+    [p, center]: [P3; 2],
+    size: f64,
+    kind: Kind,
+) -> Result<Strip> {
+    let is_along = |n: P3| norm(cross(n, edge.plane.z)) < 1e-9;
+    let is_flat = walls.map(|w| matches!(w.surface, Surface::Plane(s) if is_along(s.0.z)));
+    let is_upright = walls.map(|w| matches!(w.surface, Surface::Extruded(s) if is_along(s.frame.z)));
+    let flat = match (is_flat, is_upright) {
+        ([true, _], [_, true]) => 0,
+        ([_, true], [true, _]) => 1,
+        _ => {
+            return Err(Error::Unsupported(
+                "平らな面とまっすぐな壁の間でないスプラインの丸み・面取り",
+            ))
+        }
+    };
+    // 使う所だけを取り出し、折れた角で隣の帯まで届くよう、両端を延ばす
+    let (closed, turn) = (edge.chain.is_closed(), std::f64::consts::TAU);
+    let (lo, hi) = (range.0.min(range.1), range.0.max(range.1));
+    let margin = 4.0 * size;
+    let own = match closed && hi - lo > turn - 1e-9 {
+        true => edge.chain.clone(),
+        false if closed && (lo < -1e-9 || hi > turn + 1e-9) => {
+            return Err(Error::Unsupported("スプラインの始まりをまたぐエッジの丸み"));
+        }
+        false => {
+            let x = |t: f64| t * edge.chain.span() / turn;
+            edge.chain.part(x(lo), x(hi)).extended(margin)
+        }
+    };
+    let across = edge.plane.local(p);
+    let [x, y, up] = edge.plane.local(center);
+    let [a, b] = own.tangent(own.parameter([across[0], across[1]]));
+    let out = dot2(sub2([x, y], [across[0], across[1]]), [b, -a]);
+    let pair = own.beside([out, 0.0]);
+    let [path, own] = pair.ok_or(Error::Unsupported("半径が、スプラインの曲がり方より大きい形"))?;
+    // 延ばした分は、どちらの線でも同じ長さ
+    let within = |chain: &Chain| match own.is_closed() {
+        true => range,
+        false => {
+            let share = margin / chain.span() * turn;
+            match range.0 < range.1 {
+                true => (share, turn - share),
+                false => (turn - share, share),
+            }
+        }
+    };
+    let raised = edge.plane.moved_to(along(edge.plane.origin, edge.plane.z, up));
+    let line = |plane: Frame, chain: &Chain| {
+        let chain = chain.clone();
+        Curve::Spline(Box::new(Spline { plane, chain }))
+    };
+    let mut contacts = [line(edge.plane, &path), line(raised, &own)];
+    let mut ranges = [within(&path), within(&own)];
+    if flat == 1 {
+        contacts.reverse();
+        ranges.reverse();
+    }
+    let surface = match kind {
+        Kind::Round => Surface::Tube(Tube {
+            frame: raised,
+            chain: path,
+            radius: size,
+            middle: (-up).atan2(-out),
+        }),
+        // 2 本の線を、向かい合う点どうしでまっすぐ結ぶ
+        Kind::Chamfer if up < 0.0 => Surface::Lofted(Lofted::ruled(edge.plane, &[own, path], [up, 0.0])),
+        Kind::Chamfer => Surface::Lofted(Lofted::ruled(edge.plane, &[path, own], [0.0, up])),
+    };
+    Ok((surface, contacts, ranges))
 }
 
 /// 1 点に縮んだ円か。

@@ -120,8 +120,9 @@ pub fn mesh_area(mesh: &Mesh) -> f64 {
 /// 体積（公式）= 断面積 × 高さ、メッシュは閉じていて、細かくすると体積が近づく。
 pub fn assert_sound(body: &Body, expected: f64) {
     let volume = mass::volume(body);
+    // 等しく離れたスプラインは 5e-8 mm までの当てはめなので、丸めの大きさまでは合わない
     assert!(
-        (volume - expected).abs() <= 1e-9 * expected,
+        (volume - expected).abs() <= 2e-9 * expected,
         "{volume} != {expected}"
     );
     let error = |chord: f64| {
