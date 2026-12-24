@@ -398,6 +398,20 @@ def test_section_of_assembly_keeps_chosen_parts_whole(part, tmp_path):
         api.call("drw.view_set", {"doc": w, "id": v["id"], "uncut": ["nope"]})
 
 
+def test_an_uncut_part_in_front_is_removed_even_if_it_touches_another(part):
+    """切らない部品は部品ごとに見る。角で触れているだけの部品を、奥の部品とひとまとまりにしない。"""
+    api, d = part
+    asm = api.call("asm.new", {"name": "Touch"})["doc"]
+    for pos in ([0, 0, 0], [60, 40, 0]):
+        api.call("asm.add", {"doc": asm, "part": d, "position": pos})
+    st = api.call("drw.new", {"model": asm, "scale": "1:1"})
+    w, front, comps = st["doc"], st["views"][0]["id"], st["components"]
+    cut = {"line": [[30, -5], [30, 90]], "uncut": comps}
+    st = api.call("drw.view_add", {"doc": w, "parent": front, "side": "right", "section": cut})
+    _, low, _, high = view(st, st["created"][0])["bbox"]
+    assert (low, high) == (pytest.approx(0, abs=1e-6), pytest.approx(40))
+
+
 def test_section_is_saved_and_exported(part, tmp_path):
     api, d = part
     api.call("doc.save", {"doc": d, "path": str(tmp_path / "p.usda")})

@@ -205,13 +205,20 @@ fn fates(mesh: &DisplayMesh, height: &[f64], size: f64, is_spared: impl Fn(usize
         .map(|(&t, &f)| (t, f as usize))
         .filter(|&(_, f)| is_spared(f))
         .collect();
-    let mut numbers: HashMap<[i64; 3], usize> = HashMap::new();
-    let mut number = |i: u32| {
+    // 部品どうしは、頂点が重なっていても別の立体
+    let mut numbers: HashMap<(u32, [i64; 3]), usize> = HashMap::new();
+    let mut number = |part: u32, i: u32| {
         let grid = mesh.positions[i as usize].map(|v| (v / (1e-6 * size)).round_ties_even() as i64);
         let next = numbers.len();
-        *numbers.entry(grid).or_insert(next)
+        *numbers.entry((part, grid)).or_insert(next)
     };
-    let corners: Vec<[usize; 3]> = exempt.iter().map(|(t, _)| t.map(&mut number)).collect();
+    let corners: Vec<[usize; 3]> = exempt
+        .iter()
+        .map(|&(t, f)| {
+            let part = mesh.component_of_face.get(f).copied().unwrap_or(0);
+            t.map(|i| number(part, i))
+        })
+        .collect();
     let mut solids = Groups::new(numbers.len());
     for &[a, b, c] in &corners {
         solids.join(a, b);
