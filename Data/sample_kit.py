@@ -69,15 +69,30 @@ def save(api, here, docs):
 
 
 # ---------------------------------------------------------------- レンダリング（Blender）
+def find_blender():
+    """Blender の実行ファイル: 環境変数 BLENDER → PATH → 標準の場所（Windows では、いちばん新しい版）。"""
+    import glob
+    import re
+    import shutil
+
+    if found := os.environ.get("BLENDER") or shutil.which("blender"):
+        return found
+    if os.name != "nt":
+        return "/Applications/Blender.app/Contents/MacOS/Blender"
+    folder = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Blender Foundation")
+    found = glob.glob(os.path.join(folder, "Blender *", "blender.exe"))
+    if not found:
+        raise FileNotFoundError("Blender が見つかりません。環境変数 BLENDER に blender.exe の場所を設定してください")
+    return max(found, key=lambda p: [int(n) for n in re.findall(r"\d+", os.path.basename(os.path.dirname(p)))])
+
+
 def render(here, shots, out=None):
     """GLB に書き出し、Blender（Cycles）で写真のように描く。shots = [(画像の名前, 文書のファイル名, 設定), …]（設定は render_blender.py）。
     Blender の場所は環境変数 BLENDER（省くと標準の場所）。環境変数 SHOTS=名前,名前 で一部だけ、SAMPLES で画質。"""
     import json
-    import shutil
     import tempfile
 
-    mac = "/Applications/Blender.app/Contents/MacOS/Blender"
-    blender = os.environ.get("BLENDER") or shutil.which("blender") or mac
+    blender = find_blender()
     only = os.environ.get("SHOTS")
     shots = [s for s in shots if not only or s[0] in only.split(",")]
     out = out or os.path.join(here, "screenshots")
@@ -94,7 +109,10 @@ def render(here, shots, out=None):
             json.dump(jobs, f)
         script = os.path.join(DATA, "render_blender.py")
         r = subprocess.run(
-            [blender, "-b", "--factory-startup", "-P", script, "--", spec], capture_output=True, text=True
+            [blender, "-b", "--factory-startup", "-P", script, "--", spec],
+            capture_output=True,
+            encoding="utf-8",  # Blender の出力は UTF-8（Windows の既定は cp932）
+            errors="replace",
         )
         print(
             "\n".join(
