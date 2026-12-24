@@ -335,7 +335,7 @@ impl Lofted {
                 scale(inner.lifted(twist), pace),
             ]
         };
-        fit::grid(starts.clone(), xs, corner, |p| self.height(p))
+        fit::grid(starts.clone(), xs, corner, |_, p| self.height(p))
     }
 
     /// 点の (x, z)。

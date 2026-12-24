@@ -50,12 +50,46 @@ pub fn strip(curve: &Curve, range: (f64, f64)) -> Result<Strip> {
     Ok(Strip::of_cubics(&points, &starts))
 }
 
-/// 曲面。`corner(at, inside)` は、(s, t) = `at` での値と微分を、`inside` の側から見て答える。`off` は、本当の曲面からの離れ。
+/// 動く点の通り道。`on(t)` は、t での位置と速さ。写しは、同じ t で同じ所にある。
+pub fn trace(stops: &[f64], on: impl Fn(f64) -> (P3, P3)) -> Result<Strip> {
+    const DEPTH: u32 = 14;
+    let first = stops[0];
+    let (mut points, mut starts) = (vec![on(first).0], vec![first]);
+    for w in stops.windows(2) {
+        let mut left = vec![(w[0], w[1], 0)];
+        while let Some((a, b, depth)) = left.pop() {
+            // 速さは、区切りの内側から見る
+            let inside = |t: f64, other: f64| (on(t).0, on(t + 1e-7 * (other - t)).1);
+            let ((p, v), (q, w)) = (inside(a, b), inside(b, a));
+            let third = (b - a) / 3.0;
+            let (c, d) = (along(p, v, third), along(q, w, -third));
+            let off = |s: f64| {
+                let r = 1.0 - s;
+                let ends = add(scale(p, r * r * r), scale(q, s * s * s));
+                let made = add(ends, add(scale(c, 3.0 * r * r * s), scale(d, 3.0 * r * s * s)));
+                distance(made, on(a + (b - a) * s).0)
+            };
+            if [0.25, 0.5, 0.75].into_iter().any(|s| off(s) > SLACK) {
+                if depth == DEPTH {
+                    return Err(Error::Unsupported("B スプラインに直せないほど鋭く曲がる線"));
+                }
+                let middle = (a + b) / 2.0;
+                left.extend([(middle, b, depth + 1), (a, middle, depth + 1)]);
+                continue;
+            }
+            points.extend([c, d, q]);
+            starts.push(b);
+        }
+    }
+    Ok(Strip::of_cubics(&points, &starts))
+}
+
+/// 曲面。`corner(at, inside)` は、(s, t) = `at` での値と微分を、`inside` の側から見て答える。`off` は、(s, t) の写しの点の、本当の曲面からの離れ。
 pub fn grid(
     mut ss: Vec<f64>,
     mut ts: Vec<f64>,
     corner: impl Fn(P2, P2) -> Corner,
-    off: impl Fn(P3) -> f64,
+    off: impl Fn(P2, P3) -> f64,
 ) -> Result<Grid> {
     const ROUNDS: usize = 12;
     let middles = |at: &[f64]| at.windows(2).map(|w| (w[0] + w[1]) / 2.0).collect::<Vec<_>>();
@@ -65,7 +99,7 @@ pub fn grid(
             corner(at, [0, 1].map(|k| at[k] + 1e-7 * (away[k] - at[k])))
         });
         // 片方の向きの区切りの上で、もう片方の向きの離れだけを見る
-        let bad = |s: f64, t: f64| off(made.at(s, t).at).abs() > SLACK;
+        let bad = |s: f64, t: f64| off([s, t], made.at(s, t).at).abs() > SLACK;
         let more_s: Vec<f64> = middles(&ss)
             .into_iter()
             .filter(|&s| ts.iter().any(|&t| bad(s, t)))

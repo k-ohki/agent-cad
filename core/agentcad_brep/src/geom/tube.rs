@@ -3,7 +3,7 @@
 //! 直線に沿えば円筒、円に沿えばトーラスになる。それらには専用の式があるので、ここへ来るのはスプラインだけ。
 //!
 //! 丸みに使うのは管のまわりの一部だけなので、縦に 1 周する曲面としては扱わない。角度は使う所の真ん中から測り、
-//! 値の跳ぶ所を反対側へ追いやっておく。
+//! 値の跳ぶ所を反対側へ追いやっておく。円の断面のスイープでは、まわり全部を使う（[`Tube::is_whole`]）。
 
 use std::f64::consts::TAU;
 
@@ -23,6 +23,8 @@ pub struct Tube {
     pub radius: f64,
     /// 使う所の真ん中の向き。通り道の右を 0、frame の z を π/2 とした角度
     pub middle: f64,
+    /// 管のまわり全部を使うか
+    pub is_whole: bool,
 }
 
 /// 点のそばの、通り道と円の様子。
@@ -92,8 +94,17 @@ impl Tube {
         Ok(pair.map(lifted).to_vec())
     }
 
-    /// 同じ面の B スプライン。s は通り道に沿い、t は管のまわりの角度（使う所の真ん中から両側へ `reach` まで）。
-    pub fn grid(&self, reach: f64) -> Result<Grid> {
+    /// 管のまわりの角度が v の所の、通り道に沿った線。曲がり方より太い管では `None`。
+    pub fn rail(&self, v: f64) -> Option<Curve> {
+        let (sin, cos) = (self.middle + v).sin_cos();
+        let [chain] = self.chain.beside([self.radius * cos])?;
+        let up = along(self.frame.origin, self.frame.z, self.radius * sin);
+        let plane = self.frame.moved_to(up);
+        Some(Curve::Spline(Box::new(Spline { plane, chain })))
+    }
+
+    /// 同じ面の B スプライン。s は通り道に沿い、t は管のまわりの角度（`around` の始めから終わりまで）。
+    pub fn grid(&self, around: [f64; 2]) -> Result<Grid> {
         let r = self.radius;
         let corner = |[x, t]: P2, [inside, _]: P2| {
             let (sin, cos) = (self.middle + t).sin_cos();
@@ -111,9 +122,9 @@ impl Tube {
         };
         fit::grid(
             self.chain.starts().to_vec(),
-            vec![-reach, 0.0, reach],
+            vec![around[0], (around[0] + around[1]) / 2.0, around[1]],
             corner,
-            |p| self.height(p),
+            |_, p| self.height(p),
         )
     }
 
@@ -201,6 +212,10 @@ impl Form for Tube {
         self.chain.is_closed().then_some(TAU)
     }
 
+    fn lap(&self) -> Option<f64> {
+        self.is_whole.then_some(TAU)
+    }
+
     fn is_above(&self, p: P3, q: P3) -> bool {
         // 円を含む平面は、管のほかの所も通る
         let gap = (self.place(p).s - self.place(q).s).abs();
@@ -265,11 +280,23 @@ impl Form for Tube {
         (sum(self.middle + v) - sum(self.middle)) * r * self.pace()
     }
 
+    /// 1 周分は πr²·(2 + κa)（a は、中心から右へ測った `from` までの離れの逆）。向き T の変わり方は κ なので、通り道に沿って足すと
+    /// 部分積分で積分が消える。
+    fn laps(&self, from: P3, u: f64) -> f64 {
+        let s = u * self.pace();
+        let ahead = |s: f64| {
+            let spot = self.chain.at_length(s);
+            dot(sub(self.frame.point(spot.at, 0.0), from), self.lifted(spot.along))
+        };
+        TAU / 2.0 * self.radius.powi(2) * (3.0 * s - ahead(s) + ahead(0.0))
+    }
+
     fn net(&self, center: P3, reach: f64) -> Vec<Curve> {
         let [x, y, _] = self.frame.local(center);
         let rings = self.chain.stops_near([x, y], reach).into_iter();
         // 使う所のまわりの、通り道に沿った線
-        let angles: [f64; 7] = std::array::from_fn(|k| self.middle + 0.35 * (k as f64 - 3.0));
+        let step = if self.is_whole { TAU / 7.0 } else { 0.35 };
+        let angles: [f64; 7] = std::array::from_fn(|k| self.middle + step * (k as f64 - 3.0));
         let rails = self.chain.beside(angles.map(|t| self.radius * t.cos()));
         let rails = rails.into_iter().flatten().zip(angles).map(|(chain, t)| {
             let up = along(self.frame.origin, self.frame.z, self.radius * t.sin());

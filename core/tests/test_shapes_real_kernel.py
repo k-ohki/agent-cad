@@ -13,12 +13,6 @@ def part(request):
     return opened(request.param)
 
 
-@pytest.fixture
-def solidcore_part():
-    """自前のカーネルがまだできない形（スプラインの縁の丸みと、スプラインに沿ったスイープ）に使う。"""
-    return opened("solidcore")
-
-
 def opened(kernel):
     api = App(kernel)
     return Part(api, api.call("doc.new", {"name": "Shapes"})["doc"])
@@ -58,8 +52,7 @@ def box(call, w, h, d):
     return ok(call("feature.add", type="extrude", sketch=s, distance=d))
 
 
-def test_splines_and_ellipses_make_single_walls(solidcore_part):
-    part = solidcore_part
+def test_splines_and_ellipses_make_single_walls(part):
     s = sketch(part, "Front", ("ellipse", [[0, 0], [20, 0], [3, 10]]))
     st = ok(part("feature.add", type="extrude", sketch=s, distance=5))
     assert st["volume"] == pytest.approx(math.pi * 20 * 10 * 5, rel=1e-6)
@@ -181,8 +174,7 @@ def test_a_curved_rib(part):
     assert 50 * 10 * 4 < st["volume"] - before < 50 * 25 * 4
 
 
-def test_a_sweep_along_a_spline(solidcore_part):
-    part = solidcore_part
+def test_a_sweep_along_a_spline(part):
     path = sketch(part, "Front", ("spline", [[0, 100], [30, 120], [60, 90], [100, 100]]))
     part("sketch.begin", id=path)
     points = part("doc.state")["sketch"]["entities"]
@@ -196,8 +188,7 @@ def test_a_sweep_along_a_spline(solidcore_part):
     assert states(st)["Sweep1"] in ("ok", "warning"), st["tree"][-1]
 
 
-def test_closed_splines_and_ellipses_are_sweep_paths(solidcore_part):
-    part = solidcore_part
+def test_closed_splines_and_ellipses_are_sweep_paths(part):
     path = sketch(part, "Front", ("ellipse", [[0, 0], [30, 0], [0, 15]]))
     profile = sketch(part, "Top", ("circle", [[30, 0], [32, 0]]))
     st = ok(part("feature.add", type="sweep", sketch=profile, path=path))

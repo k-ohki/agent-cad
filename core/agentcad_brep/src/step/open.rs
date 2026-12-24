@@ -274,6 +274,7 @@ fn slit(body: &Body, id: FaceId, rims: &Rims, start: f64, bench: &mut Bench) -> 
         Surface::Extruded(s) => s.upright(s.chain.at_length(start * shape.around(0.0)).x),
         Surface::Revolved(s) if !s.chain.is_closed() => s.meridian(radial(&s.frame)),
         Surface::Torus(s) if s.major <= s.minor => s.meridian(radial(&s.frame)),
+        Surface::Tube(s) if s.is_whole && !s.chain.is_closed() => s.rail(start)?,
         Surface::Lofted(s) => s.rail(s.place(shape.point([s.ends()[0], start]))[0]).0,
         _ => return None,
     };

@@ -12,7 +12,8 @@ use super::p21::{File, Record, Value};
 use crate::error::{Error, Result};
 use crate::geom::bspline::{Grid, Knots, Strip};
 use crate::geom::{
-    nurbs, Chain, Cone, Curve, Cylinder, Extruded, Free, Nurbs, Plane, Revolved, Sphere, Surface, Torus,
+    fit, nurbs, Chain, Cone, Curve, Cylinder, Extruded, Free, Nurbs, Plane, Revolved, Sphere, Surface, Torus,
+    Tube,
 };
 use crate::math::*;
 
@@ -463,16 +464,22 @@ fn agrees(made: Surface, p: P3, n: P3) -> Aligned {
     (made, aligned)
 }
 
-/// B スプラインで書かれた面が、実は掃いた面か回した面なら、それ。
+/// B スプラインの面を見比べる所（端から端までを 0〜1 として）。
+const LOOKS: [f64; 5] = [0.03, 0.27, 0.5, 0.71, 0.96];
+
+/// 面の k の向きの、端から x だけ進んだ所。
+fn part_way(grid: &Grid, k: usize, x: f64) -> f64 {
+    let (from, to) = grid.knots[k].ends();
+    from + (to - from) * x
+}
+
+/// B スプラインで書かれた面が、実は掃いた面・回した面・管なら、それ。
 ///
 /// 円筒もトーラスも B スプラインで書くソフトがある。そのまま読むと、同心の合致などができないうえ、演算も遅くなる。
+/// まわりを 1 周する管は、どちらを向いた法線もあるので、このカーネルでは B スプラインのまま扱えない。
 fn recognized(grid: &Grid, rim: &[P3]) -> Option<Aligned> {
-    const LOOKS: [f64; 5] = [0.03, 0.27, 0.5, 0.71, 0.96];
-    let at = |k: usize, x: f64| {
-        let (from, to) = grid.knots[k].ends();
-        from + (to - from) * x
-    };
-    (0..2).find_map(|k| {
+    let at = |k: usize, x: f64| part_way(grid, k, x);
+    let swept = (0..2).find_map(|k| {
         let profile = |x: f64| Profile {
             curve: free(grid.thread(k, at(k, x))),
             middle: None,
@@ -489,23 +496,112 @@ fn recognized(grid: &Grid, rim: &[P3]) -> Option<Aligned> {
         if matches!(surface, Surface::Nurbs(_)) {
             return None;
         }
-        // 見込みどおりの面か、点と向きを確かめる
-        let mut votes = 0.0;
-        for (s, t) in LOOKS.iter().flat_map(|&s| LOOKS.map(|t| (s, t))) {
-            let j = grid.at(at(0, s), at(1, t));
-            let (off, n) = surface.near(j.at);
-            if off.abs() > FINE {
-                return None;
-            }
-            let own = cross(j.slopes[0], j.slopes[1]);
-            let share = dot(n, own) / norm(own).max(1e-300);
-            if share.abs() < 0.99 {
-                return None;
-            }
-            votes += share;
+        confirmed(surface, grid)
+    });
+    swept.or_else(|| (0..2).find_map(|k| confirmed(Surface::Tube(tube_of(grid, k)?), grid)))
+}
+
+/// 見込みどおりの面か、点と向きを確かめる。
+fn confirmed(surface: Surface, grid: &Grid) -> Option<Aligned> {
+    let mut votes = 0.0;
+    for (s, t) in LOOKS.iter().flat_map(|&s| LOOKS.map(|t| (s, t))) {
+        let j = grid.at(part_way(grid, 0, s), part_way(grid, 1, t));
+        let (off, n) = surface.near(j.at);
+        if off.abs() > FINE {
+            return None;
         }
-        // 途中で表裏が変わるなら、折り返した面
-        (votes.abs() > 24.5).then_some((surface, votes > 0.0))
+        let own = cross(j.slopes[0], j.slopes[1]);
+        let share = dot(n, own) / norm(own).max(1e-300);
+        if share.abs() < 0.99 {
+            return None;
+        }
+        votes += share;
+    }
+    // 途中で表裏が変わるなら、折り返した面
+    (votes.abs() > 24.5).then_some((surface, votes > 0.0))
+}
+
+/// k の向きに進む円の中心と、その速さ・円の半径。
+struct Moving {
+    center: P3,
+    speed: P3,
+    radius: f64,
+}
+
+/// 円の上の 3 点 p に、外心になる重み（足すと 1）を掛けて足すと、円の中心になる。円の平面は通り道に垂直なので、点の速さの
+/// 垂直な成分に同じ重みを掛けて足せば、中心の速さになる（円の傾きが変わる分は、中心からの向きに比例するので消える）。
+fn moving(grid: &Grid, k: usize, x: f64) -> Option<Moving> {
+    let spots = [0.0, 0.31, 0.64].map(|y| {
+        let y = part_way(grid, 1 - k, y);
+        let j = match k {
+            0 => grid.at(x, y),
+            _ => grid.at(y, x),
+        };
+        (j.at, j.slopes[k])
+    });
+    let p = spots.map(|s| s.0);
+    let n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+    if norm(n) < TOLERANCE * TOLERANCE {
+        return None;
+    }
+    let n = unit(n);
+    let sides = [0, 1, 2].map(|i| {
+        let d = sub(p[(i + 2) % 3], p[(i + 1) % 3]);
+        dot(d, d)
+    });
+    let weights = [0, 1, 2].map(|i| sides[i] * (sides[(i + 1) % 3] + sides[(i + 2) % 3] - sides[i]));
+    let total: f64 = weights.iter().sum();
+    let mean = |v: [P3; 3]| {
+        let each = v.into_iter().zip(weights);
+        each.fold([0.0; 3], |sum, (v, w)| along(sum, v, w / total))
+    };
+    let center = mean(p);
+    let speed = scale(n, dot(mean(spots.map(|s| s.1)), n));
+    Some(Moving {
+        center,
+        speed,
+        radius: distance(center, p[0]),
+    })
+}
+
+/// 閉じた円を、平面の上の曲線に沿って k の向きへ動かした面なら、その管。
+fn tube_of(grid: &Grid, k: usize) -> Option<Tube> {
+    let circles = LOOKS.map(|x| {
+        let thread = grid.thread(k, part_way(grid, k, x));
+        let (from, to) = thread.knots.ends();
+        let is_closed = distance(thread.at(from)[0], thread.at(to)[0]) < FINE;
+        (is_closed && axis_of(&[thread]).is_some())
+            .then(|| moving(grid, k, part_way(grid, k, x)))
+            .flatten()
+    });
+    let [first, .., last] = &circles;
+    let (first, last) = (first.as_ref()?, last.as_ref()?);
+    let is_same = |c: &Option<Moving>| c.as_ref().is_some_and(|c| (c.radius - first.radius).abs() < FINE);
+    if !circles.iter().all(is_same) {
+        return None;
+    }
+    // 通り道の平面は、向きのいちばん違う 2 つの所から決める
+    let turns = circles.iter().flatten().map(|c| cross(first.speed, c.speed));
+    let up = turns.max_by(|a, b| norm(*a).total_cmp(&norm(*b)))?;
+    if norm(up) < 1e-6 * norm(first.speed) * norm(last.speed) {
+        return None;
+    }
+    let z = unit(up);
+    let x = unit(first.speed);
+    let frame = Frame::new(first.center, x, cross(z, x));
+    // 区切りの所では式が決まらないこともあるので、だめなら遠くの点にして、写しを失敗させる
+    let on = |s: f64| moving(grid, k, s).map_or(([f64::INFINITY; 3], [0.0; 3]), |m| (m.center, m.speed));
+    let points = fit::trace(&grid.knots[k].stops(), on).ok()?.cubics()?;
+    let flat = points.iter().map(|&p| frame.local(p));
+    let is_flat = flat.clone().all(|p| p[2].abs() < FINE);
+    is_flat.then(|| Tube {
+        frame,
+        chain: Chain::new(flat.map(|[x, y, _]| [x, y]).collect()),
+        radius: Some(tidy(first.radius))
+            .filter(|r| (r - first.radius).abs() < FINE)
+            .unwrap_or(first.radius),
+        middle: 0.0,
+        is_whole: true,
     })
 }
 

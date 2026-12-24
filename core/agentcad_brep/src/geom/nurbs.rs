@@ -353,7 +353,8 @@ impl Inner {
             }
             s = next;
             j = self.jet(s, t);
-            if step < 1e-15 + 1e-14 * s.abs() {
+            // 2 乗で収束するので、ここまで来れば残りは丸めの雑音
+            if step < 1e-12 {
                 break;
             }
         }
@@ -476,7 +477,7 @@ impl Inner {
             let step = (next - t).abs();
             t = next;
             (s, jet) = self.climb_to(h, s, t);
-            if step < 1e-14 {
+            if step < 1e-12 {
                 break;
             }
         }

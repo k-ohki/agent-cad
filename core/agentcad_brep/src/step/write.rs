@@ -361,7 +361,12 @@ fn surface(out: &mut Sheet, shape: &Surface, rim: &[Span], start: f64) -> Result
                 .iter()
                 .flat_map(|r| (0..=8).map(move |k| r.point(f64::from(k) / 8.0)));
             let reach = own.map(|p| shape.uv(p)[1].abs()).fold(0.0, f64::max);
-            grid(out, &faced(s.grid((reach + 0.1).min(3.0))?, shape))
+            let reach = (reach + 0.1).min(3.0);
+            let around = match s.is_whole {
+                true => [start, start + TAU],
+                false => [-reach, reach],
+            };
+            grid(out, &faced(s.grid(around)?, shape))
         }
     })
 }

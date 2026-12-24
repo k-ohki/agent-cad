@@ -1,4 +1,6 @@
-//! スイープ。断面を、平面の上の経路（線と円弧）に沿って掃引する。
+//! スイープ。断面を、平面の上の経路に沿って掃引する。
+//!
+//! ここで作るのは、線と円弧の経路に、垂直な断面を沿わせる形。スプラインの経路と傾いた断面は [`super::glide`]。
 //!
 //! 断面の点は、経路を横にずらした線の上を動く（[`crate::geom::mitre`]）。だから、経路の要素 1 つと断面の要素 1 つから、
 //! 押し出し（線）か回転（円弧）と同じ曲面が 1 枚できる。区間ごとの立体を作って合わせるのではなく、隣り合う区間が
@@ -17,18 +19,24 @@ use crate::geom::mitre::{Corner, Guide, Mitre};
 use crate::geom::section::{is_simple, reversed, Loop, Region, Segment, View};
 use crate::geom::{wrap, Curve, Plane, Surface};
 use crate::math::*;
+use crate::op::glide::glide;
 use crate::op::outline::{backward, forward, solid_from, Made, Origin};
 use crate::op::{extrude, revolve};
 use crate::topo::{Coedge, Draft, EdgeId, VertexId};
 
-/// 断面（平面 `plane`）を、`ground` の上の経路に沿って掃引する。断面は、経路の始点を通り、経路に垂直に置く。
+/// 断面（平面 `plane`）を、`ground` の上の経路に沿って掃引する。断面は、経路の始点での傾きのまま運ぶ。
 pub fn sweep(plane: &Frame, regions: &[Region], ground: &Frame, path: &[Segment]) -> Result<Made> {
     let Some(first) = path.first() else {
         return Err(Error::Invalid("経路がありません"));
     };
-    let start = station(ground, first, 0.0)?;
-    let view = facing(plane, &start, regions)?;
     let steps = joined(path)?;
+    if path.iter().any(|s| matches!(s, Segment::Spline(_))) {
+        return glide(plane, regions, ground, &steps);
+    }
+    let start = station(ground, first, 0.0)?;
+    let Some(view) = facing(plane, &start, regions) else {
+        return glide(plane, regions, ground, &steps);
+    };
     if let [ring @ Segment::Arc { center, sweep, .. }] = steps.as_slice() {
         if ring.is_ring() {
             // 端の無い円の経路は、回転そのもの
@@ -52,8 +60,8 @@ fn station(ground: &Frame, step: &Segment, t: f64) -> Result<Frame> {
     Ok(Frame::new(ground.point(p, 0.0), left, ground.z))
 }
 
-/// 断面を、経路の始まりに立って (左へ, 上へ) で見る見方。
-fn facing(plane: &Frame, start: &Frame, regions: &[Region]) -> Result<View> {
+/// 断面を、経路の始まりに立って (左へ, 上へ) で見る見方。経路に垂直でなければ `None`。
+fn facing(plane: &Frame, start: &Frame, regions: &[Region]) -> Option<View> {
     let flat = |v: P3| [dot(v, start.x), dot(v, start.y)];
     let view = View {
         origin: flat(sub(plane.origin, start.origin)),
@@ -64,10 +72,7 @@ fn facing(plane: &Frame, start: &Frame, regions: &[Region]) -> Result<View> {
     let is_upright = points
         .flat_map(|s| [0.0, 0.3, 0.6].map(|t| start.local(plane.point(s.point(t), 0.0))[2]))
         .all(|ahead| ahead.abs() < TOLERANCE / 2.0);
-    match is_upright {
-        true => Ok(view),
-        false => Err(Error::Unsupported("経路の始点で経路に垂直でない断面")),
-    }
+    is_upright.then_some(view)
 }
 
 /// 断面の、左右の広がり（いちばん右, いちばん左）。

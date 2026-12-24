@@ -260,6 +260,7 @@ fn beside_spline(
             chain: path,
             radius: size,
             middle: (-up).atan2(-out),
+            is_whole: false,
         }),
         // 2 本の線を、向かい合う点どうしでまっすぐ結ぶ
         Kind::Chamfer if up < 0.0 => Surface::Lofted(Lofted::ruled(edge.plane, &[own, path], [up, 0.0])),

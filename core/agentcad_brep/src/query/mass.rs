@@ -112,7 +112,12 @@ fn sideways_flux(body: &Body, face: &Face, from: P3, exact: bool) -> f64 {
         let e = body.edge(c.edge);
         let at = |t: f64| {
             let (p, dp) = e.curve.passing(t);
-            surface.below(from, surface.uv(p)) * surface.climbing(p, dp)
+            // 横の線に沿った縁では、何を掛けても 0。`below` は重いので求めない
+            let climbing = surface.climbing(p, dp);
+            match climbing.abs() * surface.climb() < 1e-12 * norm(dp) {
+                true => 0.0,
+                false => surface.below(from, surface.uv(p)) * climbing,
+            }
         };
         let around = measured(surface, &e.curve, e.range, exact, at);
         if c.forward {
@@ -241,6 +246,9 @@ fn winding_flux(body: &Body, face: &Face, from: P3, lap: f64) -> f64 {
         }
     }
     let sign = if face.flipped { -1.0 } else { 1.0 };
+    if surface.period().is_none() {
+        return total; // 横に閉じていなければ、輪が必ず全体を囲む
+    }
     let missing = 1.0 - (sign * area / (TAU * lap)).ceil();
     total + sign * missing * (surface.laps(from, TAU) - surface.laps(from, 0.0))
 }

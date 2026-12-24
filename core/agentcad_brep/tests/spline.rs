@@ -222,7 +222,7 @@ fn a_smooth_section_is_swept_around_corners() {
         .0;
     assert_close(&body, area * (10.0 + 8.0 * 1.5) - moment * 1.5);
 
-    // 円弧の入る角の縁と、スプラインの経路は、まだ作らない
+    // 円弧の入る角の縁は、まだ作らない
     let kinked = [
         line([0.0, 0.0], [9.0, 1.0]),
         Segment::Arc {
@@ -232,15 +232,8 @@ fn a_smooth_section_is_swept_around_corners() {
             sweep: 1.0,
         },
     ];
-    let curved = [Segment::Spline(Chain::new(through(
-        &[[0.0, 0.0], [5.0, 0.0], [9.0, 3.0]],
-        false,
-    )))];
-    for path in [&kinked[..], &curved[..]] {
-        let first = path[0].point(1e-6);
-        let ahead = unit(sub(ground.point(first, 0.0), ground.origin));
-        let across = Frame::new(ground.origin, cross(ground.z, ahead), ground.z);
-        let made = sweep(&across, &[solid(section.clone())], &ground, path);
-        assert!(matches!(made, Err(Error::Unsupported(_))));
-    }
+    let ahead = unit(sub(ground.point(kinked[0].point(1e-6), 0.0), ground.origin));
+    let across = Frame::new(ground.origin, cross(ground.z, ahead), ground.z);
+    let made = sweep(&across, &[solid(section)], &ground, &kinked);
+    assert!(matches!(made, Err(Error::Unsupported(_))));
 }

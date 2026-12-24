@@ -43,7 +43,7 @@ impl Segment {
     }
 
     /// t0 から t1 までの部分。
-    fn part(&self, t0: f64, t1: f64) -> Segment {
+    pub fn part(&self, t0: f64, t1: f64) -> Segment {
         match *self {
             Line { .. } => Line {
                 start: self.point(t0),

@@ -6,11 +6,13 @@ use std::f64::consts::{PI, TAU};
 
 use agentcad_brep::error::{Error, Result};
 use agentcad_brep::geom::section::{reversed, Loop, Region, Segment};
+use agentcad_brep::geom::Chain;
 use agentcad_brep::math::*;
 use agentcad_brep::op::boolean::{boolean, Operation};
 use agentcad_brep::op::extrude::extrude;
 use agentcad_brep::op::sweep::sweep;
 use agentcad_brep::query::mass::volume;
+use agentcad_brep::step;
 use agentcad_brep::topo::Body;
 use common::*;
 
@@ -252,4 +254,163 @@ fn level_faces_are_not_split() {
     }
     let body = pen.body(&[solid(rect([-1.0, -1.0], [2.0, 2.0]))]);
     assert_eq!(body.faces().len(), 18);
+}
+
+/// 滑らかな経路: 開いたスプライン、直線と円弧とスプライン、閉じたスプライン。
+fn smooth_routes() -> Vec<(&'static str, Vec<Segment>)> {
+    let chain = |points: &[P2], closed: bool| Segment::Spline(Chain::new(through(points, closed)));
+    let wave = chain(&[[0.0, 0.0], [30.0, 20.0], [60.0, -10.0], [100.0, 0.0]], false);
+    let long = chain(
+        &[
+            [0.0, 0.0],
+            [40.0, 30.0],
+            [10.0, 60.0],
+            [-30.0, 20.0],
+            [-60.0, 50.0],
+        ],
+        false,
+    );
+    let oval: Vec<P2> = (0..8)
+        .map(|k| (TAU * f64::from(k) / 8.0).sin_cos())
+        .map(|(sin, cos)| [40.0 * cos, 25.0 * sin])
+        .collect();
+    let mut mixed = Pen::new().line(12.0).arc(20.0, -0.9).path;
+    let (end, last) = (mixed[1].point(1.0), 0.4 - 0.9f64);
+    let ahead = |s: f64| [end[0] + s * last.cos(), end[1] + s * last.sin()];
+    let far = [end[0] + 40.0, end[1] + 5.0];
+    mixed.push(Segment::Spline(Chain::new(vec![
+        end,
+        ahead(12.0),
+        [far[0] - 12.0, far[1]],
+        far,
+    ])));
+    vec![
+        ("波", vec![wave]),
+        ("折り返す曲線", vec![long]),
+        ("線・円弧・曲線", mixed),
+        ("閉じた曲線", vec![chain(&oval, true)]),
+    ]
+}
+
+fn length(path: &[Segment]) -> f64 {
+    let steps = 4000;
+    let own = |s: &Segment| -> f64 {
+        let at = |k: u32| s.point(f64::from(k) / f64::from(steps));
+        (0..steps).map(|k| distance2(at(k), at(k + 1))).sum()
+    };
+    path.iter().map(own).sum()
+}
+
+/// 経路の始まりに立つ断面の平面を、上の軸のまわりに `lean` だけ傾けたもの。
+fn stand(ground: &Frame, path: &[Segment], lean: f64) -> Frame {
+    let p = path[0].point(0.0);
+    let [x, y] = match &path[0] {
+        Segment::Spline(chain) => chain.tangent(0.0),
+        first => sub2(first.point(1e-7), p),
+    };
+    let (sin, cos) = (y.atan2(x) + lean).sin_cos();
+    let left = add(scale(ground.x, -sin), scale(ground.y, cos));
+    Frame::new(ground.point(p, 0.0), left, ground.z)
+}
+
+/// 重心が経路の上にある断面なら、体積は「面積 × cos(傾き) × 経路の長さ」。
+fn carry_sections(route: usize) {
+    // 斜めの面は求積が重いので、短い経路だけで確かめる
+    let is_short = route.is_multiple_of(2);
+    let oval: Vec<f64> = vec![2.0, 3.0, 2.0, 3.0, 2.0, 3.0];
+    let sections: Vec<(&str, Loop)> = vec![
+        ("円", circle([0.0; 2], 2.5, TAU)),
+        ("長方形", rect([-2.0, -1.0], [4.0, 2.0])),
+        (
+            "ひし形",
+            polygon(&[[3.0, 0.0], [0.0, 2.0], [-3.0, 0.0], [0.0, -2.0]]),
+        ),
+        ("閉じた曲線", blob([0.0; 2], &oval)),
+    ];
+    let (route, path) = smooth_routes().swap_remove(route);
+    {
+        let long = length(&path);
+        for (name, outline) in sections.iter().filter(|s| is_short || s.0 != "ひし形") {
+            let size = agentcad_brep::geom::section::area(outline);
+            for lean in [0.0, 0.35] {
+                let what = format!("{route}・{name}・傾き {lean}");
+                let ground = tilted();
+                let plane = stand(&ground, &path, lean);
+                let made = sweep(&plane, &[solid(outline.clone())], &ground, &path);
+                let (body, _) = made.unwrap_or_else(|e| panic!("{what}: {e}"));
+                let expected = size * f64::cos(lean) * long;
+                let v = volume(&body);
+                assert!(
+                    (v - expected).abs() < 2e-6 * expected,
+                    "{what}: {v} != {expected}"
+                );
+                let m =
+                    agentcad_brep::query::mesh::mesh(&body, 0.02).unwrap_or_else(|e| panic!("{what}: {e}"));
+                assert_watertight(&m);
+                let meshed = mesh_volume(&m);
+                assert!((meshed - v).abs() < 2e-2 * v, "{what}: メッシュ {meshed} != {v}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_wavy_path_carries_sections() {
+    carry_sections(0);
+}
+
+#[test]
+fn a_path_that_turns_back_carries_sections() {
+    carry_sections(1);
+}
+
+#[test]
+fn a_mixed_path_carries_sections() {
+    carry_sections(2);
+}
+
+#[test]
+fn a_closed_path_carries_sections() {
+    carry_sections(3);
+}
+
+/// 曲がった管も、ほかの立体と足し引きでき、STEP に書いて読み戻せる。
+#[test]
+fn a_bent_pipe_is_a_solid_like_any_other() {
+    for (route, path) in smooth_routes() {
+        let ground = tilted();
+        let plane = stand(&ground, &path, 0.0);
+        let pipe = Region {
+            outer: circle([0.0; 2], 2.5, TAU),
+            holes: vec![circle([0.0; 2], 1.5, -TAU)],
+        };
+        let (pipe, _) = sweep(&plane, &[pipe], &ground, &path).unwrap();
+        let long = length(&path);
+        assert!((volume(&pipe) - 4.0 * PI * long).abs() < 2e-6 * long, "{route}");
+        // 経路の途中に、斜めに置いた箱
+        let middle = path[path.len() - 1].point(0.45);
+        let on = ground.moved_to(ground.point(middle, -1.0));
+        let (block, _) = extrude(&on, &[solid(rect([-4.0, -5.0], [9.0, 8.0]))], 0.0, 6.0).unwrap();
+        let made = |operation| {
+            let (body, _) = boolean(operation, &[&pipe, &block]).unwrap_or_else(|e| panic!("{route}: {e}"));
+            let v = volume(&body);
+            let meshed = mesh_volume(&agentcad_brep::query::mesh::mesh(&body, 0.02).unwrap());
+            assert!((meshed - v).abs() < 1e-2 * v, "{route}: {meshed} != {v}");
+            v
+        };
+        let [both, common, cut] = [Operation::Union, Operation::Common, Operation::Cut].map(made);
+        let (a, b) = (volume(&pipe), volume(&block));
+        assert!((both + common - a - b).abs() < 1e-6 * both, "{route}");
+        assert!((cut + common - a).abs() < 1e-6 * a, "{route}");
+        let part = step::Part {
+            name: route.into(),
+            body: &pipe,
+            color: None,
+            face_colors: vec![],
+        };
+        let text = step::write(route, &[part], &[]).unwrap_or_else(|e| panic!("{route}: {e}"));
+        let (found, refused) = step::read(&text).unwrap();
+        assert!(refused.is_empty(), "{route}: {refused:?}");
+        assert!((volume(&found[0].body) - a).abs() < 1e-6 * a, "{route}");
+    }
 }
