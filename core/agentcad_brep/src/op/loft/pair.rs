@@ -167,7 +167,9 @@ fn toward(ring: &Segment, middle: P2, d: P2) -> Option<f64> {
     let side = |t: f64| cross2(d, sub2(ring.point(t), middle));
     let ahead = |t: f64| dot2(d, sub2(ring.point(t), middle)) > 0.0;
     let step = |k: usize| k as f64 / STEPS as f64;
-    let k = (0..STEPS).find(|&k| side(step(k)) <= 0.0 && side(step(k + 1)) > 0.0 && ahead(step(k)))?;
+    // 終わりは始まりと同じ点なので、同じ値を使う。別々に計算すると、丸めで符号が食い違い、始まりにある所を見落とす
+    let next = |k: usize| side(step((k + 1) % STEPS));
+    let k = (0..STEPS).find(|&k| side(step(k)) <= 0.0 && next(k) > 0.0 && ahead(step(k)))?;
     Some(bisect(side, step(k), step(k + 1), true))
 }
 

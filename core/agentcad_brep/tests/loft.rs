@@ -5,7 +5,7 @@ mod common;
 use agentcad_brep::error::Error;
 use agentcad_brep::geom::meet::{meet, Meet, Near};
 use agentcad_brep::geom::section::{area, Loop, Segment, View};
-use agentcad_brep::geom::{Plane, Surface};
+use agentcad_brep::geom::{Chain, Plane, Surface};
 use agentcad_brep::math::*;
 use agentcad_brep::op::boolean::{boolean, Operation};
 use agentcad_brep::op::extrude::extrude;
@@ -460,5 +460,41 @@ fn a_smooth_bend_is_close_to_a_torus() {
         &body,
         &post(rect([1.0, 2.0], [9.0, 2.0]), -0.7, 3.0),
         "mixed bend",
+    );
+}
+
+/// 1 周する円の始まりが、ちょうど相手の角の向きにあっても、丸めに左右されずに分けられる。
+#[test]
+fn a_ring_may_start_right_at_a_corner() {
+    let oval: Vec<P2> = (0..8)
+        .map(|k| (std::f64::consts::TAU * f64::from(k) / 8.0).sin_cos())
+        .map(|(sin, cos)| [12.0 * cos, 7.0 * sin])
+        .collect();
+    for (start, count) in
+        (0..360).flat_map(|k| [(f64::from(k).to_radians(), 3), (f64::from(k).to_radians(), 4)])
+    {
+        let spun = |k: usize, r: f64| {
+            let (sin, cos) = (start + std::f64::consts::TAU * k as f64 / count as f64).sin_cos();
+            [r * cos, r * sin]
+        };
+        let corners: Vec<P2> = (0..count).map(|k| spun(k, 9.0)).collect();
+        let ring = vec![Segment::Arc {
+            center: [0.0; 2],
+            radius: 5.0,
+            start,
+            sweep: std::f64::consts::TAU,
+        }];
+        let made = loft(
+            &stacked(&flat(), vec![(0.0, polygon(&corners)), (10.0, ring)]),
+            true,
+        );
+        assert!(made.is_ok(), "{start} {count}: {:?}", made.err());
+    }
+    standing(
+        vec![
+            (0.0, vec![Segment::Spline(Chain::new(through(&oval, true)))]),
+            (9.0, hull(1.0)),
+        ],
+        true,
     );
 }
