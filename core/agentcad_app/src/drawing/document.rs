@@ -404,6 +404,11 @@ pub fn auto_direction(a: P2, b: P2, pos: P2) -> Direction {
     }
 }
 
+/// 覚えていた位置から、動いていないとみなせるか。
+fn is_near(p: P3, known: P3) -> bool {
+    geom::distance(p, known) <= 1e-6 * known.iter().fold(1.0, |m: f64, v| m.max(v.abs()))
+}
+
 /// エッジの折れ線の上の、寸法を付ける点（`Vertex` は `hint` に近いほうの端）。
 fn anchor_point(points: &[P3], at: At, hint: P3) -> Option<P3> {
     let (a, b) = (points[0], points[points.len() - 1]);
@@ -1073,7 +1078,6 @@ impl Drawing {
                     // 名前の `#n`（同じ名前の面・エッジの番号）だけが違うエッジが、前と同じ位置にあれば、そこへ付け替える（D80）
                     let hint = anchor.hint?;
                     let base = base_name(name);
-                    let near = 1e-6 * hint.iter().fold(1.0, |m: f64, v| m.max(v.abs()));
                     let same = shapes.iter().filter_map(|(&i, shape)| {
                         let other = &mesh.edge_names[i as usize];
                         if base_name(other) != base {
@@ -1081,7 +1085,7 @@ impl Drawing {
                         }
                         let p = anchor_point(&shape.points, at, hint)?;
                         let away = geom::distance(p, hint);
-                        (away <= near).then_some((away, other, p))
+                        is_near(p, hint).then_some((away, other, p))
                     });
                     let (_, other, p) = same.min_by(|a, b| a.0.total_cmp(&b.0))?;
                     anchor.src = format!("edge:{other}@{}", at.name());
@@ -1089,7 +1093,8 @@ impl Drawing {
                 }
             }
         });
-        if let Some(p) = found {
+        // 計算の丸めの分しか違わないなら覚え直さない（開いただけで「変更あり」になる）
+        if let Some(p) = found.filter(|&p| !anchor.hint.is_some_and(|known| is_near(p, known))) {
             anchor.hint = Some(p);
         }
         (view.frame.flat(found.unwrap_or(hint)), found.is_some())
