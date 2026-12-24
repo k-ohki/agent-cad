@@ -3,12 +3,15 @@
 保存された名前（永続名）で面やエッジを指しているので、命名や履歴の作り方を変えたときの回帰をここで見つける。
 図面を開けば、そのアセンブリも部品も読み込まれる。だから開くのは、ほかの文書から参照されない文書だけにして、
 読み込まれた文書を 1 つずつ調べる（同じ部品を何度も作り直さない）。
+パートは、曲面から求めた体積とメッシュから求めた体積も比べる。2 つは別の道で計算しているので、裏返った面や抜けた面が見つかる。
 普段のテストで開くのは住戸だけ。残りは `python -m pytest -m slow` で開く。
 """
 
+import base64
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 from helpers import App
 
@@ -28,6 +31,7 @@ FAMILIES = (
     "Unit",
 )  # 利用者の手元だけの作業データは対象にしない
 QUICK = "Unit/Unit_drawing"
+CHORD = 1e-3  # 表示メッシュの弦誤差（大きさに対する割合。本体の kernel/mod.rs の CHORD）
 
 FILES = [p for f in FAMILIES for p in sorted((DATA / f).glob("*.usda")) if not p.stem.endswith("_body")]
 
@@ -64,6 +68,22 @@ def broken(state):
     return bad + ([("文書", state["error"])] if state.get("error") else [])
 
 
+def volume_gap(state):
+    """曲面からの体積とメッシュからの体積の差を、許せる差で割ったもの。
+
+    メッシュは曲面から弦誤差より離れないので、体積の差は「弦誤差 × 表面積」を超えない。
+    """
+    mesh = state["mesh"]
+    points = np.frombuffer(base64.b64decode(mesh["positions"]), "<f4").reshape(-1, 3).astype(float)
+    corners = points[np.frombuffer(base64.b64decode(mesh["indices"]), "<u4").reshape(-1, 3)]
+    a, b, c = (corners[:, k] - points.mean(axis=0) for k in range(3))
+    normals = np.cross(b - a, c - a) / 2
+    volume = np.einsum("ij,ij->", a, normals) / 3
+    area = np.linalg.norm(normals, axis=1).sum()
+    size = np.linalg.norm(np.ptp(points, axis=0))
+    return abs(volume - state["volume"]) / (CHORD * size * area)
+
+
 def test_every_example_is_reached():
     """輪になった参照などで、どこからも開かれない文書が無いこと。"""
     assert set().union(*map(reached, ROOTS)) == set(FILES)
@@ -77,8 +97,10 @@ def test_example_opens_without_errors(path):
     assert reached(path) <= set(opened)
     bad = {}
     for file, doc in opened.items():
-        state = api.call("doc.state", {"doc": doc, "mesh": False})
+        state = api.call("doc.state", {"doc": doc, "volume": True})
         errors = broken(state)
+        if state["kind"] == "part" and state["volume"] is not None and (gap := volume_gap(state)) > 1:
+            errors.append(("体積", f"メッシュとの差が、許せる差の {gap:.2f} 倍"))
         if state["kind"] == "assembly" and state["solve"]["status"] != "ok":
             errors.append(("合致", state["solve"]["status"]))
         if errors:

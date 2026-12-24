@@ -309,8 +309,7 @@ fn volumes_add_up_for_blocks_and_rods() {
             assert_sound(body, volume(body))
         });
     }
-    // 特例: 300 組のうち 9 組まで、断っても合格にする（2026-12-25 の実際の数は 0）
-    assert!(refused < 10, "{refused}");
+    assert_eq!(refused, 0, "断った組がある");
 }
 
 /// でたらめな、丸棒・球・円すい・円すい台・輪・箱。
@@ -465,10 +464,8 @@ fn assert_all_add_up<I: Iterator<Item = (usize, Body, Body)>>(pairs: impl Fn(u64
         all.into_iter().map(|h| h.join().unwrap()).unzip()
     });
     let (refused, failed) = (refused.concat(), failed.concat());
-    println!("断った組 {refused:?}");
     assert!(failed.is_empty(), "失敗した組 {failed:?}");
-    // 特例: 種 5 つにつき 1 組ほど、断っても合格にする（2026-12-25 の実際の数は、ふだんの種で 0）
-    assert!(refused.len() as u64 <= 1 + seeds / 5, "{refused:?}");
+    assert!(refused.is_empty(), "断った組 {refused:?}");
 }
 
 #[test]

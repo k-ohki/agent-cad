@@ -315,8 +315,6 @@ fn stand(ground: &Frame, path: &[Segment], lean: f64) -> Frame {
 
 /// 重心が経路の上にある断面なら、体積は「面積 × cos(傾き) × 経路の長さ」。
 fn carry_sections(route: usize) {
-    // 斜めの面は求積が重いので、短い経路だけで確かめる
-    let is_short = route.is_multiple_of(2);
     let oval: Vec<f64> = vec![2.0, 3.0, 2.0, 3.0, 2.0, 3.0];
     let sections: Vec<(&str, Loop)> = vec![
         ("円", circle([0.0; 2], 2.5, TAU)),
@@ -328,31 +326,34 @@ fn carry_sections(route: usize) {
         ("閉じた曲線", blob([0.0; 2], &oval)),
     ];
     let (route, path) = smooth_routes().swap_remove(route);
-    {
-        let long = length(&path);
-        // 特例: 時間を縮めるため、長い経路ではひし形を省く（2026-12-25 に省かず流して、合格した）
-        for (name, outline) in sections.iter().filter(|s| is_short || s.0 != "ひし形") {
-            let size = agentcad_brep::geom::section::area(outline);
+    let long = length(&path);
+    let carry = |(name, outline): &(&str, Loop), lean: f64| {
+        let size = agentcad_brep::geom::section::area(outline);
+        let what = format!("{route}・{name}・傾き {lean}");
+        let ground = tilted();
+        let plane = stand(&ground, &path, lean);
+        let made = sweep(&plane, &[solid(outline.clone())], &ground, &path);
+        let (body, _) = made.unwrap_or_else(|e| panic!("{what}: {e}"));
+        let expected = size * f64::cos(lean) * long;
+        let v = volume(&body);
+        assert!(
+            (v - expected).abs() < 2e-6 * expected,
+            "{what}: {v} != {expected}"
+        );
+        let m = agentcad_brep::query::mesh::mesh(&body, 0.02).unwrap_or_else(|e| panic!("{what}: {e}"));
+        assert_watertight(&m);
+        let meshed = mesh_volume(&m);
+        assert!((meshed - v).abs() < 2e-2 * v, "{what}: メッシュ {meshed} != {v}");
+    };
+    // 斜めの面は求積が重いので、並べて流す
+    std::thread::scope(|scope| {
+        for section in &sections {
             for lean in [0.0, 0.35] {
-                let what = format!("{route}・{name}・傾き {lean}");
-                let ground = tilted();
-                let plane = stand(&ground, &path, lean);
-                let made = sweep(&plane, &[solid(outline.clone())], &ground, &path);
-                let (body, _) = made.unwrap_or_else(|e| panic!("{what}: {e}"));
-                let expected = size * f64::cos(lean) * long;
-                let v = volume(&body);
-                assert!(
-                    (v - expected).abs() < 2e-6 * expected,
-                    "{what}: {v} != {expected}"
-                );
-                let m =
-                    agentcad_brep::query::mesh::mesh(&body, 0.02).unwrap_or_else(|e| panic!("{what}: {e}"));
-                assert_watertight(&m);
-                let meshed = mesh_volume(&m);
-                assert!((meshed - v).abs() < 2e-2 * v, "{what}: メッシュ {meshed} != {v}");
+                let carry = &carry;
+                scope.spawn(move || carry(section, lean));
             }
         }
-    }
+    });
 }
 
 #[test]

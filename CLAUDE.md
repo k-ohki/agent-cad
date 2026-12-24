@@ -20,7 +20,7 @@
   Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
 
 ## 引き継ぎ（2026-12-25 の区切り）
-- 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9。D1〜D132）。途中の作業は無い。
+- 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9。D1〜D133）。途中の作業は無い。
   テストは Mac で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 文書は、エラーなしで開き、開いただけで「変更あり」にならない
 - **Windows で確認済み**（Windows 11、Rust 1.100.1 の MSVC、tauri-cli 2.13.1。2026-12-24、`ac686ec`、利用者）: 本体と殻のリリースビルド・
   `pnpm tauri build`・板と車のデモ・デスクトップ版の起動と終了・簡単なフランジの GLB を Blender 5.3.1 で描く
@@ -36,7 +36,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D132 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D133 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計と、作った段階（K1〜K9）。読み物は `docs/kernel-book/`（段階ごとに章を足す） |
 | `docs/HANDOFF_solidcore.md` | 以前のカーネル solidcore への置き換えの経緯（記録） |
@@ -113,7 +113,8 @@ run.bat            利用者用の起動（cargo run --release --）
 ## カーネルの注意
 - 必要な Rust は 1 か所で決める（ルートの `Cargo.toml` の `workspace.package.rust-version`）
 - 面の由来は演算が答える（`Origin`）。重なった面・まとまった面は先のフィーチャーの名前になり、残らなかった名前でも引ける
-- 広く調べるとき: `AGENTCAD_SEEDS=40 cargo test -p agentcad-brep --test boolean volumes_add_up_for -- --nocapture`
+- 広く調べるとき: `AGENTCAD_SEEDS=40 cargo test -p agentcad-brep --test boolean volumes_add_up_for -- --nocapture`。
+  ふだんの種では断る組は 0。種 40 で断る 6 組は `docs/PLAN.md` 7 章
 
 ## 作業の決まり
 - 確認方法（リポジトリの場所で。Python は上の venv）
@@ -125,7 +126,8 @@ run.bat            利用者用の起動（cargo run --release --）
   - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）
   - 殻: `cargo build -p agentcad-desktop`
   - 性能: ドラッグ 100ms 以内は `cargo test` で監視。再生成は `cargo build --release` のあと `python scripts/bench_regen.py`
-- テストを通すために条件をゆるめる・例外にする・飛ばす所には、理由を付けて `特例:` とコメントに書く（一覧は `git grep -n '特例:' -- core`）。
+- テストの正解は、寸法から計算できるものは理論値にする。ほかの実装との一致は目安（D133）
+- テストを通すために条件をゆるめる・例外にする・飛ばす所には、理由を付けて `特例:` とコメントに書く（2026-12-25 は 0 箇所。一覧は `git grep -n '特例:' -- core`）。
   製品のコードには、テストのためだけの分岐を書かない
 - git: 1 論点 1 コミット。仕様・判断・計画が変わるときは同じ変更で `docs/` も更新する。
   コミットメッセージは英語、ドキュメントとコード内コメントは日本語
