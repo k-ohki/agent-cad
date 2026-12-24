@@ -172,10 +172,10 @@ def body_points(z):
     return [(sx, low), *half[::-1], (0, h), *[(-x, y) for x, y in half], (-sx, low)]
 
 
-def body_loft(p, d, name, color, op="add"):
+def body_loft(p, d, name, color, op="add", stations=STATIONS):
     """車体の形（d だけ内側）。"""
     shape = lambda z: (lambda q: chain(q[0], smooth(*q[1:])))(inset(body_points(z), d) if d else body_points(z))
-    return p.loft([("z", z, shape(z)) for z in STATIONS], name, color, op)
+    return p.loft([("z", z, shape(z)) for z in stations], name, color, op)
 
 
 # ------------------------------------------------------------ 屋根の線
@@ -446,7 +446,8 @@ def glass(api):
 def lamps(api):
     """ヘッドライト: 黒い箱、LED、車体と同じ面の透明なカバー。"""
     house = Part(api, "LampHousing", COLORS)
-    body_loft(house, 62, "ライトの箱", "black")
+    # はなの先の細い断面は、62 mm も内側へずらすと裏返るので、ライトのまわりだけを使う
+    body_loft(house, 62, "ライトの箱", "black", stations=[z for z in STATIONS if 1000 < z < 2200])
     house.common("y", 380, 900, "箱の輪郭", lamp(1, 0.5), lamp(-1, 0.5))
     both(
         lambda s, side: house.cut("x", *sorted((s * 540, s * 885)), f"前輪の逃げ（{side}）", STEER_ROOM, color="black")
