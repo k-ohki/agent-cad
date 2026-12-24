@@ -247,9 +247,9 @@ impl Kernel {
     /// 使えるカーネルの名前（使いたい順）。
     pub fn names() -> Vec<&'static str> {
         vec![
+            "brep",
             #[cfg(feature = "solidcore")]
             "solidcore",
-            "brep",
             "prism",
         ]
     }
@@ -257,10 +257,8 @@ impl Kernel {
     pub fn by_name(name: &str) -> Result<Kernel> {
         match name {
             #[cfg(feature = "solidcore")]
-            "auto" | "solidcore" => Ok(Kernel::Solidcore),
-            #[cfg(not(feature = "solidcore"))]
-            "auto" => Ok(Kernel::Prism),
-            "brep" => Ok(Kernel::Brep),
+            "solidcore" => Ok(Kernel::Solidcore),
+            "auto" | "brep" => Ok(Kernel::Brep),
             "prism" => Ok(Kernel::Prism),
             _ => fail!(
                 "カーネル {name} は使えません（使えるもの: {}）",
@@ -413,7 +411,7 @@ impl Kernel {
             Kernel::Brep => brep::boolean(op, shapes)?,
             Kernel::Prism => {
                 if op != Boolean::Union {
-                    fail!("簡易カーネルは和以外のブーリアンに対応していません（solidcore を使ってください）");
+                    fail!("簡易カーネルは和以外のブーリアンに対応していません（brep を使ってください）");
                 }
                 let faces: Vec<FaceMesh> = shapes.iter().flat_map(|s| s.faces.iter().cloned()).collect();
                 let sources = (0..faces.len() as u32).map(|i| vec![i]).collect();

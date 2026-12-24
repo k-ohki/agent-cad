@@ -39,7 +39,7 @@ def fillet_loss(r, length):
 
 
 def test_feature_tree_on_real_kernel():
-    api = App("solidcore")
+    api = App("brep")
     d, width, wall = block_with_hole_and_fillet(api)
     st = api.call("doc.state", {"doc": d})
     assert set(states(st).values()) == {"ok"} and len(st["tree"]) == 5
@@ -57,7 +57,7 @@ def test_feature_tree_on_real_kernel():
 
 def test_assembly_mates_on_real_kernel():
     """穴に入れて上面に置いたピンが、板の幅・厚さを変えても付いてくる。"""
-    api = App("solidcore")
+    api = App("brep")
     blk, width, wall = block_with_hole_and_fillet(api)
     pin = make_part(api, "circle", [[0, 0], [1, 0]], 8, "Pin")
     a = api.call("asm.new")["doc"]
@@ -77,17 +77,17 @@ def test_assembly_mates_on_real_kernel():
 
 def test_usd_save_on_real_kernel(tmp_path):
     """S: 実カーネルで USD 保存 → 開き直し。BRep は書かない（パートの .usda にメッシュ。開くとフィーチャーから作り直す）。"""
-    api = App("solidcore")
+    api = App("brep")
     did = api.call("doc.demo")["doc"]
     vol = api.call("doc.state", {"doc": did, "mesh": False})["volume"]
     r = api.call("doc.save", {"doc": did, "path": str(tmp_path / "demo")})
-    st = App("solidcore").call("doc.open", {"path": r["path"]})
+    st = App("brep").call("doc.open", {"path": r["path"]})
     assert st["volume"] == pytest.approx(vol, rel=1e-6)
 
 
 def test_convert_entities_on_real_kernel():
     """スケッチの使い勝手: 実カーネルのエッジ（穴の円・板の外形）を正面に投影して、完全定義の輪郭になること。"""
-    api = App("solidcore")
+    api = App("brep")
     did = api.call("doc.demo")["doc"]
     m = api.call("doc.state", {"doc": did})["mesh"]
     fi = m["face_names"].index("Extrude1/start")
@@ -105,7 +105,7 @@ def test_convert_entities_on_real_kernel():
 
 def test_new_features_on_real_kernel():
     """F2: 全貫通カット、穴の直線パターン・円形パターン、ミラー、参照平面（実カーネルで体積を確かめる）。"""
-    api = App("solidcore")
+    api = App("brep")
     did = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[-50, -30], [50, 30]]})
@@ -156,7 +156,7 @@ def test_new_features_on_real_kernel():
 
 def test_chamfer_and_shell_on_real_kernel():
     """面取り（fillet_edges xsect_type=0）とシェル（shell_brep）。k_probe のレポートから書いたので、実カーネルで体積を確かめる。"""
-    api = App("solidcore")
+    api = App("brep")
     did = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
     first = api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[0, 0], [100, 60]]})["created"][0]
@@ -192,7 +192,7 @@ def test_chamfer_and_shell_on_real_kernel():
 
 def test_model_references_on_real_kernel():
     """D54: モデルの円エッジの中心・直線エッジの中点 / 端点への外部参照が実カーネルの形状で正しく、モデルに追従する。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [40, 20]]})
@@ -219,7 +219,7 @@ def test_model_references_on_real_kernel():
 
 def test_hole_wizard_on_real_kernel():
     """D57: 穴ウィザード（全貫通のキリ穴 2 個、先端付きのザグリ穴、皿穴、穴の直線パターン）の体積と面の名前。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [100, 60]]})
@@ -262,7 +262,7 @@ def test_hole_wizard_on_real_kernel():
 def test_sweep_on_real_kernel():
     """D58: スイープ（円の断面を 直線 → 円弧 → 直線 の経路に沿って）の体積・面の名前、逆向きに描いた経路、スイープカット、
     S 字の経路（時計回りにたどる円弧を含む）、閉じた経路。"""
-    api = App("solidcore")
+    api = App("brep")
     node = lambda st, fid: next(t for t in st["tree"] if t["id"] == fid)
 
     def sk(d, plane, adds):
@@ -324,7 +324,7 @@ def test_sweep_on_real_kernel():
 
 def test_drawing_on_real_kernel(tmp_path):
     """D60: 実カーネルのパート（板 60×40×10 + 円柱 Ø10×15 + 貫通穴 Ø8）の投影・隠線、寸法の追従、PDF / DXF。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new", {"name": "Plate"})["doc"]
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [60, 40]]})
@@ -375,7 +375,7 @@ def test_drawing_on_real_kernel(tmp_path):
 
 def test_car_demo_on_real_kernel():
     """D63: 車のデモ部品が全フィーチャー ok で作れる。変数 width を変えても通る（式でつないだ寸法）。"""
-    api = App("solidcore")
+    api = App("brep")
     st = api.call("doc.demo", {"kind": "car"})
     d = st["doc"]
     bad = [(t["id"], t.get("message")) for t in st["tree"] if t["type"] != "sketch" and t["state"] != "ok"]
@@ -389,7 +389,7 @@ def test_car_demo_on_real_kernel():
 
 def test_feature_that_changes_nothing_warns():
     """D68: ボディの中に埋まった追加・材料に届かないカットは、カーネルはエラーにしないが警告にする。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
 
     def box(x0, y0, x1, y1, **options):
@@ -409,7 +409,7 @@ def test_feature_that_changes_nothing_warns():
 
 def test_appearance_colors_and_save(tmp_path):
     """D69: 外観。面 > フィーチャー > パート、パターンは元の色を引き継ぐ。保存して開いても残り、Undo できる。"""
-    api = App("solidcore")
+    api = App("brep")
     did = api.call("doc.new", {"name": "C"})["doc"]
     call = lambda m, **p: api.call(m, {"doc": did, **p})
     call("sketch.new", plane={"plane": "Front"})
@@ -445,7 +445,7 @@ def test_appearance_colors_and_save(tmp_path):
 
 def test_open_reports_progress(tmp_path):
     """D69: 開いている途中でも、別の呼び出しで進み具合が分かる。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.demo", {"kind": "car"})["doc"]
     path = api.call("doc.save", {"doc": d, "path": str(tmp_path / "p.usda")})["path"]
     api.call("doc.close", {"doc": d})
@@ -463,7 +463,7 @@ def test_open_reports_progress(tmp_path):
 @pytest.mark.parametrize("spacing", [12, 8, 5])  # 離れている・接する・重なる
 def test_pattern_of_a_boss_and_a_slot(spacing):
     """D80: 板に、ボス（追加）と、それを貫く穴（カット）を並べる。複製はまとめて合成しても、1 つずつ重ねたのと同じ形になる。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
 
     def box(x, y, w, h, **options):
@@ -483,7 +483,7 @@ def test_pattern_of_a_boss_and_a_slot(spacing):
 
 def test_solids_apart_are_all_kept():
     """離れた形を足すとどちらも残り、離れた所のカットでは何も消えない（同じ波形を一直線に並べると、カーネルが内外を取り違えて片方を消していた）。"""
-    api = App("solidcore")
+    api = App("brep")
     doc = api.call("doc.new", {"name": "Waves"})["doc"]
     call = lambda m, **p: api.call(m, {"doc": doc, **p})
     volumes = []
@@ -506,7 +506,7 @@ def test_solids_apart_are_all_kept():
 
 def test_outlines_that_share_edges_or_corners():
     """1 つのスケッチの中で頂点や辺を共有する輪郭も、欠けずに形になる（以前は、つながった組ごと黙って消えていた。D118）。"""
-    api = App("solidcore")
+    api = App("brep")
 
     def made(corners, extra=(), **feature):
         doc = api.call("doc.new", {"name": "Touching"})["doc"]
@@ -540,9 +540,9 @@ def test_outlines_that_share_edges_or_corners():
     *_, feature, volume = made(row[:2], draft=5)
     assert feature["state"] == "ok" and volume == pytest.approx(2 * tapered, rel=1e-9)
 
-    # 1 点だけで接する形は作れない。黙って捨てずに断る
-    found, _, feature, _ = made([[0, 0, 10, 10], [10, 10, 20, 20]])
-    assert found == 2 and feature["state"] == "error" and "1 点だけで接して" in feature["message"]
+    # 1 点だけで接する輪郭は、縁の線で触れ合う 2 つの固まりになる
+    found, _, feature, volume = made([[0, 0, 10, 10], [10, 10, 20, 20]])
+    assert found == 2 and feature["state"] == "ok" and volume == pytest.approx(200, rel=1e-9)
     # 線 1 本で仕切った長方形は使わないが、そのことを知らせる
     found, sketch, feature, volume = made([[0, 0, 10, 10], [20, 0, 30, 10]], [[[0, 0], [10, 10]]])
     assert found == 1 and feature["state"] == "ok" and volume == pytest.approx(100)

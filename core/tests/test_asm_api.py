@@ -180,7 +180,7 @@ def test_a_part_is_added_with_its_orientation_and_name():
 
 @needs_real_kernel
 def test_faces_report_their_exact_shape():
-    api = App("solidcore")
+    api = App("brep")
     faces = api.call("doc.faces", doc=api.call("doc.demo")["doc"])
     assert {f["kind"] for f in faces} >= {"plane", "cylinder"}
     for f in faces:

@@ -8,13 +8,9 @@ from helpers import App, names, needs_real_kernel, states
 pytestmark = needs_real_kernel
 
 
-@pytest.fixture(params=["solidcore", "brep"])
-def part(request):
-    return opened(request.param)
-
-
-def opened(kernel):
-    api = App(kernel)
+@pytest.fixture
+def part():
+    api = App("brep")
     return Part(api, api.call("doc.new", {"name": "Shapes"})["doc"])
 
 
@@ -93,8 +89,8 @@ def test_loft_between_sketches(part):
     a = sketch(part, "Front", ("crect", [[0, 0], [10, 10]]))
     b = sketch(part, level(part, 15), ("circle", [[0, 0], [5, 0]]))
     st = ok(part("feature.add", type="loft", sections=[a, b]))
-    # 特例: 理論値ではなく、2 つのカーネルの値（自前 3293.0・solidcore 3288.8）が両方入る幅にしてある。元は 3288.8・許す差 0.1 %
-    assert st["volume"] == pytest.approx(3291, rel=2e-3)
+    # 角と、円の 45° の点をつなぐ。断面積は高さの 2 次式で、積分すると 高さ/3 ×（四角 + 混ざりの項 + 円）
+    assert st["volume"] == pytest.approx(5 * (400 + 400 * math.sqrt(2) / math.pi + 25 * math.pi), rel=1e-6)
     c = sketch(part, level(part, 30), ("ellipse", [[0, 0], [12, 0], [0, 6]]))
     part("feature.reorder", ids=["Loft1"])
     st = ok(part("feature.set", id="Loft1", key="sections", value=[a, b, c]))

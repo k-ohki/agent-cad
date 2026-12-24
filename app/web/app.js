@@ -216,8 +216,8 @@ function render(st) {
   docTitle(st);
   const k = $("#kernel");
   k.textContent = `カーネル: ${st.kernel}`;
-  k.classList.toggle("preview", st.kernel !== "solidcore");
-  k.title = st.kernel === "solidcore" ? "形状カーネル" : "簡易カーネル（押し出しと和のみ）。agentcad_kernel をビルドすると全機能が動きます";
+  k.classList.toggle("preview", st.kernel === "prism");
+  k.title = st.kernel === "prism" ? "簡易カーネル（押し出しと和のみ）" : "形状カーネル";
   $("#btn-undo").disabled = !st.undo; $("#btn-undo").title = st.undo ? `元に戻す: ${st.undo} (Ctrl+Z)` : "元に戻す";
   $("#btn-redo").disabled = !st.redo; $("#btn-redo").title = st.redo ? `やり直し: ${st.redo} (Ctrl+Y)` : "やり直し";
   if (app.selPlane && !(st.planes || []).some((p) => sameRef(p.ref, app.selPlane))) app.selPlane = null;

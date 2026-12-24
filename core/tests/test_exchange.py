@@ -177,7 +177,7 @@ def test_export_errors(api, tmp_path):
 
 @needs_real_kernel
 def test_export_quality_real_kernel(tmp_path):
-    api = App("solidcore")
+    api = App("brep")
     d = make_part(api, "circle", [[0, 0], [10, 0]], 5, "Disk")
     n = {
         q: api.call("doc.export", {"doc": d, "path": str(tmp_path / f"{q}.stl"), "quality": q})["triangles"]

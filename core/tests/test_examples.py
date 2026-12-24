@@ -73,7 +73,7 @@ def test_every_example_is_reached():
 
 @pytest.mark.parametrize("path", [example(p) for p in ROOTS])
 def test_example_opens_without_errors(path):
-    api = App("solidcore")
+    api = App("brep")
     api.call("doc.open", {"path": str(path)})
     opened = {Path(d["path"]).resolve(): d["doc"] for d in api.call("doc.list")}
     assert reached(path) <= set(opened)

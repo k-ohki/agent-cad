@@ -8,7 +8,7 @@ pytestmark = needs_real_kernel
 
 @pytest.fixture
 def doc():
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
     return api, d
 

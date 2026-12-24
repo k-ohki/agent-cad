@@ -1,4 +1,4 @@
-"""再生成の速さの計測（D65）。本体は実カーネル（solidcore）入りの release でビルドしておく。
+"""再生成の速さの計測（D65）。本体は release でビルドしておく。
 
     cargo build --release
     python scripts/bench_regen.py
@@ -66,7 +66,7 @@ def names(cad: AgentCAD, path: str):
 
 def main():
     print("本体:", find_executable())
-    with AgentCAD("solidcore") as cad:
+    with AgentCAD() as cad:
         if "--names" in sys.argv:
             names(cad, sys.argv[sys.argv.index("--names") + 1])
         else:

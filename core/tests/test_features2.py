@@ -73,7 +73,7 @@ def test_extrude_through_all(api):
 @needs_real_kernel
 def test_cut_direction_and_reverse():
     """カットは平面の法線と逆（材料の中へ）、反転で法線の向き。距離 0 以下はエラー。"""
-    api = App("solidcore")
+    api = App("brep")
     did = block(api, 10, 10, 8)
     st = api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": 6, "op": "cut"})
     cut = st["created"][0]
@@ -272,7 +272,7 @@ def test_view_rollback_for_picking_references(api):
 # ---------------------------------------------------------------- 面取り・シェル
 @needs_real_kernel
 def test_names_of_chamfered_and_shelled_faces():
-    api = App("solidcore")
+    api = App("brep")
     did = block(api)
     edge = next(n for n in names(api, did) if "Extrude1/end" in n)
     c = api.call("feature.add", {"doc": did, "type": "chamfer", "edges": [edge], "distance": 2})["created"][0]

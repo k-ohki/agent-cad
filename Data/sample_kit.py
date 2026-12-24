@@ -22,7 +22,7 @@ from agentcad import AgentCAD
 
 def new_api():
     """本体を起動する。このスクリプトが終わると本体も終わる。"""
-    return AgentCAD("solidcore")
+    return AgentCAD()
 
 
 def _make(here, func, args):

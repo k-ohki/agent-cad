@@ -150,7 +150,7 @@ def test_feature_options_delete_and_edge_faces(api):
 
 @needs_real_kernel
 def test_fillet_from_selected_edge_names():
-    api = App("solidcore")
+    api = App("brep")
     did = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[0, 0], [10, 5]]})

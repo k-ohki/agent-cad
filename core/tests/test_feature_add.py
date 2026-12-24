@@ -9,7 +9,7 @@ pytestmark = needs_real_kernel
 
 
 def test_feature_add_arguments_and_missing_ids():
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [10, 5]]})
@@ -26,7 +26,7 @@ def test_feature_add_arguments_and_missing_ids():
 
 def test_fillet_created_before_choosing_edges():
     """ボタンを先に押したとき: 空の一覧で作り、あとからエッジを足す（D87）。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [10, 5]]})
@@ -48,7 +48,7 @@ def test_fillet_created_before_choosing_edges():
 
 def test_feature_dims_in_3d():
     """3D に出す寸法（D88）: 測っている 2 点の間隔が寸法の値と同じで、使っているスケッチの寸法も付く。"""
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Top"}})
     st = api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [40, 20]]})

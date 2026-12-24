@@ -479,7 +479,7 @@ def test_clip_triangles_keeps_far_side():
 # ---------------------------------------------------------------- 形を Python で書く（D103）
 @pytest.fixture(scope="module")
 def solid():
-    with AgentCAD("solidcore") as app:
+    with AgentCAD() as app:
         yield Cad(app.url)
 
 

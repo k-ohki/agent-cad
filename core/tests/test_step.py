@@ -5,9 +5,9 @@ import pytest
 from helpers import App, RpcError, make_part, needs_real_kernel
 
 
-@pytest.fixture(params=["solidcore", "brep"])
-def api(request):
-    return App(request.param)
+@pytest.fixture
+def api():
+    return App("brep")
 
 
 def block(api, name="Block"):

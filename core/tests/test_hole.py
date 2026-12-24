@@ -8,7 +8,7 @@ pytestmark = needs_real_kernel
 
 @pytest.fixture
 def plate():
-    api = App("solidcore")
+    api = App("brep")
     d = api.call("doc.new")["doc"]
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
     api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [60, 40]]})
