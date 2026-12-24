@@ -348,7 +348,7 @@ Python が無くても、ほかの機能はそのまま使えます。
 ## テスト
 リポジトリ直下で:
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-kernel -p agentcad-app  :: ソルバ・スケッチ・合致・カーネル・図面
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app  :: ソルバ・スケッチ・合致・カーネル・図面
 cargo build                             :: Python のテストが話す相手の実行ファイル
 pip install numpy pytest ruff
 cd core

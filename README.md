@@ -355,7 +355,7 @@ Without Python the rest of the application works as usual.
 ## Tests
 From the repository root:
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-kernel -p agentcad-app  :: solver, sketches, mates, kernels, drawings
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app  :: solver, sketches, mates, kernels, drawings
 cargo build                             :: the executable that the Python tests talk to
 pip install numpy pytest ruff
 cd core
