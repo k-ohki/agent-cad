@@ -147,6 +147,8 @@ fn attempt<'a>(
             let grain = Grain::new(surface, chord, &map);
             flip_wide(&map, &mut triangles, &grain);
             split_wide(&mut map, &mut triangles, &grain, &mut points);
+        } else {
+            fatten(&map, &mut triangles, surface);
         }
         let mut triangles: Vec<[usize; 3]> = triangles.iter().map(|t| t.map(|i| map.number[i])).collect();
         // 極の 1 点を引き伸ばした線の上の三角形は、つぶれている
@@ -355,6 +357,29 @@ impl Net<'_> {
         put(&mut self.sides, self.triangles[i], i);
         put(&mut self.sides, self.triangles[j], j);
         Some([c, d])
+    }
+}
+
+/// 平面の三角形を太らせる。辺を割る必要は無いが、針のように細い三角形は、描くと点が抜ける。
+fn fatten(map: &Map, triangles: &mut Vec<[usize; 3]>, surface: &Surface) {
+    let grain = Grain {
+        surface,
+        chord: f64::INFINITY,
+        slack: [1.0; 2],
+        even: [1.0; 2],
+    };
+    let sides = sides_of(triangles);
+    let mut stack: Vec<(usize, usize)> = sides.keys().copied().filter(|&(a, b)| a < b).collect();
+    stack.sort_unstable(); // いつも同じメッシュになるように
+    let mut net = Net {
+        triangles,
+        sides,
+        grain: &grain,
+    };
+    while let Some((a, b)) = stack.pop() {
+        if let Some([c, d]) = net.relax(map, a, b) {
+            stack.extend([(a, d), (d, b), (b, c), (c, a)]);
+        }
     }
 }
 

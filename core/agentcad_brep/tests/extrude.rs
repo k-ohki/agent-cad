@@ -195,3 +195,34 @@ fn a_crescent_is_meshed_to_its_tip() {
         assert_watertight(&mesh(&body, chord).unwrap());
     }
 }
+
+/// 平らな面の三角形は、どの内側の辺でも、向かい合う 2 つの角の和が 180° を超えない（ドロネーの条件）。
+/// 針のように細い三角形があると、画面で点が抜ける。
+#[test]
+fn flat_faces_have_no_needles() {
+    let plate = Region {
+        outer: rect([0.0, 0.0], [60.0, 40.0]),
+        holes: vec![circle([15.0, 20.0], 8.75, -TAU), circle([45.0, 20.0], 8.75, -TAU)],
+    };
+    let (body, _) = extrude(&flat(), &[plate], 0.0, 10.0).unwrap();
+    let mesh = mesh(&body, 0.07).unwrap();
+    let angle = |k: usize, a: usize, b: usize| {
+        let [p, q] = [a, b].map(|i| sub(mesh.points[i], mesh.points[k]));
+        norm(cross(p, q)).atan2(dot(p, q))
+    };
+    let mut checked = 0;
+    for (face, triangles) in body.faces().iter().zip(&mesh.faces) {
+        if !matches!(face.surface, Surface::Plane(_)) {
+            continue;
+        }
+        let corners = |[a, b, c]: [usize; 3]| [((a, b), c), ((b, c), a), ((c, a), b)];
+        let sides: std::collections::HashMap<_, _> = triangles.iter().flat_map(|&t| corners(t)).collect();
+        for (&(a, b), &c) in &sides {
+            if let Some(&d) = sides.get(&(b, a)) {
+                assert!(angle(c, a, b) + angle(d, a, b) < PI + 1e-6, "{a}-{b}");
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 100, "{checked}");
+}
