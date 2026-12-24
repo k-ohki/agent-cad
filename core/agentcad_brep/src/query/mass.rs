@@ -128,10 +128,15 @@ fn sideways_flux(body: &Body, face: &Face, from: P3, exact: bool) -> f64 {
                 .collect(),
             false => pieces,
         };
-        let around = integral(&smooth, |t| {
+        let at = |t: f64| {
             let (p, dp) = e.curve.passing(t);
             surface.below(from, surface.uv(p)) * surface.climbing(p, dp)
-        });
+        };
+        // 追った線は節が細かく、1 点を求めるのも重い。表と裏を知るだけなら、区間ごとの点は少しでよい
+        let around: f64 = match e.curve {
+            Curve::Traced(_) if !exact => smooth.iter().map(|&r| rough_gauss(r, at)).sum(),
+            _ => integral(&smooth, at),
+        };
         if c.forward {
             around
         } else {

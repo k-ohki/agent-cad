@@ -6,7 +6,7 @@
 use crate::math::*;
 
 /// 3 次式の係数（低いほうから）。
-type Cubic = [f64; 4];
+pub type Cubic = [f64; 4];
 
 fn value([a, b, c, d]: Cubic, s: f64) -> f64 {
     a + s * (b + s * (c + s * d))
@@ -24,6 +24,17 @@ pub struct Across {
     /// [区間][断面]
     weights: Vec<Vec<Cubic>>,
     heights: Vec<Cubic>,
+}
+
+/// 高さ z のある所: 区間の番号と、その中の位置。
+#[derive(Clone, Copy, Debug)]
+pub struct Level {
+    pub span: usize,
+    pub s: f64,
+    /// s が 1 増えたときの、高さの増え方
+    pub rise: f64,
+    /// 端の先へ出た長さ（中では 0）
+    pub over: f64,
 }
 
 /// ある高さでの、断面ごとの割合と、その高さについての微分。
@@ -101,8 +112,26 @@ impl Across {
         [self.levels[0], self.levels[self.levels.len() - 1]]
     }
 
-    /// 高さ z での割合。端の先は、端での変わり方のまま続くものとする。
+    /// [区間][断面] の割合の 3 次式。
+    pub fn weights(&self) -> &[Vec<Cubic>] {
+        &self.weights
+    }
+
+    /// 高さ z での割合。
     pub fn at(&self, z: f64) -> Shares {
+        self.shares(&self.level(z))
+    }
+
+    /// 端の先は、端での変わり方のまま続くものとする。
+    pub fn shares(&self, level: &Level) -> Shares {
+        let share = |&w: &Cubic| {
+            let pace = slope(w, level.s) / level.rise;
+            (value(w, level.s) + pace * level.over, pace)
+        };
+        self.weights[level.span].iter().map(share).collect()
+    }
+
+    pub fn level(&self, z: f64) -> Level {
         let [low, high] = self.ends();
         let inner = z.clamp(low, high);
         let i = self
@@ -132,12 +161,12 @@ impl Across {
                 break;
             }
         }
-        let (rise, over) = (slope(height, s), z - inner);
-        let share = |&w: &Cubic| {
-            let pace = slope(w, s) / rise;
-            (value(w, s) + pace * over, pace)
-        };
-        self.weights[i].iter().map(share).collect()
+        Level {
+            span: i,
+            s,
+            rise: slope(height, s),
+            over: z - inner,
+        }
     }
 
     /// 最初の断面から高さ z まで `f` を積分する。`f` には、断面の番号から (割合, その変わり方) を引く関数と、(高さ, その変わり方) を
@@ -186,7 +215,7 @@ fn basis(knots: &[f64], degree: usize, span: usize, t: f64, n: usize) -> Vec<f64
 }
 
 /// 0, 1/3, 2/3, 1 での値を通る 3 次式。
-fn through_four([a, b, c, d]: [f64; 4]) -> Cubic {
+pub fn through_four([a, b, c, d]: [f64; 4]) -> Cubic {
     [
         a,
         -5.5 * a + 9.0 * b - 4.5 * c + d,

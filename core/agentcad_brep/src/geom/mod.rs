@@ -25,6 +25,7 @@ mod sphere;
 mod spline;
 mod torus;
 mod traced;
+mod weave;
 
 pub use across::Across;
 pub use chain::Chain;

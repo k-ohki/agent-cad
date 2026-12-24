@@ -173,7 +173,7 @@ fn link_around(view: &View, groups: &mut Groups, inside: &mut [Widest]) {
             let looks = view.loops[i].iter().filter_map(|s| {
                 let from = s.point(0.4);
                 let up = climbing(view.surface, s, 0.4, from);
-                (up.abs() > 1e-3).then(|| view.look_aside(from, up < 0.0))?
+                (up.abs() > 1e-3).then(|| view.row(from).look(up < 0.0))?
             });
             if let Some(seen) = looks.max_by(|a, b| a.gap.total_cmp(&b.gap)) {
                 inside[i] = Some((seen.gap, seen.middle));
@@ -181,13 +181,17 @@ fn link_around(view: &View, groups: &mut Groups, inside: &mut [Widest]) {
             }
         }
         let Some((_, middle)) = inside[i] else { continue };
-        let from = view.off_corners(middle);
+        if groups.0[..n].iter().all(|&g| g == groups.0[i]) {
+            continue;
+        }
+        // ここからの横の眺めは、どの輪を相手にしても同じ
+        let row = view.row(view.off_corners(middle));
+        let (left, right) = row.clear_width();
         for j in 0..n {
             if groups.0[i] == groups.0[j] {
                 continue;
             }
-            let [u, v] = view.surface.uv(from);
-            let (left, right) = view.clear_width(from);
+            let [u, v] = row.at;
             let targets = || {
                 view.loops[j]
                     .iter()
@@ -196,7 +200,7 @@ fn link_around(view: &View, groups: &mut Groups, inside: &mut [Widest]) {
             for to in targets().map(|p| view.surface.uv(p)[0]) {
                 if view.ahead(u, to, true) >= right && view.ahead(u, to, false) >= left {
                     // どちらへ進んでも途中に輪がある。それも同じセルを縁取っている
-                    for seen in [false, true].iter().filter_map(|&r| view.look_aside(from, r)) {
+                    for seen in [false, true].iter().filter_map(|&r| row.look(r)) {
                         groups.join(i, seen.what.unwrap_or(i));
                     }
                 } else {
@@ -361,12 +365,6 @@ impl View<'_> {
         })
     }
 
-    /// 輪 i が高さ v を横切る所。
-    fn levels(&self, i: usize, v: f64) -> impl Iterator<Item = (f64, bool)> + '_ {
-        let spans = self.loops[i].iter().zip(&self.heights[i]);
-        spans.flat_map(move |(s, heights)| s.levels(self.surface, heights, v))
-    }
-
     /// 横の位置 u から、右（`right` でなければ左）へ w まで進む量。1 周しない曲面で、反対側にあれば無限大。
     fn ahead(&self, u: f64, w: f64, right: bool) -> f64 {
         let d = if right { w - u } else { u - w };
@@ -375,15 +373,6 @@ impl View<'_> {
             None if d > 0.0 => d,
             None => f64::INFINITY,
         }
-    }
-
-    /// 同じ高さを (左, 右) へ、輪に当たらずに進める角度。
-    fn clear_width(&self, p: P3) -> (f64, f64) {
-        let [u, v] = self.surface.uv(p);
-        let levels = (0..self.loops.len()).flat_map(|i| self.levels(i, v));
-        levels.fold((f64::INFINITY, f64::INFINITY), |(l, r), (w, _)| {
-            (l.min(self.ahead(u, w, false)), r.min(self.ahead(u, w, true)))
-        })
     }
 
     /// 高さ v に、輪の角があるか。
@@ -414,34 +403,64 @@ impl View<'_> {
         moved.unwrap_or(p)
     }
 
-    /// 同じ高さを横へ見る（`right` なら右へ）。輪の角に当たると、どの輪か決まらないので `None`。
-    fn look_aside(&self, p: P3, right: bool) -> Option<Seen> {
-        let surface = self.surface;
-        let [u, v] = surface.uv(p);
-        if self.has_corner(v) {
+    /// p と同じ高さの、横の眺め。
+    fn row(&self, p: P3) -> Row<'_> {
+        let at = self.surface.uv(p);
+        let mut hits = Vec::new();
+        for (i, (spans, heights)) in self.loops.iter().zip(&self.heights).enumerate() {
+            for (span, heights) in spans.iter().zip(heights) {
+                let levels = span.levels(self.surface, heights, at[1]);
+                hits.extend(levels.into_iter().map(|(u, rising)| (u, rising, i)));
+            }
+        }
+        Row { view: self, at, hits }
+    }
+}
+
+/// 縦にも 1 周する曲面の、ある点と同じ高さの横の線。横切る所を求めるのは手間なので、一度求めて使い回す。
+struct Row<'a> {
+    view: &'a View<'a>,
+    /// 眺める点の (u, v)
+    at: [f64; 2],
+    /// 輪が横切る所: (u, 上へ進んでいるか, 輪の番号)
+    hits: Vec<(f64, bool, usize)>,
+}
+
+impl Row<'_> {
+    /// (左, 右) へ、輪に当たらずに進める角度。
+    fn clear_width(&self) -> (f64, f64) {
+        let ahead = |w: f64, right: bool| self.view.ahead(self.at[0], w, right);
+        let ends = self.hits.iter().map(|&(w, ..)| (ahead(w, false), ahead(w, true)));
+        ends.fold((f64::INFINITY, f64::INFINITY), |(l, r), (a, b)| {
+            (l.min(a), r.min(b))
+        })
+    }
+
+    /// 横へ見る（`right` なら右へ）。輪の角に当たると、どの輪か決まらないので `None`。
+    fn look(&self, right: bool) -> Option<Seen> {
+        let (view, surface, [u, v]) = (self.view, self.view.surface, self.at);
+        if view.has_corner(v) {
             return None;
         }
-        let sign = if right { 1.0 } else { -1.0 };
         let slack = TOLERANCE / surface.around(v);
         let mut nearest: Option<(f64, bool, usize)> = None;
-        for i in 0..self.loops.len() {
-            for (w, rising) in self.levels(i, v) {
-                let ahead = self.ahead(u, w, right);
-                if ahead < slack || ahead > surface.period().unwrap_or(f64::MAX) - slack {
-                    continue;
-                }
-                // 刻みは両方の片側が同じ所にある。右にあって面を縁取るのは上へ、左なら下へ進むほう
-                let faces = rising == right;
-                let nearer = |(best, facing, _): (f64, bool, usize)| match (ahead - best).abs() < slack {
-                    true => faces && !facing,
-                    false => ahead < best,
-                };
-                if nearest.is_none_or(nearer) {
-                    nearest = Some((ahead, faces, i));
-                }
+        for &(w, rising, i) in &self.hits {
+            let ahead = view.ahead(u, w, right);
+            if ahead < slack || ahead > surface.period().unwrap_or(f64::MAX) - slack {
+                continue;
+            }
+            // 刻みは両方の片側が同じ所にある。右にあって面を縁取るのは上へ、左なら下へ進むほう
+            let faces = rising == right;
+            let nearer = |(best, facing, _): (f64, bool, usize)| match (ahead - best).abs() < slack {
+                true => faces && !facing,
+                false => ahead < best,
+            };
+            if nearest.is_none_or(nearer) {
+                nearest = Some((ahead, faces, i));
             }
         }
         let (ahead, _, i) = nearest.filter(|&(_, faces, _)| faces)?;
+        let sign = if right { 1.0 } else { -1.0 };
         Some(Seen {
             what: Some(i),
             gap: ahead * surface.around(v) / 2.0,

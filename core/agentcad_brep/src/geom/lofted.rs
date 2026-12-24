@@ -9,10 +9,11 @@
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
-use super::across::{Across, Shares};
+use super::across::{Across, Level, Shares};
 use super::curve::on_curve;
 use super::iso::Iso;
 use super::section::Segment;
+use super::weave::{Jets, Weave};
 use super::{Chain, Crossings, Curve, Form, Surface};
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -135,6 +136,14 @@ fn even_pace(chain: &Chain) -> Vec<f64> {
     starts
 }
 
+/// 高さ z での切り口。
+enum Cut {
+    /// [`Weave`] で引く
+    Woven(Level),
+    /// 断面を、その場で混ぜる
+    Mixed(Level, Shares),
+}
+
 /// 切り口の上の、いちばん近い点。
 #[derive(Clone, Copy, Debug)]
 struct Spot {
@@ -156,6 +165,10 @@ struct Inner {
     frame: Frame,
     strands: Vec<Strand>,
     across: Arc<Across>,
+    /// 先に混ぜておいた式。円弧の断面があれば多項式にならないので、無い
+    weave: Option<Weave>,
+    /// 区間ごとの、割合の大きさの合計の上限
+    totals: Vec<f64>,
     /// どの断面も、1 周して閉じているか
     closed: bool,
     /// x が 1 増えたときの v の幅
@@ -223,8 +236,30 @@ impl Lofted {
             .iter()
             .map(|t| t.windows(2).map(|w| distance2(w[0], w[1])).sum::<f64>());
         let mean = lengths.sum::<f64>() / strands.len() as f64;
+        let joints = |s: &Strand| match s {
+            Strand::Line { .. } => Some(vec![0.0, 1.0]),
+            Strand::Smooth { starts, .. } => Some(starts.clone()),
+            Strand::Arc { .. } => None,
+        };
+        let weave = strands
+            .iter()
+            .map(joints)
+            .collect::<Option<Vec<_>>>()
+            .map(|joints| {
+                let curves: Vec<_> = strands.iter().map(|s| move |x| s.at(x)[0]).collect();
+                Weave::new(&across, &curves, joints.concat())
+            });
+        let total = |w: &[f64]| {
+            let on = |k: u32| {
+                let shares = across.at(w[0] + (w[1] - w[0]) * f64::from(k) / 16.0);
+                shares.iter().map(|w| w.0.abs()).sum()
+            };
+            1.05 * (0..=16).map(on).fold(1.0, f64::max)
+        };
         let mut inner = Inner {
             frame,
+            totals: across.levels().windows(2).map(total).collect(),
+            weave,
             across,
             closed,
             scale: if closed { TAU } else { mean },
@@ -244,13 +279,13 @@ impl Lofted {
 
     /// 高さ z、位置 x の点。
     pub fn on(&self, x: f64, z: f64) -> P3 {
-        let spot = self.0.spot(x, &self.0.across.at(z));
+        let spot = self.0.spot(x, &self.0.cut(z));
         self.0.frame.point(spot.at, z)
     }
 
     /// 点の x と、x が一定の線に沿って z が 1 増えたときの進み、z が一定の線に沿って x が 1 増えたときの進み。
     pub fn slopes(&self, x: f64, z: f64) -> [P3; 2] {
-        let spot = self.0.spot(x, &self.0.across.at(z));
+        let spot = self.0.spot(x, &self.0.cut(z));
         [
             add(self.0.lifted(spot.rise), self.0.frame.z),
             self.0.lifted(spot.along),
@@ -541,27 +576,46 @@ impl Inner {
         })
     }
 
+    fn cut(&self, z: f64) -> Cut {
+        let level = self.across.level(z);
+        match self.weave {
+            Some(_) => Cut::Woven(level),
+            None => Cut::Mixed(level, self.across.shares(&level)),
+        }
+    }
+
+    /// 切り口の x（0〜1）の点。
+    fn jets(&self, x: f64, cut: &Cut) -> Jets {
+        if let (Some(weave), Cut::Woven(level)) = (&self.weave, cut) {
+            return weave.jets(x, level);
+        }
+        let mut out = [[0.0; 2]; 5];
+        let (Cut::Woven(level) | Cut::Mixed(level, _)) = cut;
+        let shares = match cut {
+            Cut::Mixed(_, shares) => shares,
+            Cut::Woven(_) => &self.across.shares(level),
+        };
+        for (strand, &(w, d)) in self.strands.iter().zip(shares) {
+            let [at, along, bend] = strand.at(x);
+            for (sum, (part, by)) in out
+                .iter_mut()
+                .zip([(at, w), (along, w), (bend, w), (at, d), (along, d)])
+            {
+                *sum = along2(*sum, part, by);
+            }
+        }
+        out
+    }
+
     /// 切り口の x の点。端の先は、端での向きのまま直線で続くものとする。
-    fn spot(&self, x: f64, shares: &Shares) -> Spot {
+    fn spot(&self, x: f64, cut: &Cut) -> Spot {
         let inner = if self.closed {
             x.rem_euclid(1.0)
         } else {
             x.clamp(0.0, 1.0)
         };
-        let mut out = Spot {
-            x,
-            at: [0.0; 2],
-            along: [0.0; 2],
-            rise: [0.0; 2],
-        };
-        let mut twist = [0.0; 2];
-        for (strand, &(w, d)) in self.strands.iter().zip(shares) {
-            let [at, along, _] = strand.at(inner);
-            out.at = along2(out.at, at, w);
-            out.along = along2(out.along, along, w);
-            out.rise = along2(out.rise, at, d);
-            twist = along2(twist, along, d);
-        }
+        let [at, along, _, rise, twist] = self.jets(inner, cut);
+        let mut out = Spot { x, at, along, rise };
         if !self.closed && inner != x {
             out.at = along2(out.at, out.along, x - inner);
             out.rise = along2(out.rise, twist, x - inner);
@@ -571,9 +625,14 @@ impl Inner {
 
     /// 高さ z の切り口の上で、p にいちばん近い所。
     fn nearest(&self, p: P2, z: f64) -> Spot {
-        let shares = &self.across.at(z);
+        let cut = &self.cut(z);
+        let (Cut::Woven(level) | Cut::Mixed(level, _)) = cut;
         let columns = self.sags.len();
-        let total: f64 = shares.iter().map(|w| w.0.abs()).sum();
+        // 端の先では、割合が中より大きくなる
+        let total = match level.over == 0.0 {
+            true => self.totals[level.span],
+            false => self.across.shares(level).iter().map(|w| w.0.abs()).sum(),
+        };
         // 断面を全部混ぜると重いので、当たりを付けるのは、すぐ下と上の網の線を混ぜた折れ線で足りる
         let row = self
             .net
@@ -590,7 +649,7 @@ impl Inner {
                 .map(|(&a, &b)| along2(a, sub2(b, a), s))
                 .collect(),
             false => (0..=columns)
-                .map(|k| self.mixed(shares, |i| self.table[i][k]))
+                .map(|k| self.jets(k as f64 / columns as f64, cut)[0])
                 .collect(),
         };
         let drift = if is_between { *drift } else { 0.0 };
@@ -607,42 +666,32 @@ impl Inner {
             if off - sag > most.min(best.0) + 1e-12 {
                 continue;
             }
-            let x = self.closest(p, shares, k, s);
-            let d = distance2(self.spot(x, shares).at, p);
+            let x = self.closest(p, cut, k, s);
+            let d = distance2(self.spot(x, cut).at, p);
             if d < best.0 {
                 best = (d, x);
             }
         }
         let x = best.1;
-        let spot = self.spot(x, shares);
+        let spot = self.spot(x, cut);
         if self.closed || (x > 0.0 && x < 1.0) {
             return spot;
         }
         let over = dot2(sub2(p, spot.at), spot.along) / dot2(spot.along, spot.along).max(1e-300);
         match (x == 0.0) == (over < 0.0) {
-            true => self.spot(x + over, shares),
+            true => self.spot(x + over, cut),
             false => spot,
         }
     }
 
     /// k 番目の区間の中で、p にいちばん近い x。`s` は見当。
-    fn closest(&self, p: P2, shares: &Shares, k: usize, s: f64) -> f64 {
+    fn closest(&self, p: P2, cut: &Cut, k: usize, s: f64) -> f64 {
         let columns = self.sags.len() as f64;
         let (mut lo, mut hi) = (k as f64 / columns, (k + 1) as f64 / columns);
         let ends = (lo, hi);
         let mut x = lo + (hi - lo) * s;
         for _ in 0..50 {
-            let jets = |order: usize| {
-                self.strands
-                    .iter()
-                    .zip(shares)
-                    .fold([[0.0; 2]; 3], |mut sum: Jet, (strand, w)| {
-                        let jet = strand.at(x);
-                        (0..=order).for_each(|i| sum[i] = along2(sum[i], jet[i], w.0));
-                        sum
-                    })
-            };
-            let [at, d, dd] = jets(2);
+            let [at, d, dd, ..] = self.jets(x, cut);
             let off = sub2(at, p);
             let f = dot2(off, d);
             if f > 0.0 {

@@ -199,6 +199,13 @@ pub fn gauss((from, to): (f64, f64), f: impl Fn(f64) -> f64) -> f64 {
     NODES.iter().map(pair).sum::<f64>() * half
 }
 
+/// 点を減らしたガウスの求積法（2 点。3 次まで正確）。おおよその値で足りるときに使う。
+pub fn rough_gauss((from, to): (f64, f64), f: impl Fn(f64) -> f64) -> f64 {
+    let (middle, half) = ((from + to) / 2.0, (to - from) / 2.0);
+    let x = half / 3f64.sqrt();
+    (f(middle - x) + f(middle + x)) * half
+}
+
 /// 両端の間の零点。`rising` は、lo から hi へ増えながら 0 を通るか。端がちょうど 0 のときは、丸めで符号が決まらないので、
 /// 呼ぶ側が渡す。
 ///
