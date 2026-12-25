@@ -475,3 +475,43 @@ fn a_drawer_slides_along_the_direction_its_mates_leave() {
     // 出す長さを距離で決めてあっても、その向きに動かせる
     assert_eq!(join("Front", Distance, Some(3.0)), [(true, [0.0, 0.0, 1.0])]);
 }
+
+/// 配置（D162）: つながった部品は形を保って動き、合致を解き直しても動かない。
+#[test]
+fn placing_moves_connected_components_as_one() {
+    let mut a = block_and_pin();
+    a.models.insert("cap".into(), Model::Part(block([5.0, 2.5], 1.0)));
+    a.add("c", "cap", [2.0, 3.0, 4.0], tilt(), None);
+    a.add("far", "cap", [90.0, 0.0, 0.0], quat::IDENTITY, None);
+    mate(&mut a, Lock, at("p", ""), at("c", ""), None);
+    assert_eq!(a.connected("c").unwrap(), ["c", "p"]);
+    let before = a.definition.clone();
+    // 点 (1, 2, 3) を通る縦の軸で 90°: (x, z) の差は (z, -x) になる
+    let (about, shift) = ([1.0, 2.0, 3.0], [10.0, 20.0, 30.0]);
+    a.place("c", quat::about([0.0, 1.0, 0.0], 90.0), about, shift)
+        .unwrap();
+    for id in ["p", "c"] {
+        let [x, y, z] = before.components[id].position;
+        let expected = [1.0 + (z - 3.0) + 10.0, y + 20.0, 3.0 - (x - 1.0) + 30.0];
+        assert!(near(origin_of(&a, id), expected), "{id}");
+    }
+    assert_eq!(a.definition.components["far"], before.components["far"]);
+    let placed = a.definition.clone();
+    assert_eq!(a.solve().unwrap().status, "ok");
+    assert_eq!(a.definition, placed);
+}
+
+#[test]
+fn placing_is_refused_when_held_by_a_fixed_component() {
+    let mut a = block_and_pin();
+    let still = |a: &mut Assembly, comp: &str| a.place(comp, quat::IDENTITY, [0.0; 3], [1.0, 0.0, 0.0]);
+    assert!(still(&mut a, "b").unwrap_err().0.contains("固定"));
+    still(&mut a, "p").unwrap();
+    into_hole(&mut a);
+    let before = a.definition.clone();
+    assert!(still(&mut a, "p").unwrap_err().0.contains("b"));
+    assert_eq!(a.definition, before);
+    // 抑制した合致では、つながらない
+    a.definition.mates.values_mut().for_each(|m| m.suppressed = true);
+    still(&mut a, "p").unwrap();
+}

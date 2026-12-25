@@ -14,7 +14,7 @@ import { dimLabels, dimsAt, dimsShown, drawDims, editDimsAt, hideDims, hoverDims
 import { drawing, drawingKey, renderDrawing, setDrafting } from "./drawing_ui.js";
 import { confirmPanel, barShown, hideBar, repeatCommand, toggleBar, viewMenu } from "./shortcuts.js";
 import { groupStart, startRowDrag, treeGroups } from "./tree_order.js";
-import { drawInterference, hideMatePopup, hoverHide, mateCancel, mateConfirm, mateEnter, mateExit, renderAsmProps, renderAssembly } from "./asm_ui.js";
+import { drawInterference, hideMatePopup, hoverHide, mateCancel, mateConfirm, mateEnter, mateExit, placeKey, drawPlacer, renderAsmProps, renderAssembly } from "./asm_ui.js";
 
 Object.assign(viewer, {
   onHover: (i, pos) => {
@@ -93,7 +93,7 @@ function drawEdgeHighlights() {
     ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
   }
 }
-viewer.afterDraw = () => { sketch.draw(); if (sketch.flat) return; drawSketches(); drawPlane(); drawEdgeHighlights(); drawMeasure(); drawDims(); drawInterference(); drawTriad(); };
+viewer.afterDraw = () => { sketch.draw(); if (sketch.flat) return; drawSketches(); drawPlane(); drawEdgeHighlights(); drawMeasure(); drawDims(); drawInterference(); drawPlacer(); drawTriad(); };
 
 /** 3D に描くスケッチ: 表示にしたもの（使われていないスケッチは既定で表示）と、ツリーで選んだもの（必ず表示・青）。
  *  スケッチ編集中は SketchEditor がほかのスケッチを描く（スナップ先）。 */
@@ -968,6 +968,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { if (asm.pendingMate) mateCancel(); else if (asm.sel.length) { asm.clearSelection(); renderAsmProps(); } else mateExit(false); return; }
     if (e.key === "Enter") { if (asm.pendingMate) mateConfirm(); else mateExit(true); return; }
   }
+  if (asm.active && placeKey(e)) return;
   if (asm.active && asm.motion && e.key === "Escape") { $("#btn-asm-motion").click(); return; }
   if (asm.active && asm.patternMode && e.key === "Escape") { asm.patternMode = null; asm.clearSelection(); renderAsmProps(); return; }
   if (asm.active && asm.patternMode && e.key === "Enter") { confirmPanel(); return; }

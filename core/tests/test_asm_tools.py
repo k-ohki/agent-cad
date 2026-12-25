@@ -52,3 +52,23 @@ def test_linear_and_circular_pattern(setup):
     assert len(st["created"]) == 1
     with pytest.raises(RpcError):
         api.call("asm.pattern", {"doc": a, "comp": "Pin<1>", "kind": "circular", "ref": ["Block<1>", "Extrude1/end"]})
+
+
+def test_place_moves_connected_components(setup):
+    """配置（D162）: 縦の軸で 90° 回してから動かす。つながった部品もいっしょに動き、Undo は 1 回。"""
+    api, a, *_ = setup
+    st = api.call("asm.copy", {"doc": a, "comp": "Pin<1>", "offset": [0, 0, 30]})
+    st = api.call("asm.mate", {"doc": a, "type": "lock", "a": ["Pin<1>", ""], "b": ["Pin<2>", ""]})
+    before = {c["id"]: c["position"] for c in st["components"]}
+    assert api.call("asm.group", {"doc": a, "comp": "Pin<1>"}) == {"comps": ["Pin<1>", "Pin<2>"], "fixed": None}
+    st = api.call("asm.place", {"doc": a, "comp": "Pin<1>", "angle": 90, "about": [1, 2, 3], "shift": [10, 20, 30]})
+    for name in ("Pin<1>", "Pin<2>"):
+        x, y, z = before[name]  # 点 (1, 3) のまわりに、(x, z) → (z, -x)
+        assert comp(st, name)["position"] == pytest.approx([1 + (z - 3) + 10, y + 20, 3 - (x - 1) + 30], abs=1e-9)
+    assert comp(st, "Block<1>")["position"] == before["Block<1>"] and st["undo"] == "部品を配置"
+    st = api.call("edit.undo", {"doc": a})
+    assert {c["id"]: c["position"] for c in st["components"]} == before
+    # 固定の部品と、向きの無い軸は断る
+    for wrong in ({"comp": "Block<1>", "shift": [1, 0, 0]}, {"comp": "Pin<1>", "axis": [0, 0, 0], "angle": 10}):
+        with pytest.raises(RpcError):
+            api.call("asm.place", {"doc": a, **wrong})

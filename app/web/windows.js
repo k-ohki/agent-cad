@@ -49,12 +49,12 @@ $("#btn-window").onclick = (e) => {
 };
 
 /** ほかのウィンドウが文書を変えたら、表示を取り直す（1 秒ごとに確かめる）。 */
+const dragging = () => sketch.drag || asm.drag || asm.placer?.drag;  // つかんでいる物を、描き直しで落とさない
 async function pollOthers() {
-  if (!app.doc || document.body.dataset.ready !== "1" || sketch.drag || asm.drag || pollOthers.busy) return;
+  if (!app.doc || document.body.dataset.ready !== "1" || dragging() || pollOthers.busy) return;
   pollOthers.busy = true;
   try {
     const r = await rpcRaw("ws.rev", { since: app.rev || 0, me: CLIENT_ID });
-    app.rev = r.rev;
     if (r.others) {
       let doc, st;
       do {                                                 // 待つ間に文書を切り替えたら、前の文書は描かずに取り直す
@@ -66,8 +66,10 @@ async function pollOthers() {
         if (docs.length) st = await rpcRaw("doc.state", { doc: docs[0].doc });
         if (st && doc === app.doc) { app.doc = st.doc; app.selected = null; clearProps(); }
       }
+      if (dragging()) { pollOthers.busy = false; return; }  // 待つ間につかんだ: 次の見張りで取り直す
+      app.rev = r.rev;
       if (st && st.doc === app.doc) ui.render(st);
-    }
+    } else app.rev = r.rev;
   } catch { /* サーバが止まっている */ }
   pollOthers.busy = false;
 }

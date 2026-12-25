@@ -389,6 +389,7 @@ Regeneration benchmark: `cargo build --release`, then `python scripts\bench_rege
 | Selection filter | Left end of the bar above the 3D view: faces only / edges only / vertices only |
 | Loops and "select other" | Right-click an edge → select loop / select tangency chain. Right-click a face → select other (pick a face behind) |
 | Measure / mass properties | The 評価 (evaluate) tab. For measuring, click faces, edges or vertices (two items give distance and angle); Esc to finish |
+| Place | 「配置」 on the assembly tab: drag a component and it follows floors and tabletops and snaps to walls and neighbours. Arrows move, rings rotate, R turns 90°. Clearances to the surroundings are shown in mm. Meant for laying out furniture and equipment |
 | Assembly tools | Assembly tab: linear / circular component pattern, interference check. ⧉ in the component list copies a component; click a name in the mate list to edit the mate. Tab hides the component under the cursor, Shift+Tab shows all hidden ones |
 | Subassemblies and files | Below the component list, choose an open part or assembly → 「部品を追加」, or 「ファイル…」 to pick a saved file. An assembly placed this way moves as one rigid component; mates can use the faces inside it |
 | Move it | Assembly tab 「動かしてみる」: drag a component to turn it around its axis or slide it in the direction its mates leave free (Alt for the other motion). Collisions are ignored; Esc puts everything back |

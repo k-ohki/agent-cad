@@ -259,6 +259,8 @@ impl Api {
             "asm.hide" => call.edit(Api::asm_hide),
             "asm.delete" => call.edit(Api::asm_delete),
             "asm.drag" => call.edit(Api::asm_drag),
+            "asm.place" => call.edit(Api::asm_place),
+            "asm.group" => call.read(Api::asm_group),
             "asm.joints" => call.read(Api::asm_joints),
             "asm.interference" => call.edit(Api::asm_interference),
             "asm.copy" => call.edit(Api::asm_copy),

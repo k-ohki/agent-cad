@@ -678,6 +678,48 @@ impl Assembly {
         Ok(())
     }
 
+    /// `comp` と、合致でたどってつながっている部品。配置では、いっしょに動く（D162）。
+    pub fn connected(&self, comp: &str) -> Result<Vec<String>> {
+        let mut found = vec![self.component(comp)?.id.clone()];
+        let mut next = 0;
+        while next < found.len() {
+            let at = found[next].clone();
+            let mates = self
+                .definition
+                .mates
+                .values()
+                .filter(|m| !m.suppressed && m.touches(&at));
+            for (id, _) in mates.flat_map(|m| &m.refs) {
+                if !found.contains(id) {
+                    found.push(id.clone());
+                }
+            }
+            next += 1;
+        }
+        Ok(found)
+    }
+
+    /// 部品を、点 `about` のまわりに `turn` だけ回してから `shift` だけ動かす。つながっている部品も、互いの位置を保って動くので、
+    /// 合致は解き直さなくても成り立つ。固定した部品につながっていれば断る。
+    pub fn place(&mut self, comp: &str, turn: Quat, about: P3, shift: P3) -> Result<()> {
+        let group = self.connected(comp)?;
+        for id in &group {
+            if !self.component(id)?.fixed {
+                continue;
+            }
+            if id == comp {
+                fail!("{id} は固定されています。固定を外すと配置できます");
+            }
+            fail!("{comp} は、合致で固定の部品 {id} につながっているので配置できません");
+        }
+        for id in &group {
+            let c = self.component_mut(id)?;
+            c.turn(turn, about);
+            c.position = add(c.position, shift);
+        }
+        Ok(())
+    }
+
     fn apply_exprs(&mut self) {
         self.variables = evaluate_all(&self.definition.variables);
         let found = &self.variables;

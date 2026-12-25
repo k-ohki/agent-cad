@@ -13,7 +13,7 @@ use super::{Api, Doc, Item};
 use crate::assembly::{Assembly, Component, Geometry, Mate, MateKind, Ref, Solved};
 use crate::error::{fail, Error, Result};
 use crate::expr::references;
-use crate::geom::{add, along, scale, sub, unit, P3};
+use crate::geom::{add, along, norm, scale, sub, unit, P3};
 use crate::history::Undoable;
 use crate::kernel::Pose;
 use crate::quat::{self, Quat};
@@ -260,6 +260,31 @@ pub(super) struct DragTo {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub(super) struct Place {
+    doc: String,
+    comp: String,
+    shift: Option<P3>,
+    axis: Option<P3>,
+    /// 度。
+    angle: Option<f64>,
+    about: Option<P3>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct OfComponent {
+    doc: String,
+    comp: String,
+}
+
+#[derive(Serialize)]
+pub(super) struct Group {
+    comps: Vec<String>,
+    fixed: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Copy {
     doc: String,
     comp: String,
@@ -499,6 +524,37 @@ impl Api {
         });
         Ok(Dragged::Moving {
             components: placed.collect(),
+        })
+    }
+
+    /// 部品を配置する（D162）。つながっている部品もまとめて動く。
+    pub(super) fn asm_place(&mut self, p: Place) -> Result<Reply<'_>> {
+        let axis = p.axis.unwrap_or([0.0, 1.0, 0.0]);
+        let angle = p.angle.unwrap_or(0.0);
+        let shift = p.shift.unwrap_or_default();
+        let numbers = axis.iter().chain(&shift).chain(p.about.iter().flatten());
+        if numbers.chain([&angle]).any(|v| !v.is_finite()) || norm(axis) < 1e-9 {
+            fail!("動かす量と回す軸には、0 でない向きと有限の数を指定してください");
+        }
+        let a = self.ws.assembly(&p.doc)?;
+        let about = match p.about {
+            Some(about) => about,
+            None => a.component(&p.comp)?.position,
+        };
+        a.transaction("部品を配置", |a| {
+            a.place(&p.comp, quat::about(axis, angle), about, shift)
+        })?;
+        self.state(&p.doc)
+    }
+
+    /// 配置でいっしょに動く部品と、動かせないときのわけになる固定の部品。
+    pub(super) fn asm_group(&mut self, p: OfComponent) -> Result<Group> {
+        let a = self.ws.assembly(&p.doc)?;
+        let comps = a.connected(&p.comp)?;
+        let fixed = comps.iter().find(|id| a.component(id).is_ok_and(|c| c.fixed));
+        Ok(Group {
+            fixed: fixed.cloned(),
+            comps,
         })
     }
 

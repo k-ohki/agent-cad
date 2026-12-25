@@ -322,6 +322,13 @@ asm.delete(doc: str, ids: list[str])
 asm.drag(doc: str, comp: str, position: list, final: bool = false)
     部品のドラッグ。途中は姿勢だけ返し、最後に 1 操作として記録する。
 
+asm.place(doc: str, comp: str, shift: list = [0, 0, 0], axis: list = [0, 1, 0], angle: float = 0, about: list = null)
+    部品を配置する（家具・設備の置き場所を決める）。点 about（既定は部品の原点）を通る向き axis の軸のまわりに angle 度回してから、shift だけ動かす
+    （世界座標。Y が上）。合致でつながった部品は、互いの位置を保っていっしょに動く。固定の部品につながっていればエラー。合致は付かない。
+
+asm.group(doc: str, comp: str)
+    asm.place でいっしょに動く部品 comps と、その中の固定の部品 fixed（無ければ null。あれば配置できない）。
+
 asm.joints(doc: str)
     「動かしてみる」モードの動き: 固定されていない部品ごとに [{comp, origin, dir, slides}, …]（世界座標。先に並ぶものが既定）。
     同心円の合致があれば軸のまわりの回転（slides=false）と軸に沿った動き（true）、平面の合致だけなら残っている直線の動き。

@@ -431,6 +431,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `asm.mate {doc, type, a, b, value? \| expr?, aligned?}` | 合致。a, b は `[部品 ID, 面の永続名]`。ロックは面の名前を問わない |
 | `asm.edit {doc, id, value? \| expr?, flip?, suppressed?}` | 合致の値・式（空なら式をやめる）・向きの反転・抑制 |
 | `asm.hide {doc, comps, value?}` / `asm.joints {doc}` | 部品を隠す・出す / 「動かしてみる」の動き `[{comp, origin, dir, slides}]` |
+| `asm.place {doc, comp, shift?, axis?, angle?, about?}` / `asm.group {doc, comp}` | 部品の配置: 点 about の軸 axis（既定は Y）のまわりに angle 度回し、shift だけ動かす。合致でつながった部品もいっしょに動く / いっしょに動く部品 `comps` と、その中の固定の部品 `fixed`（D162） |
 | `asm.interference {doc}` / `asm.copy {doc, comp, offset?}` / `asm.pattern {doc, comp, kind, ref? \| axis?, count, spacing, angle, flip}` | 干渉チェック（近似）・部品の複製・部品のパターン（種にロック。D56） |
 | `asm.mate_options {doc, a, b}` | 付けられる合致の種類と既定の種類、今の距離・角度（D51） |
 | `asm.mate {…, pending: true}` / `asm.mate_set {doc, id, type, a, b, value?, expr?, aligned?}` / `asm.mate_cancel {doc, id}` | 合致の PropertyManager: 付けて見せる / 種類・値・整列を変える（Undo は作成とまとめて 1 つ）/ 取り消す（部品も元の位置へ） |
@@ -551,6 +552,8 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
   - 左: 部品（固定 / 自由度、隠す・出す、固定の切り替え、削除）、部品を追加（開いている文書かファイル）、合致の一覧（状態、値か式の変更、向きの反転、抑制、削除）、グローバル変数
   - Tab でカーソルの下の部品を隠し、Shift+Tab で全部出す（D112）。「動かしてみる」はドラッグで回転か直線（Alt で別の動き。D111）
   - 面をクリックで選択（2 つまで。別々の部品）→ 右パネルの合致ボタン。距離・角度は値の欄から
+  - 配置モード（D162）: 部品を選ぶとピボットに矢印と輪が出る。部品かピボットの丸をドラッグ = 床・台・壁に沿って置く、矢印 = 軸に沿って動かす、輪 = 回す（15° きざみ）、
+    R / Shift+R = 90° 回す、Alt = スナップなし、Esc = やめる、Enter = 終了。右のパネルで位置の数値・ピボットの場所・きざみ・下に載せる
   - 部品の面を左ドラッグで部品を動かす（視線に垂直な平面内で引っ張り、合致で許される方向にだけ動く）。固定部品は動かない
   - 何もない所の左ドラッグで回転
 - 確認: `scripts/ui_smoke.py`（ヘッドレス Chrome で操作して画面を撮る。開発用）

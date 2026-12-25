@@ -2,6 +2,7 @@
 import { setTab } from "./toolbar.js";
 import { fmt } from "./select.js";
 import { MATES, STATE_LABEL } from "./asm.js";
+import { Placer } from "./place.js";
 import { $, act, app, askText, asm, el, fill, iconEl, rpc, pickPath, sketch, toast, ui, viewer, withProgress } from "./core.js";
 import { measureEnd } from "./evaluate.js";
 import { docTitle, openDocWindow } from "./windows.js";
@@ -39,7 +40,7 @@ export function renderAssembly(st, switching) {
   $("#btn-undo").disabled = !st.undo; $("#btn-undo").title = st.undo ? `元に戻す: ${st.undo} (Ctrl+Z)` : "元に戻す";
   $("#btn-redo").disabled = !st.redo; $("#btn-redo").title = st.redo ? `やり直し: ${st.redo} (Ctrl+Y)` : "やり直し";
   $("#kernel").textContent = `カーネル: ${st.kernel}`;
-  if (switching) { asm.mateMode = false; asm.pendingMate = null; asm.editing = null; asm.patternMode = null; app.interf = null; }
+  if (switching) { placeEnd(); asm.mateMode = false; asm.pendingMate = null; asm.editing = null; asm.patternMode = null; app.interf = null; }
   if (asm.pendingMate && !st.mates.some((m) => m.id === asm.pendingMate)) asm.pendingMate = null;   // Undo などで消えた
   asm.set(st, { first: switching });
   $("#btn-asm-motion").classList.remove("on");                     // 新しい状態で「動かしてみる」は終わる
@@ -88,6 +89,7 @@ const mateRefs = () => asm.sel.map((s) => [s.comp, s.face]);
 
 export function mateEnter() {
   if (app.state?.kind !== "assembly") return;
+  placeEnd();
   asm.mateMode = true;
   if (asm.sel.length === 2 && asm.sel[0].comp !== asm.sel[1].comp) mateStart();    // 先に選んだ 2 面で始める
   else { asm.sel = []; asm._highlight(); }
@@ -207,6 +209,8 @@ export function renderAsmProps() {
   const st = app.state; if (!st || st.kind !== "assembly") return;
   $("#btn-mate").classList.toggle("on", asm.mateMode);
   const box = $("#prop");
+  $("#btn-place").classList.toggle("on", !!asm.placer);
+  if (asm.placer) { renderPlacePM(); return; }
   if (asm.patternMode) { renderPatternPM(); return; }
   if (asm.mateMode) {                                       // 合致の PropertyManager
     $("#prop-title").textContent = asm.editing ? `合致を編集: ${asm.editing.id}` : "合致";
@@ -237,10 +241,77 @@ export function renderAsmProps() {
 }
 asm.onMatePick = (ref, pos) => matePick(ref, pos);
 
+// ---------------------------------------------------------------- 配置（D162）
+let lastPlace = {};                                         // 前に使ったきざみ
+export async function placeToggle() {
+  if (asm.placer) { placeEnd(); renderAsmProps(); return; }
+  if (app.state?.kind !== "assembly") return;
+  if (asm.motion) asm.stopMotion();
+  $("#btn-asm-motion").classList.remove("on");
+  const first = asm.sel[0]?.comp;
+  if (asm.mateMode) await mateExit(true);
+  asm.patternMode = null; asm.sel = []; asm._highlight();
+  asm.placer = Object.assign(new Placer(asm, { changed: renderAsmProps, moved: showPlace }), lastPlace);
+  if (first) asm.placer.select(first);
+  renderAsmProps(); viewer.redraw();
+}
+
+function placeEnd() {
+  const P = asm.placer; if (!P) return;
+  P.cancel(); lastPlace = { grid: P.grid, step: P.step, snap: P.snap };
+  asm.placer = null; viewer.canvas.style.cursor = ""; $("#btn-place").classList.remove("on"); viewer.redraw();
+}
+
+/** 配置モードのキー。使ったら true。 */
+export function placeKey(e) {
+  const P = asm.placer; if (!P) return false;
+  if (e.key === "Escape") { if (!P.cancel()) { if (P.comp) P.select(null); else placeToggle(); } return true; }
+  if (e.key === "Enter") { placeToggle(); return true; }
+  if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey) { P.turn(e.shiftKey ? -90 : 90); return true; }
+  return false;
+}
+
+export function drawPlacer() { if (app.state?.kind === "assembly") asm.placer?.draw($("#overlay").getContext("2d")); }
+
+const placeText = (v) => String(+v.toFixed(3));
+/** ドラッグ中は、位置の数字だけを書き直す。 */
+function showPlace() {
+  const p = asm.placer?.pivot; if (!p) return;
+  ["x", "y", "z"].forEach((n, k) => { const box = $(`#place-${n}`); if (box) box.value = placeText(p[k]); });
+}
+
+function renderPlacePM() {
+  const P = asm.placer, p = P.pivot, c = P.comp && app.state.components.find((x) => x.id === P.comp);
+  $("#prop-title").textContent = "配置";
+  const number = (id, value, set, unit) => el("div", { class: "row" }, el("input", { type: "text", id, size: 8, value,
+    onchange: (e) => { const v = Number(e.target.value); if (e.target.value.trim() !== "" && Number.isFinite(v)) set(v); else renderAsmProps(); } }), el("span", { class: "unit" }, unit));
+  const button = (id, label, title, onclick, on = false) => el("button", { id, title, onclick, class: on ? "on" : "" }, label);
+  fill($("#prop"),
+    el("div", { class: "confirm" }, el("button", { class: "ok", id: "btn-place-ok", title: "配置を終える (Enter)", onclick: placeToggle }, "✓ 終了")),
+    c ? el("h3", {}, c.id) : el("div", { class: "hint" }, "動かす部品をクリックするか、そのままつかんでドラッグしてください。"),
+    c && P.group.length > 1 ? el("div", { class: "tag" }, `合致でつながった ${P.group.length} 個がいっしょに動きます`) : null,
+    c && P.fixed ? el("div", { class: "tag err" }, P.fixed === P.comp ? "固定されています" : `固定の部品 ${P.fixed} に合致でつながっています`) : null,
+    c && P.fixed === P.comp ? button("place-unfix", "固定を外す", "", () => act("asm.fix", { comp: P.comp, value: false })) : null,
+    ...(p && !P.fixed ? [
+      el("div", { class: "param" }, el("label", {}, "位置（ピボット。Y が高さ）"), ["X", "Y", "Z"].map((n, k) => el("div", { class: "row" }, el("span", { class: "unit" }, n), number(`place-${n.toLowerCase()}`, placeText(p[k]), (v) => P.moveTo(k, v), "mm")))),
+      el("div", { class: "param" }, el("label", {}, "向き"), el("div", { class: "row" }, button("place-ccw", "↺ 90°", "左へ 90° 回す (R)", () => P.turn(90)), button("place-cw", "↻ 90°", "右へ 90° 回す (Shift+R)", () => P.turn(-90)),
+        button("place-drop", "下に載せる", "まっすぐ下の床や台に載せる", () => P.drop()))),
+      el("div", { class: "param" }, el("label", {}, "ピボット"), el("div", { class: "row" }, [["bottom", "底"], ["center", "中心"], ["origin", "原点"]].map(([k, n]) => button(`pivot-${k}`, n, "", () => P.pivotTo(k), !P.picking && P.kind === k)),
+        button("pivot-point", "点…", "部品の角や面の上をクリックして、そこを基準にする", () => { P.picking = !P.picking; renderAsmProps(); }, P.picking || P.kind === "point")))] : []),
+    el("h3", {}, "スナップ"),
+    el("label", { class: "chk" }, el("input", { type: "checkbox", id: "place-snap", checked: P.snap, onchange: (e) => { P.snap = e.target.checked; } }), "きざみと、まわりの面に合わせる"),
+    el("div", { class: "param" }, el("label", {}, "位置のきざみ（0 = 無し）"), number("place-grid", String(P.grid), (v) => { P.grid = Math.max(0, v); }, "mm")),
+    el("div", { class: "param" }, el("label", {}, "角度のきざみ"), number("place-step", String(P.step), (v) => { P.step = Math.max(0, v); }, "°")),
+    el("div", { class: "hint" }, "部品をつかむと、床や台の上をなぞり、壁や隣の部品にぴったり付きます。矢印 = 軸に沿って動かす、輪 = 回す、R = 90° 回す、Alt を押す間 = スナップなし、Esc = やめる。"
+      + " 茶色の数字は、まわりまでのすき間（mm）。壁が邪魔なときは、カーソルを合わせて Tab で隠すか、断面表示を使います。"));
+}
+$("#btn-place").onclick = placeToggle;
+
 // ---------------------------------------------------------------- 部品のパターン・干渉チェック（D56）
 function patternStart(kind) {
   if (app.state?.kind !== "assembly" || !app.state.components.length) return;
   if (asm.mateMode) mateExit(true);
+  placeEnd();
   const seed = asm.sel[0]?.comp || app.state.components.find((c) => !c.fixed)?.id || app.state.components[0].id;
   asm.patternMode = { kind, comp: seed, axis: kind === "linear" ? "x" : "z", ref: null, count: kind === "linear" ? 3 : 4,
     spacing: 20, angle: 360, flip: false };
@@ -324,6 +395,7 @@ $("#asm-add-file").onclick = async () => {
 async function motionToggle() {
   if (asm.motion) asm.stopMotion();
   else {
+    placeEnd();
     try {
       const n = await asm.startMotion();
       if (!n) { asm.motion = null; toast("動かせる部品がありません（同心や一致の合致で、動く向きを決めてください）", true); }

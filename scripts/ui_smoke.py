@@ -1403,6 +1403,192 @@ def scenario_render_modes(pg, api, shot):
     pg.close()
 
 
+def scenario_place(pg, api, shot):
+    """配置（D162）: 床・台・壁に沿って置く、隣に付ける、矢印と輪、数値、つながった部品、固定、元に戻す。値は寸法から決まる。"""
+
+    def box(name, size):
+        did = api.call("doc.new", {"name": name})["doc"]
+        api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+        api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[0, 0], size[:2]]})
+        api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": size[2]})
+        return did
+
+    a = api.call("asm.new", {"name": "Room"})["doc"]
+    put = lambda part, at, fixed=False: api.call("asm.add", {"doc": a, "part": part, "position": at, "fixed": fixed})
+    put(box("Floor", [4000, 100, 3000]), [0, -100, 0], True)
+    put(box("Wall", [4000, 2400, 100]), [0, 0, -100], True)
+    put(box("Table", [1200, 700, 800]), [2400, 0, 1503])
+    put(box("Shelf", [600, 1800, 400]), [407, 0, 1511])
+    put(box("Lamp", [200, 300, 200]), [1500, 0, 2500])
+    pg.goto(f"{api.url}?doc={a}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    time.sleep(0.6)
+    vb = pg.locator("#view").bounding_box()
+    vec = lambda v: pg.evaluate(
+        f"() => {{ const {{ viewer: v, asm }} = window.__agentcad, P = asm.placer; return {v}; }}"
+    )
+
+    def scr(p):
+        x, y = vec(f"v.project({[float(c) for c in p]})")
+        return vb["x"] + x, vb["y"] + y
+
+    def drag(start, end, alt=False):
+        (x0, y0), (x1, y1) = start, end
+        pg.mouse.move(x0, y0)
+        pg.mouse.down()
+        time.sleep(0.15)
+        if alt:
+            pg.keyboard.down("Alt")
+        for k in range(1, 7):
+            pg.mouse.move(x0 + (x1 - x0) * k / 6, y0 + (y1 - y0) * k / 6)
+            time.sleep(0.04)
+        pg.mouse.up()
+        if alt:
+            pg.keyboard.up("Alt")
+        time.sleep(0.4)
+
+    def carry(face, to, **k):
+        """部品の表の点 face をクリックして選び、ピボットの丸をつかんで、底の中心を to へ動かす。"""
+        pg.mouse.click(*scr(face))
+        time.sleep(0.25)
+        drag(scr(vec("P.pivot")), scr(to), **k)
+
+    where = lambda name: next(
+        c for c in api.call("doc.state", {"doc": a, "mesh": False})["components"] if c["id"] == name
+    )
+    at = lambda name: where(name)["position"]
+    close = lambda p, q, tol=1e-3: all(abs(x - y) < tol for x, y in zip(p, q, strict=True))
+    cmd(pg, "#btn-place")
+    time.sleep(0.2)
+    assert "動かす部品をクリック" in pg.inner_text("#prop")
+    # 床の上を動かす: 底の中心は 10 mm きざみ、高さは床（0）のまま
+    carry([707, 1200, 1911], [1003, 0, 1207])
+    p = at("Shelf<1>")
+    assert p[1] == 0 and close([p[0] + 300, p[2] + 200], [1000, 1210], 10.01), p
+    assert close([(v % 10 + 5) % 10 for v in (p[0] + 300, p[2] + 200)], [5, 5]), p
+    # 壁へ: 背がぴったり付く。選んでいない部品は、表をつかんでそのまま動かせる
+    pg.keyboard.press("Escape")
+    (fx, fy), (bx, by), (tx, ty) = (
+        scr([p[0] + 300, 1200, p[2] + 400]),
+        scr([p[0] + 300, 0, p[2] + 200]),
+        scr([900, 300, 0]),
+    )
+    drag((fx, fy), (fx + tx - bx, fy + ty - by))
+    p = at("Shelf<1>")
+    assert close(p[1:], [0, 0]), p
+    # 机を、壁と棚の両方に付ける（棚の右の面は x = 1200）
+    t = at("Table<1>")
+    carry([t[0] + 600, 700, t[2] + 400], [p[0] + 600 + 600 + 30, 0, 400 + 25])
+    assert close(at("Table<1>"), [p[0] + 600, 0, 0]), at("Table<1>")
+    # ランプを机の上へ: 天板の高さ（700）に載る
+    lamp = at("Lamp<1>")
+    carry([lamp[0] + 100, 300, lamp[2] + 100], [1803, 700, 403])
+    q = at("Lamp<1>")
+    assert close([q[1]], [700]) and close([q[0] + 100, q[2] + 100], [1800, 400], 10.01), q
+    # すき間: ランプの背から壁まで
+    assert [
+        round(g) for g in vec("P._gaps.filter((g) => g.to[2] < 1 && g.from[2] > g.to[2] + 1).map((g) => g.gap)")
+    ] == [round(q[2])]
+    shot("ui_place_table")
+    # 矢印: その軸だけが変わる
+    tip = lambda name: vec(f"P._handles().find((h) => h[0] === '{name}')[1]")
+    ax = [(vb["x"] + x, vb["y"] + y) for x, y in tip("ax")]
+    end = tuple(e + (e - s) * 0.5 for s, e in zip(*ax, strict=True))
+    drag(ax[1], end)
+    r = at("Lamp<1>")
+    assert r[0] > q[0] + 50 and close(r[1:], q[1:], 1e-9) and close([(r[0] + 100) % 10 % 10], [0], 1e-6), (q, r)
+    # 輪: 15° きざみ。底の中心は動かない
+    center = lambda name: [
+        sum(m * v for m, v in zip(row, (100, 0, 100, 1), strict=True))
+        for row in (where(name)["matrix"][i : i + 4] for i in (0, 4, 8))
+    ]
+    before, ring = center("Lamp<1>"), tip("ry")
+    px = [(vb["x"] + ring[i][0], vb["y"] + ring[i][1]) for i in (3, 9)]
+    drag(*px)
+    m = where("Lamp<1>")["matrix"]
+    turn = math.degrees(math.atan2(m[2], m[0]))
+    assert abs(turn) > 14 and close([turn / 15], [round(turn / 15)], 1e-6) and close(center("Lamp<1>"), before, 1e-6), (
+        turn,
+        before,
+    )
+    # 数値: ピボットの位置。R: 90°（底の中心のまわり）
+    pg.fill("#place-x", "2000")
+    pg.keyboard.press("Enter")
+    time.sleep(0.4)
+    assert close(center("Lamp<1>"), [2000, *before[1:]], 1e-6), center("Lamp<1>")
+    pg.keyboard.press("r")
+    time.sleep(0.4)
+    m = where("Lamp<1>")["matrix"]
+    assert close([math.degrees(math.atan2(m[2], m[0])) % 360], [(turn + 90) % 360], 1e-6)
+    api.call("edit.undo", {"doc": a})  # 1 回の操作は、1 回で元に戻る
+    m = where("Lamp<1>")["matrix"]
+    assert close([math.degrees(math.atan2(m[2], m[0]))], [turn], 1e-6)
+    pg.evaluate("() => window.__agentcad.refresh()")
+    time.sleep(0.4)
+    # 途中で Esc: 元の場所のまま
+    x, y = scr([center("Lamp<1>")[0], 1000, center("Lamp<1>")[2]])
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    time.sleep(0.15)
+    pg.mouse.move(x + 80, y + 60, steps=5)
+    time.sleep(0.1)
+    shown = lambda: [float(pg.input_value(f"#place-{n}")) for n in "xyz"]
+    api.call("asm.fix", {"doc": a, "comp": "Shelf<1>", "value": True})  # 別の窓での変更が届いても、つかんだまま
+    time.sleep(1.3)
+    assert vec("!!P.drag")
+    assert close(shown(), vec("P.pivot")) and not close(shown(), center("Lamp<1>"), 1), shown()  # 位置の欄もついてくる
+    pg.keyboard.press("Escape")
+    pg.mouse.up()
+    time.sleep(0.3)
+    assert close(shown(), center("Lamp<1>")), shown()
+    pg.wait_for_function("() => window.__agentcad.asm.comp('Shelf<1>').fixed", timeout=5000)  # 離したあとに届く
+    api.call("asm.fix", {"doc": a, "comp": "Shelf<1>", "value": False})
+    pg.wait_for_function("() => !window.__agentcad.asm.comp('Shelf<1>').fixed", timeout=5000)
+    # 断面表示で壁を消していても、壁までのすき間は同じ
+    gaps = "P._gaps.map((g) => Math.round(g.gap * 1000))"
+    before = vec(gaps)
+    vec("v.setSection({ normal: [0, 0, -1], offset: -1 })")
+    vec("P._gaps = null")
+    vec("v.redraw()")
+    time.sleep(0.3)
+    assert len(before) >= 1 and vec(gaps) == before, (before, vec(gaps))
+    vec("v.setSection(null)")
+    assert where("Lamp<1>")["matrix"] == m and vec("asm.comp('Lamp<1>').matrix") == m
+    # ロックでつないだ机とランプは、いっしょに動く。固定した壁は動かない
+    api.call("asm.mate", {"doc": a, "type": "lock", "a": ["Table<1>", ""], "b": ["Lamp<1>", ""]})
+    pg.evaluate("() => window.__agentcad.refresh()")
+    time.sleep(0.4)
+    t, c = at("Table<1>"), center("Lamp<1>")
+    carry([t[0] + 100, 700, t[2] + 700], [2503, 0, 1604])
+    t2, c2 = at("Table<1>"), center("Lamp<1>")
+    assert t2 != t and close(
+        [x - y for x, y in zip(t2, t, strict=True)], [x - y for x, y in zip(c2, c, strict=True)], 1e-6
+    ), (t2, c2)
+    assert "2 個がいっしょに動きます" in pg.inner_text("#prop")
+    drag(scr([3500, 2000, 0]), scr([3500, 1000, 0]))
+    assert at("Wall<1>") == [0, 0, -100] and "固定されています" in pg.inner_text("#prop")
+    # 真上から見て壁の上を通っても、床の高さのまま（狭い所には載らない）
+    view(pg, "top")
+    time.sleep(0.5)
+    p = at("Shelf<1>")
+    carry([p[0] + 300, 1800, p[2] + 200], [2000, 2400, -40], alt=True)
+    assert close([at("Shelf<1>")[1]], [0]) and at("Shelf<1>") != p, at("Shelf<1>")
+    # 新しく置いた部品は、そのまま選ばれる。Esc で選択を外し、もう一度で終わる
+    put(
+        next(
+            c["source"] for c in api.call("doc.state", {"doc": a, "mesh": False})["components"] if c["id"] == "Lamp<1>"
+        ),
+        [100, 0, 2500],
+    )
+    pg.evaluate("() => window.__agentcad.refresh()")
+    time.sleep(0.4)
+    assert vec("P.comp") == "Lamp<2>"
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("Escape")
+    time.sleep(0.2)
+    assert vec("P") is None and "合致が付きます" in pg.inner_text("#prop")
+
+
 def scenario_sketch_ext(pg, api, shot):
     """ほかのスケッチの表示（使っていないスケッチ・選んだスケッチ）、3D でのクリック選択、点・線へのスナップ。"""
     pg.click("#btn-new-menu")
@@ -3008,6 +3194,7 @@ def main():
             scenario_appearance_open(pg, api, shot)
             scenario_keys(pg, api, shot)
             scenario_subassembly(pg, api, shot)
+            scenario_place(pg, api, shot)
             b.close()
     finally:
         api.close()

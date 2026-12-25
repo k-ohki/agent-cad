@@ -10,7 +10,7 @@ const BAR = {
   sketch: ["select", "line", "rect", "crect", "circle", "arc3", "slot", "spline", "|", "dim", "trim", "offset", "fillet", "btn-convert", "|",
     "btn-normal", "btn-sketch"],
   draft: ["select", "line", "cline", "rect", "circle", "arc3", "slot", "|", "dim", "trim", "offset", "fillet", "hatch", "|", "btn-draft-note", "btn-draft-leader"],
-  assembly: ["btn-insert", "btn-mate", "btn-apattern", "btn-acpattern", "|", "btn-interference", "btn-asm-motion", "|", "btn-section"],
+  assembly: ["btn-insert", "btn-place", "btn-mate", "btn-apattern", "btn-acpattern", "|", "btn-interference", "btn-asm-motion", "|", "btn-section"],
   drawing: ["btn-drw-view", "btn-drw-proj", "btn-drw-section", "btn-drw-detail", "|", "btn-drw-dim", "btn-drw-note", "|", "btn-drw-fit"],
 };
 

@@ -11,9 +11,9 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** 行優先 4×4 の積。 */
-const mul4 = (a, b) => Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[(i & ~3) + k] * b[4 * k + (i & 3)], 0));
+export const mul4 = (a, b) => Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[(i & ~3) + k] * b[4 * k + (i & 3)], 0));
 /** 軸 {origin, dir} のまわりに角度 t（ラジアン）回す行優先 4×4。 */
-function rotAbout({ origin: o, dir }, t) {
+export function rotAbout({ origin: o, dir }, t) {
   const L = Math.hypot(...dir), [x, y, z] = dir.map((v) => v / L), c = Math.cos(t), s = Math.sin(t), C = 1 - c;
   const R = [[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s],
     [z * x * C - y * s, z * y * C + x * s, c + z * z * C]];
@@ -31,6 +31,7 @@ export class AsmEditor {
     this.mateMode = false; this.pendingMate = null; this.onMatePick = null;
     // 「動かしてみる」モード（D70）: 部品 → 動きの一覧 [{origin, dir, slides}]。合致は解かず、画面の中で軸のまわりに回すか、向きに沿って滑らせるだけ
     this.motion = null;
+    this.placer = null;                                          // 配置モードの間だけ、入力を引き受ける（place.js。D162）
   }
 
   /** 「動かしてみる」を始める / やめる（やめると元の姿勢に戻す。文書は変えない）。 */
@@ -74,10 +75,12 @@ export class AsmEditor {
     const ids = new Set(st.components.map((c) => c.id));
     this.sel = this.sel.filter((s) => ids.has(s.comp));
     this.v.interceptor = this;
-    const refit = first || st.components.length !== this._nComps;     // 部品が増減したら全体を見せる
-    this._nComps = st.components.length;
+    const added = st.components.map((c) => c.id).filter((id) => !this._ids?.has(id));
+    const refit = first || (st.components.length !== this._ids?.size && !this.placer);     // 部品が増減したら全体を見せる（配置中は、視点を保つ）
+    this._ids = ids;
     this.rebuild({ keepView: !refit });
     if (refit && this.faceRef.length) this.v.setView("iso");
+    this.placer?.update(added);
     this.onSelection?.();
   }
 
@@ -104,6 +107,7 @@ export class AsmEditor {
 
   // ------------------------------------------------------------ 入力（viewer.interceptor）
   down(e, pos) {
+    if (this.placer) return this.placer.down(e, pos);
     const f = this.v.pick(...pos);
     if (f < 0) { this.drag = null; return false; }                // 何もない所 → 回転
     const [comp] = this.faceRef[f];
@@ -125,6 +129,7 @@ export class AsmEditor {
   }
 
   move(e, pos) {
+    if (this.placer) { this.placer.move(e, pos); return; }
     const d = this.drag;
     if (!d) {                                                     // ホバー
       const f = this.v.pick(...pos);
@@ -165,6 +170,7 @@ export class AsmEditor {
   }
 
   async up(e) {
+    if (this.placer) { await this.placer.up(); return; }
     const d = this.drag; this.drag = null;
     if (!d || d.spin) return;
     if (!d.moved) {
