@@ -604,8 +604,9 @@ impl<'a> Normal<'a> {
         let spans: Vec<(usize, usize)> = sys.cons.iter().map(|c| (c.row, c.kind.n_res)).collect();
         let (mut place, mut next) = (vec![0; sys.n_res], 0);
         for c in narrow_order(&near) {
-            for r in spans[c].0..spans[c].0 + spans[c].1 {
-                place[r] = next;
+            let (row, count) = spans[c];
+            for p in &mut place[row..row + count] {
+                *p = next;
                 next += 1;
             }
         }
