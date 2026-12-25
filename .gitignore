@@ -25,6 +25,7 @@ Data/*
 !Data/Orrery/
 !Data/sample_kit.py
 !Data/render_blender.py
+!Data/take_feature_screenshots.py
 *.bundle
 *.lnk
 memo.txt

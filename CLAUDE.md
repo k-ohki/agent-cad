@@ -14,7 +14,7 @@
 - Python 3.12 の venv（numpy・pytest・ruff・playwright、AI には `plugins/ai/requirements.txt`）。以下の `python` はその venv のもの。
   場所は PC ごとに違うので、最初に利用者に聞くか探す
 - Tauri: `cd app` → `pnpm install` → `pnpm tauri dev`。Rust の変更はその場でビルドして確かめる
-- 公開しない手元のもの（.gitignore 済み）: `Data/` の中の作業データ（写真から作った装置のモデルなど。作例の `Data/RadialEngine`・`PocketWatch`・`Locomotive`・`Orrery`・`Mansion`・`Unit`・`Robot`・`Gearbox`・`GrandPiano`・`SportsCar`・`FighterJet`・`Rocket` と `sample_kit.py`・`render_blender.py` だけは公開する）、`memo.txt`、
+- 公開しない手元のもの（.gitignore 済み）: `Data/` の中の作業データ（写真から作った装置のモデルなど。作例の `Data/RadialEngine`・`PocketWatch`・`Locomotive`・`Orrery`・`Mansion`・`Unit`・`Robot`・`Gearbox`・`GrandPiano`・`SportsCar`・`FighterJet`・`Rocket` と `sample_kit.py`・`render_blender.py`・`take_feature_screenshots.py` だけは公開する）、`memo.txt`、
   `*.bundle`、`*.lnk`、`agentcad.config.json`、`app/package-lock.json`
 - Git Bash の注意: ヒアドキュメント（`<<'EOF'`）の中でも `\\` が `\` に縮むことがある。バックスラッシュを含む Python は
   Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
@@ -149,7 +149,8 @@ app/web            UI（外部ライブラリなし）。部品: desk.html・des
 scripts            ui_smoke.py（ヘッドレス Chrome で UI を操作して検証）、agentcad.py（本体を起動して API を呼ぶ。テスト・作例で共用）、bench_regen.py（性能）、
                    *_probe_*.py（カーネルの調査。以前のカーネル・Python 版の記録で、今は動かない）
 Data               公開する作例（RadialEngine・PocketWatch・Locomotive・Orrery・Mansion・Unit・Robot・Gearbox・GrandPiano・SportsCar・FighterJet・Rocket）と、作るための共通の道具
-                   sample_kit.py（D85。形を書く部分は plugins/ai/agent/modeling.py）、写真のように描く render_blender.py（Blender の中で動く。D90）
+                   sample_kit.py（D85。形を書く部分は plugins/ai/agent/modeling.py）、写真のように描く render_blender.py（Blender の中で動く。D90）、
+                   README の機能の画面を撮る take_feature_screenshots.py（画面を変えたら撮り直す。`SCALE=1` で下見、名前を渡すと一部だけ）
 run.bat            利用者用の起動（cargo run --release --）
 ```
 設計の要点: 文書・操作・計算は本体（Rust）、UI は状態を持たず API の返す状態を描くだけ（D1・D98）。

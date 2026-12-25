@@ -37,33 +37,32 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 3. RearCover の左の欄の「グローバル変数」で、`cover` を 32 から 52 にする
 4. Gearbox_asm の小窓をクリックし、「はい」を押す。図面は、聞かずに追従する
 
-作例（画像をクリックすると大きく表示）:
+**基本の操作**
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/basic_sketch.webp"><img src="docs/images/thumbs/basic_sketch.webp" width="400" loading="lazy" alt="基本の操作: スケッチとスマート寸法: 要素をクリックして置き、値か =14 * 2 のような式を入れる"></a><br><b>スケッチとスマート寸法</b>: 要素をクリックして置き、値か <code>=14 * 2</code> のような式を入れる</td>
+<td valign="top" width="50%"><a href="docs/images/features/basic_hole.webp"><img src="docs/images/thumbs/basic_hole.webp" width="400" loading="lazy" alt="基本の操作: 穴ウィザード: 面に点を置いて、種類とサイズ（M2〜M20）を選ぶ"></a><br><b>穴ウィザード</b>: 面に点を置いて、種類とサイズ（M2〜M20）を選ぶ</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/basic_shell.webp"><img src="docs/images/thumbs/basic_shell.webp" width="400" loading="lazy" alt="基本の操作: シェル: 開ける面を選んで、厚さを決める"></a><br><b>シェル</b>: 開ける面を選んで、厚さを決める</td>
+<td valign="top" width="50%"><a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="2 次元 CAD: 白紙の図面に、同じ道具で直接描く"></a><br><b>2 次元 CAD</b>: 白紙の図面に、同じ道具で直接描く</td>
+</tr>
+</table>
+
+**作例**: 完成した姿と、それを作るときに使った機能。画像をクリックすると大きく表示する。
 
 **再利用ロケットと発射台（オリジナルのデザイン）**<br>
 全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 発射台に立つ"></a><br>発射台に立つ</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r2_dusk.jpg"><img src="docs/images/thumbs/rocket_r2_dusk.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 夕景"></a><br>夕景</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r4_touchdown.jpg"><img src="docs/images/thumbs/rocket_r4_touchdown.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 1 段目の着陸噴射"></a><br>1 段目の着陸噴射</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r3_landing_pads.jpg"><img src="docs/images/thumbs/rocket_r3_landing_pads.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 着陸場に戻った 2 機"></a><br>着陸場に戻った 2 機</td>
+<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 発射台に立つロケット"></a><br>発射台に立つロケット</td>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_windows.webp"><img src="docs/images/thumbs/rocket_windows.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 小窓: 発射台のアセンブリ・宇宙船・図面を並べる"></a><br><b>小窓</b>: 発射台のアセンブリ・宇宙船・図面を並べる</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r5_entry.jpg"><img src="docs/images/thumbs/rocket_r5_entry.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 宇宙船の耐熱タイル"></a><br>宇宙船の耐熱タイル</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r6_table.jpg"><img src="docs/images/thumbs/rocket_r6_table.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 発射架台と炎の偏向板"></a><br>発射架台と炎の偏向板</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r7_arm.jpg"><img src="docs/images/thumbs/rocket_r7_arm.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 乗り込みの通路"></a><br>乗り込みの通路</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/r8_engines.jpg"><img src="docs/images/thumbs/rocket_r8_engines.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 着陸脚とエンジン 9 基"></a><br>着陸脚とエンジン 9 基</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_assembly.png"><img src="docs/images/thumbs/rocket_ui_assembly.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: アプリで開いた発射台"></a><br>アプリで開いた発射台</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_ship.png"><img src="docs/images/thumbs/rocket_ui_ship.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: アプリで開いた宇宙船"></a><br>アプリで開いた宇宙船</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/drawing.png"><img src="docs/images/thumbs/rocket_drawing.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: ロケットの全体図（三面図・部品表）"></a><br>ロケットの全体図（三面図・部品表）</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_drawing.png"><img src="docs/images/thumbs/rocket_ui_drawing.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: アプリの図面の画面"></a><br>アプリの図面の画面</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/pad_drawing.png"><img src="docs/images/thumbs/rocket_pad_drawing.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 発射台の全体図（断面・架台の詳細・部品表）"></a><br>発射台の全体図（断面・架台の詳細・部品表）</td>
-<td valign="top" width="25%"><a href="Data/Rocket/screenshots/ui_pad_drawing.png"><img src="docs/images/thumbs/rocket_ui_pad_drawing.webp" width="200" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: アプリで開いた発射台の図面"></a><br>アプリで開いた発射台の図面</td>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_dims.webp"><img src="docs/images/thumbs/rocket_dims.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 寸法を 3D で直す: 格子フィンの押し出しをダブルクリックすると、寸法が形の上に出る"></a><br><b>寸法を 3D で直す</b>: 格子フィンの押し出しをダブルクリックすると、寸法が形の上に出る</td>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_drawing.webp"><img src="docs/images/thumbs/rocket_drawing.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 図面: 向きの違う図・部品番号・表。モデルを変えると追従する"></a><br><b>図面</b>: 向きの違う図・部品番号・表。モデルを変えると追従する</td>
 </tr>
 </table>
 
@@ -72,22 +71,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 斜め前から"></a><br>斜め前から</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c2_rear.jpg"><img src="docs/images/thumbs/sportscar_c2_rear.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 斜め後ろから"></a><br>斜め後ろから</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c3_side.jpg"><img src="docs/images/thumbs/sportscar_c3_side.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 真横から"></a><br>真横から</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c4_front.jpg"><img src="docs/images/thumbs/sportscar_c4_front.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 前から"></a><br>前から</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 完成した車"></a><br>完成した車</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_loft.webp"><img src="docs/images/thumbs/car_loft.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: ロフト: 20 の断面をつないで車体にする（つなぐ直前まで履歴を戻したところ）"></a><br><b>ロフト</b>: 20 の断面をつないで車体にする（つなぐ直前まで履歴を戻したところ）</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c5_above.jpg"><img src="docs/images/thumbs/sportscar_c5_above.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 後ろの窓から見えるエンジン"></a><br>後ろの窓から見えるエンジン</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c6_wheel.jpg"><img src="docs/images/thumbs/sportscar_c6_wheel.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 前輪とブレーキ"></a><br>前輪とブレーキ</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c7_cockpit.jpg"><img src="docs/images/thumbs/sportscar_c7_cockpit.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 内装（車体を外したところ）"></a><br>内装（車体を外したところ）</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/c8_inside.jpg"><img src="docs/images/thumbs/sportscar_c8_inside.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: エンジン・床・足まわり"></a><br>エンジン・床・足まわり</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/ui_assembly.png"><img src="docs/images/thumbs/sportscar_ui_assembly.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/ui_body.png"><img src="docs/images/thumbs/sportscar_ui_body.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 車体のパート"></a><br>車体のパート</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/ui_wheel.png"><img src="docs/images/thumbs/sportscar_ui_wheel.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 車輪のパート"></a><br>車輪のパート</td>
-<td valign="top" width="25%"><a href="Data/SportsCar/screenshots/drawing.png"><img src="docs/images/thumbs/sportscar_drawing.webp" width="200" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 四面図（断面・部品表）"></a><br>四面図（断面・部品表）</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_variable.webp"><img src="docs/images/thumbs/car_variable.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 変数: steer を 30 にすると、合致の角度が変わって前輪が切れる"></a><br><b>変数</b>: <code>steer</code> を 30 にすると、合致の角度が変わって前輪が切れる</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_appearance.webp"><img src="docs/images/thumbs/car_appearance.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 外観: フィーチャー・面・パートごとに色を付ける"></a><br><b>外観</b>: フィーチャー・面・パートごとに色を付ける</td>
 </tr>
 </table>
 
@@ -96,22 +85,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 雲の上を飛ぶ"></a><br>雲の上を飛ぶ</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j4_burner.jpg"><img src="docs/images/thumbs/fighterjet_j4_burner.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 推力を上げたところ"></a><br>推力を上げたところ</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j3_above.jpg"><img src="docs/images/thumbs/fighterjet_j3_above.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 上から"></a><br>上から</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j2_hangar.jpg"><img src="docs/images/thumbs/fighterjet_j2_hangar.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 脚を下ろした姿"></a><br>脚を下ろした姿</td>
+<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 飛んでいる姿"></a><br>飛んでいる姿</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_compare.webp"><img src="docs/images/thumbs/jet_compare.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 2 つのアセンブリを見比べる: 脚を下ろした姿と飛んでいる姿。タブの色も分かれる"></a><br><b>2 つのアセンブリを見比べる</b>: 脚を下ろした姿と飛んでいる姿。タブの色も分かれる</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j6_front.jpg"><img src="docs/images/thumbs/fighterjet_j6_front.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 正面"></a><br>正面</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j5_cockpit.jpg"><img src="docs/images/thumbs/fighterjet_j5_cockpit.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 操縦席"></a><br>操縦席</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j7_nozzle.jpg"><img src="docs/images/thumbs/fighterjet_j7_nozzle.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 推力の出口と尾翼"></a><br>推力の出口と尾翼</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/j8_gear.jpg"><img src="docs/images/thumbs/fighterjet_j8_gear.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 吸気口と脚"></a><br>吸気口と脚</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/ui_assembly.png"><img src="docs/images/thumbs/fighterjet_ui_assembly.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/ui_body.png"><img src="docs/images/thumbs/fighterjet_ui_body.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 機体のパート"></a><br>機体のパート</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/drawing.png"><img src="docs/images/thumbs/fighterjet_drawing.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 四面図（断面・部品表）"></a><br>四面図（断面・部品表）</td>
-<td valign="top" width="25%"><a href="Data/FighterJet/screenshots/ui_drawing.png"><img src="docs/images/thumbs/fighterjet_ui_drawing.webp" width="200" loading="lazy" alt="戦闘機（オリジナルのデザイン）: アプリの図面の画面"></a><br>アプリの図面の画面</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_section.webp"><img src="docs/images/thumbs/jet_section.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 断面表示: 数値かハンドルで切る位置と向きを変える"></a><br><b>断面表示</b>: 数値かハンドルで切る位置と向きを変える</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_text.webp"><img src="docs/images/thumbs/jet_text.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: スケッチ: 尾翼の曲面の上に、番号の輪郭を描く"></a><br><b>スケッチ</b>: 尾翼の曲面の上に、番号の輪郭を描く</td>
 </tr>
 </table>
 
@@ -120,22 +99,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: 全体"></a><br>全体</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/p2_plate.jpg"><img src="docs/images/thumbs/grandpiano_p2_plate.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: 弦と鋳物のフレーム（大屋根を外したところ）"></a><br>弦と鋳物のフレーム（大屋根を外したところ）</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/p4_strings.jpg"><img src="docs/images/thumbs/grandpiano_p4_strings.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: 交差する弦とダンパー"></a><br>交差する弦とダンパー</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/p3_keys.jpg"><img src="docs/images/thumbs/grandpiano_p3_keys.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: 鍵盤（和音を弾いているところ）"></a><br>鍵盤（和音を弾いているところ）</td>
+<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: 完成したピアノ"></a><br>完成したピアノ</td>
+<td valign="top" width="50%"><a href="docs/images/features/piano_mate.webp"><img src="docs/images/thumbs/piano_mate.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: 合致と式: 大屋根の角度は =open。変数 1 つで開き具合が決まる"></a><br><b>合致と式</b>: 大屋根の角度は <code>=open</code>。変数 1 つで開き具合が決まる</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/p5_action.jpg"><img src="docs/images/thumbs/grandpiano_p5_action.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: ハンマーとアクション"></a><br>ハンマーとアクション</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/p7_desk.jpg"><img src="docs/images/thumbs/grandpiano_p7_desk.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: 透かし彫りの譜面台"></a><br>透かし彫りの譜面台</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/p6_pedals.jpg"><img src="docs/images/thumbs/grandpiano_p6_pedals.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: ペダルと脚"></a><br>ペダルと脚</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/ui_assembly.png"><img src="docs/images/thumbs/grandpiano_ui_assembly.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/ui_plate.png"><img src="docs/images/thumbs/grandpiano_ui_plate.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: フレームのパート"></a><br>フレームのパート</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/ui_action.png"><img src="docs/images/thumbs/grandpiano_ui_action.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: アクションのサブアセンブリ"></a><br>アクションのサブアセンブリ</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/drawing.png"><img src="docs/images/thumbs/grandpiano_drawing.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: 組立図（断面・アクションの詳細図）"></a><br>組立図（断面・アクションの詳細図）</td>
-<td valign="top" width="25%"><a href="Data/GrandPiano/screenshots/ui_drawing.png"><img src="docs/images/thumbs/grandpiano_ui_drawing.webp" width="200" loading="lazy" alt="コンサートグランドピアノ: アプリの図面の画面"></a><br>アプリの図面の画面</td>
+<td valign="top" width="50%"><a href="docs/images/features/piano_subassembly.webp"><img src="docs/images/thumbs/piano_subassembly.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: サブアセンブリ: アクションと鍵盤を別々に作って、本体に組み込む"></a><br><b>サブアセンブリ</b>: アクションと鍵盤を別々に作って、本体に組み込む</td>
+<td valign="top" width="50%"><a href="docs/images/features/piano_fillet.webp"><img src="docs/images/thumbs/piano_fillet.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: フィレット: フレームの桟の付け根。対象のエッジと半径は右のパネルで直す"></a><br><b>フィレット</b>: フレームの桟の付け根。対象のエッジと半径は右のパネルで直す</td>
 </tr>
 </table>
 
@@ -144,15 +113,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="200" loading="lazy" alt="星型 9 気筒の航空エンジン: 全体"></a><br>全体</td>
-<td valign="top" width="25%"><a href="Data/RadialEngine/screenshots/e2_closeup.jpg"><img src="docs/images/thumbs/radialengine_e2_closeup.webp" width="200" loading="lazy" alt="星型 9 気筒の航空エンジン: シリンダーとプッシュロッド"></a><br>シリンダーとプッシュロッド</td>
-<td valign="top" width="25%"><a href="Data/RadialEngine/screenshots/e3_rear.jpg"><img src="docs/images/thumbs/radialengine_e3_rear.webp" width="200" loading="lazy" alt="星型 9 気筒の航空エンジン: 後ろ側"></a><br>後ろ側</td>
-<td valign="top" width="25%"><a href="Data/RadialEngine/screenshots/e4_cutaway.jpg"><img src="docs/images/thumbs/radialengine_e4_cutaway.webp" width="200" loading="lazy" alt="星型 9 気筒の航空エンジン: カットモデル"></a><br>カットモデル</td>
+<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: 完成したエンジン"></a><br>完成したエンジン</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_motion.webp"><img src="docs/images/thumbs/engine_motion.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: 動かしてみる: ピストンを 1 つ引くと、クランクと残りの 8 本もつながって動く（断面表示）"></a><br><b>動かしてみる</b>: ピストンを 1 つ引くと、クランクと残りの 8 本もつながって動く（断面表示）</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/RadialEngine/screenshots/ui_section.png"><img src="docs/images/thumbs/radialengine_ui_section.webp" width="200" loading="lazy" alt="星型 9 気筒の航空エンジン: アプリの断面表示"></a><br>アプリの断面表示</td>
-<td valign="top" width="25%"><a href="Data/RadialEngine/screenshots/ui_cylinder.png"><img src="docs/images/thumbs/radialengine_ui_cylinder.webp" width="200" loading="lazy" alt="星型 9 気筒の航空エンジン: シリンダーのパート"></a><br>シリンダーのパート</td>
-<td valign="top" width="25%"><a href="Data/RadialEngine/screenshots/drawing.png"><img src="docs/images/thumbs/radialengine_drawing.webp" width="200" loading="lazy" alt="星型 9 気筒の航空エンジン: 組立図（クランクまで切った断面図）"></a><br>組立図（クランクまで切った断面図）</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_sweep.webp"><img src="docs/images/thumbs/engine_sweep.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: スイープ: 断面を経路に沿わせて、排気管を作る"></a><br><b>スイープ</b>: 断面を経路に沿わせて、排気管を作る</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_pattern.webp"><img src="docs/images/thumbs/engine_pattern.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: 円形パターン: シリンダーの穴を 9 個並べる"></a><br><b>円形パターン</b>: シリンダーの穴を 9 個並べる</td>
 </tr>
 </table>
 
@@ -161,14 +127,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="200" loading="lazy" alt="スケルトンの懐中時計: 全体"></a><br>全体</td>
-<td valign="top" width="25%"><a href="Data/PocketWatch/screenshots/w2_movement.jpg"><img src="docs/images/thumbs/pocketwatch_w2_movement.webp" width="200" loading="lazy" alt="スケルトンの懐中時計: ムーブメント"></a><br>ムーブメント</td>
-<td valign="top" width="25%"><a href="Data/PocketWatch/screenshots/w3_balance.jpg"><img src="docs/images/thumbs/pocketwatch_w3_balance.webp" width="200" loading="lazy" alt="スケルトンの懐中時計: てんぷ・ひげぜんまいと受け"></a><br>てんぷ・ひげぜんまいと受け</td>
-<td valign="top" width="25%"><a href="Data/PocketWatch/screenshots/ui_movement.png"><img src="docs/images/thumbs/pocketwatch_ui_movement.webp" width="200" loading="lazy" alt="スケルトンの懐中時計: アプリで開いたムーブメント"></a><br>アプリで開いたムーブメント</td>
+<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: 完成した時計"></a><br>完成した時計</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_sketch.webp"><img src="docs/images/thumbs/watch_sketch.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: スケッチ: ガンギ車の歯形。拘束と自由度が右に出る"></a><br><b>スケッチ</b>: ガンギ車の歯形。拘束と自由度が右に出る</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/PocketWatch/screenshots/ui_balance.png"><img src="docs/images/thumbs/pocketwatch_ui_balance.webp" width="200" loading="lazy" alt="スケルトンの懐中時計: てんぷのパート"></a><br>てんぷのパート</td>
-<td valign="top" width="25%"><a href="Data/PocketWatch/screenshots/drawing.png"><img src="docs/images/thumbs/pocketwatch_drawing.webp" width="200" loading="lazy" alt="スケルトンの懐中時計: 組立図（断面・脱進機の詳細図）"></a><br>組立図（断面・脱進機の詳細図）</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_rollback.webp"><img src="docs/images/thumbs/watch_rollback.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: ロールバック: 地板の履歴を途中まで戻して、作り方をたどる"></a><br><b>ロールバック</b>: 地板の履歴を途中まで戻して、作り方をたどる</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_hide.webp"><img src="docs/images/thumbs/watch_hide.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: 部品を隠す: 受け板を 2 枚隠して、歯車列を見る"></a><br><b>部品を隠す</b>: 受け板を 2 枚隠して、歯車列を見る</td>
 </tr>
 </table>
 
@@ -177,15 +141,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="200" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 全体"></a><br>全体</td>
-<td valign="top" width="25%"><a href="Data/Locomotive/screenshots/l2_running_gear.jpg"><img src="docs/images/thumbs/locomotive_l2_running_gear.webp" width="200" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 動輪と弁装置まわり"></a><br>動輪と弁装置まわり</td>
-<td valign="top" width="25%"><a href="Data/Locomotive/screenshots/l3_front.jpg"><img src="docs/images/thumbs/locomotive_l3_front.webp" width="200" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 正面"></a><br>正面</td>
-<td valign="top" width="25%"><a href="Data/Locomotive/screenshots/l4_cab.jpg"><img src="docs/images/thumbs/locomotive_l4_cab.webp" width="200" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 運転室とテンダー"></a><br>運転室とテンダー</td>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 完成した機関車"></a><br>完成した機関車</td>
+<td valign="top" width="50%"><a href="docs/images/features/loco_measure.webp"><img src="docs/images/thumbs/loco_measure.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 計測: クランクピンと車軸の縁をクリックすると、中心間の距離が出る"></a><br><b>計測</b>: クランクピンと車軸の縁をクリックすると、中心間の距離が出る</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Locomotive/screenshots/ui_assembly.png"><img src="docs/images/thumbs/locomotive_ui_assembly.webp" width="200" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
-<td valign="top" width="25%"><a href="Data/Locomotive/screenshots/ui_boiler.png"><img src="docs/images/thumbs/locomotive_ui_boiler.webp" width="200" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: ボイラーのパート"></a><br>ボイラーのパート</td>
-<td valign="top" width="25%"><a href="Data/Locomotive/screenshots/drawing.png"><img src="docs/images/thumbs/locomotive_drawing.webp" width="200" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 形式図（部品表・軸距）"></a><br>形式図（部品表・軸距）</td>
+<td valign="top" width="50%"><a href="docs/images/features/loco_pattern.webp"><img src="docs/images/thumbs/loco_pattern.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 直線パターン: まくら木を 31 本並べる"></a><br><b>直線パターン</b>: まくら木を 31 本並べる</td>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/ui_drawing.png"><img src="docs/images/thumbs/locomotive_ui_drawing.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 図面の画面: 全体図"></a><br><b>図面の画面</b>: 全体図</td>
 </tr>
 </table>
 
@@ -194,14 +155,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="200" loading="lazy" alt="太陽系儀: 全体"></a><br>全体</td>
-<td valign="top" width="25%"><a href="Data/Orrery/screenshots/o2_gears.jpg"><img src="docs/images/thumbs/orrery_o2_gears.webp" width="200" loading="lazy" alt="太陽系儀: 惑星を回す歯車の塔"></a><br>惑星を回す歯車の塔</td>
-<td valign="top" width="25%"><a href="Data/Orrery/screenshots/o3_planets.jpg"><img src="docs/images/thumbs/orrery_o3_planets.webp" width="200" loading="lazy" alt="太陽系儀: 太陽と惑星"></a><br>太陽と惑星</td>
-<td valign="top" width="25%"><a href="Data/Orrery/screenshots/ui_assembly.png"><img src="docs/images/thumbs/orrery_ui_assembly.webp" width="200" loading="lazy" alt="太陽系儀: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
+<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="太陽系儀: 完成した太陽系儀"></a><br>完成した太陽系儀</td>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_revolve.webp"><img src="docs/images/thumbs/orrery_revolve.webp" width="400" loading="lazy" alt="太陽系儀: 回転: ろくろ引きの台を、断面 1 つから作る"></a><br><b>回転</b>: ろくろ引きの台を、断面 1 つから作る</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Orrery/screenshots/ui_saturn.png"><img src="docs/images/thumbs/orrery_ui_saturn.webp" width="200" loading="lazy" alt="太陽系儀: 土星のパート"></a><br>土星のパート</td>
-<td valign="top" width="25%"><a href="Data/Orrery/screenshots/drawing.png"><img src="docs/images/thumbs/orrery_drawing.webp" width="200" loading="lazy" alt="太陽系儀: 組立図（軌道・歯車の塔の詳細図）"></a><br>組立図（軌道・歯車の塔の詳細図）</td>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_gear.webp"><img src="docs/images/thumbs/orrery_gear.webp" width="400" loading="lazy" alt="太陽系儀: フィーチャーツリー: 歯車は、歯・抜き窓・ボスの 3 つ"></a><br><b>フィーチャーツリー</b>: 歯車は、歯・抜き窓・ボスの 3 つ</td>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_mass.webp"><img src="docs/images/thumbs/orrery_mass.webp" width="400" loading="lazy" alt="太陽系儀: 質量特性: 体積・表面積・重心・外形の大きさ"></a><br><b>質量特性</b>: 体積・表面積・重心・外形の大きさ</td>
 </tr>
 </table>
 
@@ -210,26 +169,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 南側"></a><br>南側</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m2_north.jpg"><img src="docs/images/thumbs/mansion_m2_north.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 北側（外廊下と駐車場）"></a><br>北側（外廊下と駐車場）</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m3_floor.jpg"><img src="docs/images/thumbs/mansion_m3_floor.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 3 階で切ったところ"></a><br>3 階で切ったところ</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m4_dusk.jpg"><img src="docs/images/thumbs/mansion_m4_dusk.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 夕景"></a><br>夕景</td>
+<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 南側"></a><br>南側</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_section.webp"><img src="docs/images/thumbs/mansion_section.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 断面表示: 1 つの階を水平に切って、4 戸の間取りを見る"></a><br><b>断面表示</b>: 1 つの階を水平に切って、4 戸の間取りを見る</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m5_stair.jpg"><img src="docs/images/thumbs/mansion_m5_stair.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 階段の断面"></a><br>階段の断面</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m6_entrance.jpg"><img src="docs/images/thumbs/mansion_m6_entrance.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: エントランス"></a><br>エントランス</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m7_parking.jpg"><img src="docs/images/thumbs/mansion_m7_parking.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 駐車場に停めた戦闘機とスポーツカー（遊び心）"></a><br>駐車場に停めた戦闘機とスポーツカー（遊び心）</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m8_neighbors.jpg"><img src="docs/images/thumbs/mansion_m8_neighbors.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 区画 8 台分のお隣さん"></a><br>区画 8 台分のお隣さん</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m9_launch_pad.jpg"><img src="docs/images/thumbs/mansion_m9_launch_pad.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 東隣に建てた再利用ロケットの発射台（遊び心）"></a><br>東隣に建てた再利用ロケットの発射台（遊び心）</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m10_launch_dusk.jpg"><img src="docs/images/thumbs/mansion_m10_launch_dusk.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 夕景（発射台のある街）"></a><br>夕景（発射台のある街）</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/ui_assembly.png"><img src="docs/images/thumbs/mansion_ui_assembly.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/drawing.png"><img src="docs/images/thumbs/mansion_drawing.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 一般図（通り芯つきの平面図・階段の断面図・立面図）"></a><br>一般図（通り芯つきの平面図・階段の断面図・立面図）</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m11_plan.jpg"><img src="docs/images/thumbs/mansion_m11_plan.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 1 フロアの部屋だけを真上から"></a><br>1 フロアの部屋だけを真上から</td>
-<td valign="top" width="25%"><a href="Data/Mansion/screenshots/m12_isometric.jpg"><img src="docs/images/thumbs/mansion_m12_isometric.webp" width="200" loading="lazy" alt="5 階建て・20 戸のマンション: 1 フロアの部屋だけの見取り図"></a><br>1 フロアの部屋だけの見取り図</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_modes.webp"><img src="docs/images/thumbs/mansion_modes.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 表示スタイルと描画モード: 自動・品質優先・速度優先を、PC の性能に合わせて選ぶ"></a><br><b>表示スタイルと描画モード</b>: 自動・品質優先・速度優先を、PC の性能に合わせて選ぶ</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_drawing.webp"><img src="docs/images/thumbs/mansion_drawing.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 図面: 平面図・立面図・断面図"></a><br><b>図面</b>: 平面図・立面図・断面図</td>
 </tr>
 </table>
 
@@ -238,36 +183,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 見取り図"></a><br>見取り図</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u7_plan.jpg"><img src="docs/images/thumbs/unit_u7_plan.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 真上から"></a><br>真上から</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u2_living.jpg"><img src="docs/images/thumbs/unit_u2_living.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: LDK"></a><br>LDK</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u3_north.jpg"><img src="docs/images/thumbs/unit_u3_north.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 洋室と水まわり"></a><br>洋室と水まわり</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: 住戸の全体"></a><br>住戸の全体</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_drawing.webp"><img src="docs/images/thumbs/unit_drawing.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: 図面: 断面図から作った平面図・詳細図・面積表"></a><br><b>図面</b>: 断面図から作った平面図・詳細図・面積表</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u4_living_room.jpg"><img src="docs/images/thumbs/unit_u4_living_room.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: リビングからバルコニー"></a><br>リビングからバルコニー</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u5_kitchen.jpg"><img src="docs/images/thumbs/unit_u5_kitchen.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: キッチンと玄関への廊下"></a><br>キッチンと玄関への廊下</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/u6_bedroom.jpg"><img src="docs/images/thumbs/unit_u6_bedroom.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 洋室"></a><br>洋室</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_shell.png"><img src="docs/images/thumbs/unit_ui_shell.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 躯体のパート"></a><br>躯体のパート</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/drawing.png"><img src="docs/images/thumbs/unit_drawing.webp" width="200" loading="lazy" alt="マンションの中央の住戸（3LDK）: 平面詳細図（部屋の寸法・面積表）"></a><br>平面詳細図（部屋の寸法・面積表）</td>
-</tr>
-</table>
-
-**マンションの角部屋（4LDK）**<br>
-各階の両端の住戸。横にも窓と小さなバルコニーがある。
-
-<table>
-<tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 見取り図"></a><br>見取り図</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/c4_plan.jpg"><img src="docs/images/thumbs/unit_c4_plan.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 真上から"></a><br>真上から</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/c2_living.jpg"><img src="docs/images/thumbs/unit_c2_living.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: LD と台所"></a><br>LD と台所</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/c3_bedrooms.jpg"><img src="docs/images/thumbs/unit_c3_bedrooms.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 横に並ぶ洋室"></a><br>横に並ぶ洋室</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/c5_living_room.jpg"><img src="docs/images/thumbs/unit_c5_living_room.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: LD"></a><br>LD</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/c6_kitchen.jpg"><img src="docs/images/thumbs/unit_c6_kitchen.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 対面の台所"></a><br>対面の台所</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/corner_drawing.png"><img src="docs/images/thumbs/unit_corner_drawing.webp" width="200" loading="lazy" alt="マンションの角部屋（4LDK）: 平面詳細図（部屋の寸法・面積表）"></a><br>平面詳細図（部屋の寸法・面積表）</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_shortcuts.webp"><img src="docs/images/thumbs/unit_shortcuts.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: S キー: よく使うコマンドを、カーソルのそばに出す"></a><br><b>S キー</b>: よく使うコマンドを、カーソルのそばに出す</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_export.webp"><img src="docs/images/thumbs/unit_export.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: 書き出し: STEP・STL・3MF・GLB・OBJ"></a><br><b>書き出し</b>: STEP・STL・3MF・GLB・OBJ</td>
 </tr>
 </table>
 
@@ -276,10 +197,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: 運び込んだところ。手前の壁は断面表示で切ってある"></a><br>運び込んだところ。手前の壁は断面表示で切ってある</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: テレビ台を壁へ。近づけると、ぴったり付く"></a><br>テレビ台を壁へ。近づけると、ぴったり付く</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: 食卓を台所のカウンターへ。まわりとのすき間が mm で出る"></a><br>食卓を台所のカウンターへ。まわりとのすき間が mm で出る</td>
-<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: 置き終わったところ。テレビは台に、花瓶は食卓に載っている"></a><br>置き終わったところ。テレビは台に、花瓶は食卓に載っている</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: 運び込んだところ。手前の壁は断面表示で切ってある"></a><br>運び込んだところ。手前の壁は断面表示で切ってある</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: テレビ台を壁へ。近づけると、ぴったり付く"></a><br>テレビ台を壁へ。近づけると、ぴったり付く</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: 食卓を台所のカウンターへ。まわりとのすき間が mm で出る"></a><br>食卓を台所のカウンターへ。まわりとのすき間が mm で出る</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: 置き終わったところ。テレビは台に、花瓶は食卓に載っている"></a><br>置き終わったところ。テレビは台に、花瓶は食卓に載っている</td>
 </tr>
 </table>
 
@@ -297,20 +220,12 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/g1_hero.jpg"><img src="docs/images/thumbs/gearbox_g1_hero.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 全体"></a><br>全体</td>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: カットモデル"></a><br>カットモデル</td>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/g3_gears.jpg"><img src="docs/images/thumbs/gearbox_g3_gears.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 歯車と軸受"></a><br>歯車と軸受</td>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/g4_motor.jpg"><img src="docs/images/thumbs/gearbox_g4_motor.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: モータの中"></a><br>モータの中</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 断面を切ったところ"></a><br>断面を切ったところ</td>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_interference.webp"><img src="docs/images/thumbs/gearbox_interference.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 干渉チェック: 前ハウジングとオイルシールの、しめしろの重なりを見つける"></a><br><b>干渉チェック</b>: 前ハウジングとオイルシールの、しめしろの重なりを見つける</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/g5_stage1.jpg"><img src="docs/images/thumbs/gearbox_g5_stage1.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 1 段目の噛み合い"></a><br>1 段目の噛み合い</td>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/g6_exploded.jpg"><img src="docs/images/thumbs/gearbox_g6_exploded.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 分解図"></a><br>分解図</td>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/ui_section.png"><img src="docs/images/thumbs/gearbox_ui_section.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: アプリの断面表示"></a><br>アプリの断面表示</td>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/ui_carrier.png"><img src="docs/images/thumbs/gearbox_ui_carrier.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 遊星キャリアのパート"></a><br>遊星キャリアのパート</td>
-</tr>
-<tr>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/drawing.png"><img src="docs/images/thumbs/gearbox_drawing.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 組立図（公差・部品番号・詳細図）"></a><br>組立図（公差・部品番号・詳細図）</td>
-<td valign="top" width="25%"><a href="Data/Gearbox/screenshots/ui_drawing.png"><img src="docs/images/thumbs/gearbox_ui_drawing.webp" width="200" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: アプリの図面の画面"></a><br>アプリの図面の画面</td>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_sketch.webp"><img src="docs/images/thumbs/gearbox_sketch.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: スケッチ: 内歯車のインボリュート歯形"></a><br><b>スケッチ</b>: 内歯車のインボリュート歯形</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_drawing.png"><img src="docs/images/thumbs/gearbox_ui_drawing.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 図面: 断面図（ハッチング）・詳細図・公差・部品番号・部品表"></a><br><b>図面</b>: 断面図（ハッチング）・詳細図・公差・部品番号・部品表</td>
 </tr>
 </table>
 
@@ -319,25 +234,19 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 <table>
 <tr>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="200" loading="lazy" alt="等身大の人型ロボット: 全体"></a><br>全体</td>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/r3_back.jpg"><img src="docs/images/thumbs/robot_r3_back.webp" width="200" loading="lazy" alt="等身大の人型ロボット: 後ろ姿"></a><br>後ろ姿</td>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/r2_portrait.jpg"><img src="docs/images/thumbs/robot_r2_portrait.webp" width="200" loading="lazy" alt="等身大の人型ロボット: 頭と胸"></a><br>頭と胸</td>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/r4_hand.jpg"><img src="docs/images/thumbs/robot_r4_hand.webp" width="200" loading="lazy" alt="等身大の人型ロボット: 手"></a><br>手</td>
+<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 完成したロボット"></a><br>完成したロボット</td>
+<td valign="top" width="50%"><a href="docs/images/features/robot_drag.webp"><img src="docs/images/thumbs/robot_drag.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 合致とドラッグ: 手をつかむと、関節が許す向きにだけ腕が動く"></a><br><b>合致とドラッグ</b>: 手をつかむと、関節が許す向きにだけ腕が動く</td>
 </tr>
 <tr>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/r5_leg.jpg"><img src="docs/images/thumbs/robot_r5_leg.webp" width="200" loading="lazy" alt="等身大の人型ロボット: ひざと足首"></a><br>ひざと足首</td>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/ui_assembly.png"><img src="docs/images/thumbs/robot_ui_assembly.webp" width="200" loading="lazy" alt="等身大の人型ロボット: アプリで開いたアセンブリ"></a><br>アプリで開いたアセンブリ</td>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/ui_torso.png"><img src="docs/images/thumbs/robot_ui_torso.webp" width="200" loading="lazy" alt="等身大の人型ロボット: 胴のパート"></a><br>胴のパート</td>
-<td valign="top" width="25%"><a href="Data/Robot/screenshots/drawing.png"><img src="docs/images/thumbs/robot_drawing.webp" width="200" loading="lazy" alt="等身大の人型ロボット: 外形図（関節の表・手の詳細図）"></a><br>外形図（関節の表・手の詳細図）</td>
+<td valign="top" width="50%"><a href="docs/images/features/robot_face.webp"><img src="docs/images/thumbs/robot_face.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 右クリックのメニュー: 面から、スケッチ・参照平面・フィーチャーの編集・色へ"></a><br><b>右クリックのメニュー</b>: 面から、スケッチ・参照平面・フィーチャーの編集・色へ</td>
+<td valign="top" width="50%"><a href="docs/images/features/robot_style.webp"><img src="docs/images/thumbs/robot_style.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 隠線なし: 線画で見る"></a><br><b>隠線なし</b>: 線画で見る</td>
 </tr>
 </table>
 
-写真のような絵は、アプリから書き出した GLB を Blender（Cycles）で描いたものです。
+写真のような絵は、アプリから書き出した GLB を Blender（Cycles）で描いたものです。ほかの向きの絵と図面は、各作例の `screenshots` フォルダにあります。
 
 ※ 作例はすべて AI エージェントがこのアプリの API を使って生成したもので、**設計として実用レベルではありません**
 （寸法・構造・部品の構成は見た目のための仮のもので、強度・可動範囲・施工などは検討していません）。
-**2 次元 CAD（白紙の図面に直接描く）**<br>
-<a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="フランジの 2 次元図面"></a>
 
 モデル（`.usda`）・図面・生成スクリプト・スクリーンショットはサンプルとして [Data/](Data/) に置いています
 （`RadialEngine`・`PocketWatch`・`Locomotive`・`Orrery`・`Mansion`・`Unit`・`Robot`・`Gearbox`・`GrandPiano`・`SportsCar`・`FighterJet`・`Rocket`）。本体をビルドしてから（`cargo build --release`）、リポジトリ直下で次のように
@@ -346,6 +255,7 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 python Data/RadialEngine/build_engine.py       :: モデル
 python Data/RadialEngine/build_drawing.py      :: 図面と PDF
 python Data/RadialEngine/take_screenshots.py   :: 画面の撮影
+python Data/take_feature_screenshots.py        :: この README の、機能を紹介する画面（pillow も要る）
 python Data/RadialEngine/render_pictures.py    :: 写真のような絵（Blender 5 が要る）
 ```
 ほかの作例も、それぞれのフォルダの `build_*.py` で作れます。
