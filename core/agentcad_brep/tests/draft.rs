@@ -283,3 +283,15 @@ fn a_post_that_closes_is_refused() {
         assert!(matches!(made, Err(Error::Unsupported(_))));
     }
 }
+
+/// 頼んだ高さが、ちょうど足の尾根の高さ。足のくさびどうしが、上の面の上の 1 本の線で触れる。
+#[test]
+fn a_foot_may_end_exactly_at_the_top() {
+    let corners = ell(4.0);
+    for rate in [0.3, 0.25] {
+        let height = 2.0 / rate;
+        let made = extrude_tapered(&tilted(), &[solid(polygon(&corners))], height, f64::atan(rate));
+        let area = |h: f64| moved_area(&corners, h * rate, false);
+        assert_drafted(&made.unwrap().0, integral(&area, height));
+    }
+}

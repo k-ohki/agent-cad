@@ -140,6 +140,13 @@ impl Lines {
         Half { piece, forward: true }
     }
 
+    /// 別の番号の線が、同じ所を通っているか。
+    pub fn overlap(&self, a: usize, b: usize) -> bool {
+        let [p, q] = [a, b].map(|k| &self.pieces[k]);
+        let sorted = |[m, n]: [usize; 2]| [m.min(n), m.max(n)];
+        a != b && sorted(p.ends) == sorted(q.ends) && q.place(p.at(0.5)).is_some()
+    }
+
     /// 片側の進む向きにそろえた縁と、両端の点の番号。
     pub fn span(&self, half: Half) -> (Span<'_>, [usize; 2]) {
         let Piece { curve, range, ends } = &self.pieces[half.piece];

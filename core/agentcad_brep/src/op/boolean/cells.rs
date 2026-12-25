@@ -468,16 +468,17 @@ pub fn trace(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<Ve
     for &h in halves {
         leaving.entry(lines.span(h).1[0]).or_default().push(h);
     }
-    // 点を出る向き。接して出る線も見分けられるよう、少し進んだ所で測る
+    // 点を出る向き。接して出る線も見分けられるよう、少し進んだ所で測る。盤の点は、線の端と TOLERANCE までずれる。
+    // 短い線があると、進む長さがそのずれより短くなるので、点からではなく、線そのものの端から測る
     let heading = |h: Half, reach: f64| {
         let (span, _) = lines.span(h);
-        let from = span.ends[0];
+        let (node, from) = (span.ends[0], span.point(0.0));
         let s = match distance(span.point(0.5), from) > reach {
             true => bisect(|s| distance(span.point(s), from) - reach, 0.0, 0.5, true),
             false => 0.5,
         };
-        let (d, right) = (sub(span.point(s), from), surface.rightward(from));
-        dot(d, cross(surface.normal(from), right)).atan2(dot(d, right))
+        let (d, right) = (sub(span.point(s), from), surface.rightward(node));
+        dot(d, cross(surface.normal(node), right)).atan2(dot(d, right))
     };
     let next = |h: Half| -> Option<Half> {
         let node = lines.span(h).1[1];
@@ -500,9 +501,12 @@ pub fn trace(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<Ve
                 rough => rough,
             }
         };
+        // 引き返す道。立体が線だけで触れ合う所では、同じ所を通る線が 2 本ある（`sew` の `separate`）。その間に面は無いので、
+        // 写しの線を戻るのも、引き返すのと同じ
         let back = h.twin();
+        let is_back = |o: Half| o == back || lines.overlap(o.piece, h.piece);
         // 来た道から、右回りに測った角度。引き返すのは最後
-        let turn = |o: Half| match o == back {
+        let turn = |o: Half| match is_back(o) {
             true => TAU,
             false => angle(back, o).rem_euclid(TAU),
         };
@@ -510,7 +514,7 @@ pub fn trace(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<Ve
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         let first = all.into_iter().reduce(|best, o| {
             // 角度が近いのに順番が逆なら、2 本を直に比べたほうを信じる
-            let is_close = o.1 != back && o.0 - best.0 < PI / 2.0;
+            let is_close = !is_back(o.1) && o.0 - best.0 < PI / 2.0;
             match is_close && angle(o.1, best.1) > 0.0 {
                 true => o,
                 false => best,
