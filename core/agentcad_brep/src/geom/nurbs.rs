@@ -21,6 +21,7 @@ use super::bspline::{Grid, Jet};
 use super::curve::on_curve;
 use super::fit::finely;
 use super::foot::Foot;
+use super::pierce;
 use super::{span_of, Crossings, Curve, Form, Free, Plane, Surface};
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -156,62 +157,14 @@ impl Nurbs {
     /// 直線が通る (s, t)。面に沿って走る線では `None`。
     fn hits(&self, origin: P3, direction: P3) -> Option<Vec<P2>> {
         let inner = &self.0;
-        let e = sideways(direction);
-        let axes = [e, cross(direction, e)];
-        let flat = |p: P3| axes.map(|a| dot(sub(p, origin), a));
-        let rows: Vec<Vec<P2>> = inner
-            .net
-            .iter()
-            .map(|row| row.iter().map(|&p| flat(p)).collect())
-            .collect();
-        let mut out: Vec<P2> = Vec::new();
-        for (i, w) in rows.windows(2).enumerate() {
-            for j in 0..inner.ts.len() - 1 {
-                let corners = [w[0][j], w[0][j + 1], w[1][j], w[1][j + 1]];
-                let misses = |k: usize| {
-                    let of = |f: fn(f64, f64) -> f64| corners.iter().map(|c| c[k]).reduce(f).unwrap_or(0.0);
-                    of(f64::min) > inner.bulge || of(f64::max) < -inner.bulge
-                };
-                if misses(0) || misses(1) {
-                    continue;
-                }
-                let (s0, s1, t0, t1) = (inner.ss[i], inner.ss[i + 1], inner.ts[j], inner.ts[j + 1]);
-                let (ds, dt) = (s1 - s0, t1 - t0);
-                for [a, b] in [[0.5, 0.5], [0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]] {
-                    let start = [s0 + a * ds, t0 + b * dt];
-                    let Some([s, t]) = inner.home_in(start, &flat, axes) else {
-                        if a == 0.5 && self.runs_along(origin, direction, start, [ds, dt]) {
-                            return None;
-                        }
-                        continue;
-                    };
-                    let inside =
-                        s > s0 - 0.01 * ds && s < s1 + 0.01 * ds && t > t0 - 0.01 * dt && t < t1 + 0.01 * dt;
-                    let p = inner.jet(s, t).at;
-                    // ねじれた面のまっすぐな縁では、目の真ん中からでも、線の上の点に着いてしまう
-                    let is_along = dot(self.normal(p), direction).abs() < 1e-9;
-                    if inside && is_along && self.runs_along(origin, direction, [s, t], [ds, dt]) {
-                        return None;
-                    }
-                    if inside && !out.iter().any(|&q| distance(self.on(q), p) < TOLERANCE) {
-                        out.push([s, t]);
-                    }
-                }
-            }
-        }
-        Some(out)
-    }
-
-    /// 直線が、`start` のある網の目の中で、ずっと面に乗っているか。
-    fn runs_along(&self, origin: P3, direction: P3, [s, t]: P2, [ds, dt]: P2) -> bool {
-        let middle = dot(sub(self.on([s, t]), origin), direction);
-        let cell = distance(
-            self.on([s - ds / 2.0, t - dt / 2.0]),
-            self.on([s + ds / 2.0, t + dt / 2.0]),
-        );
-        [-0.3, 0.0, 0.2]
-            .iter()
-            .all(|w| self.height(along(origin, direction, middle + w * cell)).abs() < TOLERANCE)
+        let net = pierce::Net {
+            lines: [&inner.ss, &inner.ts],
+            points: &inner.net,
+            bulge: inner.bulge,
+            jet: &|[s, t]| inner.jet(s, t),
+            height: &|p| self.height(p),
+        };
+        net.pierced(origin, direction)
     }
 }
 
@@ -569,28 +522,6 @@ impl Inner {
             }
         }
         Spot { s, t, jet }
-    }
-
-    /// `flat` で見て原点に来る (s, t) を、ニュートン法で探す。
-    fn home_in(&self, [mut s, mut t]: P2, flat: &dyn Fn(P3) -> P2, axes: [P3; 2]) -> Option<P2> {
-        for _ in 0..20 {
-            let j = self.jet(s, t);
-            let off = flat(j.at);
-            let [up, side] = j.slopes.map(|d| axes.map(|a| dot(d, a)));
-            let area = cross2(up, side);
-            if area.abs() < 1e-9 * norm2(side) * norm2(up) {
-                return None;
-            }
-            let (ds, dt) = (-cross2(off, side) / area, -cross2(up, off) / area);
-            (s, t) = (s + ds, t + dt);
-            if ds.abs() * norm2(up) + dt.abs() * norm2(side) < 1e-10 {
-                return Some([s, t]);
-            }
-            if !(-1.0..=2.0).contains(&s) || !(-1.0..=2.0).contains(&t) {
-                return None;
-            }
-        }
-        None
     }
 }
 

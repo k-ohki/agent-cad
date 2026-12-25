@@ -24,6 +24,7 @@ mod lofted;
 pub mod meet;
 pub mod mitre;
 pub mod nurbs;
+mod pierce;
 mod plane;
 mod polynomial;
 mod rail;

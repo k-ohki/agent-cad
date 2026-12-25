@@ -17,6 +17,7 @@ use super::curve::on_curve;
 use super::fit;
 use super::foot::Foot;
 use super::iso::Iso;
+use super::pierce;
 use super::section::Segment;
 use super::strand::{self, even_pace, Strand};
 use super::weave::{Jets, Weave};
@@ -65,8 +66,11 @@ struct Inner {
     table: Vec<Vec<P2>>,
     /// x の区間ごとの、弦と断面の曲線の離れの上限（断面の中でいちばん大きいもの）
     sags: Vec<f64>,
+    /// 網の横の線の高さと、縦の線の x
+    zs: Vec<f64>,
+    xs: Vec<f64>,
     /// 高さごとの、x を等分した所の点
-    net: Vec<(f64, Vec<P3>)>,
+    net: Vec<Vec<P3>>,
     /// `net` を断面の座標で見たものと、次の高さとの間をまっすぐ結んだときの離れの上限
     rows: Vec<(Vec<P2>, f64)>,
     /// 高さの区間ごとの、束ねた列を囲む箱（断面の座標）と、束の中の `sags` の最大
@@ -162,6 +166,8 @@ impl Lofted {
             sags: (0..columns).map(sag).collect(),
             strands,
             table,
+            zs: vec![],
+            xs: xs().collect(),
             net: vec![],
             rows: vec![],
             cells: vec![],
@@ -244,7 +250,7 @@ impl Lofted {
 
     /// 網の横の線の高さ。
     pub fn levels(&self) -> impl Iterator<Item = f64> + '_ {
-        self.0.net.iter().map(|row| row.0)
+        self.0.zs.iter().copied()
     }
 
     /// 網の縦の線の数。
@@ -316,25 +322,22 @@ impl Lofted {
 
     /// 切り口が自分と交わらずに続くかを見るための、高さごとの折れ線。
     pub fn outlines(&self) -> impl Iterator<Item = &[P3]> {
-        self.0.net.iter().map(|row| row.1.as_slice())
+        self.0.net.iter().map(Vec::as_slice)
     }
 
     /// 箱 (`center`, `reach`) に掛かる網の目の、(x の範囲, z の範囲)。
     fn part_in(&self, center: P3, reach: f64) -> Option<[(f64, f64); 2]> {
         let mut out: Option<[(f64, f64); 2]> = None;
         let columns = self.columns() as f64;
-        for rows in self.0.net.windows(2) {
+        for (rows, zs) in self.0.net.windows(2).zip(self.0.zs.windows(2)) {
             for k in 0..self.columns() {
                 let mut cell = Bounds::EMPTY;
                 rows.iter()
-                    .for_each(|r| r.1[k..k + 2].iter().for_each(|&p| cell.include(p)));
+                    .for_each(|r| r[k..k + 2].iter().for_each(|&p| cell.include(p)));
                 if cell.away(center) > reach + self.0.bulge {
                     continue;
                 }
-                let own = [
-                    (k as f64 / columns, (k + 1) as f64 / columns),
-                    (rows[0].0, rows[1].0),
-                ];
+                let own = [(k as f64 / columns, (k + 1) as f64 / columns), (zs[0], zs[1])];
                 out = Some(match out {
                     Some(known) => [0, 1].map(|i| (known[i].0.min(own[i].0), known[i].1.max(own[i].1))),
                     None => own,
@@ -344,91 +347,17 @@ impl Lofted {
         out
     }
 
-    /// 直線が通る (x, z)。面に沿って走る線では `None`。
+    /// 直線が通る (z, x)。面に沿って走る線では `None`。
     fn hits(&self, origin: P3, direction: P3) -> Option<Vec<P2>> {
         let inner = &self.0;
-        let e = sideways(direction);
-        let f = cross(direction, e);
-        // 線の向きから見た平面で、線は原点の 1 点になる
-        let flat = |p: P3| {
-            let d = sub(p, origin);
-            [dot(d, e), dot(d, f)]
+        let net = pierce::Net {
+            lines: [&inner.zs, &inner.xs],
+            points: &inner.net,
+            bulge: inner.bulge,
+            jet: &|at| inner.jet(at),
+            height: &|p| self.height(p),
         };
-        let rows: Vec<(f64, Vec<P2>)> = inner
-            .net
-            .iter()
-            .map(|(z, row)| (*z, row.iter().map(|&p| flat(p)).collect()))
-            .collect();
-        let columns = self.columns() as f64;
-        let mut out: Vec<P2> = Vec::new();
-        for w in rows.windows(2) {
-            for k in 0..self.columns() {
-                let corners = [w[0].1[k], w[0].1[k + 1], w[1].1[k], w[1].1[k + 1]];
-                let misses = |i: usize| {
-                    let of = |f: fn(f64, f64) -> f64| corners.iter().map(|c| c[i]).reduce(f).unwrap_or(0.0);
-                    of(f64::min) > inner.bulge || of(f64::max) < -inner.bulge
-                };
-                if misses(0) || misses(1) {
-                    continue;
-                }
-                let (x0, dx, z0, dz) = (k as f64 / columns, 1.0 / columns, w[0].0, w[1].0 - w[0].0);
-                // 線が面をかすめると、1 つの目の中で 2 回通ることがある
-                for [s, t] in [[0.5, 0.5], [0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]] {
-                    let start = [x0 + s * dx, z0 + t * dz];
-                    let Some([x, z]) = self.home_in(start, &flat, [e, f]) else {
-                        if s == 0.5 && self.runs_along(origin, direction, start, [dx, dz]) {
-                            return None;
-                        }
-                        continue;
-                    };
-                    let inside = (x - x0 + 0.01 * dx) * (x0 + 1.01 * dx - x) >= 0.0
-                        && (z - z0 + 0.01 * dz) * (z0 + 1.01 * dz - z) >= 0.0;
-                    let p = self.on(x, z);
-                    // ねじれた面のまっすぐな縁では、目の真ん中からでも、線の上の点に着いてしまう
-                    let is_along = dot(self.normal(p), direction).abs() < 1e-9;
-                    if inside && is_along && self.runs_along(origin, direction, [x, z], [dx, dz]) {
-                        return None;
-                    }
-                    if inside && !out.iter().any(|&[a, b]| distance(self.on(a, b), p) < TOLERANCE) {
-                        out.push([x, z]);
-                    }
-                }
-            }
-        }
-        Some(out)
-    }
-
-    /// 直線が、`start` のある網の目の中で、ずっと面に乗っているか。
-    fn runs_along(&self, origin: P3, direction: P3, [x, z]: P2, [dx, dz]: P2) -> bool {
-        let middle = dot(sub(self.on(x, z), origin), direction);
-        let cell = distance(
-            self.on(x - dx / 2.0, z - dz / 2.0),
-            self.on(x + dx / 2.0, z + dz / 2.0),
-        );
-        [-0.3, 0.0, 0.2]
-            .iter()
-            .all(|w| self.height(along(origin, direction, middle + w * cell)).abs() < TOLERANCE)
-    }
-
-    /// `flat` で見て原点に来る (x, z) を、ニュートン法で探す。
-    fn home_in(&self, [mut x, mut z]: P2, flat: &dyn Fn(P3) -> P2, axes: [P3; 2]) -> Option<P2> {
-        for _ in 0..20 {
-            let off = flat(self.on(x, z));
-            let [up, side] = self.slopes(x, z).map(|d| axes.map(|a| dot(d, a)));
-            let area = cross2(side, up);
-            if area.abs() < 1e-9 * norm2(side) * norm2(up) {
-                return None;
-            }
-            let (dx, dz) = (-cross2(off, up) / area, -cross2(side, off) / area);
-            (x, z) = (x + dx, z + dz);
-            if dx.abs() * norm2(side) + dz.abs() * norm2(up) < 1e-10 {
-                return Some([x, z]);
-            }
-            if !(-1.0..=2.0).contains(&x) {
-                return None;
-            }
-        }
-        None
+        net.pierced(origin, direction)
     }
 }
 
@@ -457,7 +386,7 @@ impl Inner {
             let row: Vec<P3> = own.iter().map(|&p| self.frame.point(p, z)).collect();
             self.rows.push((own, 0.0));
             row.iter().for_each(|&p| self.bounds.include(p));
-            self.net.push((z, row));
+            self.net.push(row);
         }
         // 2 階の微分を、網の目の真ん中で測る
         let mut full = [0.0f64; 3];
@@ -501,6 +430,7 @@ impl Inner {
         let least = 1e-9 * self.length.max(height);
         self.bends[0] = self.bends[0].max(least / (height * height));
         self.bends[1] = self.bends[1].max(least);
+        self.zs = zs;
     }
 
     fn mixed(&self, shares: &Shares, at: impl Fn(usize) -> P2) -> P2 {
@@ -600,12 +530,9 @@ impl Inner {
             false => self.across.shares(level).iter().map(|w| w.0.abs()).sum(),
         };
         // 断面を全部混ぜると重いので、当たりを付けるのは、すぐ下と上の網の線を混ぜた折れ線で足りる
-        let row = self
-            .net
-            .partition_point(|r| r.0 <= z)
-            .clamp(1, self.net.len() - 1)
-            - 1;
-        let s = (z - self.net[row].0) / (self.net[row + 1].0 - self.net[row].0);
+        let next = self.zs.partition_point(|&r| r <= z);
+        let row = next.clamp(1, self.zs.len() - 1) - 1;
+        let s = (z - self.zs[row]) / (self.zs[row + 1] - self.zs[row]);
         let ((below, drift), (above, _)) = (&self.rows[row], &self.rows[row + 1]);
         let is_between = (0.0..=1.0).contains(&s);
         let drift = if is_between { *drift } else { 0.0 };
@@ -792,7 +719,7 @@ impl Form for Lofted {
         let &Curve::Line { origin, direction } = curve else {
             return on_curve(self, curve);
         };
-        let t = |[x, z]: P2| dot(sub(self.on(x, z), origin), direction);
+        let t = |[z, x]: P2| dot(sub(self.on(x, z), origin), direction);
         self.hits(origin, direction).map_or(Crossings::Within, |hits| {
             Crossings::At(hits.into_iter().map(t).collect())
         })
