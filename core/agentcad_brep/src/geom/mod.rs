@@ -7,6 +7,7 @@
 
 mod across;
 mod beside;
+mod blocks;
 pub mod bspline;
 mod canal;
 mod chain;

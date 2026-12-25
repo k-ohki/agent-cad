@@ -163,6 +163,12 @@ impl Bounds {
         (scale(add(lo, hi), 0.5), distance(lo, hi) / 2.0)
     }
 
+    /// p までの距離（中なら 0）。
+    pub fn away(&self, p: P3) -> f64 {
+        let gap = |k: usize| (self.lo[k] - p[k]).max(p[k] - self.hi[k]).max(0.0);
+        norm([gap(0), gap(1), gap(2)])
+    }
+
     pub fn holds(&self, p: P3) -> bool {
         self.touches(&Bounds { lo: p, hi: p })
     }

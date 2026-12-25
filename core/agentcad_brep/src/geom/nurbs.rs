@@ -12,9 +12,11 @@
 //! 両方持つ面（管をねじ曲げた形など）は、登る向きが決まらないので断る。
 
 use std::f64::consts::TAU;
+use std::ops::Range;
 use std::sync::Arc;
 
 use super::beside::beside;
+use super::blocks::{around, blocks, sift};
 use super::bspline::{Grid, Jet};
 use super::curve::on_curve;
 use super::fit::finely;
@@ -41,6 +43,10 @@ struct Inner {
     net: Vec<Vec<P3>>,
     ss: Vec<f64>,
     ts: Vec<f64>,
+    /// s の区間ごとの、束ねた t の列を囲む箱と、箱の中の点の高さの範囲
+    cells: Vec<Vec<(Bounds, P2)>>,
+    /// 束ねた t の列ごとの、どの列も端から端までの間で通る高さの範囲
+    inner: Vec<P2>,
     /// 網の目の中で、面が目をまっすぐ張った面から離れる長さの上限
     bulge: f64,
     /// 法線の向きに測った、2 階の微分の大きさの上限 [ss, tt, st]
@@ -226,6 +232,14 @@ fn climbing(grid: &Grid) -> Option<(P3, f64)> {
     common(&kept.map(unit).collect::<Vec<_>>())
 }
 
+/// 切り口の折れ線の 1 本: 点までの離れ、番号、いちばん近い所の割合と s の見当。
+struct Gap {
+    off: f64,
+    k: usize,
+    w: f64,
+    s: f64,
+}
+
 /// 切り口の上の、いちばん近い点。
 #[derive(Clone, Copy, Debug)]
 struct Spot {
@@ -286,6 +300,26 @@ impl Inner {
                 rise += dot(j.slopes[0], axis) / ((ss.len() - 1) * (ts.len() - 1)) as f64;
             }
         }
+        let columns = ts.len() - 1;
+        let levels = |row: &[P3], lines: &Range<usize>| {
+            let own = row[lines.start..=lines.end].iter().map(|&p| dot(p, axis));
+            own.fold([f64::INFINITY, f64::NEG_INFINITY], |[lo, hi], h| {
+                [lo.min(h), hi.max(h)]
+            })
+        };
+        let cell = |w: &[Vec<P3>]| {
+            let of = |lines: Range<usize>| {
+                let ([a, b], [c, d]) = (levels(&w[0], &lines), levels(&w[1], &lines));
+                (around(&[&w[0], &w[1]], &lines), [a.min(c), b.max(d)])
+            };
+            blocks(columns).map(of).collect()
+        };
+        let cells = net.windows(2).map(cell).collect();
+        let within = |lines: Range<usize>| {
+            let [bottom, top] = [&net[0], &net[ss.len() - 1]].map(|row| levels(row, &lines));
+            [bottom[1], top[0]]
+        };
+        let inner = blocks(columns).map(within).collect();
         // 平らに近い面でも、辺が面全体より長くならないように、わずかに曲がっているものとする
         let least = 1e-9 * distance(bounds.lo, bounds.hi);
         Inner {
@@ -297,6 +331,8 @@ impl Inner {
             net,
             ss,
             ts,
+            cells,
+            inner,
             bulge: 1.5 * bulge + 1e-3 * TOLERANCE,
             bends: [bends[0].max(least), bends[1].max(least), bends[2]],
             rise,
@@ -419,26 +455,48 @@ impl Inner {
                 w,
             )
         };
-        let line: Vec<(f64, P3, f64)> = (0..columns).map(guess).collect();
-        // 端の先では、まっすぐ延ばした分だけ見当が粗くなる
-        let loose = line
-            .iter()
-            .map(|g| (g.2 - 1.0).max(-g.2).max(0.0))
-            .fold(0.0, f64::max);
-        let slack = 2.0 * self.bulge * (1.0 + loose * loose);
-        let gap = |k: usize| {
-            let (a, d) = (line[k].1, sub(line[k + 1].1, line[k].1));
-            let w = (dot(sub(p, a), d) / dot(d, d).max(1e-300)).clamp(0.0, 1.0);
-            (distance(along(a, d, w), p), k, w)
+        // 折れ線から曲線までの離れの上限。端の先では、まっすぐ延ばした分だけ見当が粗くなる
+        let slack_at = |loose: f64| 2.0 * self.bulge * (1.0 + loose * loose);
+        // 束のどの列も、面の中で高さ h を通るなら、切り口は、その高さの箱のどれかの中にある
+        let away = |(b, &[bottom, top]): (usize, &P2)| match (bottom..=top).contains(&h) {
+            true => {
+                let own = self.cells.iter().map(|row| &row[b]);
+                let crossed = own.filter(|(_, [lo, hi])| (*lo..=*hi).contains(&h));
+                let least = crossed.map(|(c, _)| c.away(p)).fold(f64::INFINITY, f64::min);
+                least - slack_at(0.0)
+            }
+            false => 0.0,
         };
-        let mut gaps: Vec<(f64, usize, f64)> = (0..columns - 1).map(gap).collect();
-        gaps.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (mut gaps, mut most, mut loose): (Vec<Gap>, _, _) = (vec![], f64::INFINITY, 0.0f64);
+        let look = |lines: Range<usize>| {
+            let mut from = guess(lines.start);
+            for k in lines {
+                let to = guess(k + 1);
+                for g in [&from, &to] {
+                    loose = loose.max((g.2 - 1.0).max(-g.2));
+                }
+                let d = sub(to.1, from.1);
+                let w = (dot(sub(p, from.1), d) / dot(d, d).max(1e-300)).clamp(0.0, 1.0);
+                let off = distance(along(from.1, d, w), p);
+                gaps.push(Gap {
+                    off,
+                    k,
+                    w,
+                    s: from.0 + (to.0 - from.0) * w,
+                });
+                most = most.min(off);
+                from = to;
+            }
+            most + slack_at(loose)
+        };
+        sift(self.inner.iter().enumerate().map(away), columns - 1, look);
+        let slack = slack_at(loose);
+        gaps.sort_by(|a, b| a.off.total_cmp(&b.off).then(a.k.cmp(&b.k)));
         let mut best: Option<(f64, Spot)> = None;
-        for &(off, k, w) in &gaps {
+        for &Gap { off, k, w, s } in &gaps {
             if best.is_some_and(|(d, _)| off - slack > d) {
                 break;
             }
-            let s = line[k].0 + (line[k + 1].0 - line[k].0) * w;
             let spot = self.closest(p, h, s, k, w);
             let d = distance(spot.jet.at, p);
             if best.is_none_or(|(b, _)| d < b) {
@@ -670,9 +728,7 @@ impl Form for Nurbs {
                 let mut cell = Bounds::EMPTY;
                 rows.iter()
                     .for_each(|r| r[j..j + 2].iter().for_each(|&p| cell.include(p)));
-                let gap: P3 =
-                    std::array::from_fn(|k| (cell.lo[k] - center[k]).max(center[k] - cell.hi[k]).max(0.0));
-                if norm(gap) > reach + inner.bulge {
+                if cell.away(center) > reach + inner.bulge {
                     continue;
                 }
                 let own = [(inner.ss[i], inner.ss[i + 1]), (inner.ts[j], inner.ts[j + 1])];

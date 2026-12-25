@@ -147,12 +147,7 @@ impl Lines {
             true => (*range, *ends),
             false => ((range.1, range.0), [ends[1], ends[0]]),
         };
-        let span = Span {
-            curve,
-            range,
-            ends: ends.map(|n| self.nodes[n]),
-        };
-        (span, ends)
+        (Span::new(curve, range, ends.map(|n| self.nodes[n])), ends)
     }
 }
 

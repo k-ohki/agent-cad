@@ -111,7 +111,9 @@ pub fn drawn(body: &Body, face: FaceId) -> Option<(Frame, Region)> {
         [x, y]
     };
     let segment = |&c: &Coedge| {
-        let Span { curve, range, ends } = body.run(c);
+        let Span {
+            curve, range, ends, ..
+        } = body.run(c);
         match curve {
             Curve::Line { .. } => Some(Segment::Line {
                 start: flat(ends[0]),

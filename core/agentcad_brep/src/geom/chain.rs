@@ -6,8 +6,10 @@
 //!
 //! 長さで測る側は、端の先も、端での向きのまま直線で続くものとして答える。
 
+use std::ops::Range;
 use std::sync::Arc;
 
+use super::blocks::{blocks, sift};
 use super::polynomial::{roots, value};
 use super::section::View;
 use crate::math::*;
@@ -26,7 +28,10 @@ struct Inner {
     starts: Vec<f64>,
     /// 1/[`PARTS`] ごとの、始まりからの長さと位置
     table: Vec<(f64, P2)>,
+    /// ベジェごとの箱
     boxes: Vec<(P2, P2)>,
+    /// 束（[`blocks`]）ごとの箱
+    crates: Vec<(P2, P2)>,
     closed: bool,
     sharpest: f64,
 }
@@ -68,7 +73,7 @@ impl Chain {
             sharpest = sharpest.max(b.curvature(1.0));
             starts.push(total);
         }
-        let boxes = (0..n)
+        let boxes: Vec<(P2, P2)> = (0..n)
             .map(|i| {
                 let own = &points[3 * i..=3 * i + 3];
                 let edge = |f: fn(f64, f64) -> f64| {
@@ -77,6 +82,14 @@ impl Chain {
                 (edge(f64::min), edge(f64::max))
             })
             .collect();
+        let both = |a: (P2, P2), b: (P2, P2)| {
+            let of = |k: usize| (a.0[k].min(b.0[k]), a.1[k].max(b.1[k]));
+            let [x, y] = [0, 1].map(of);
+            ([x.0, y.0], [x.1, y.1])
+        };
+        let crates = blocks(n)
+            .filter_map(|b| boxes[b].iter().copied().reduce(both))
+            .collect();
         let (head, tail) = (bezier(0).tangent(0.0), bezier(n - 1).tangent(1.0));
         let closed = distance2(points[0], points[3 * n]) < TOLERANCE * 1e-3 && is_smooth(tail, head);
         Chain(Arc::new(Inner {
@@ -84,6 +97,7 @@ impl Chain {
             starts,
             table,
             boxes,
+            crates,
             closed,
             sharpest,
         }))
@@ -242,37 +256,44 @@ impl Chain {
 
     /// p にいちばん近い所の (ベジェの番号, 割合)。
     fn closest(&self, p: P2) -> (usize, f64) {
+        // 箱までの距離の 2 乗（ベジェの数だけ求めるので、平方根は開かない）
         let away = |(lo, hi): &(P2, P2)| {
             let gap = |k: usize| (lo[k] - p[k]).max(p[k] - hi[k]).max(0.0);
-            gap(0).hypot(gap(1))
+            gap(0).powi(2) + gap(1).powi(2)
         };
         // 表の点から見当を付け、それより近くなり得るベジェだけを詳しく見る
         let near = |q: P2| distance2(p, q);
+        let boxes = &self.0.boxes;
         let (mut best, mut found) = (f64::INFINITY, (0, 0.0));
-        let first =
-            (0..self.count()).min_by(|&i, &j| away(&self.0.boxes[i]).total_cmp(&away(&self.0.boxes[j])));
-        for i in first.into_iter().chain(0..self.count()) {
-            if away(&self.0.boxes[i]) >= best {
-                continue;
-            }
-            let b = self.cubic(i);
-            let row = &self.0.table[i * PARTS..=(i + 1) * PARTS];
-            let off: [f64; PARTS + 1] = std::array::from_fn(|k| near(row[k].1));
-            // 区間のどの点も、両端までの距離の和から長さを引いた半分よりは近くならない（鋭く折り返していても成り立つ）
-            let floor = |k: usize| (off[k] + off[k + 1] - (row[k + 1].0 - row[k].0)) / 2.0;
-            let likely = (0..PARTS).min_by(|&j, &k| floor(j).total_cmp(&floor(k)));
-            for k in likely.into_iter().chain(0..PARTS) {
-                if floor(k) >= best {
+        let look = |own: Range<usize>| {
+            let first = own
+                .clone()
+                .min_by(|&i, &j| away(&boxes[i]).total_cmp(&away(&boxes[j])));
+            for i in first.into_iter().chain(own) {
+                if away(&boxes[i]) >= best * best {
                     continue;
                 }
-                let part = |k: usize| k as f64 / PARTS as f64;
-                let t = b.closest(p, part(k), part(k + 1));
-                let d = near(b.point(t));
-                if d < best {
-                    (best, found) = (d, (i, t));
+                let b = self.cubic(i);
+                let row = &self.0.table[i * PARTS..=(i + 1) * PARTS];
+                let off: [f64; PARTS + 1] = std::array::from_fn(|k| near(row[k].1));
+                // 区間のどの点も、両端までの距離の和から長さを引いた半分よりは近くならない（鋭く折り返していても成り立つ）
+                let floor = |k: usize| (off[k] + off[k + 1] - (row[k + 1].0 - row[k].0)) / 2.0;
+                let likely = (0..PARTS).min_by(|&j, &k| floor(j).total_cmp(&floor(k)));
+                for k in likely.into_iter().chain(0..PARTS) {
+                    if floor(k) >= best {
+                        continue;
+                    }
+                    let part = |k: usize| k as f64 / PARTS as f64;
+                    let t = b.closest(p, part(k), part(k + 1));
+                    let d = near(b.point(t));
+                    if d < best {
+                        (best, found) = (d, (i, t));
+                    }
                 }
             }
-        }
+            best
+        };
+        sift(self.0.crates.iter().map(|b| away(b).sqrt()), self.count(), look);
         found
     }
 

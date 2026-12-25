@@ -7,9 +7,11 @@
 //! いつも断面に平行になり、「縦の線が縁を横切る所」が、縁と平面の交点として確かに求まる。
 
 use std::f64::consts::TAU;
+use std::ops::Range;
 use std::sync::Arc;
 
 use super::across::{Across, Level, Shares};
+use super::blocks::{around, blocks, sift};
 use super::bspline::{self, Grid};
 use super::curve::on_curve;
 use super::fit;
@@ -67,6 +69,8 @@ struct Inner {
     net: Vec<(f64, Vec<P3>)>,
     /// `net` を断面の座標で見たものと、次の高さとの間をまっすぐ結んだときの離れの上限
     rows: Vec<(Vec<P2>, f64)>,
+    /// 高さの区間ごとの、束ねた列を囲む箱（断面の座標）と、束の中の `sags` の最大
+    cells: Vec<Vec<(Bounds, f64)>>,
     /// 網の目の中で、面が網の点の囲む箱から出る長さの上限
     bulge: f64,
     /// 法線の向きに測った、2 階の微分の大きさの上限 [zz, xx, zx]
@@ -160,6 +164,7 @@ impl Lofted {
             table,
             net: vec![],
             rows: vec![],
+            cells: vec![],
             bulge: 0.0,
             bends: [0.0; 3],
             bounds: Bounds::EMPTY,
@@ -318,8 +323,7 @@ impl Lofted {
                 let mut cell = Bounds::EMPTY;
                 rows.iter()
                     .for_each(|r| r.1[k..k + 2].iter().for_each(|&p| cell.include(p)));
-                let gap = |i: usize| (cell.lo[i] - center[i]).max(center[i] - cell.hi[i]).max(0.0);
-                if norm([gap(0), gap(1), gap(2)]) > reach + self.0.bulge {
+                if cell.away(center) > reach + self.0.bulge {
                     continue;
                 }
                 let own = [
@@ -467,6 +471,19 @@ impl Inner {
             // 測るのは目の真ん中だけなので、余裕を見る
             self.rows[row].1 = 2.0 * lift * (w[1] - w[0]).powi(2) / 8.0;
         }
+        let flat: Vec<Vec<P3>> = self
+            .rows
+            .iter()
+            .map(|r| r.0.iter().map(|&[x, y]| [x, y, 0.0]).collect())
+            .collect();
+        let cell = |w: &[Vec<P3>]| {
+            let of = |lines: Range<usize>| {
+                let sag = self.sags[lines.clone()].iter().copied().fold(0.0, f64::max);
+                (around(&[&w[0], &w[1]], &lines), sag)
+            };
+            blocks(columns).map(of).collect()
+        };
+        self.cells = flat.windows(2).map(cell).collect();
         let tallest = zs.windows(2).map(|w| w[1] - w[0]).fold(0.0, f64::max);
         let wide = 1.0 / columns as f64;
         let sum = full[0] * tallest * tallest + full[1] * wide * wide + 2.0 * full[2] * tallest * wide;
@@ -586,27 +603,37 @@ impl Inner {
         let s = (z - self.net[row].0) / (self.net[row + 1].0 - self.net[row].0);
         let ((below, drift), (above, _)) = (&self.rows[row], &self.rows[row + 1]);
         let is_between = (0.0..=1.0).contains(&s);
-        let points: Vec<P2> = match is_between {
-            true => below
-                .iter()
-                .zip(above)
-                .map(|(&a, &b)| along2(a, sub2(b, a), s))
-                .collect(),
-            false => (0..=columns)
-                .map(|k| self.jets(k as f64 / columns as f64, cut).at)
-                .collect(),
-        };
         let drift = if is_between { *drift } else { 0.0 };
-        // 弦までの距離から、曲線までの距離の下限と上限が分かる。いちばん近くなり得る区間だけを詳しく見る
-        let gap = |k: usize| {
-            let (a, d) = (points[k], sub2(points[k + 1], points[k]));
-            let s = (dot2(sub2(p, a), d) / dot2(d, d).max(1e-300)).clamp(0.0, 1.0);
-            (distance2(along2(a, d, s), p), self.sags[k] * total + drift, s)
+        let point = |k: usize| match is_between {
+            true => along2(below[k], sub2(above[k], below[k]), s),
+            false => self.jets(k as f64 / columns as f64, cut).at,
         };
-        let gaps: Vec<(f64, f64, f64)> = (0..columns).map(gap).collect();
-        let most = gaps.iter().map(|g| g.0 + g.1).fold(f64::INFINITY, f64::min);
+        // 弦までの距離から、曲線までの距離の下限と上限が分かる。いちばん近くなり得る区間だけを詳しく見る
+        let mut gaps: Vec<(usize, f64, f64, f64)> = Vec::new();
+        let mut most = f64::INFINITY;
+        let look = |lines: Range<usize>| {
+            let mut a = point(lines.start);
+            for k in lines {
+                let b = point(k + 1);
+                let d = sub2(b, a);
+                let s = (dot2(sub2(p, a), d) / dot2(d, d).max(1e-300)).clamp(0.0, 1.0);
+                let (off, sag) = (distance2(along2(a, d, s), p), self.sags[k] * total + drift);
+                gaps.push((k, off, sag, s));
+                most = most.min(off + sag);
+                a = b;
+            }
+            most
+        };
+        // 端の先では、切り口が箱から出ていく
+        let away = |(cell, sag): &(Bounds, f64)| match is_between {
+            true => cell.away([p[0], p[1], 0.0]) - sag * total - drift,
+            false => 0.0,
+        };
+        sift(self.cells[row].iter().map(away), columns, look);
+        // 同じ近さの所が 2 つあるときの答えが、見た順によらないように
+        gaps.sort_unstable_by_key(|g| g.0);
         let mut best = (f64::INFINITY, 0.0);
-        for (k, &(off, sag, s)) in gaps.iter().enumerate() {
+        for &(k, off, sag, s) in &gaps {
             if off - sag > most.min(best.0) + 1e-12 {
                 continue;
             }

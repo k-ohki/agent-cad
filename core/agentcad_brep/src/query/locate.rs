@@ -4,7 +4,9 @@
 //! 数え始めが決まらないので、最初に当たった縁のどちら側にいるかで決める。立体の中かどうかは、
 //! 半直線を飛ばして最初に当たった面の表裏で決める。どちらも、曲面の種類を知らずに書ける。
 
+use std::cell::RefCell;
 use std::f64::consts::TAU;
+use std::rc::Rc;
 
 use super::unroll::difference;
 use crate::error::{Error, Result};
@@ -18,7 +20,12 @@ pub struct Span<'a> {
     pub curve: &'a Curve,
     pub range: (f64, f64),
     pub ends: [P3; 2],
+    /// 直前に聞かれた向きと、折り返す所。平面やロフトの面では縦の線の向きがどこでも同じなので、点をいくつ調べても 1 回で済む
+    turned: RefCell<Option<(P3, Turns)>>,
 }
+
+/// 折り返す所の、パラメータと点（進む順）。
+type Turns = Rc<[(f64, P3)]>;
 
 /// 高さの表を作るときの、縁の分け方。
 const STEPS: usize = 32;
@@ -32,6 +39,15 @@ pub struct Hit {
 }
 
 impl<'a> Span<'a> {
+    pub fn new(curve: &'a Curve, range: (f64, f64), ends: [P3; 2]) -> Span<'a> {
+        Span {
+            curve,
+            range,
+            ends,
+            turned: RefCell::new(None),
+        }
+    }
+
     pub fn point(&self, s: f64) -> P3 {
         self.curve.point(self.range.0 + (self.range.1 - self.range.0) * s)
     }
@@ -87,11 +103,7 @@ impl<'a> Span<'a> {
                     false => from,
                 }
             };
-            Span {
-                curve: self.curve,
-                range: (t(clear(a, p)), t(clear(b, q))),
-                ends: [p, q],
-            }
+            Span::new(self.curve, (t(clear(a, p)), t(clear(b, q))), [p, q])
         };
         stops.windows(2).map(part).collect()
     }
@@ -138,13 +150,16 @@ impl<'a> Span<'a> {
         for k in 0..3 {
             let mut axis = [0.0; 3];
             axis[k] = 1.0;
-            self.turns(axis).for_each(|t| out.include(self.curve.point(t)));
+            self.turns(axis).iter().for_each(|t| out.include(t.1));
         }
         out
     }
 
-    /// n の向きに測って折り返す所のうち、範囲の中のもの（進む順）。
-    fn turns(&self, n: P3) -> impl Iterator<Item = f64> + '_ {
+    /// n の向きに測って折り返す所のうち、範囲の中のもの。
+    fn turns(&self, n: P3) -> Turns {
+        if let Some((_, turns)) = self.turned.borrow().as_ref().filter(|t| t.0 == n) {
+            return turns.clone();
+        }
         let (length, sign) = (
             (self.range.1 - self.range.0).abs(),
             (self.range.1 - self.range.0).signum(),
@@ -155,7 +170,10 @@ impl<'a> Span<'a> {
             .filter(|&a| a > 0.0 && a < length)
             .collect();
         at.sort_by(f64::total_cmp);
-        at.into_iter().map(move |a| self.range.0 + sign * a)
+        let at = at.into_iter().map(|a| self.range.0 + sign * a);
+        let turns: Turns = at.map(|t| (t, self.curve.point(t))).collect();
+        *self.turned.borrow_mut() = Some((n, turns.clone()));
+        turns
     }
 
     /// 等間隔に [`STEPS`] に分けた所の高さ。[`Span::levels`] に渡す。
@@ -200,8 +218,8 @@ impl<'a> Span<'a> {
         if self.curve.is_beside(p, right) {
             return;
         }
-        let turns = self.turns(right).map(|t| (t, self.curve.point(t)));
-        let stops = turns.map(|(t, q)| {
+        let turns = self.turns(right);
+        let stops = turns.iter().map(|&(t, q)| {
             corners.push(q);
             (t, side(q), is_pole(q))
         });

@@ -113,23 +113,15 @@ impl Body {
     /// エッジを、縁の一部として。
     pub fn span(&self, id: EdgeId) -> Span<'_> {
         let e = self.edge(id);
-        Span {
-            curve: &e.curve,
-            range: e.range,
-            ends: e.ends.map(|v| self.vertex(v)),
-        }
+        Span::new(&e.curve, e.range, e.ends.map(|v| self.vertex(v)))
     }
 
     /// 輪がエッジを使う向きにそろえた、縁の一部。
     pub fn run(&self, c: Coedge) -> Span<'_> {
-        let Span { curve, range, ends } = self.span(c.edge);
+        let own = self.span(c.edge);
         match c.forward {
-            true => Span { curve, range, ends },
-            false => Span {
-                curve,
-                range: (range.1, range.0),
-                ends: [ends[1], ends[0]],
-            },
+            true => own,
+            false => Span::new(own.curve, (own.range.1, own.range.0), [own.ends[1], own.ends[0]]),
         }
     }
 
