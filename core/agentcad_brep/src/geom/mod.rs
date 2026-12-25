@@ -8,6 +8,7 @@
 mod across;
 mod beside;
 pub mod bspline;
+mod canal;
 mod chain;
 mod coaxial;
 mod cone;
@@ -23,6 +24,7 @@ pub mod mitre;
 pub mod nurbs;
 mod plane;
 mod polynomial;
+mod rail;
 mod revolved;
 mod saddle;
 pub mod section;
@@ -31,10 +33,12 @@ mod spline;
 pub mod strand;
 mod torus;
 mod traced;
+mod track;
 mod tube;
 mod weave;
 
 pub use across::Across;
+pub use canal::Canal;
 pub use chain::Chain;
 pub use cone::Cone;
 pub(crate) use curve::wrap;
@@ -47,12 +51,14 @@ pub use lofted::Lofted;
 pub use mitre::Mitre;
 pub use nurbs::Nurbs;
 pub use plane::Plane;
+pub use rail::Rail;
 pub use revolved::Revolved;
 pub use saddle::Saddle;
 pub use sphere::Sphere;
 pub use spline::Spline;
 pub use torus::Torus;
 pub use traced::Traced;
+pub use track::Track;
 pub use tube::Tube;
 
 use crate::error::{Error, Result};
@@ -80,6 +86,22 @@ pub trait Form {
     /// 高さと法線を一度に。どちらも同じ最短点から決まる曲面では、探すのが 1 回で済む。
     fn near(&self, p: P3) -> (f64, P3) {
         (self.height(p), self.normal(p))
+    }
+
+    /// 点 p が速さ `d` で動くときの、法線の変わり方。p は曲面から離れていてもよい（離れた分だけずらした面での値になる）。
+    ///
+    /// 式の無い曲面では、進む向きの前後の法線の差から求める。
+    fn swinging(&self, p: P3, d: P3) -> P3 {
+        const STEP: f64 = 2e-3;
+        let speed = norm(d);
+        if speed == 0.0 {
+            return [0.0; 3];
+        }
+        let apart = |k: f64| {
+            let at = |k: f64| self.normal(along(p, d, k * STEP / speed));
+            sub(at(k), at(-k))
+        };
+        scale(sub(scale(apart(1.0), 8.0), apart(2.0)), speed / (12.0 * STEP))
     }
 
     /// 点のある区画の番号。区画の境目では、曲がり方が急に変わる（スプラインの、ベジェのつなぎ目）。
@@ -193,6 +215,12 @@ pub trait Form {
     fn describe(&self) -> String;
 }
 
+/// 向き `v` の点が `d` の速さで動くときの、単位ベクトル v/|v| の変わり方。
+fn swing(v: P3, d: P3) -> P3 {
+    let (far, out) = (norm(v), unit(v));
+    scale(along(d, out, -dot(d, out)), 1.0 / far)
+}
+
 /// 中立面で半径 `radius`、中立面から 1 進むごとに半径が `rate` 増える、軸のまわりの面。`axis` は中立面の上の点と、その法線。
 fn leaning(axis: &Frame, radius: f64, rate: f64) -> Result<Surface> {
     if radius < TOLERANCE {
@@ -241,6 +269,7 @@ pub enum Surface {
     Revolved(Revolved),
     Lofted(Lofted),
     Tube(Tube),
+    Canal(Canal),
     /// ほかのソフトから来た、一般の B スプライン
     Nurbs(Nurbs),
 }
@@ -254,7 +283,7 @@ macro_rules! kinds {
         }
     )*};
 }
-kinds!(Plane, Cylinder, Cone, Sphere, Torus, Extruded, Revolved, Nurbs);
+kinds!(Plane, Cylinder, Cone, Sphere, Torus, Extruded, Revolved, Canal, Nurbs);
 
 impl std::ops::Deref for Surface {
     type Target = dyn Form;
@@ -270,6 +299,7 @@ impl std::ops::Deref for Surface {
             Surface::Revolved(s) => s,
             Surface::Lofted(s) => s,
             Surface::Tube(s) => s,
+            Surface::Canal(s) => s,
             Surface::Nurbs(s) => s,
         }
     }

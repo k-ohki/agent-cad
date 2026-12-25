@@ -4,7 +4,7 @@ use std::f64::consts::TAU;
 
 use super::curve::{on_curve, polished};
 use super::polynomial::roots;
-use super::{fan, leaning, upright, Crossings, Curve, Form, Surface};
+use super::{fan, leaning, swing, upright, Crossings, Curve, Form, Surface};
 use crate::error::Result;
 use crate::math::*;
 
@@ -42,6 +42,12 @@ impl Form for Cone {
             along(self.radial(p), self.frame.z, -self.slope),
             1.0 / self.slant(),
         )
+    }
+
+    fn swinging(&self, p: P3, d: P3) -> P3 {
+        let flat = |v: P3| along(v, self.frame.z, -dot(v, self.frame.z));
+        let out = swing(flat(sub(p, self.frame.origin)), flat(d));
+        scale(out, 1.0 / self.slant())
     }
 
     fn rightward(&self, p: P3) -> P3 {

@@ -58,6 +58,18 @@ impl Form for Extruded {
         (dot2(sub2([x, y], spot.at), out), self.lifted(out))
     }
 
+    fn swinging(&self, p: P3, d: P3) -> P3 {
+        let [x, y, _] = self.frame.local(p);
+        let spot = self.chain.nearest([x, y]);
+        // 端の先は、まっすぐ続く
+        if !self.chain.is_closed() && !(0.0..=self.chain.length()).contains(&spot.s) {
+            return [0.0; 3];
+        }
+        let (ahead, bend) = (self.lifted(spot.along), self.chain.curvature(spot.x));
+        let off = dot2(sub2([x, y], spot.at), right_of(spot.along));
+        scale(ahead, bend * dot(d, ahead) / (1.0 + bend * off))
+    }
+
     fn piece(&self, p: P3) -> usize {
         let [x, y, _] = self.frame.local(p);
         self.chain.number([x, y])

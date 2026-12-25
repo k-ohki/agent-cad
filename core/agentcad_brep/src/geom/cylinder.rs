@@ -3,7 +3,7 @@
 use std::f64::consts::TAU;
 
 use super::curve::on_curve;
-use super::{fan, leaning, upright, Crossings, Curve, Form, Surface};
+use super::{fan, leaning, swing, upright, Crossings, Curve, Form, Surface};
 use crate::error::Result;
 use crate::math::*;
 
@@ -28,6 +28,10 @@ impl Form for Cylinder {
 
     fn normal(&self, p: P3) -> P3 {
         unit(self.flat(sub(p, self.frame.origin)))
+    }
+
+    fn swinging(&self, p: P3, d: P3) -> P3 {
+        swing(self.flat(sub(p, self.frame.origin)), self.flat(d))
     }
 
     fn rightward(&self, p: P3) -> P3 {

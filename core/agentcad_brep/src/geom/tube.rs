@@ -8,7 +8,7 @@
 use std::f64::consts::TAU;
 
 use super::bspline::Grid;
-use super::curve::{on_curve, valley, wrap};
+use super::curve::{on_curve, on_line, wrap};
 use super::fit;
 use super::{Chain, Crossings, Curve, Form, Spline, Surface};
 use crate::error::{Error, Result};
@@ -127,47 +127,6 @@ impl Tube {
             |_, p| self.height(p),
         )
     }
-
-    /// 直線の上で、高さが 0 になる所。
-    ///
-    /// 高さは、点が動いた長さより大きくは変わらない。両端の高さの和が区間より長ければ、その間に零点は無い。
-    fn on_line(&self, origin: P3, direction: P3) -> Vec<f64> {
-        let height = |t: f64| self.height(along(origin, direction, t));
-        let Some(bounds) = self.bounds() else {
-            return vec![];
-        };
-        let (center, reach) = (
-            scale(add(bounds.lo, bounds.hi), 0.5),
-            distance(bounds.lo, bounds.hi) / 2.0,
-        );
-        let foot = dot(sub(center, origin), direction);
-        if distance(along(origin, direction, foot), center) > reach {
-            return vec![];
-        }
-        let (from, to) = (foot - reach, foot + reach);
-        let mut out = Vec::new();
-        let mut left = vec![((from, height(from)), (to, height(to)))];
-        while let Some((a, b)) = left.pop() {
-            let width = b.0 - a.0;
-            let is_same_side = (a.1 > 0.0) == (b.1 > 0.0);
-            if is_same_side && a.1.abs() + b.1.abs() > width + TOLERANCE {
-                continue;
-            }
-            if width > 0.05 * self.radius {
-                let t = (a.0 + b.0) / 2.0;
-                let middle = (t, height(t));
-                left.extend([(middle, b), (a, middle)]);
-            } else if is_same_side {
-                out.extend(valley(&height, a.0, b.0, a.1 > 0.0));
-            } else {
-                out.push(bisect(height, a.0, b.0, b.1 > 0.0));
-            }
-        }
-        out.retain(|&t| height(t).abs() < TOLERANCE);
-        out.sort_by(f64::total_cmp);
-        out.dedup_by(|a, b| (*a - *b).abs() < TOLERANCE * 1e-2);
-        out
-    }
 }
 
 impl Form for Tube {
@@ -259,7 +218,7 @@ impl Form for Tube {
 
     fn crossings(&self, curve: &Curve) -> Crossings {
         match curve {
-            &Curve::Line { origin, direction } => Crossings::At(self.on_line(origin, direction)),
+            &Curve::Line { origin, direction } => on_line(self, 0.05 * self.radius, origin, direction),
             _ => on_curve(self, curve),
         }
     }

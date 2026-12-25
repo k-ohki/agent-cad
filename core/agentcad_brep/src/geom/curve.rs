@@ -6,7 +6,7 @@ use std::f64::consts::{PI, TAU};
 
 use super::extruded::Extruded;
 use super::saddle::Saddle;
-use super::{Crossings, Form, Free, Iso, Mitre, Plane, Spline, Surface, Traced};
+use super::{Crossings, Form, Free, Iso, Mitre, Plane, Rail, Spline, Surface, Traced};
 use crate::math::*;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -23,6 +23,8 @@ pub enum Curve {
     Mitre(Box<Mitre>),
     /// 2 つの曲面の、式の無い交線
     Traced(Box<Traced>),
+    /// 管に沿った線（丸みが壁に触れる線）
+    Rail(Box<Rail>),
     /// ロフトの側面の、切り口か、断面の角をつなぐ縁
     Iso(Box<Iso>),
     /// ほかのソフトから来た、空間の B スプライン
@@ -50,6 +52,7 @@ impl Curve {
             Curve::Spline(s) => s.point(t),
             Curve::Traced(s) => s.point(t),
             Curve::Iso(s) => s.point(t),
+            Curve::Rail(s) => s.passing(t).0,
             Curve::Free(s) => s.passing(t).0,
         }
     }
@@ -59,6 +62,7 @@ impl Curve {
     pub fn passing(&self, t: f64) -> (P3, P3) {
         match self {
             Curve::Traced(s) => s.passing(t),
+            Curve::Rail(s) => s.passing(t),
             Curve::Free(s) => s.passing(t),
             _ => (self.point(t), self.velocity(t)),
         }
@@ -73,6 +77,7 @@ impl Curve {
             Curve::Spline(s) => s.velocity(t),
             Curve::Traced(s) => s.velocity(t),
             Curve::Iso(s) => s.velocity(t),
+            Curve::Rail(s) => s.passing(t).1,
             Curve::Free(s) => s.passing(t).1,
         }
     }
@@ -83,6 +88,7 @@ impl Curve {
             Line { .. } => false,
             Curve::Traced(s) => s.is_closed(),
             Curve::Iso(s) => s.is_closed(),
+            Curve::Rail(s) => s.is_closed(),
             Curve::Free(s) => s.is_closed(),
             Curve::Spline(s) => s.chain.is_closed(),
             _ => true,
@@ -107,6 +113,7 @@ impl Curve {
             Curve::Spline(s) => s.parameter(p),
             Curve::Traced(s) => s.parameter(p),
             Curve::Iso(s) => s.parameter(p),
+            Curve::Rail(s) => s.parameter(p),
             Curve::Free(s) => s.parameter(p),
         }
     }
@@ -126,7 +133,7 @@ impl Curve {
                 roots_through(&s.nodes(), known, s.is_closed(), |t| dot(unit(s.velocity(t)), n))
             }
             Curve::Iso(s) if s.is_steady(n) => vec![],
-            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Iso(_) | Curve::Free(_) => {
+            Curve::Saddle(_) | Curve::Mitre(_) | Curve::Iso(_) | Curve::Rail(_) | Curve::Free(_) => {
                 self.roots(|t| dot(self.velocity(t), n))
             }
         }
@@ -164,6 +171,7 @@ impl Curve {
             | Curve::Traced(_)
             | Curve::Spline(_)
             | Curve::Iso(_)
+            | Curve::Rail(_)
             | Curve::Free(_) => {
                 // 節の所では速さがわずかに変わるので、節をまたがない所で測る
                 let stops = self.stops();
@@ -186,6 +194,7 @@ impl Curve {
             Curve::Traced(s) => s.stops().collect(),
             Curve::Spline(s) => s.stops(),
             Curve::Iso(s) => s.stops(),
+            Curve::Rail(s) => s.stops(),
             Curve::Free(s) => s.stops(),
         }
     }
@@ -216,6 +225,11 @@ impl Curve {
                 roots_through(&at, value, s.chain.is_closed(), f)
             }
             Curve::Iso(s) => {
+                let at = open_or_around(s.stops(), s.is_closed());
+                let value = at.iter().map(|&t| f(t)).collect();
+                roots_through(&at, value, s.is_closed(), f)
+            }
+            Curve::Rail(s) => {
                 let at = open_or_around(s.stops(), s.is_closed());
                 let value = at.iter().map(|&t| f(t)).collect();
                 roots_through(&at, value, s.is_closed(), f)
@@ -307,17 +321,27 @@ impl Curve {
                 .map(|t| other.point(t))
                 .collect()
         };
+        // 1 つの曲面の上の線 `own` では、曲面を通る点か、相手も同じ曲面の上なら、線からの外れ（`aside`）が 0 の点が候補
+        let on_face = |own: &Curve, face: &dyn Form, aside: &dyn Fn(P3) -> f64, other: &Curve| {
+            let at = match (face.crossings(other), other) {
+                (Crossings::At(at), _) => at,
+                // 直線には果てが無く、零点を探す範囲が決まらない。直線を含んで面に立つ平面で、線のほうを切る
+                (Crossings::Within, Line { origin, direction }) => {
+                    return cut(own, *origin, unit(cross(*direction, face.normal(*origin))));
+                }
+                (Crossings::Within, _) => other.roots(|t| aside(other.point(t))),
+            };
+            at.into_iter().map(|t| other.point(t)).collect()
+        };
         let mut at: Vec<P3> = match (self, other) {
             (Curve::Free(s), other) | (other, Curve::Free(s)) => close_to(s, other),
             (Curve::Traced(s), other) | (other, Curve::Traced(s)) => through(s.surfaces(), other),
             (Curve::Mitre(s), other) | (other, Curve::Mitre(s)) => through(s.surfaces(), other),
-            (Curve::Iso(s), other) | (other, Curve::Iso(s)) => {
-                let at = match s.surface().crossings(other) {
-                    Crossings::At(at) => at,
-                    // 同じ面の上の線どうし
-                    Crossings::Within => other.roots(|t| s.aside(other.point(t))),
-                };
-                at.into_iter().map(|t| other.point(t)).collect()
+            (own @ Curve::Iso(s), other) | (other, own @ Curve::Iso(s)) => {
+                on_face(own, s.surface(), &|p| s.aside(p), other)
+            }
+            (own @ Curve::Rail(s), other) | (other, own @ Curve::Rail(s)) => {
+                on_face(own, &*s.surface(), &|p| s.aside(p), other)
             }
             (Curve::Spline(a), Curve::Spline(b)) => a.meets(b),
             (Curve::Spline(s), other @ Line { origin, direction })
@@ -412,6 +436,7 @@ impl Curve {
             Curve::Spline(s) => s.describe(),
             Curve::Traced(s) => s.describe(),
             Curve::Iso(s) => s.describe(),
+            Curve::Rail(s) => s.describe(),
             Curve::Free(s) => s.describe(),
         }
     }
@@ -464,6 +489,47 @@ pub fn on_curve(surface: &dyn Form, curve: &Curve) -> Crossings {
             Crossings::At(at)
         }
     }
+}
+
+/// 直線が、箱に収まる曲面を通る所。零点を分けるときの細かさは `finest` まで。
+///
+/// 高さは、点が動いた長さより大きくは変わらない。両端の高さの和が区間より長ければ、その間に零点は無い。
+pub fn on_line(surface: &dyn Form, finest: f64, origin: P3, direction: P3) -> Crossings {
+    let height = |t: f64| surface.height(along(origin, direction, t));
+    let Some(bounds) = surface.bounds() else {
+        return Crossings::At(vec![]);
+    };
+    let (center, reach) = (
+        scale(add(bounds.lo, bounds.hi), 0.5),
+        distance(bounds.lo, bounds.hi) / 2.0,
+    );
+    let foot = dot(sub(center, origin), direction);
+    if distance(along(origin, direction, foot), center) > reach {
+        return Crossings::At(vec![]);
+    }
+    let (from, to) = (foot - reach, foot + reach);
+    let mut out = Vec::new();
+    let mut left = vec![((from, height(from)), (to, height(to)))];
+    while let Some((a, b)) = left.pop() {
+        let width = b.0 - a.0;
+        let is_same_side = (a.1 > 0.0) == (b.1 > 0.0);
+        if is_same_side && a.1.abs() + b.1.abs() > width + TOLERANCE {
+            continue;
+        }
+        if width > finest {
+            let t = (a.0 + b.0) / 2.0;
+            let middle = (t, height(t));
+            left.extend([(middle, b), (a, middle)]);
+        } else if is_same_side {
+            out.extend(valley(&height, a.0, b.0, a.1 > 0.0));
+        } else {
+            out.push(bisect(height, a.0, b.0, b.1 > 0.0));
+        }
+    }
+    out.retain(|&t| height(t).abs() < TOLERANCE);
+    out.sort_by(f64::total_cmp);
+    out.dedup_by(|a, b| (*a - *b).abs() < TOLERANCE * 1e-2);
+    Crossings::At(out)
 }
 
 /// 桁落ちで少しずれた零点を、本当の関数で仕上げる。

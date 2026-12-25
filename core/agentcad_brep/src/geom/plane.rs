@@ -18,6 +18,10 @@ impl Form for Plane {
         self.0.z
     }
 
+    fn swinging(&self, _: P3, _: P3) -> P3 {
+        [0.0; 3]
+    }
+
     fn rightward(&self, _: P3) -> P3 {
         self.0.x
     }

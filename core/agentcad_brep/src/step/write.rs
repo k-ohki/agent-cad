@@ -272,6 +272,16 @@ fn facing(rim: &[Span], center: P3) -> Frame {
     Frame::new(center, x, cross(z, x))
 }
 
+/// 管のまわりの一部だけを使う面の、縁より少し広い角度の範囲。
+fn reach(rim: &[Span], shape: &Surface) -> [f64; 2] {
+    let own = rim
+        .iter()
+        .flat_map(|r| (0..=8).map(move |k| r.point(f64::from(k) / 8.0)));
+    let most = own.map(|p| shape.uv(p)[1].abs()).fold(0.0, f64::max);
+    let most = (most + 0.1).min(3.0);
+    [-most, most]
+}
+
 /// 曲面。法線の向きも、このカーネルのものとそろえる。`rim` は面の縁、`start` は 1 周する面の継ぎ目の位置。
 fn surface(out: &mut Sheet, shape: &Surface, rim: &[Span], start: f64) -> Result<Id> {
     let revolved = |out: &mut Sheet, curve: Id, f: &Frame| {
@@ -356,15 +366,11 @@ fn surface(out: &mut Sheet, shape: &Surface, rim: &[Span], start: f64) -> Result
             grid(out, &faced(s.grid(from.unwrap_or(0.0))?, shape))
         }
         Surface::Nurbs(s) => grid(out, s.grid()),
+        Surface::Canal(s) => grid(out, &faced(s.grid(start, reach(rim, shape))?, shape)),
         Surface::Tube(s) => {
-            let own = rim
-                .iter()
-                .flat_map(|r| (0..=8).map(move |k| r.point(f64::from(k) / 8.0)));
-            let reach = own.map(|p| shape.uv(p)[1].abs()).fold(0.0, f64::max);
-            let reach = (reach + 0.1).min(3.0);
             let around = match s.is_whole {
                 true => [start, start + TAU],
-                false => [-reach, reach],
+                false => reach(rim, shape),
             };
             grid(out, &faced(s.grid(around)?, shape))
         }

@@ -7,7 +7,7 @@ use std::f64::consts::TAU;
 
 use super::curve::{on_curve, polished};
 use super::polynomial::roots;
-use super::{fan, Crossings, Curve, Form, Surface};
+use super::{fan, swing, Crossings, Curve, Form, Surface};
 use crate::error::Result;
 use crate::math::*;
 
@@ -67,6 +67,14 @@ impl Form for Torus {
         let [out, up] = self.across(p);
         let r = out.hypot(up);
         along(scale(self.radial(p), out / r), self.frame.z, up / r)
+    }
+
+    fn swinging(&self, p: P3, d: P3) -> P3 {
+        let flat = |v: P3| along(v, self.frame.z, -dot(v, self.frame.z));
+        let from = sub(p, self.frame.origin);
+        // 管の中心も、軸のまわりに動く
+        let off = along(from, self.radial(p), -self.major);
+        swing(off, along(d, swing(flat(from), flat(d)), -self.major))
     }
 
     fn rightward(&self, p: P3) -> P3 {

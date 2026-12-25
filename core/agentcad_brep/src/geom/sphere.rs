@@ -5,7 +5,7 @@
 use std::f64::consts::{FRAC_PI_2, TAU};
 
 use super::curve::{on_curve, solve_wave};
-use super::{fan, Crossings, Curve, Form, Surface};
+use super::{fan, swing, Crossings, Curve, Form, Surface};
 use crate::error::Result;
 use crate::math::*;
 
@@ -42,6 +42,10 @@ impl Form for Sphere {
 
     fn normal(&self, p: P3) -> P3 {
         unit(sub(p, self.center()))
+    }
+
+    fn swinging(&self, p: P3, d: P3) -> P3 {
+        swing(sub(p, self.center()), d)
     }
 
     fn rightward(&self, p: P3) -> P3 {

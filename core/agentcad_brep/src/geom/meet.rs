@@ -4,8 +4,8 @@
 
 use super::traced::trace;
 use super::{
-    coaxial, Cone, Crossings, Curve, Cylinder, Extruded, Form, Lofted, Plane, Revolved, Saddle, Spline,
-    Surface, Torus, Tube,
+    coaxial, Canal, Cone, Crossings, Curve, Cylinder, Extruded, Form, Lofted, Plane, Rail, Revolved, Saddle,
+    Spline, Surface, Torus, Tube,
 };
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -72,6 +72,8 @@ pub fn known(a: &Surface, b: &Surface, near: Near) -> Result<Option<Meet>> {
     }
     let curves = match (a, b) {
         (Surface::Tube(p), Surface::Tube(q)) if p == q => return Ok(Some(Same { aligned: true })),
+        (Surface::Canal(p), Surface::Canal(q)) if p == q => return Ok(Some(Same { aligned: true })),
+        (Surface::Canal(c), wall) | (wall, Surface::Canal(c)) => along_own_wall(c, wall, near),
         (Surface::Plane(p), Surface::Tube(t)) | (Surface::Tube(t), Surface::Plane(p)) => {
             plane_along_tube(p, t, near)?
         }
@@ -219,6 +221,12 @@ fn plane_and_extruded(plane: &Plane, wall: &Extruded, near: Near) -> Result<Vec<
         [x, y]
     });
     Ok(vec![Curve::Spline(Box::new(Spline { plane: on, chain }))])
+}
+
+/// 管が沿っている壁。線に沿って接するので、交線としては追えない。ほかの面では `None`。
+fn along_own_wall(canal: &Canal, wall: &Surface, near: Near) -> Option<Vec<Curve>> {
+    let side = (0..2).find(|&k| canal.touches(k) && same(&canal.track().walls()[k], wall, near).is_some())?;
+    Some(vec![Curve::Rail(Box::new(Rail::contact(canal.track(), side)))])
 }
 
 /// 通り道の平面に平行な平面。ほかの平面では `None`。
