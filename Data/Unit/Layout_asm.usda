@@ -1,0 +1,196 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/2"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/2\",\"seq\":0,\"variables\":{},\"components\":{\"CornerShell<1>\":{\"id\":\"CornerShell<1>\",\"source\":\"./CornerShell.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerFinish<1>\":{\"id\":\"CornerFinish<1>\",\"source\":\"./CornerFinish.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerWindows<1>\":{\"id\":\"CornerWindows<1>\",\"source\":\"./CornerWindows.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerDoors<1>\":{\"id\":\"CornerDoors<1>\",\"source\":\"./CornerDoors.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerKitchen<1>\":{\"id\":\"CornerKitchen<1>\",\"source\":\"./CornerKitchen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerWet<1>\":{\"id\":\"CornerWet<1>\",\"source\":\"./CornerWet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerJapanese<1>\":{\"id\":\"CornerJapanese<1>\",\"source\":\"./CornerJapanese.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerBedrooms<1>\":{\"id\":\"CornerBedrooms<1>\",\"source\":\"./CornerBedrooms.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ラグ<1>\":{\"id\":\"ラグ<1>\",\"source\":\"./CornerRug.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"ソファ<1>\":{\"id\":\"ソファ<1>\",\"source\":\"./CornerSofa.usda\",\"position\":[-1410.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"ローテーブル<1>\":{\"id\":\"ローテーブル<1>\",\"source\":\"./CornerLowTable.usda\",\"position\":[-1700.0,0.0,500.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"テレビ台<1>\":{\"id\":\"テレビ台<1>\",\"source\":\"./CornerTvStand.usda\",\"position\":[-5975.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"テレビ<1>\":{\"id\":\"テレビ<1>\",\"source\":\"./CornerTv.usda\",\"position\":[-5620.0,-415.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"食卓<1>\":{\"id\":\"食卓<1>\",\"source\":\"./CornerDiningTable.usda\",\"position\":[-500.0,0.0,500.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<1>\":{\"id\":\"椅子<1>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[1820.0,0.0,-1820.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<2>\":{\"id\":\"椅子<2>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[2310.0,0.0,-1820.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<3>\":{\"id\":\"椅子<3>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[1820.0,0.0,-2370.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<4>\":{\"id\":\"椅子<4>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[2310.0,0.0,-2370.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"花瓶<1>\":{\"id\":\"花瓶<1>\",\"source\":\"./CornerVase.usda\",\"position\":[1475.0,-730.0,-870.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"観葉植物<1>\":{\"id\":\"観葉植物<1>\",\"source\":\"./CornerPlant.usda\",\"position\":[2900.0,0.0,-1200.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false}},\"mates\":{}}"
+
+    def Xform "CornerShell_1" (
+        prepend references = @./CornerShell.usda@
+    )
+    {
+        custom string agentcad:component = "CornerShell<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerFinish_1" (
+        prepend references = @./CornerFinish.usda@
+    )
+    {
+        custom string agentcad:component = "CornerFinish<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerWindows_1" (
+        prepend references = @./CornerWindows.usda@
+    )
+    {
+        custom string agentcad:component = "CornerWindows<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerDoors_1" (
+        prepend references = @./CornerDoors.usda@
+    )
+    {
+        custom string agentcad:component = "CornerDoors<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerKitchen_1" (
+        prepend references = @./CornerKitchen.usda@
+    )
+    {
+        custom string agentcad:component = "CornerKitchen<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerWet_1" (
+        prepend references = @./CornerWet.usda@
+    )
+    {
+        custom string agentcad:component = "CornerWet<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerJapanese_1" (
+        prepend references = @./CornerJapanese.usda@
+    )
+    {
+        custom string agentcad:component = "CornerJapanese<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerBedrooms_1" (
+        prepend references = @./CornerBedrooms.usda@
+    )
+    {
+        custom string agentcad:component = "CornerBedrooms<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1" (
+        prepend references = @./CornerRug.usda@
+    )
+    {
+        custom string agentcad:component = "ラグ<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_2" (
+        prepend references = @./CornerSofa.usda@
+    )
+    {
+        custom string agentcad:component = "ソファ<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-1410, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_3" (
+        prepend references = @./CornerLowTable.usda@
+    )
+    {
+        custom string agentcad:component = "ローテーブル<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-1700, 0, 500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_4" (
+        prepend references = @./CornerTvStand.usda@
+    )
+    {
+        custom string agentcad:component = "テレビ台<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-5975, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_5" (
+        prepend references = @./CornerTv.usda@
+    )
+    {
+        custom string agentcad:component = "テレビ<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-5620, -415, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_6" (
+        prepend references = @./CornerDiningTable.usda@
+    )
+    {
+        custom string agentcad:component = "食卓<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-500, 0, 500, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_7" (
+        prepend references = @./CornerDiningChair.usda@
+    )
+    {
+        custom string agentcad:component = "椅子<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1820, 0, -1820, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_2" (
+        prepend references = @./CornerDiningChair.usda@
+    )
+    {
+        custom string agentcad:component = "椅子<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (2310, 0, -1820, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_3" (
+        prepend references = @./CornerDiningChair.usda@
+    )
+    {
+        custom string agentcad:component = "椅子<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1820, 0, -2370, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_4" (
+        prepend references = @./CornerDiningChair.usda@
+    )
+    {
+        custom string agentcad:component = "椅子<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (2310, 0, -2370, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_8" (
+        prepend references = @./CornerVase.usda@
+    )
+    {
+        custom string agentcad:component = "花瓶<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (1475, -730, -870, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "_1_9" (
+        prepend references = @./CornerPlant.usda@
+    )
+    {
+        custom string agentcad:component = "観葉植物<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (2900, 0, -1200, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

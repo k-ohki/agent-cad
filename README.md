@@ -253,6 +253,27 @@ At both ends of each floor, with windows and small balconies on the side as well
 </tr>
 </table>
 
+**Furnishing the four-bedroom unit (“Place”)**<br>
+Furniture and equipment can be laid out without any mates. Here eleven pieces, including a TV stand, a sofa, a dining table and chairs, were placed in the corner unit's living-dining room with just the mouse and the R key.
+
+<table>
+<tr>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="200" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): Just moved in. The near wall is cut away with the section view"></a><br>Just moved in. The near wall is cut away with the section view</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="200" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): The TV stand goes to the wall and snaps flush when it gets close"></a><br>The TV stand goes to the wall and snaps flush when it gets close</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="200" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): The dining table goes to the kitchen counter, with clearances shown in mm"></a><br>The dining table goes to the kitchen counter, with clearances shown in mm</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="200" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): Finished. The TV sits on its stand and the vase on the table"></a><br>Finished. The TV sits on its stand and the vase on the table</td>
+</tr>
+</table>
+
+To try it (the interface is in Japanese):
+
+1. Open `Data/Unit/Layout_asm.usda` with 「開く」 (Open). In 「断面表示」 (Section view), choose 「正面」 (Front), set 「距離」 (Distance) to -190 and press ✓ OK to cut away the near wall
+2. Press 「配置」 (Place) on the assembly tab and drag a piece of furniture. It follows the floor and the rug, sits on top of a stand or table, and snaps to walls and neighbouring furniture when close
+3. R turns a piece by 90°, and the rings turn it in 15° steps. The arrows move it along one axis. You can also type the position in the right-hand panel
+4. The brown numbers are the clearances to walls and neighbouring furniture, so you can check the width of a walkway as you go. Ctrl+Z undoes one move at a time
+
+Items resting on a piece do not follow it when it moves (join them with a 「ロック」 (Lock) mate and they move together). Use 「干渉チェック」 (Interference check) to find furniture that overlaps.
+
 **Two-stage planetary gear reducer with a servo motor**<br>
 Ratio 20, with involute teeth. The bearings and the inside of the motor are modeled too.
 

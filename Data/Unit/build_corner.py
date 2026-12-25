@@ -357,10 +357,16 @@ def wet(api, flip):
 
 
 # ------------------------------------------------------------ 家具
-def living(api, flip):
-    p = new_part(api, "Living", flip)
+SEATS = [(x, q) for x in (2180, 3370) for q in (1330, 2030)]  # 食卓の椅子の位置
+
+
+def rug(p):
+    """ラグ。"""
     p.box("ラグ", "rug", FL, FL + 14, R(4500, 330, 6500, 2130, 30))
-    # ソファ（東のテレビを向く）
+
+
+def sofa(p):
+    """ソファ（東のテレビを向く）。"""
     p.box("ソファの脚", "black", FL + 10, FL + 120, *[C(x, q, 18) for x in (4300, 5030) for q in (460, 1980)])
     p.soft("ソファの台", "sofa", 4230, 400, 5100, 2040, FL + 110, FL + 280, 50, 15)
     p.soft("ソファの背", "sofa", 4210, 400, 4430, 2040, FL + 270, FL + 700, 70, 60)
@@ -370,6 +376,10 @@ def living(api, flip):
         p.soft(f"座のクッション {i + 1}", "sofa", 4436, q, 5130, q + 640, FL + 270, FL + 420, 60, 40)
     p.soft("クッション 1", "cushion", 4440, 620, 4590, 1000, FL + 410, FL + 760, 60, 50)
     p.soft("クッション 2", "blanket", 4440, 1450, 4590, 1820, FL + 410, FL + 740, 60, 50)
+
+
+def low_table(p):
+    """ローテーブルと、上の本・カップ。"""
     x, q = 5900, 1220
     top = [(0, FL + 370), (380, FL + 370), (390, FL + 385), (380, FL + 400), (0, FL + 400)]
     p.lathe("ローテーブル", "walnut", x, q, top)
@@ -379,30 +389,54 @@ def living(api, flip):
     p.box("本 2", "book3", FL + 423, FL + 445, R(x - 100, q - 210, x + 110, q - 50))
     cup = [(0, FL + 398), (34, FL + 398), (40, FL + 480), (35, FL + 480), (30, FL + 410), (0, FL + 410)]
     p.lathe("カップ", "white", x + 120, q + 160, cup)
-    # テレビと台
+
+
+def tv_stand(p):
+    """テレビ台。"""
     p.box("テレビ台", "walnut", FL + 120, FL + 420, R(7080, 420, W - 110, 1980, 8))
     p.hole_x("テレビ台の目地", 7075, 7090, *[rect(FL + 125, -q - 3, FL + 415, -q + 3) for q in (810, 1200, 1590)])
     p.box("テレビ台の脚", "black", FL, FL + 125, *[R(x, q, x + 40, q + 40) for x in (7120, 7400) for q in (470, 1890)])
+
+
+def tv(p):
+    """テレビ。"""
     p.box("テレビ", "black", FL + 480, FL + 1230, R(7280, 530, 7315, 1870, 8))
     p.box("テレビの足", "black", FL + 415, FL + 490, R(7220, 1000, 7380, 1400))
-    # 食卓（短い辺を台所のカウンターに付ける）
+
+
+def dining_table(p):
+    """食卓（短い辺を台所のカウンターに付ける）。"""
     p.box("食卓", "walnut", FL + 700, FL + 732, R(2350, 930, 3200, 2465, 30))
     p.box("食卓の脚", "black", FL, FL + 705, *[R(x, q, x + 45, q + 45) for x in (2390, 3115) for q in (980, 2370)])
-    seats = [(x, q) for x in (2180, 3370) for q in (1330, 2030)]
-    for i, (x, q) in enumerate(seats):
-        chair(p, f"椅子 {i + 1}", x, q, 1 if x < 2775 else -1)
-    dish = [(0, FL + 730), (80, FL + 730), (125, FL + 748), (120, FL + 752), (78, FL + 738), (0, FL + 738)]
-    for i, (x, q) in enumerate(seats):
-        p.lathe(f"皿 {i + 1}", "white", 2520 if x < 2775 else 3030, q, dish)
-    vase = [(0, FL + 730), (40, FL + 730), (62, FL + 800), (28, FL + 900), (33, FL + 920), (0, FL + 920)]
-    p.lathe("食卓の花瓶", "pot", 2775, 1680, vase)
+
+
+def vase(p):
+    """食卓の花瓶。"""
+    shape = [(0, FL + 730), (40, FL + 730), (62, FL + 800), (28, FL + 900), (33, FL + 920), (0, FL + 920)]
+    p.lathe("食卓の花瓶", "pot", 2775, 1680, shape)
     p.revolve("y", None, "食卓の花", "leaf", center=(X(2775), -1680), ball=(FL + 1010, 100))
-    # 観葉植物（南西の角）
+
+
+def plant(p):
+    """観葉植物（南西の角）。"""
     pot = [(0, FL), (130, FL), (170, FL + 330), (150, FL + 330), (145, FL + 300), (0, FL + 300)]
     p.lathe("鉢", "pot", 1300, 560, pot)
     p.box("幹", "trunk", FL + 290, FL + 1100, C(1300, 560, 14))
     for i, (dx, dq, y, r) in enumerate(((30, 40, 1350, 235), (100, 90, 1130, 170), (-40, -60, 1160, 170))):
         p.revolve("y", None, f"葉 {i + 1}", "leaf", center=(X(1300 + dx), -(560 + dq)), ball=(FL + y, r))
+
+
+def living(api, flip):
+    p = new_part(api, "Living", flip)
+    for furniture in (rug, sofa, low_table, tv_stand, tv, dining_table):
+        furniture(p)
+    for i, (x, q) in enumerate(SEATS):
+        chair(p, f"椅子 {i + 1}", x, q, 1 if x < 2775 else -1)
+    dish = [(0, FL + 730), (80, FL + 730), (125, FL + 748), (120, FL + 752), (78, FL + 738), (0, FL + 738)]
+    for i, (x, q) in enumerate(SEATS):
+        p.lathe(f"皿 {i + 1}", "white", 2520 if x < 2775 else 3030, q, dish)
+    vase(p)
+    plant(p)
     return p
 
 

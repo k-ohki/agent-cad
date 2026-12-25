@@ -250,6 +250,27 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 </tr>
 </table>
 
+**4LDK に家具を置く（「配置」）**<br>
+家具や設備の置き場所は、合致を付けなくても決められる。角部屋の LD に、テレビ台・ソファ・食卓・椅子など 11 個を、マウスと R キーだけで置いた例。
+
+<table>
+<tr>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: 運び込んだところ。手前の壁は断面表示で切ってある"></a><br>運び込んだところ。手前の壁は断面表示で切ってある</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: テレビ台を壁へ。近づけると、ぴったり付く"></a><br>テレビ台を壁へ。近づけると、ぴったり付く</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: 食卓を台所のカウンターへ。まわりとのすき間が mm で出る"></a><br>食卓を台所のカウンターへ。まわりとのすき間が mm で出る</td>
+<td valign="top" width="25%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="200" loading="lazy" alt="4LDK に家具を置く（「配置」）: 置き終わったところ。テレビは台に、花瓶は食卓に載っている"></a><br>置き終わったところ。テレビは台に、花瓶は食卓に載っている</td>
+</tr>
+</table>
+
+試すには:
+
+1. 「開く」で `Data/Unit/Layout_asm.usda` を開く。「断面表示」で「正面」を選び、「距離」を -190 にして ✓ OK を押すと、手前の壁が切れて中が見える
+2. アセンブリのタブの「配置」を押し、家具をつかんでドラッグする。床やラグの上をなぞり、台の上へ持っていけば載り、壁や隣の家具に近づけると付く
+3. 向きは R で 90° ずつ、輪で 15° ずつ変える。矢印は 1 方向だけに動かす。右の欄に数値を入れてもよい
+4. 茶色の数字が、壁や隣の家具までのすき間。通路の幅を見ながら決められる。Ctrl+Z で 1 手ずつ戻る
+
+上に載せた物は、台を動かしてもついてこない（合致の「ロック」でつなぐと、いっしょに動く）。家具どうしの食い込みは「干渉チェック」で調べる。
+
 **サーボモータ付きの 2 段遊星減速機**<br>
 減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。
 
