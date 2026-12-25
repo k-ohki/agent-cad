@@ -213,13 +213,13 @@ impl Form for Tube {
         self.radius
     }
 
-    fn widest(&self, chord: f64, _: f64) -> f64 {
+    fn widest(&self, fineness: Fineness, _: f64) -> f64 {
         let bend = self.chain.tightest();
-        bend * widest_step(bend + self.radius, chord / 2.0) / self.pace()
+        bend * widest_step(bend + self.radius, fineness.half()) / self.pace()
     }
 
-    fn tallest(&self, chord: f64) -> f64 {
-        widest_step(self.radius, chord / 2.0)
+    fn tallest(&self, fineness: Fineness) -> f64 {
+        widest_step(self.radius, fineness.half())
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

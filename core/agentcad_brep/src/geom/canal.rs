@@ -207,16 +207,16 @@ impl Form for Canal {
     }
 
     /// v が一定の線は、跡の曲がりのほかに、ねじれの分だけ管のまわりを回って曲がる。
-    fn widest(&self, chord: f64, _: f64) -> f64 {
+    fn widest(&self, fineness: Fineness, _: f64) -> f64 {
         let bend = self.bend + self.radius * self.twist * self.twist;
         match bend * self.track.length() < 1e-9 {
             true => f64::INFINITY,
-            false => widest_step(1.0 / bend + self.radius, chord / 2.0) / (bend * self.track.pace()),
+            false => widest_step(1.0 / bend + self.radius, fineness.half()) / (bend * self.track.pace()),
         }
     }
 
-    fn tallest(&self, chord: f64) -> f64 {
-        widest_step(self.radius, chord / 2.0)
+    fn tallest(&self, fineness: Fineness) -> f64 {
+        widest_step(self.radius, fineness.half())
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

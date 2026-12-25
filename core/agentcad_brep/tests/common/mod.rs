@@ -139,7 +139,10 @@ pub fn assert_sound_within(body: &Body, expected: f64, slack: f64) {
         ((mesh_volume(&mesh) - expected).abs() / expected, layer)
     };
     // 縦にも曲がる面は点の数が細かさに反比例して増えるので、ほどほどにする
-    let bends = body.faces().iter().any(|f| f.surface.tallest(1.0).is_finite());
+    let bends = body
+        .faces()
+        .iter()
+        .any(|f| f.surface.tallest(Fineness::within(1.0)).is_finite());
     let (coarse, _) = error(1e-1);
     let (fine, layer) = error(if bends { 3e-3 } else { 1e-4 });
     assert!(

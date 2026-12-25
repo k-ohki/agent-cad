@@ -186,10 +186,35 @@ impl Bounds {
     }
 }
 
-/// 半径 r の円弧を弦の離れが `chord` 以下になるように分けるとき、1 つの弦が見込む角。15° まで。
-pub fn widest_step(radius: f64, chord: f64) -> f64 {
-    let most = 2.0 * (1.0 - (chord / radius).min(1.0)).acos();
-    most.clamp(1e-3, std::f64::consts::PI / 12.0)
+/// メッシュの細かさ: 本当の形からの離れの上限と、1 つの弦が見込む角の上限。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fineness {
+    pub chord: f64,
+    pub turn: f64,
+}
+
+impl Fineness {
+    /// 角は 15° まで。
+    pub fn within(chord: f64) -> Fineness {
+        Fineness {
+            chord,
+            turn: std::f64::consts::PI / 12.0,
+        }
+    }
+
+    /// 両方の向きに曲がる面の、片方の向きの分。
+    pub fn half(self) -> Fineness {
+        Fineness {
+            chord: self.chord / 2.0,
+            ..self
+        }
+    }
+}
+
+/// 半径 r の円弧を `fineness` に収まるように分けるとき、1 つの弦が見込む角。
+pub fn widest_step(radius: f64, fineness: Fineness) -> f64 {
+    let most = 2.0 * (1.0 - (fineness.chord / radius).min(1.0)).acos();
+    most.clamp(1e-3, fineness.turn)
 }
 
 /// ガウスの求積法（8 点）。15 次までの多項式なら、計算機の丸めまで正確。

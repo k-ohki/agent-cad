@@ -43,7 +43,7 @@ impl Form for Plane {
         1.0
     }
 
-    fn widest(&self, _: f64, _: f64) -> f64 {
+    fn widest(&self, _: Fineness, _: f64) -> f64 {
         f64::INFINITY
     }
 

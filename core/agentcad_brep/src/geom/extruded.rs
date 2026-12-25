@@ -110,9 +110,9 @@ impl Form for Extruded {
         }
     }
 
-    fn widest(&self, chord: f64, v: f64) -> f64 {
+    fn widest(&self, fineness: Fineness, v: f64) -> f64 {
         let radius = self.chain.tightest();
-        radius * widest_step(radius, chord) / self.around(v)
+        radius * widest_step(radius, fineness) / self.around(v)
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

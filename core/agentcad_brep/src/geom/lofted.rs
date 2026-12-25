@@ -707,12 +707,12 @@ impl Form for Lofted {
         self.0.length / self.0.scale
     }
 
-    fn widest(&self, chord: f64, _: f64) -> f64 {
-        self.steps(chord)[0]
+    fn widest(&self, fineness: Fineness, _: f64) -> f64 {
+        self.steps(fineness)[0]
     }
 
-    fn tallest(&self, chord: f64) -> f64 {
-        self.steps(chord)[1]
+    fn tallest(&self, fineness: Fineness) -> f64 {
+        self.steps(fineness)[1]
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {
@@ -797,15 +797,17 @@ impl Form for Lofted {
 }
 
 impl Lofted {
-    /// 弦の離れを `chord` 以下にするときの、辺の [u の幅, v の幅]。
-    fn steps(&self, chord: f64) -> P2 {
+    /// `fineness` に収めるときの、辺の [u の幅, v の幅]。
+    fn steps(&self, fineness: Fineness) -> P2 {
         let [up, side, twist] = self.0.bends;
         // 離れは (zz·Δz² + xx·Δx² + 2·zx·Δz·Δx) / 8。はじめの 2 つに 1/3 ずつ、残りをねじれに
-        let step = |bend: f64| (8.0 * chord / 3.0 / bend).sqrt();
+        let step = |bend: f64| (8.0 * fineness.chord / 3.0 / bend).sqrt();
         let [low, high] = self.ends();
         // まっすぐな向きの幅には限りが無いので、ねじれを見る前に面の大きさで止める
         let (z, x) = (step(up).min(high - low), step(side).min(1.0));
-        let over = (2.0 * twist * z * x / (8.0 * chord / 3.0)).sqrt().max(1.0);
+        let over = (2.0 * twist * z * x / (8.0 * fineness.chord / 3.0))
+            .sqrt()
+            .max(1.0);
         // 辺は、面全体の 1/1000 から面全体まで
         let kept = |step: f64, whole: f64| step.clamp(1e-3 * whole, whole);
         [kept(z / over, high - low), kept(x / over, 1.0) * self.0.scale]

@@ -144,12 +144,14 @@ impl Nurbs {
         Curve::Free(Box::new(Free::new(self.0.grid.thread(k, value))))
     }
 
-    /// 弦の離れを `chord` 以下にするときの、辺の [u の幅, v の幅]。
-    fn steps(&self, chord: f64) -> P2 {
+    /// `fineness` に収めるときの、辺の [u の幅, v の幅]。
+    fn steps(&self, fineness: Fineness) -> P2 {
         let [up, side, twist] = self.0.bends;
-        let step = |bend: f64| (8.0 * chord / 3.0 / bend).sqrt();
+        let step = |bend: f64| (8.0 * fineness.chord / 3.0 / bend).sqrt();
         let (s, t) = (step(up).min(1.0), step(side).min(1.0));
-        let over = (2.0 * twist * s * t / (8.0 * chord / 3.0)).sqrt().max(1.0);
+        let over = (2.0 * twist * s * t / (8.0 * fineness.chord / 3.0))
+            .sqrt()
+            .max(1.0);
         let kept = |step: f64| (step / over).clamp(1e-3, 1.0);
         [kept(s) * self.0.rise, kept(t) * self.0.scale]
     }
@@ -591,12 +593,12 @@ impl Form for Nurbs {
         self.0.length / self.0.scale
     }
 
-    fn widest(&self, chord: f64, _: f64) -> f64 {
-        self.steps(chord)[0]
+    fn widest(&self, fineness: Fineness, _: f64) -> f64 {
+        self.steps(fineness)[0]
     }
 
-    fn tallest(&self, chord: f64) -> f64 {
-        self.steps(chord)[1]
+    fn tallest(&self, fineness: Fineness) -> f64 {
+        self.steps(fineness)[1]
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

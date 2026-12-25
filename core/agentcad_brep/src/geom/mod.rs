@@ -152,11 +152,11 @@ pub trait Form {
         1.0
     }
 
-    /// 弦の離れを `chord` 以下にするとき、高さ v で、三角形の辺が u の向きにまたいでよい幅。
-    fn widest(&self, chord: f64, v: f64) -> f64;
+    /// `fineness` に収めるとき、高さ v で、三角形の辺が u の向きにまたいでよい幅。
+    fn widest(&self, fineness: Fineness, v: f64) -> f64;
 
     /// 同じく v の向き。
-    fn tallest(&self, _chord: f64) -> f64 {
+    fn tallest(&self, _fineness: Fineness) -> f64 {
         f64::INFINITY
     }
 

@@ -29,20 +29,25 @@ pub struct Mesh {
 
 /// `chord` は、本当の曲面からの離れの上限。
 pub fn mesh(body: &Body, chord: f64) -> Result<Mesh> {
+    mesh_as_fine(body, Fineness::within(chord))
+}
+
+/// 細かさを、角の上限も決めて指定する。
+pub fn mesh_as_fine(body: &Body, fineness: Fineness) -> Result<Mesh> {
     // 薄い面では、向かい合う縁の折れ線どうしが交差することがある。交差した辺だけを割って、やり直す
     const MOST: usize = 200;
-    let mut cuts = Cuts::even(body, chord);
+    let mut cuts = Cuts::even(body, fineness);
     let mut tangled: Vec<&Face> = Vec::new();
     for _ in 0..MOST {
         let lines = cuts.lines();
         // もつれた面が残っている間は、その面だけを調べ直す
-        tangled = lines.tangled(tangled.into_iter(), chord, &mut cuts)?;
+        tangled = lines.tangled(tangled.into_iter(), fineness, &mut cuts)?;
         if !tangled.is_empty() {
             continue;
         }
-        match lines.filled(chord)? {
+        match lines.filled(fineness)? {
             Ok(mesh) => return Ok(mesh),
-            Err(faces) => tangled = lines.tangled(faces.into_iter(), chord, &mut cuts)?,
+            Err(faces) => tangled = lines.tangled(faces.into_iter(), fineness, &mut cuts)?,
         }
     }
     Err(Error::Broken("面を三角形に分けられません".into()))
@@ -65,18 +70,18 @@ struct Lines<'a> {
 }
 
 impl<'a> Cuts<'a> {
-    /// 弦の離れが `chord` に収まるように、等間隔に分ける。
-    fn even(body: &'a Body, chord: f64) -> Cuts<'a> {
+    /// `fineness` に収まるように、等間隔に分ける。
+    fn even(body: &'a Body, fineness: Fineness) -> Cuts<'a> {
         let sides = body.sides();
         let cut = |(i, e): (usize, &Edge)| {
             let around = sides[i].map(|f| &body.faces()[f.index()].surface);
             let n = if e.curve.radius() == 0.0 {
                 // まっすぐでも、ねじれた面の縁なら割る
-                coarseness(e, 1, around, chord, f64::INFINITY)
+                coarseness(e, 1, around, fineness, f64::INFINITY)
             } else {
                 let turn = (e.range.1 - e.range.0).abs();
-                let n = (turn / widest_step(e.curve.radius(), chord)).ceil().max(1.0) as usize;
-                n * coarseness(e, n, around, chord, 8.0)
+                let n = (turn / widest_step(e.curve.radius(), fineness)).ceil().max(1.0) as usize;
+                n * coarseness(e, n, around, fineness, 8.0)
             };
             steps(&body.span(EdgeId(i as u32)), n, around)
         };
@@ -117,19 +122,19 @@ type Side = (usize, usize);
 
 impl<'a> Lines<'a> {
     /// 面を平らに広げた図。切れ目や極の点は `points` に足す。
-    fn unrolled(&self, face: &Face, chord: f64, points: &mut Vec<P3>) -> Result<Option<Map>> {
+    fn unrolled(&self, face: &Face, fineness: Fineness, points: &mut Vec<P3>) -> Result<Option<Map>> {
         let surface = &face.surface;
         Map::unrolled(
             self.body,
             face,
             &self.edges,
             points,
-            self.fine(face, chord, surface),
+            self.fine(face, fineness, surface),
         )
     }
 
     /// 辺が (u, v) の向きにまたいでよい長さ。
-    fn fine(&self, face: &Face, chord: f64, surface: &Surface) -> P2 {
+    fn fine(&self, face: &Face, fineness: Fineness, surface: &Surface) -> P2 {
         let rim = face
             .loops
             .iter()
@@ -138,26 +143,26 @@ impl<'a> Lines<'a> {
         let far = rim
             .map(|&k| surface.uv(self.points[k])[1].abs())
             .fold(0.0, f64::max);
-        let widest_at = if surface.tallest(chord).is_finite() {
+        let widest_at = if surface.tallest(fineness).is_finite() {
             0.0
         } else {
             far
         };
-        [surface.widest(chord, widest_at), surface.tallest(chord)]
+        [surface.widest(fineness, widest_at), surface.tallest(fineness)]
     }
 
     /// `faces` のうち、縁の折れ線がもつれているもの。もつれている辺は割っておく。
     fn tangled(
         &self,
         faces: impl Iterator<Item = &'a Face>,
-        chord: f64,
+        fineness: Fineness,
         cuts: &mut Cuts,
     ) -> Result<Vec<&'a Face>> {
         let mut out = Vec::new();
         let mut split: BTreeSet<Side> = BTreeSet::new();
         let mut is_blind = false;
         for face in faces {
-            let map = self.unrolled(face, chord, &mut self.points.clone())?;
+            let map = self.unrolled(face, fineness, &mut self.points.clone())?;
             if map
                 .as_ref()
                 .is_some_and(|m| triangulate(&m.at, &m.loops).is_some())
@@ -217,13 +222,13 @@ impl<'a> Lines<'a> {
     }
 
     /// 面の中を三角形で埋める。縁の折れ線がもつれた面があれば、その面を全部返す。
-    fn filled(&self, chord: f64) -> Result<std::result::Result<Mesh, Vec<&'a Face>>> {
+    fn filled(&self, fineness: Fineness) -> Result<std::result::Result<Mesh, Vec<&'a Face>>> {
         let mut points = self.points.clone();
         let mut faces = Vec::with_capacity(self.body.faces().len());
         let mut tangled = Vec::new();
         for face in self.body.faces() {
             let surface = &face.surface;
-            let Some(mut map) = self.unrolled(face, chord, &mut points)? else {
+            let Some(mut map) = self.unrolled(face, fineness, &mut points)? else {
                 tangled.push(face);
                 continue;
             };
@@ -231,8 +236,8 @@ impl<'a> Lines<'a> {
                 tangled.push(face);
                 continue;
             };
-            if self.fine(face, chord, surface)[0].is_finite() {
-                let grain = Grain::new(surface, chord, &map);
+            if self.fine(face, fineness, surface)[0].is_finite() {
+                let grain = Grain::new(surface, fineness, &map);
                 flip_wide(&map, &mut triangles, &grain);
                 split_wide(&mut map, &mut triangles, &grain, &mut points);
             } else {
@@ -267,17 +272,17 @@ fn steps(span: &Span, n: usize, around: [&Surface; 2]) -> Vec<f64> {
 ///
 /// 縁そのものはゆるく曲がっていても、面のほかの所がきつく曲がっていると、面の中は細かい。縁が粗いままだと、
 /// そろえるために面全体を粗くすることになる（[`Grain::slack`]）。
-fn coarseness(e: &Edge, n: usize, around: [&Surface; 2], chord: f64, most: f64) -> usize {
+fn coarseness(e: &Edge, n: usize, around: [&Surface; 2], fineness: Fineness, most: f64) -> usize {
     let over = |surface: &Surface| {
-        if !surface.tallest(chord).is_finite() && !surface.widest(chord, 0.0).is_finite() {
+        if !surface.tallest(fineness).is_finite() && !surface.widest(fineness, 0.0).is_finite() {
             return 1.0; // 平面
         }
         let at: Vec<P2> = (0..=n)
             .map(|i| surface.uv(e.point(i as f64 / n as f64)))
             .collect();
         let size = |w: &[P2]| {
-            let across = difference(w[0][0], w[1][0], surface.period()) / surface.widest(chord, w[0][1]);
-            let along = difference(w[0][1], w[1][1], surface.lap()) / surface.tallest(chord);
+            let across = difference(w[0][0], w[1][0], surface.period()) / surface.widest(fineness, w[0][1]);
+            let along = difference(w[0][1], w[1][1], surface.lap()) / surface.tallest(fineness);
             across.abs().max(along.abs())
         };
         at.windows(2).map(size).fold(1.0, f64::max)
@@ -292,7 +297,7 @@ fn coarseness(e: &Edge, n: usize, around: [&Surface; 2], chord: f64, most: f64) 
 /// 三角形の辺の、許される長さ。
 struct Grain<'a> {
     surface: &'a Surface,
-    chord: f64,
+    fineness: Fineness,
     /// 縁の辺が、(横, 縦) に許される長さの何倍か（1 以上）。縁は隣の面とそろえてあって割れないので、そのそばを縁の半分より細かくしようと
     /// すると、いつまでも割り終わらない
     slack: P2,
@@ -301,17 +306,20 @@ struct Grain<'a> {
 }
 
 impl Grain<'_> {
-    fn new<'a>(surface: &'a Surface, chord: f64, map: &Map) -> Grain<'a> {
+    fn new<'a>(surface: &'a Surface, fineness: Fineness, map: &Map) -> Grain<'a> {
         let mut out = Grain {
             surface,
-            chord,
+            fineness,
             slack: [1.0; 2],
             even: [1.0; 2],
         };
         let heights = || map.at.iter().map(|&p| map.uv(p)[1]);
         let low = heights().fold(f64::INFINITY, f64::min);
         let high = heights().fold(f64::NEG_INFINITY, f64::max);
-        out.even = [surface.widest(chord, (low + high) / 2.0), surface.tallest(chord)];
+        out.even = [
+            surface.widest(fineness, (low + high) / 2.0),
+            surface.tallest(fineness),
+        ];
         for l in &map.loops {
             for (i, &a) in l.iter().enumerate() {
                 let b = l[(i + 1) % l.len()];
@@ -328,8 +336,8 @@ impl Grain<'_> {
     fn step(&self, map: &Map, a: usize, b: usize) -> P2 {
         let v = (map.uv(map.at[a])[1] + map.uv(map.at[b])[1]) / 2.0;
         [
-            self.surface.widest(self.chord, v),
-            self.surface.tallest(self.chord),
+            self.surface.widest(self.fineness, v),
+            self.surface.tallest(self.fineness),
         ]
     }
 
@@ -466,7 +474,7 @@ impl Net<'_> {
 fn fatten(map: &Map, triangles: &mut Vec<[usize; 3]>, surface: &Surface) {
     let grain = Grain {
         surface,
-        chord: f64::INFINITY,
+        fineness: Fineness::within(f64::INFINITY),
         slack: [1.0; 2],
         even: [1.0; 2],
     };
@@ -491,7 +499,7 @@ fn split_wide(map: &mut Map, triangles: &mut Vec<[usize; 3]>, grain: &Grain, poi
         let width = grain.size(map, a, b);
         (width > 1.0 + 1e-9).then(|| (width.to_bits(), a.min(b), a.max(b)))
     };
-    let bends_both_ways = grain.surface.tallest(grain.chord).is_finite();
+    let bends_both_ways = grain.surface.tallest(grain.fineness).is_finite();
     let sides = sides_of(triangles);
     let mut edges: Vec<(usize, usize)> = sides.keys().copied().filter(|&(a, b)| a < b).collect();
     edges.sort_unstable(); // いつも同じメッシュになるように

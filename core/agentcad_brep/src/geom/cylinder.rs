@@ -56,8 +56,8 @@ impl Form for Cylinder {
         self.radius
     }
 
-    fn widest(&self, chord: f64, _: f64) -> f64 {
-        widest_step(self.radius, chord)
+    fn widest(&self, fineness: Fineness, _: f64) -> f64 {
+        widest_step(self.radius, fineness)
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

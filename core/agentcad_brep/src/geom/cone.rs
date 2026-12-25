@@ -76,8 +76,8 @@ impl Form for Cone {
         self.slope * v
     }
 
-    fn widest(&self, chord: f64, v: f64) -> f64 {
-        widest_step((self.slope * v).max(TOLERANCE) * self.slant(), chord)
+    fn widest(&self, fineness: Fineness, v: f64) -> f64 {
+        widest_step((self.slope * v).max(TOLERANCE) * self.slant(), fineness)
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

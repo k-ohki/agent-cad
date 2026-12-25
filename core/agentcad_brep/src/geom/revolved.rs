@@ -166,15 +166,15 @@ impl Form for Revolved {
         self.pace()
     }
 
-    fn widest(&self, chord: f64, v: f64) -> f64 {
+    fn widest(&self, fineness: Fineness, v: f64) -> f64 {
         // 軸に近いほど円が小さいので、その分だけ広くまたげる
         let here = self.chain.rough(v * self.pace())[0].max(self.far * 1e-6);
-        widest_step(self.far, chord / 2.0) * (self.far / here).sqrt()
+        widest_step(self.far, fineness.half()) * (self.far / here).sqrt()
     }
 
-    fn tallest(&self, chord: f64) -> f64 {
+    fn tallest(&self, fineness: Fineness) -> f64 {
         let radius = self.chain.tightest();
-        radius * widest_step(radius, chord / 2.0) / self.pace()
+        radius * widest_step(radius, fineness.half()) / self.pace()
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

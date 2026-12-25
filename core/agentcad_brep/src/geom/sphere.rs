@@ -75,13 +75,13 @@ impl Form for Sphere {
         self.radius * v.cos()
     }
 
-    fn widest(&self, chord: f64, v: f64) -> f64 {
+    fn widest(&self, fineness: Fineness, v: f64) -> f64 {
         // 緯度の円は極に近いほど小さいので、その分だけ広くまたげる
-        widest_step(self.radius, chord / 2.0) / v.cos().max(1e-6)
+        widest_step(self.radius, fineness.half()) / v.cos().max(1e-6)
     }
 
-    fn tallest(&self, chord: f64) -> f64 {
-        widest_step(self.radius, chord / 2.0)
+    fn tallest(&self, fineness: Fineness) -> f64 {
+        widest_step(self.radius, fineness.half())
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {

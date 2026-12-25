@@ -113,14 +113,14 @@ impl Form for Torus {
         self.major + self.minor * v.cos()
     }
 
-    fn widest(&self, chord: f64, v: f64) -> f64 {
+    fn widest(&self, fineness: Fineness, v: f64) -> f64 {
         // 輪の内側ほど円が小さい
         let (most, here) = (self.major + self.minor, self.around(v).max(TOLERANCE));
-        widest_step(most, chord / 2.0) * (most / here).sqrt()
+        widest_step(most, fineness.half()) * (most / here).sqrt()
     }
 
-    fn tallest(&self, chord: f64) -> f64 {
-        widest_step(self.minor, chord / 2.0)
+    fn tallest(&self, fineness: Fineness) -> f64 {
+        widest_step(self.minor, fineness.half())
     }
 
     fn crossings(&self, curve: &Curve) -> Crossings {
