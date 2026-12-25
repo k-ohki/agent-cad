@@ -16,193 +16,85 @@ UI は自作の WebGL2（外部ライブラリなし）、デスクトップ版�
 シェル・リブ・抜き勾配・共通部分（積）・パターン・ミラー、式と変数、外観（色）、断面表示、アセンブリ（サブアセンブリ・合致と式・干渉チェック・動かしてみる）、2 次元図面（PDF・DXF。モデルからの投影のほか、用紙に直接描く 2 次元 CAD としても使えます）、STEP の読み書き、
 AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉でモデルを作る・操作する）。
 
-**1 つのウィンドウに、アセンブリ・部品・図面を並べる**<br>
-開いた文書は、1 つのウィンドウの中の小窓になる。上のメニューは共通で、手前の文書（パート・アセンブリ・図面）に合わせて替わる。タブは、アセンブリごとに色が付く。
+## 使い方の流れ
+部品を作り、組み立て、図面にするまでを、使う順に並べた。画面はどれも、下の作例をアプリで開いたもの。画像をクリックすると大きく表示する。
+自分の PC で動かすには、[起動](#起動windows)へ。
+
+### 1. スケッチを描く
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows.png"><img src="docs/images/thumbs/gearbox_ui_windows.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: 減速機のアセンブリ（断面表示）・後ろカバー・組立図。手前は後ろカバー"></a><br>減速機のアセンブリ（断面表示）・後ろカバー・組立図。手前は後ろカバー</td>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_ask.png"><img src="docs/images/thumbs/gearbox_ui_windows_ask.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: カバーを 20 mm 長くしてアセンブリに戻ると、更新するかを聞く"></a><br>カバーを 20 mm 長くしてアセンブリに戻ると、更新するかを聞く</td>
+<td valign="top" width="50%"><a href="docs/images/features/basic_sketch.webp"><img src="docs/images/thumbs/basic_sketch.webp" width="400" loading="lazy" alt="スケッチとスマート寸法: 要素をクリックして置き、値か =14 * 2 のような式を入れる"></a><br><b>スケッチとスマート寸法</b>: 要素をクリックして置き、値か <code>=14 * 2</code> のような式を入れる</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_sketch.webp"><img src="docs/images/thumbs/watch_sketch.webp" width="400" loading="lazy" alt="拘束と自由度: ガンギ車の歯形。付いた拘束と、残りの自由度が右に出る"></a><br><b>拘束と自由度</b>: ガンギ車の歯形。付いた拘束と、残りの自由度が右に出る</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_updated.png"><img src="docs/images/thumbs/gearbox_ui_windows_updated.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: 「はい」で、アセンブリもカバーが伸びる。図面の寸法は 266 から 286 に変わっている"></a><br>「はい」で、アセンブリもカバーが伸びる。図面の寸法は 266 から 286 に変わっている</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_windows.png"><img src="docs/images/thumbs/unit_ui_windows.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: 4LDK の平面図の寸法を見ながら、家具を置く"></a><br>4LDK の平面図の寸法を見ながら、家具を置く</td>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_sketch.webp"><img src="docs/images/thumbs/gearbox_sketch.webp" width="400" loading="lazy" alt="面の上のスケッチ: 内歯車のインボリュート歯形"></a><br><b>面の上のスケッチ</b>: 内歯車のインボリュート歯形</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_text.webp"><img src="docs/images/thumbs/jet_text.webp" width="400" loading="lazy" alt="モデルに重ねて描く: 尾翼の番号の輪郭"></a><br><b>モデルに重ねて描く</b>: 尾翼の番号の輪郭</td>
 </tr>
 </table>
 
-試すには:
-
-1. 「開く」で `Data/Gearbox/Gearbox_drawing.usda`（組立図）を開き、続けて同じフォルダの `Gearbox_asm.usda` と `RearCover.usda` を開く
-2. タブの右端のボタンで「左右に並べる」か「上下に並べる」。小窓は、題名の帯で動かし、端で大きさを変えられる
-3. RearCover の左の欄の「グローバル変数」で、`cover` を 32 から 52 にする
-4. Gearbox_asm の小窓をクリックし、「はい」を押す。図面は、聞かずに追従する
-
-**基本の操作**
+### 2. 立体にする
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/basic_sketch.webp"><img src="docs/images/thumbs/basic_sketch.webp" width="400" loading="lazy" alt="基本の操作: スケッチとスマート寸法: 要素をクリックして置き、値か =14 * 2 のような式を入れる"></a><br><b>スケッチとスマート寸法</b>: 要素をクリックして置き、値か <code>=14 * 2</code> のような式を入れる</td>
-<td valign="top" width="50%"><a href="docs/images/features/basic_hole.webp"><img src="docs/images/thumbs/basic_hole.webp" width="400" loading="lazy" alt="基本の操作: 穴ウィザード: 面に点を置いて、種類とサイズ（M2〜M20）を選ぶ"></a><br><b>穴ウィザード</b>: 面に点を置いて、種類とサイズ（M2〜M20）を選ぶ</td>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_gear.webp"><img src="docs/images/thumbs/orrery_gear.webp" width="400" loading="lazy" alt="押し出し: 歯車の輪郭に厚みを付ける"></a><br><b>押し出し</b>: 歯車の輪郭に厚みを付ける</td>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_revolve.webp"><img src="docs/images/thumbs/orrery_revolve.webp" width="400" loading="lazy" alt="回転: ろくろ引きの台を、断面 1 つから作る"></a><br><b>回転</b>: ろくろ引きの台を、断面 1 つから作る</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/basic_shell.webp"><img src="docs/images/thumbs/basic_shell.webp" width="400" loading="lazy" alt="基本の操作: シェル: 開ける面を選んで、厚さを決める"></a><br><b>シェル</b>: 開ける面を選んで、厚さを決める</td>
-<td valign="top" width="50%"><a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="2 次元 CAD: 白紙の図面に、同じ道具で直接描く"></a><br><b>2 次元 CAD</b>: 白紙の図面に、同じ道具で直接描く</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_sweep.webp"><img src="docs/images/thumbs/engine_sweep.webp" width="400" loading="lazy" alt="スイープ: 断面を経路に沿わせて、排気管を作る"></a><br><b>スイープ</b>: 断面を経路に沿わせて、排気管を作る</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_loft.webp"><img src="docs/images/thumbs/car_loft.webp" width="400" loading="lazy" alt="ロフト: 20 の断面をつないで車体にする（つなぐ直前まで履歴を戻したところ）"></a><br><b>ロフト</b>: 20 の断面をつないで車体にする（つなぐ直前まで履歴を戻したところ）</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/basic_hole.webp"><img src="docs/images/thumbs/basic_hole.webp" width="400" loading="lazy" alt="穴ウィザード: 面に点を置いて、種類とサイズ（M2〜M20）を選ぶ"></a><br><b>穴ウィザード</b>: 面に点を置いて、種類とサイズ（M2〜M20）を選ぶ</td>
+<td valign="top" width="50%"><a href="docs/images/features/basic_shell.webp"><img src="docs/images/thumbs/basic_shell.webp" width="400" loading="lazy" alt="シェル: 開ける面を選んで、厚さを決める"></a><br><b>シェル</b>: 開ける面を選んで、厚さを決める</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/piano_fillet.webp"><img src="docs/images/thumbs/piano_fillet.webp" width="400" loading="lazy" alt="フィレット: フレームの桟の付け根。対象のエッジと半径は右のパネルで直す"></a><br><b>フィレット</b>: フレームの桟の付け根。対象のエッジと半径は右のパネルで直す</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_pattern.webp"><img src="docs/images/thumbs/engine_pattern.webp" width="400" loading="lazy" alt="円形パターン: シリンダーの穴を 9 個並べる"></a><br><b>円形パターン</b>: シリンダーの穴を 9 個並べる</td>
 </tr>
 </table>
 
-**作例**: 完成した姿と、それを作るときに使った機能。画像をクリックすると大きく表示する。
-
-**再利用ロケットと発射台（オリジナルのデザイン）**<br>
-全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。
+### 3. 部品を直す
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 発射台に立つロケット"></a><br>発射台に立つロケット</td>
-<td valign="top" width="50%"><a href="docs/images/features/rocket_windows.webp"><img src="docs/images/thumbs/rocket_windows.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 小窓: 発射台のアセンブリ・宇宙船・図面を並べる"></a><br><b>小窓</b>: 発射台のアセンブリ・宇宙船・図面を並べる</td>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_dims.webp"><img src="docs/images/thumbs/rocket_dims.webp" width="400" loading="lazy" alt="寸法を 3D で直す: 格子フィンの押し出しをダブルクリックすると、寸法が形の上に出る"></a><br><b>寸法を 3D で直す</b>: 格子フィンの押し出しをダブルクリックすると、寸法が形の上に出る</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_rollback.webp"><img src="docs/images/thumbs/watch_rollback.webp" width="400" loading="lazy" alt="ロールバック: 地板の履歴を途中まで戻して、作り方をたどる"></a><br><b>ロールバック</b>: 地板の履歴を途中まで戻して、作り方をたどる</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/rocket_dims.webp"><img src="docs/images/thumbs/rocket_dims.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 寸法を 3D で直す: 格子フィンの押し出しをダブルクリックすると、寸法が形の上に出る"></a><br><b>寸法を 3D で直す</b>: 格子フィンの押し出しをダブルクリックすると、寸法が形の上に出る</td>
-<td valign="top" width="50%"><a href="docs/images/features/rocket_drawing.webp"><img src="docs/images/thumbs/rocket_drawing.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）: 図面: 向きの違う図・部品番号・表。モデルを変えると追従する"></a><br><b>図面</b>: 向きの違う図・部品番号・表。モデルを変えると追従する</td>
+<td valign="top" width="50%"><a href="docs/images/features/robot_face.webp"><img src="docs/images/thumbs/robot_face.webp" width="400" loading="lazy" alt="右クリックのメニュー: 面から、スケッチ・参照平面・フィーチャーの編集・色へ"></a><br><b>右クリックのメニュー</b>: 面から、スケッチ・参照平面・フィーチャーの編集・色へ</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_appearance.webp"><img src="docs/images/thumbs/car_appearance.webp" width="400" loading="lazy" alt="外観: フィーチャー・面・パートごとに色を付ける"></a><br><b>外観</b>: フィーチャー・面・パートごとに色を付ける</td>
 </tr>
 </table>
 
-**スポーツカー（オリジナルのデザイン）**<br>
-全長 4.5 m のミッドシップ。ボンネット・フェンダー・肩・裾の線を先に決め、20 の断面をロフトして車体にしている。窓とライトのカバーは、同じ面を「共通部分」で切り抜いたもの。4 輪が回り、変数で前輪の向きが変わる。
+### 4. 組み立てる
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 完成した車"></a><br>完成した車</td>
-<td valign="top" width="50%"><a href="docs/images/features/car_loft.webp"><img src="docs/images/thumbs/car_loft.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: ロフト: 20 の断面をつないで車体にする（つなぐ直前まで履歴を戻したところ）"></a><br><b>ロフト</b>: 20 の断面をつないで車体にする（つなぐ直前まで履歴を戻したところ）</td>
+<td valign="top" width="50%"><a href="docs/images/features/piano_mate.webp"><img src="docs/images/thumbs/piano_mate.webp" width="400" loading="lazy" alt="合致と式: 大屋根の角度は =open。変数 1 つで開き具合が決まる"></a><br><b>合致と式</b>: 大屋根の角度は <code>=open</code>。変数 1 つで開き具合が決まる</td>
+<td valign="top" width="50%"><a href="docs/images/features/robot_drag.webp"><img src="docs/images/thumbs/robot_drag.webp" width="400" loading="lazy" alt="合致とドラッグ: 手をつかむと、関節が許す向きにだけ腕が動く"></a><br><b>合致とドラッグ</b>: 手をつかむと、関節が許す向きにだけ腕が動く</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/car_variable.webp"><img src="docs/images/thumbs/car_variable.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 変数: steer を 30 にすると、合致の角度が変わって前輪が切れる"></a><br><b>変数</b>: <code>steer</code> を 30 にすると、合致の角度が変わって前輪が切れる</td>
-<td valign="top" width="50%"><a href="docs/images/features/car_appearance.webp"><img src="docs/images/thumbs/car_appearance.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）: 外観: フィーチャー・面・パートごとに色を付ける"></a><br><b>外観</b>: フィーチャー・面・パートごとに色を付ける</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_variable.webp"><img src="docs/images/thumbs/car_variable.webp" width="400" loading="lazy" alt="変数: 車の steer を 30 にすると、合致の角度が変わって前輪が切れる"></a><br><b>変数</b>: 車の <code>steer</code> を 30 にすると、合致の角度が変わって前輪が切れる</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_motion.webp"><img src="docs/images/thumbs/engine_motion.webp" width="400" loading="lazy" alt="動かしてみる: ピストンを 1 つ引くと、クランクと残りの 8 本もつながって動く（断面表示）"></a><br><b>動かしてみる</b>: ピストンを 1 つ引くと、クランクと残りの 8 本もつながって動く（断面表示）</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/piano_subassembly.webp"><img src="docs/images/thumbs/piano_subassembly.webp" width="400" loading="lazy" alt="サブアセンブリ: アクションと鍵盤を別々に作って、本体に組み込む"></a><br><b>サブアセンブリ</b>: アクションと鍵盤を別々に作って、本体に組み込む</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_hide.webp"><img src="docs/images/thumbs/watch_hide.webp" width="400" loading="lazy" alt="部品を隠す: 受け板を 2 枚隠して、歯車列を見る"></a><br><b>部品を隠す</b>: 受け板を 2 枚隠して、歯車列を見る</td>
 </tr>
 </table>
 
-**戦闘機（オリジナルのデザイン）**<br>
-全長 19 m の双発機。機首から翼の付け根まで流れる稜線で胴体をロフトし、吸気口は四角から丸へ変わる。脚を下ろした姿と飛んでいる姿の 2 つのアセンブリがある。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 飛んでいる姿"></a><br>飛んでいる姿</td>
-<td valign="top" width="50%"><a href="docs/images/features/jet_compare.webp"><img src="docs/images/thumbs/jet_compare.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 2 つのアセンブリを見比べる: 脚を下ろした姿と飛んでいる姿。タブの色も分かれる"></a><br><b>2 つのアセンブリを見比べる</b>: 脚を下ろした姿と飛んでいる姿。タブの色も分かれる</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/jet_section.webp"><img src="docs/images/thumbs/jet_section.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: 断面表示: 数値かハンドルで切る位置と向きを変える"></a><br><b>断面表示</b>: 数値かハンドルで切る位置と向きを変える</td>
-<td valign="top" width="50%"><a href="docs/images/features/jet_text.webp"><img src="docs/images/thumbs/jet_text.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）: スケッチ: 尾翼の曲面の上に、番号の輪郭を描く"></a><br><b>スケッチ</b>: 尾翼の曲面の上に、番号の輪郭を描く</td>
-</tr>
-</table>
-
-**コンサートグランドピアノ**<br>
-長さ 2.74 m、88 鍵・230 本の弦。鍵盤・アクション・大屋根などはサブアセンブリで、大屋根の角度を変えると突上棒が追従する。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: 完成したピアノ"></a><br>完成したピアノ</td>
-<td valign="top" width="50%"><a href="docs/images/features/piano_mate.webp"><img src="docs/images/thumbs/piano_mate.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: 合致と式: 大屋根の角度は =open。変数 1 つで開き具合が決まる"></a><br><b>合致と式</b>: 大屋根の角度は <code>=open</code>。変数 1 つで開き具合が決まる</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/piano_subassembly.webp"><img src="docs/images/thumbs/piano_subassembly.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: サブアセンブリ: アクションと鍵盤を別々に作って、本体に組み込む"></a><br><b>サブアセンブリ</b>: アクションと鍵盤を別々に作って、本体に組み込む</td>
-<td valign="top" width="50%"><a href="docs/images/features/piano_fillet.webp"><img src="docs/images/thumbs/piano_fillet.webp" width="400" loading="lazy" alt="コンサートグランドピアノ: フィレット: フレームの桟の付け根。対象のエッジと半径は右のパネルで直す"></a><br><b>フィレット</b>: フレームの桟の付け根。対象のエッジと半径は右のパネルで直す</td>
-</tr>
-</table>
-
-**星型 9 気筒の航空エンジン**<br>
-親子コンロッドまで合致でつながり、クランクを回すと 9 本のピストンが動く。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: 完成したエンジン"></a><br>完成したエンジン</td>
-<td valign="top" width="50%"><a href="docs/images/features/engine_motion.webp"><img src="docs/images/thumbs/engine_motion.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: 動かしてみる: ピストンを 1 つ引くと、クランクと残りの 8 本もつながって動く（断面表示）"></a><br><b>動かしてみる</b>: ピストンを 1 つ引くと、クランクと残りの 8 本もつながって動く（断面表示）</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/engine_sweep.webp"><img src="docs/images/thumbs/engine_sweep.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: スイープ: 断面を経路に沿わせて、排気管を作る"></a><br><b>スイープ</b>: 断面を経路に沿わせて、排気管を作る</td>
-<td valign="top" width="50%"><a href="docs/images/features/engine_pattern.webp"><img src="docs/images/thumbs/engine_pattern.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン: 円形パターン: シリンダーの穴を 9 個並べる"></a><br><b>円形パターン</b>: シリンダーの穴を 9 個並べる</td>
-</tr>
-</table>
-
-**スケルトンの懐中時計**<br>
-香箱から脱進機・てんぷまで歯車列が入っている。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: 完成した時計"></a><br>完成した時計</td>
-<td valign="top" width="50%"><a href="docs/images/features/watch_sketch.webp"><img src="docs/images/thumbs/watch_sketch.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: スケッチ: ガンギ車の歯形。拘束と自由度が右に出る"></a><br><b>スケッチ</b>: ガンギ車の歯形。拘束と自由度が右に出る</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/watch_rollback.webp"><img src="docs/images/thumbs/watch_rollback.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: ロールバック: 地板の履歴を途中まで戻して、作り方をたどる"></a><br><b>ロールバック</b>: 地板の履歴を途中まで戻して、作り方をたどる</td>
-<td valign="top" width="50%"><a href="docs/images/features/watch_hide.webp"><img src="docs/images/thumbs/watch_hide.webp" width="400" loading="lazy" alt="スケルトンの懐中時計: 部品を隠す: 受け板を 2 枚隠して、歯車列を見る"></a><br><b>部品を隠す</b>: 受け板を 2 枚隠して、歯車列を見る</td>
-</tr>
-</table>
-
-**4-6-2 テンダー式の蒸気機関車**<br>
-動輪・連結棒・主連棒・クロスヘッドが連動する。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 完成した機関車"></a><br>完成した機関車</td>
-<td valign="top" width="50%"><a href="docs/images/features/loco_measure.webp"><img src="docs/images/thumbs/loco_measure.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 計測: クランクピンと車軸の縁をクリックすると、中心間の距離が出る"></a><br><b>計測</b>: クランクピンと車軸の縁をクリックすると、中心間の距離が出る</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/loco_pattern.webp"><img src="docs/images/thumbs/loco_pattern.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 直線パターン: まくら木を 31 本並べる"></a><br><b>直線パターン</b>: まくら木を 31 本並べる</td>
-<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/ui_drawing.png"><img src="docs/images/thumbs/locomotive_ui_drawing.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車: 図面の画面: 全体図"></a><br><b>図面の画面</b>: 全体図</td>
-</tr>
-</table>
-
-**太陽系儀**<br>
-惑星ごとの歯車で公転の速さが変わる。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="太陽系儀: 完成した太陽系儀"></a><br>完成した太陽系儀</td>
-<td valign="top" width="50%"><a href="docs/images/features/orrery_revolve.webp"><img src="docs/images/thumbs/orrery_revolve.webp" width="400" loading="lazy" alt="太陽系儀: 回転: ろくろ引きの台を、断面 1 つから作る"></a><br><b>回転</b>: ろくろ引きの台を、断面 1 つから作る</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/orrery_gear.webp"><img src="docs/images/thumbs/orrery_gear.webp" width="400" loading="lazy" alt="太陽系儀: フィーチャーツリー: 歯車は、歯・抜き窓・ボスの 3 つ"></a><br><b>フィーチャーツリー</b>: 歯車は、歯・抜き窓・ボスの 3 つ</td>
-<td valign="top" width="50%"><a href="docs/images/features/orrery_mass.webp"><img src="docs/images/thumbs/orrery_mass.webp" width="400" loading="lazy" alt="太陽系儀: 質量特性: 体積・表面積・重心・外形の大きさ"></a><br><b>質量特性</b>: 体積・表面積・重心・外形の大きさ</td>
-</tr>
-</table>
-
-**5 階建て・20 戸のマンション**<br>
-下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは <a href="Data/Mansion/check_walk.py">check_walk.py</a> で確かめている。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 南側"></a><br>南側</td>
-<td valign="top" width="50%"><a href="docs/images/features/mansion_section.webp"><img src="docs/images/thumbs/mansion_section.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 断面表示: 1 つの階を水平に切って、4 戸の間取りを見る"></a><br><b>断面表示</b>: 1 つの階を水平に切って、4 戸の間取りを見る</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/mansion_modes.webp"><img src="docs/images/thumbs/mansion_modes.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 表示スタイルと描画モード: 自動・品質優先・速度優先を、PC の性能に合わせて選ぶ"></a><br><b>表示スタイルと描画モード</b>: 自動・品質優先・速度優先を、PC の性能に合わせて選ぶ</td>
-<td valign="top" width="50%"><a href="docs/images/features/mansion_drawing.webp"><img src="docs/images/thumbs/mansion_drawing.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション: 図面: 平面図・立面図・断面図"></a><br><b>図面</b>: 平面図・立面図・断面図</td>
-</tr>
-</table>
-
-**マンションの中央の住戸（3LDK）**<br>
-収納・水まわり・家具まで入っている。
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: 住戸の全体"></a><br>住戸の全体</td>
-<td valign="top" width="50%"><a href="docs/images/features/unit_drawing.webp"><img src="docs/images/thumbs/unit_drawing.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: 図面: 断面図から作った平面図・詳細図・面積表"></a><br><b>図面</b>: 断面図から作った平面図・詳細図・面積表</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/unit_shortcuts.webp"><img src="docs/images/thumbs/unit_shortcuts.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: S キー: よく使うコマンドを、カーソルのそばに出す"></a><br><b>S キー</b>: よく使うコマンドを、カーソルのそばに出す</td>
-<td valign="top" width="50%"><a href="docs/images/features/unit_export.webp"><img src="docs/images/thumbs/unit_export.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）: 書き出し: STEP・STL・3MF・GLB・OBJ"></a><br><b>書き出し</b>: STEP・STL・3MF・GLB・OBJ</td>
-</tr>
-</table>
-
-**4LDK に家具を置く（「配置」）**<br>
+**合致を付けずに置く（「配置」）**<br>
 家具や設備の置き場所は、合致を付けなくても決められる。角部屋の LD に、テレビ台・ソファ・食卓・椅子など 11 個を、マウスと R キーだけで置いた例。
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: 運び込んだところ。手前の壁は断面表示で切ってある"></a><br>運び込んだところ。手前の壁は断面表示で切ってある</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: テレビ台を壁へ。近づけると、ぴったり付く"></a><br>テレビ台を壁へ。近づけると、ぴったり付く</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="400" loading="lazy" alt="運び込んだところ。手前の壁は断面表示で切ってある"></a><br>運び込んだところ。手前の壁は断面表示で切ってある</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="400" loading="lazy" alt="テレビ台を壁へ。近づけると、ぴったり付く"></a><br>テレビ台を壁へ。近づけると、ぴったり付く</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: 食卓を台所のカウンターへ。まわりとのすき間が mm で出る"></a><br>食卓を台所のカウンターへ。まわりとのすき間が mm で出る</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="400" loading="lazy" alt="4LDK に家具を置く（「配置」）: 置き終わったところ。テレビは台に、花瓶は食卓に載っている"></a><br>置き終わったところ。テレビは台に、花瓶は食卓に載っている</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="400" loading="lazy" alt="食卓を台所のカウンターへ。まわりとのすき間が mm で出る"></a><br>食卓を台所のカウンターへ。まわりとのすき間が mm で出る</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="400" loading="lazy" alt="置き終わったところ。テレビは台に、花瓶は食卓に載っている"></a><br>置き終わったところ。テレビは台に、花瓶は食卓に載っている</td>
 </tr>
 </table>
 
@@ -215,31 +107,107 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 上に載せた物は、台を動かしてもついてこない（合致の「ロック」でつなぐと、いっしょに動く）。家具どうしの食い込みは「干渉チェック」で調べる。
 
-**サーボモータ付きの 2 段遊星減速機**<br>
-減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。
+### 5. 見て確かめる
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 断面を切ったところ"></a><br>断面を切ったところ</td>
-<td valign="top" width="50%"><a href="docs/images/features/gearbox_interference.webp"><img src="docs/images/thumbs/gearbox_interference.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 干渉チェック: 前ハウジングとオイルシールの、しめしろの重なりを見つける"></a><br><b>干渉チェック</b>: 前ハウジングとオイルシールの、しめしろの重なりを見つける</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_section.webp"><img src="docs/images/thumbs/jet_section.webp" width="400" loading="lazy" alt="断面表示: 戦闘機の胴体。数値かハンドルで、切る位置と向きを変える"></a><br><b>断面表示</b>: 戦闘機の胴体。数値かハンドルで、切る位置と向きを変える</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_section.webp"><img src="docs/images/thumbs/mansion_section.webp" width="400" loading="lazy" alt="断面表示（水平）: マンションの 1 つの階を切って、4 戸の間取りを見る"></a><br><b>断面表示（水平）</b>: マンションの 1 つの階を切って、4 戸の間取りを見る</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/gearbox_sketch.webp"><img src="docs/images/thumbs/gearbox_sketch.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: スケッチ: 内歯車のインボリュート歯形"></a><br><b>スケッチ</b>: 内歯車のインボリュート歯形</td>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_drawing.png"><img src="docs/images/thumbs/gearbox_ui_drawing.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機: 図面: 断面図（ハッチング）・詳細図・公差・部品番号・部品表"></a><br><b>図面</b>: 断面図（ハッチング）・詳細図・公差・部品番号・部品表</td>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_interference.webp"><img src="docs/images/thumbs/gearbox_interference.webp" width="400" loading="lazy" alt="干渉チェック: 前ハウジングとオイルシールの、しめしろの重なりを見つける"></a><br><b>干渉チェック</b>: 前ハウジングとオイルシールの、しめしろの重なりを見つける</td>
+<td valign="top" width="50%"><a href="docs/images/features/loco_measure.webp"><img src="docs/images/thumbs/loco_measure.webp" width="400" loading="lazy" alt="計測: クランクピンと車軸の縁をクリックすると、中心間の距離が出る"></a><br><b>計測</b>: クランクピンと車軸の縁をクリックすると、中心間の距離が出る</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_mass.webp"><img src="docs/images/thumbs/orrery_mass.webp" width="400" loading="lazy" alt="質量特性: 体積・表面積・重心・外形の大きさ"></a><br><b>質量特性</b>: 体積・表面積・重心・外形の大きさ</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_modes.webp"><img src="docs/images/thumbs/mansion_modes.webp" width="400" loading="lazy" alt="表示スタイルと描画モード: 自動・品質優先・速度優先を、PC の性能に合わせて選ぶ"></a><br><b>表示スタイルと描画モード</b>: 自動・品質優先・速度優先を、PC の性能に合わせて選ぶ</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/robot_style.webp"><img src="docs/images/thumbs/robot_style.webp" width="400" loading="lazy" alt="隠線なし: 線画で見る"></a><br><b>隠線なし</b>: 線画で見る</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_shortcuts.webp"><img src="docs/images/thumbs/unit_shortcuts.webp" width="400" loading="lazy" alt="S キー: よく使うコマンドを、カーソルのそばに出す"></a><br><b>S キー</b>: よく使うコマンドを、カーソルのそばに出す</td>
 </tr>
 </table>
 
-**等身大の人型ロボット**<br>
-全高 約 1.6 m。16 の関節を合致で動かせる。
+### 6. 図面にする
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 完成したロボット"></a><br>完成したロボット</td>
-<td valign="top" width="50%"><a href="docs/images/features/robot_drag.webp"><img src="docs/images/thumbs/robot_drag.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 合致とドラッグ: 手をつかむと、関節が許す向きにだけ腕が動く"></a><br><b>合致とドラッグ</b>: 手をつかむと、関節が許す向きにだけ腕が動く</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_drawing.png"><img src="docs/images/thumbs/gearbox_ui_drawing.webp" width="400" loading="lazy" alt="組立図: 断面図（ハッチング）・詳細図・公差・部品番号・部品表"></a><br><b>組立図</b>: 断面図（ハッチング）・詳細図・公差・部品番号・部品表</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_drawing.webp"><img src="docs/images/thumbs/unit_drawing.webp" width="400" loading="lazy" alt="平面詳細図: 住戸を水平に切った図に、部屋の寸法と面積表を付ける"></a><br><b>平面詳細図</b>: 住戸を水平に切った図に、部屋の寸法と面積表を付ける</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/robot_face.webp"><img src="docs/images/thumbs/robot_face.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 右クリックのメニュー: 面から、スケッチ・参照平面・フィーチャーの編集・色へ"></a><br><b>右クリックのメニュー</b>: 面から、スケッチ・参照平面・フィーチャーの編集・色へ</td>
-<td valign="top" width="50%"><a href="docs/images/features/robot_style.webp"><img src="docs/images/thumbs/robot_style.webp" width="400" loading="lazy" alt="等身大の人型ロボット: 隠線なし: 線画で見る"></a><br><b>隠線なし</b>: 線画で見る</td>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_drawing.webp"><img src="docs/images/thumbs/rocket_drawing.webp" width="400" loading="lazy" alt="外形図: 向きの違う図を並べる。モデルを変えると追従する"></a><br><b>外形図</b>: 向きの違う図を並べる。モデルを変えると追従する</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_drawing.webp"><img src="docs/images/thumbs/mansion_drawing.webp" width="400" loading="lazy" alt="一般図: 平面図・立面図・断面図を 1 枚に"></a><br><b>一般図</b>: 平面図・立面図・断面図を 1 枚に</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/ui_drawing.png"><img src="docs/images/thumbs/locomotive_ui_drawing.webp" width="400" loading="lazy" alt="全体図: 三面図と等角投影図"></a><br><b>全体図</b>: 三面図と等角投影図</td>
+<td valign="top" width="50%"><a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="2 次元 CAD: 白紙の図面に、スケッチと同じ道具で直接描く"></a><br><b>2 次元 CAD</b>: 白紙の図面に、スケッチと同じ道具で直接描く</td>
+</tr>
+</table>
+
+### 7. 部品・アセンブリ・図面を並べて直す
+開いた文書は、1 つのウィンドウの中の小窓になる。上のメニューは共通で、手前の文書（パート・アセンブリ・図面）に合わせて替わる。タブは、アセンブリごとに色が付く。
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows.png"><img src="docs/images/thumbs/gearbox_ui_windows.webp" width="400" loading="lazy" alt="減速機のアセンブリ（断面表示）・後ろカバー・組立図。手前は後ろカバー"></a><br>減速機のアセンブリ（断面表示）・後ろカバー・組立図。手前は後ろカバー</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_ask.png"><img src="docs/images/thumbs/gearbox_ui_windows_ask.webp" width="400" loading="lazy" alt="カバーを 20 mm 長くしてアセンブリに戻ると、更新するかを聞く"></a><br>カバーを 20 mm 長くしてアセンブリに戻ると、更新するかを聞く</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_updated.png"><img src="docs/images/thumbs/gearbox_ui_windows_updated.webp" width="400" loading="lazy" alt="「はい」で、アセンブリもカバーが伸びる。図面の寸法は 266 から 286 に変わっている"></a><br>「はい」で、アセンブリもカバーが伸びる。図面の寸法は 266 から 286 に変わっている</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_windows.png"><img src="docs/images/thumbs/unit_ui_windows.webp" width="400" loading="lazy" alt="4LDK の平面図の寸法を見ながら、家具を置く"></a><br>4LDK の平面図の寸法を見ながら、家具を置く</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_windows.webp"><img src="docs/images/thumbs/rocket_windows.webp" width="400" loading="lazy" alt="組み立てと図面を見比べる: 発射台のアセンブリ・宇宙船・図面"></a><br><b>組み立てと図面を見比べる</b>: 発射台のアセンブリ・宇宙船・図面</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_compare.webp"><img src="docs/images/thumbs/jet_compare.webp" width="400" loading="lazy" alt="2 つのアセンブリを見比べる: 脚を下ろした姿と飛んでいる姿。タブの色も分かれる"></a><br><b>2 つのアセンブリを見比べる</b>: 脚を下ろした姿と飛んでいる姿。タブの色も分かれる</td>
+</tr>
+</table>
+
+試すには:
+
+1. 「開く」で `Data/Gearbox/Gearbox_drawing.usda`（組立図）を開き、続けて同じフォルダの `Gearbox_asm.usda` と `RearCover.usda` を開く
+2. タブの右端のボタンで「左右に並べる」か「上下に並べる」。小窓は、題名の帯で動かし、端で大きさを変えられる
+3. RearCover の左の欄の「グローバル変数」で、`cover` を 32 から 52 にする
+4. Gearbox_asm の小窓をクリックし、「はい」を押す。図面は、聞かずに追従する
+
+### 8. 書き出す
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/unit_export.webp"><img src="docs/images/thumbs/unit_export.webp" width="400" loading="lazy" alt="書き出し: STEP・STL・3MF・GLB・OBJ"></a><br><b>書き出し</b>: STEP・STL・3MF・GLB・OBJ</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g1_hero.jpg"><img src="docs/images/thumbs/gearbox_g1_hero.webp" width="400" loading="lazy" alt="写真のような絵: 書き出した GLB を Blender（Cycles）で描いたもの"></a><br><b>写真のような絵</b>: 書き出した GLB を Blender（Cycles）で描いたもの</td>
+</tr>
+</table>
+
+## 作例
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。"></a><br><b>再利用ロケットと発射台（オリジナルのデザイン）</b><br>全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）全長 4.5 m のミッドシップ。ボンネット・フェンダー・肩・裾の線を先に決め、20 の断面をロフトして車体にしている。窓とライトのカバーは、同じ面を「共通部分」で切り抜いたもの。4 輪が回り、変数で前輪の向きが変わる。"></a><br><b>スポーツカー（オリジナルのデザイン）</b><br>全長 4.5 m のミッドシップ。ボンネット・フェンダー・肩・裾の線を先に決め、20 の断面をロフトして車体にしている。窓とライトのカバーは、同じ面を「共通部分」で切り抜いたもの。4 輪が回り、変数で前輪の向きが変わる。</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）全長 19 m の双発機。機首から翼の付け根まで流れる稜線で胴体をロフトし、吸気口は四角から丸へ変わる。脚を下ろした姿と飛んでいる姿の 2 つのアセンブリがある。"></a><br><b>戦闘機（オリジナルのデザイン）</b><br>全長 19 m の双発機。機首から翼の付け根まで流れる稜線で胴体をロフトし、吸気口は四角から丸へ変わる。脚を下ろした姿と飛んでいる姿の 2 つのアセンブリがある。</td>
+<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="コンサートグランドピアノ長さ 2.74 m、88 鍵・230 本の弦。鍵盤・アクション・大屋根などはサブアセンブリで、大屋根の角度を変えると突上棒が追従する。"></a><br><b>コンサートグランドピアノ</b><br>長さ 2.74 m、88 鍵・230 本の弦。鍵盤・アクション・大屋根などはサブアセンブリで、大屋根の角度を変えると突上棒が追従する。</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン親子コンロッドまで合致でつながり、クランクを回すと 9 本のピストンが動く。"></a><br><b>星型 9 気筒の航空エンジン</b><br>親子コンロッドまで合致でつながり、クランクを回すと 9 本のピストンが動く。</td>
+<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="スケルトンの懐中時計香箱から脱進機・てんぷまで歯車列が入っている。"></a><br><b>スケルトンの懐中時計</b><br>香箱から脱進機・てんぷまで歯車列が入っている。</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車動輪・連結棒・主連棒・クロスヘッドが連動する。"></a><br><b>4-6-2 テンダー式の蒸気機関車</b><br>動輪・連結棒・主連棒・クロスヘッドが連動する。</td>
+<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="太陽系儀惑星ごとの歯車で公転の速さが変わる。"></a><br><b>太陽系儀</b><br>惑星ごとの歯車で公転の速さが変わる。</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは check_walk.py で確かめている。"></a><br><b>5 階建て・20 戸のマンション</b><br>下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは <a href="Data/Mansion/check_walk.py">check_walk.py</a> で確かめている。</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）収納・水まわり・家具まで入っている。"></a><br><b>マンションの中央の住戸（3LDK）</b><br>収納・水まわり・家具まで入っている。</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="400" loading="lazy" alt="マンションの角部屋（4LDK）各階の両端の住戸。横にも窓と小さなバルコニーがある。"></a><br><b>マンションの角部屋（4LDK）</b><br>各階の両端の住戸。横にも窓と小さなバルコニーがある。</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。"></a><br><b>サーボモータ付きの 2 段遊星減速機</b><br>減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="等身大の人型ロボット全高 約 1.6 m。16 の関節を合致で動かせる。"></a><br><b>等身大の人型ロボット</b><br>全高 約 1.6 m。16 の関節を合致で動かせる。</td>
 </tr>
 </table>
 

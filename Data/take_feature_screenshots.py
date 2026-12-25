@@ -333,12 +333,6 @@ def watch_hide(s):
 # ---------------------------------------------------------------- 機関車
 
 
-@scene("Locomotive", ["Track"])
-def loco_pattern(s):
-    s.at("Track").view(35, 25)
-    s.row("まくら木の配列").locator(".name").click()
-
-
 @scene("Locomotive", ["Driver"])
 def loco_measure(s):
     s.at("Driver").view(25, 12)

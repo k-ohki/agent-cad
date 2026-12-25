@@ -19,193 +19,85 @@ Hole Wizard, fillet, chamfer, shell, patterns, mirror, equations and variables, 
 assemblies (subassemblies, mates with equations, interference check, "move it" preview), 2D drawings with section and detail views (PDF, DXF; you can also draft directly on a blank sheet, as in a 2D CAD), STEP import and export, and an AI assistant that builds
 and edits models from natural language (Claude or any OpenAI-compatible API).
 
-**Assembly, part and drawing side by side in one window**<br>
-Every open document is a subwindow of one window. They share one menu, which switches to match the front document (part, assembly or drawing). Tabs are coloured by assembly.
+## From sketch to drawing
+The features, in the order you use them. The screens show the examples below opened in the application. Click an image to enlarge.
+To run it yourself, see [Running](#running-windows).
+
+### 1. Sketch
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows.png"><img src="docs/images/thumbs/gearbox_ui_windows.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: The gearbox assembly (section view), its rear cover and the assembly drawing. The rear cover is in front"></a><br>The gearbox assembly (section view), its rear cover and the assembly drawing. The rear cover is in front</td>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_ask.png"><img src="docs/images/thumbs/gearbox_ui_windows_ask.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: Make the cover 20 mm longer and go back to the assembly: it asks whether to update"></a><br>Make the cover 20 mm longer and go back to the assembly: it asks whether to update</td>
+<td valign="top" width="50%"><a href="docs/images/features/basic_sketch.webp"><img src="docs/images/thumbs/basic_sketch.webp" width="400" loading="lazy" alt="Sketch and Smart Dimension: click an entity, place the dimension, type a value or an equation such as =14 * 2"></a><br><b>Sketch and Smart Dimension</b>: click an entity, place the dimension, type a value or an equation such as <code>=14 * 2</code></td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_sketch.webp"><img src="docs/images/thumbs/watch_sketch.webp" width="400" loading="lazy" alt="Constraints: the escape wheel's teeth, with constraints and degrees of freedom on the right"></a><br><b>Constraints</b>: the escape wheel's teeth, with constraints and degrees of freedom on the right</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_updated.png"><img src="docs/images/thumbs/gearbox_ui_windows_updated.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: “Yes” lengthens the cover in the assembly too. The dimension in the drawing has changed from 266 to 286"></a><br>“Yes” lengthens the cover in the assembly too. The dimension in the drawing has changed from 266 to 286</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_windows.png"><img src="docs/images/thumbs/unit_ui_windows.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: Placing furniture while reading the dimensions on the floor plan"></a><br>Placing furniture while reading the dimensions on the floor plan</td>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_sketch.webp"><img src="docs/images/thumbs/gearbox_sketch.webp" width="400" loading="lazy" alt="Sketch on a model: the involute teeth of a ring gear"></a><br><b>Sketch on a model</b>: the involute teeth of a ring gear</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_text.webp"><img src="docs/images/thumbs/jet_text.webp" width="400" loading="lazy" alt="Draw over the model: the outline of a tail number"></a><br><b>Draw over the model</b>: the outline of a tail number</td>
 </tr>
 </table>
 
-To try it (the interface is in Japanese):
-
-1. Open `Data/Gearbox/Gearbox_drawing.usda` (the assembly drawing) with 「開く」 (Open), then `Gearbox_asm.usda` and `RearCover.usda` from the same folder
-2. Tile the subwindows side by side or top to bottom with the buttons at the right end of the tabs. Drag a title bar to move a subwindow, or an edge to resize it
-3. In RearCover, change `cover` from 32 to 52 under 「グローバル変数」 (Global variables) on the left
-4. Click the Gearbox_asm subwindow and press 「はい」 (Yes). The drawing follows without asking
-
-**Basic operations**
+### 2. Make it solid
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/basic_sketch.webp"><img src="docs/images/thumbs/basic_sketch.webp" width="400" loading="lazy" alt="Basic operations: Sketch and Smart Dimension: click an entity, place the dimension, type a value or an equation such as =14 * 2"></a><br><b>Sketch and Smart Dimension</b>: click an entity, place the dimension, type a value or an equation such as <code>=14 * 2</code></td>
-<td valign="top" width="50%"><a href="docs/images/features/basic_hole.webp"><img src="docs/images/thumbs/basic_hole.webp" width="400" loading="lazy" alt="Basic operations: Hole Wizard: put points on a face, then choose the type and size (M2 to M20)"></a><br><b>Hole Wizard</b>: put points on a face, then choose the type and size (M2 to M20)</td>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_gear.webp"><img src="docs/images/thumbs/orrery_gear.webp" width="400" loading="lazy" alt="Extrude: give the outline of a gear its thickness"></a><br><b>Extrude</b>: give the outline of a gear its thickness</td>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_revolve.webp"><img src="docs/images/thumbs/orrery_revolve.webp" width="400" loading="lazy" alt="Revolve: the turned base from a single profile"></a><br><b>Revolve</b>: the turned base from a single profile</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/basic_shell.webp"><img src="docs/images/thumbs/basic_shell.webp" width="400" loading="lazy" alt="Basic operations: Shell: pick the face to open and set the thickness"></a><br><b>Shell</b>: pick the face to open and set the thickness</td>
-<td valign="top" width="50%"><a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="2D drafting: draw directly on a blank sheet with the same tools"></a><br><b>2D drafting</b>: draw directly on a blank sheet with the same tools</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_sweep.webp"><img src="docs/images/thumbs/engine_sweep.webp" width="400" loading="lazy" alt="Sweep: a profile along a path makes the exhaust pipe"></a><br><b>Sweep</b>: a profile along a path makes the exhaust pipe</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_loft.webp"><img src="docs/images/thumbs/car_loft.webp" width="400" loading="lazy" alt="Loft: 20 sections become the body (history rolled back to just before the loft)"></a><br><b>Loft</b>: 20 sections become the body (history rolled back to just before the loft)</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/basic_hole.webp"><img src="docs/images/thumbs/basic_hole.webp" width="400" loading="lazy" alt="Hole Wizard: put points on a face, then choose the type and size (M2 to M20)"></a><br><b>Hole Wizard</b>: put points on a face, then choose the type and size (M2 to M20)</td>
+<td valign="top" width="50%"><a href="docs/images/features/basic_shell.webp"><img src="docs/images/thumbs/basic_shell.webp" width="400" loading="lazy" alt="Shell: pick the face to open and set the thickness"></a><br><b>Shell</b>: pick the face to open and set the thickness</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/piano_fillet.webp"><img src="docs/images/thumbs/piano_fillet.webp" width="400" loading="lazy" alt="Fillet: the ribs of the plate. Edit the edges and the radius in the right-hand panel"></a><br><b>Fillet</b>: the ribs of the plate. Edit the edges and the radius in the right-hand panel</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_pattern.webp"><img src="docs/images/thumbs/engine_pattern.webp" width="400" loading="lazy" alt="Circular pattern: nine cylinder bores"></a><br><b>Circular pattern</b>: nine cylinder bores</td>
 </tr>
 </table>
 
-**Examples**: each finished model, and the features used to make it. Click an image to enlarge.
-
-**Reusable rocket and launch pad (an original design)**<br>
-A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns on grid fins and four legs, the ship on heat shield tiles and flaps, and both land upright. There are assemblies for launch, landing and flight, and a launch pad with a service tower.
+### 3. Edit the part
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="Reusable rocket and launch pad (an original design): The rocket on its launch pad"></a><br>The rocket on its launch pad</td>
-<td valign="top" width="50%"><a href="docs/images/features/rocket_windows.webp"><img src="docs/images/thumbs/rocket_windows.webp" width="400" loading="lazy" alt="Reusable rocket and launch pad (an original design): Subwindows: the pad assembly, the ship and the drawing side by side"></a><br><b>Subwindows</b>: the pad assembly, the ship and the drawing side by side</td>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_dims.webp"><img src="docs/images/thumbs/rocket_dims.webp" width="400" loading="lazy" alt="Edit dimensions in 3D: double-click an extrude of the grid fin and its dimension appears on the model"></a><br><b>Edit dimensions in 3D</b>: double-click an extrude of the grid fin and its dimension appears on the model</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_rollback.webp"><img src="docs/images/thumbs/watch_rollback.webp" width="400" loading="lazy" alt="Rollback: step back through the history of the main plate"></a><br><b>Rollback</b>: step back through the history of the main plate</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/rocket_dims.webp"><img src="docs/images/thumbs/rocket_dims.webp" width="400" loading="lazy" alt="Reusable rocket and launch pad (an original design): Edit dimensions in 3D: double-click an extrude of the grid fin and its dimension appears on the model"></a><br><b>Edit dimensions in 3D</b>: double-click an extrude of the grid fin and its dimension appears on the model</td>
-<td valign="top" width="50%"><a href="docs/images/features/rocket_drawing.webp"><img src="docs/images/thumbs/rocket_drawing.webp" width="400" loading="lazy" alt="Reusable rocket and launch pad (an original design): Drawings: views from several sides, balloons and tables, all following the model"></a><br><b>Drawings</b>: views from several sides, balloons and tables, all following the model</td>
+<td valign="top" width="50%"><a href="docs/images/features/robot_face.webp"><img src="docs/images/thumbs/robot_face.webp" width="400" loading="lazy" alt="Context menu: from a face to a sketch, a reference plane, its feature or its colour"></a><br><b>Context menu</b>: from a face to a sketch, a reference plane, its feature or its colour</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_appearance.webp"><img src="docs/images/thumbs/car_appearance.webp" width="400" loading="lazy" alt="Appearance: colour a feature, a face or the whole part"></a><br><b>Appearance</b>: colour a feature, a face or the whole part</td>
 </tr>
 </table>
 
-**Sports car (an original design)**<br>
-A 4.5 m mid-engined car. The lines of the hood, fenders, shoulders and sills come first, and a loft through 20 sections makes the body. The windows and lamp covers are cut from the same surface with the "common" operation. All four wheels turn, and a variable steers the front ones.
+### 4. Assemble
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="Sports car (an original design): The finished car"></a><br>The finished car</td>
-<td valign="top" width="50%"><a href="docs/images/features/car_loft.webp"><img src="docs/images/thumbs/car_loft.webp" width="400" loading="lazy" alt="Sports car (an original design): Loft: 20 sections become the body (history rolled back to just before the loft)"></a><br><b>Loft</b>: 20 sections become the body (history rolled back to just before the loft)</td>
+<td valign="top" width="50%"><a href="docs/images/features/piano_mate.webp"><img src="docs/images/thumbs/piano_mate.webp" width="400" loading="lazy" alt="Mates with equations: the lid angle is =open, so one variable opens it"></a><br><b>Mates with equations</b>: the lid angle is <code>=open</code>, so one variable opens it</td>
+<td valign="top" width="50%"><a href="docs/images/features/robot_drag.webp"><img src="docs/images/thumbs/robot_drag.webp" width="400" loading="lazy" alt="Mates and dragging: grab a hand and the arm moves only as the joints allow"></a><br><b>Mates and dragging</b>: grab a hand and the arm moves only as the joints allow</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/car_variable.webp"><img src="docs/images/thumbs/car_variable.webp" width="400" loading="lazy" alt="Sports car (an original design): Variables: set steer to 30 and the mate angles turn the front wheels"></a><br><b>Variables</b>: set <code>steer</code> to 30 and the mate angles turn the front wheels</td>
-<td valign="top" width="50%"><a href="docs/images/features/car_appearance.webp"><img src="docs/images/thumbs/car_appearance.webp" width="400" loading="lazy" alt="Sports car (an original design): Appearance: colour a feature, a face or the whole part"></a><br><b>Appearance</b>: colour a feature, a face or the whole part</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_variable.webp"><img src="docs/images/thumbs/car_variable.webp" width="400" loading="lazy" alt="Variables: set the car's steer to 30 and the mate angles turn the front wheels"></a><br><b>Variables</b>: set the car's <code>steer</code> to 30 and the mate angles turn the front wheels</td>
+<td valign="top" width="50%"><a href="docs/images/features/engine_motion.webp"><img src="docs/images/thumbs/engine_motion.webp" width="400" loading="lazy" alt="“Move it” preview: pull one piston and the crank and the other eight follow (section view)"></a><br><b>“Move it” preview</b>: pull one piston and the crank and the other eight follow (section view)</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/piano_subassembly.webp"><img src="docs/images/thumbs/piano_subassembly.webp" width="400" loading="lazy" alt="Subassemblies: the action and the keyboard are built separately and placed in the piano"></a><br><b>Subassemblies</b>: the action and the keyboard are built separately and placed in the piano</td>
+<td valign="top" width="50%"><a href="docs/images/features/watch_hide.webp"><img src="docs/images/thumbs/watch_hide.webp" width="400" loading="lazy" alt="Hide components: two bridges hidden to show the gear train"></a><br><b>Hide components</b>: two bridges hidden to show the gear train</td>
 </tr>
 </table>
 
-**Fighter jet (an original design)**<br>
-A 19 m twin-engined jet. The fuselage is lofted along an edge line that runs from the nose into the wing roots, and the intakes change from square to round. There are two assemblies: gear down, and in flight.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="Fighter jet (an original design): In flight"></a><br>In flight</td>
-<td valign="top" width="50%"><a href="docs/images/features/jet_compare.webp"><img src="docs/images/thumbs/jet_compare.webp" width="400" loading="lazy" alt="Fighter jet (an original design): Compare two assemblies: gear down and in flight, with separate tab colours"></a><br><b>Compare two assemblies</b>: gear down and in flight, with separate tab colours</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/jet_section.webp"><img src="docs/images/thumbs/jet_section.webp" width="400" loading="lazy" alt="Fighter jet (an original design): Section view: move and tilt the cut with a value or the handles"></a><br><b>Section view</b>: move and tilt the cut with a value or the handles</td>
-<td valign="top" width="50%"><a href="docs/images/features/jet_text.webp"><img src="docs/images/thumbs/jet_text.webp" width="400" loading="lazy" alt="Fighter jet (an original design): Sketch: outlining the tail number over the fin"></a><br><b>Sketch</b>: outlining the tail number over the fin</td>
-</tr>
-</table>
-
-**Concert grand piano**<br>
-2.74 m long, with 88 keys and 230 strings. The keyboard, action and lid are subassemblies, and the prop stick follows when the lid angle changes.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="Concert grand piano: The finished piano"></a><br>The finished piano</td>
-<td valign="top" width="50%"><a href="docs/images/features/piano_mate.webp"><img src="docs/images/thumbs/piano_mate.webp" width="400" loading="lazy" alt="Concert grand piano: Mates with equations: the lid angle is =open, so one variable opens it"></a><br><b>Mates with equations</b>: the lid angle is <code>=open</code>, so one variable opens it</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/piano_subassembly.webp"><img src="docs/images/thumbs/piano_subassembly.webp" width="400" loading="lazy" alt="Concert grand piano: Subassemblies: the action and the keyboard are built separately and placed in the piano"></a><br><b>Subassemblies</b>: the action and the keyboard are built separately and placed in the piano</td>
-<td valign="top" width="50%"><a href="docs/images/features/piano_fillet.webp"><img src="docs/images/thumbs/piano_fillet.webp" width="400" loading="lazy" alt="Concert grand piano: Fillet: the ribs of the plate. Edit the edges and the radius in the right-hand panel"></a><br><b>Fillet</b>: the ribs of the plate. Edit the edges and the radius in the right-hand panel</td>
-</tr>
-</table>
-
-**Nine-cylinder radial aircraft engine**<br>
-Mates link the master and articulated rods, so turning the crank moves all nine pistons.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="Nine-cylinder radial aircraft engine: The finished engine"></a><br>The finished engine</td>
-<td valign="top" width="50%"><a href="docs/images/features/engine_motion.webp"><img src="docs/images/thumbs/engine_motion.webp" width="400" loading="lazy" alt="Nine-cylinder radial aircraft engine: “Move it” preview: pull one piston and the crank and the other eight follow (section view)"></a><br><b>“Move it” preview</b>: pull one piston and the crank and the other eight follow (section view)</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/engine_sweep.webp"><img src="docs/images/thumbs/engine_sweep.webp" width="400" loading="lazy" alt="Nine-cylinder radial aircraft engine: Sweep: a profile along a path makes the exhaust pipe"></a><br><b>Sweep</b>: a profile along a path makes the exhaust pipe</td>
-<td valign="top" width="50%"><a href="docs/images/features/engine_pattern.webp"><img src="docs/images/thumbs/engine_pattern.webp" width="400" loading="lazy" alt="Nine-cylinder radial aircraft engine: Circular pattern: nine cylinder bores"></a><br><b>Circular pattern</b>: nine cylinder bores</td>
-</tr>
-</table>
-
-**Skeleton pocket watch**<br>
-The whole gear train, from the mainspring barrel to the escapement and balance.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="Skeleton pocket watch: The finished watch"></a><br>The finished watch</td>
-<td valign="top" width="50%"><a href="docs/images/features/watch_sketch.webp"><img src="docs/images/thumbs/watch_sketch.webp" width="400" loading="lazy" alt="Skeleton pocket watch: Sketch: the escape wheel's teeth, with constraints and degrees of freedom on the right"></a><br><b>Sketch</b>: the escape wheel's teeth, with constraints and degrees of freedom on the right</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/watch_rollback.webp"><img src="docs/images/thumbs/watch_rollback.webp" width="400" loading="lazy" alt="Skeleton pocket watch: Rollback: step back through the history of the main plate"></a><br><b>Rollback</b>: step back through the history of the main plate</td>
-<td valign="top" width="50%"><a href="docs/images/features/watch_hide.webp"><img src="docs/images/thumbs/watch_hide.webp" width="400" loading="lazy" alt="Skeleton pocket watch: Hide components: two bridges hidden to show the gear train"></a><br><b>Hide components</b>: two bridges hidden to show the gear train</td>
-</tr>
-</table>
-
-**4-6-2 steam locomotive with tender**<br>
-Drivers, side rods, main rods and crossheads move together.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 steam locomotive with tender: The finished locomotive"></a><br>The finished locomotive</td>
-<td valign="top" width="50%"><a href="docs/images/features/loco_measure.webp"><img src="docs/images/thumbs/loco_measure.webp" width="400" loading="lazy" alt="4-6-2 steam locomotive with tender: Measure: click the rims of the crank pin and the axle for the centre distance"></a><br><b>Measure</b>: click the rims of the crank pin and the axle for the centre distance</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/loco_pattern.webp"><img src="docs/images/thumbs/loco_pattern.webp" width="400" loading="lazy" alt="4-6-2 steam locomotive with tender: Linear pattern: 31 sleepers"></a><br><b>Linear pattern</b>: 31 sleepers</td>
-<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/ui_drawing.png"><img src="docs/images/thumbs/locomotive_ui_drawing.webp" width="400" loading="lazy" alt="4-6-2 steam locomotive with tender: Drawing: the general arrangement"></a><br><b>Drawing</b>: the general arrangement</td>
-</tr>
-</table>
-
-**Orrery**<br>
-A gear pair for each planet sets how fast it orbits.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="Orrery: The finished orrery"></a><br>The finished orrery</td>
-<td valign="top" width="50%"><a href="docs/images/features/orrery_revolve.webp"><img src="docs/images/thumbs/orrery_revolve.webp" width="400" loading="lazy" alt="Orrery: Revolve: the turned base from a single profile"></a><br><b>Revolve</b>: the turned base from a single profile</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/orrery_gear.webp"><img src="docs/images/thumbs/orrery_gear.webp" width="400" loading="lazy" alt="Orrery: Feature tree: a gear is teeth, windows and a boss"></a><br><b>Feature tree</b>: a gear is teeth, windows and a boss</td>
-<td valign="top" width="50%"><a href="docs/images/features/orrery_mass.webp"><img src="docs/images/thumbs/orrery_mass.webp" width="400" loading="lazy" alt="Orrery: Mass properties: volume, surface area, centre of gravity and overall size"></a><br><b>Mass properties</b>: volume, surface area, centre of gravity and overall size</td>
-</tr>
-</table>
-
-**Five-storey apartment building with 20 units**<br>
-The two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. <a href="Data/Mansion/check_walk.py">check_walk.py</a> checks that people can walk through the stairs, corridors and rooms.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="Five-storey apartment building with 20 units: South side"></a><br>South side</td>
-<td valign="top" width="50%"><a href="docs/images/features/mansion_section.webp"><img src="docs/images/thumbs/mansion_section.webp" width="400" loading="lazy" alt="Five-storey apartment building with 20 units: Section view: one floor cut horizontally to show its four homes"></a><br><b>Section view</b>: one floor cut horizontally to show its four homes</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/mansion_modes.webp"><img src="docs/images/thumbs/mansion_modes.webp" width="400" loading="lazy" alt="Five-storey apartment building with 20 units: Display styles and drawing modes: automatic, quality or speed, to suit the PC"></a><br><b>Display styles and drawing modes</b>: automatic, quality or speed, to suit the PC</td>
-<td valign="top" width="50%"><a href="docs/images/features/mansion_drawing.webp"><img src="docs/images/thumbs/mansion_drawing.webp" width="400" loading="lazy" alt="Five-storey apartment building with 20 units: Drawings: plan, elevations and section"></a><br><b>Drawings</b>: plan, elevations and section</td>
-</tr>
-</table>
-
-**Middle apartment unit (three bedrooms)**<br>
-With storage, bathroom, kitchen and furniture.
-
-<table>
-<tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="Middle apartment unit (three bedrooms): The whole home"></a><br>The whole home</td>
-<td valign="top" width="50%"><a href="docs/images/features/unit_drawing.webp"><img src="docs/images/thumbs/unit_drawing.webp" width="400" loading="lazy" alt="Middle apartment unit (three bedrooms): Drawings: a floor plan cut from the model, details and an area table"></a><br><b>Drawings</b>: a floor plan cut from the model, details and an area table</td>
-</tr>
-<tr>
-<td valign="top" width="50%"><a href="docs/images/features/unit_shortcuts.webp"><img src="docs/images/thumbs/unit_shortcuts.webp" width="400" loading="lazy" alt="Middle apartment unit (three bedrooms): S key: common commands next to the cursor"></a><br><b>S key</b>: common commands next to the cursor</td>
-<td valign="top" width="50%"><a href="docs/images/features/unit_export.webp"><img src="docs/images/thumbs/unit_export.webp" width="400" loading="lazy" alt="Middle apartment unit (three bedrooms): Export: STEP, STL, 3MF, GLB and OBJ"></a><br><b>Export</b>: STEP, STL, 3MF, GLB and OBJ</td>
-</tr>
-</table>
-
-**Furnishing the four-bedroom unit (“Place”)**<br>
+**Placing parts without mates (“Place”)**<br>
 Furniture and equipment can be laid out without any mates. Here eleven pieces, including a TV stand, a sofa, a dining table and chairs, were placed in the corner unit's living-dining room with just the mouse and the R key.
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="400" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): Just moved in. The near wall is cut away with the section view"></a><br>Just moved in. The near wall is cut away with the section view</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="400" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): The TV stand goes to the wall and snaps flush when it gets close"></a><br>The TV stand goes to the wall and snaps flush when it gets close</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_before.png"><img src="docs/images/thumbs/unit_ui_layout_before.webp" width="400" loading="lazy" alt="Just moved in. The near wall is cut away with the section view"></a><br>Just moved in. The near wall is cut away with the section view</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_wall.png"><img src="docs/images/thumbs/unit_ui_layout_wall.webp" width="400" loading="lazy" alt="The TV stand goes to the wall and snaps flush when it gets close"></a><br>The TV stand goes to the wall and snaps flush when it gets close</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="400" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): The dining table goes to the kitchen counter, with clearances shown in mm"></a><br>The dining table goes to the kitchen counter, with clearances shown in mm</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="400" loading="lazy" alt="Furnishing the four-bedroom unit (“Place”): Finished. The TV sits on its stand and the vase on the table"></a><br>Finished. The TV sits on its stand and the vase on the table</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_gap.png"><img src="docs/images/thumbs/unit_ui_layout_gap.webp" width="400" loading="lazy" alt="The dining table goes to the kitchen counter, with clearances shown in mm"></a><br>The dining table goes to the kitchen counter, with clearances shown in mm</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_layout_done.png"><img src="docs/images/thumbs/unit_ui_layout_done.webp" width="400" loading="lazy" alt="Finished. The TV sits on its stand and the vase on the table"></a><br>Finished. The TV sits on its stand and the vase on the table</td>
 </tr>
 </table>
 
@@ -218,31 +110,107 @@ To try it (the interface is in Japanese):
 
 Items resting on a piece do not follow it when it moves (join them with a 「ロック」 (Lock) mate and they move together). Use 「干渉チェック」 (Interference check) to find furniture that overlaps.
 
-**Two-stage planetary gear reducer with a servo motor**<br>
-Ratio 20, with involute teeth. The bearings and the inside of the motor are modeled too.
+### 5. Inspect
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="Two-stage planetary gear reducer with a servo motor: Cut away"></a><br>Cut away</td>
-<td valign="top" width="50%"><a href="docs/images/features/gearbox_interference.webp"><img src="docs/images/thumbs/gearbox_interference.webp" width="400" loading="lazy" alt="Two-stage planetary gear reducer with a servo motor: Interference check: finds the press-fit overlap of the front housing and the oil seal"></a><br><b>Interference check</b>: finds the press-fit overlap of the front housing and the oil seal</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_section.webp"><img src="docs/images/thumbs/jet_section.webp" width="400" loading="lazy" alt="Section view: a jet's fuselage. Move and tilt the cut with a value or the handles"></a><br><b>Section view</b>: a jet's fuselage. Move and tilt the cut with a value or the handles</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_section.webp"><img src="docs/images/thumbs/mansion_section.webp" width="400" loading="lazy" alt="Section view (horizontal): one floor of an apartment building, showing its four homes"></a><br><b>Section view (horizontal)</b>: one floor of an apartment building, showing its four homes</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/gearbox_sketch.webp"><img src="docs/images/thumbs/gearbox_sketch.webp" width="400" loading="lazy" alt="Two-stage planetary gear reducer with a servo motor: Sketch: the involute teeth of the ring gear"></a><br><b>Sketch</b>: the involute teeth of the ring gear</td>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_drawing.png"><img src="docs/images/thumbs/gearbox_ui_drawing.webp" width="400" loading="lazy" alt="Two-stage planetary gear reducer with a servo motor: Drawings: hatched sections, a detail view, tolerances, balloons and a parts list"></a><br><b>Drawings</b>: hatched sections, a detail view, tolerances, balloons and a parts list</td>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_interference.webp"><img src="docs/images/thumbs/gearbox_interference.webp" width="400" loading="lazy" alt="Interference check: finds the press-fit overlap of the front housing and the oil seal"></a><br><b>Interference check</b>: finds the press-fit overlap of the front housing and the oil seal</td>
+<td valign="top" width="50%"><a href="docs/images/features/loco_measure.webp"><img src="docs/images/thumbs/loco_measure.webp" width="400" loading="lazy" alt="Measure: click the rims of the crank pin and the axle for the centre distance"></a><br><b>Measure</b>: click the rims of the crank pin and the axle for the centre distance</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/orrery_mass.webp"><img src="docs/images/thumbs/orrery_mass.webp" width="400" loading="lazy" alt="Mass properties: volume, surface area, centre of gravity and overall size"></a><br><b>Mass properties</b>: volume, surface area, centre of gravity and overall size</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_modes.webp"><img src="docs/images/thumbs/mansion_modes.webp" width="400" loading="lazy" alt="Display styles and drawing modes: automatic, quality or speed, to suit the PC"></a><br><b>Display styles and drawing modes</b>: automatic, quality or speed, to suit the PC</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/robot_style.webp"><img src="docs/images/thumbs/robot_style.webp" width="400" loading="lazy" alt="Hidden lines removed: a line drawing of the model"></a><br><b>Hidden lines removed</b>: a line drawing of the model</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_shortcuts.webp"><img src="docs/images/thumbs/unit_shortcuts.webp" width="400" loading="lazy" alt="S key: common commands next to the cursor"></a><br><b>S key</b>: common commands next to the cursor</td>
 </tr>
 </table>
 
-**Life-size humanoid robot**<br>
-About 1.6 m tall. Mates let its 16 joints move.
+### 6. Draw
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="Life-size humanoid robot: The finished robot"></a><br>The finished robot</td>
-<td valign="top" width="50%"><a href="docs/images/features/robot_drag.webp"><img src="docs/images/thumbs/robot_drag.webp" width="400" loading="lazy" alt="Life-size humanoid robot: Mates and dragging: grab a hand and the arm moves only as the joints allow"></a><br><b>Mates and dragging</b>: grab a hand and the arm moves only as the joints allow</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_drawing.png"><img src="docs/images/thumbs/gearbox_ui_drawing.webp" width="400" loading="lazy" alt="Assembly drawing: hatched sections, a detail view, tolerances, balloons and a parts list"></a><br><b>Assembly drawing</b>: hatched sections, a detail view, tolerances, balloons and a parts list</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_drawing.webp"><img src="docs/images/thumbs/unit_drawing.webp" width="400" loading="lazy" alt="Floor plan: a horizontal cut of a home, with room sizes and an area table"></a><br><b>Floor plan</b>: a horizontal cut of a home, with room sizes and an area table</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="docs/images/features/robot_face.webp"><img src="docs/images/thumbs/robot_face.webp" width="400" loading="lazy" alt="Life-size humanoid robot: Context menu: from a face to a sketch, a reference plane, its feature or its colour"></a><br><b>Context menu</b>: from a face to a sketch, a reference plane, its feature or its colour</td>
-<td valign="top" width="50%"><a href="docs/images/features/robot_style.webp"><img src="docs/images/thumbs/robot_style.webp" width="400" loading="lazy" alt="Life-size humanoid robot: Hidden lines removed: a line drawing of the model"></a><br><b>Hidden lines removed</b>: a line drawing of the model</td>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_drawing.webp"><img src="docs/images/thumbs/rocket_drawing.webp" width="400" loading="lazy" alt="Outline drawing: views from several sides, all following the model"></a><br><b>Outline drawing</b>: views from several sides, all following the model</td>
+<td valign="top" width="50%"><a href="docs/images/features/mansion_drawing.webp"><img src="docs/images/thumbs/mansion_drawing.webp" width="400" loading="lazy" alt="General drawing: plan, elevations and section on one sheet"></a><br><b>General drawing</b>: plan, elevations and section on one sheet</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/ui_drawing.png"><img src="docs/images/thumbs/locomotive_ui_drawing.webp" width="400" loading="lazy" alt="General arrangement: three views and an isometric view"></a><br><b>General arrangement</b>: three views and an isometric view</td>
+<td valign="top" width="50%"><a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="2D drafting: draw directly on a blank sheet with the sketch tools"></a><br><b>2D drafting</b>: draw directly on a blank sheet with the sketch tools</td>
+</tr>
+</table>
+
+### 7. Edit part, assembly and drawing side by side
+Every open document is a subwindow of one window. They share one menu, which switches to match the front document (part, assembly or drawing). Tabs are coloured by assembly.
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows.png"><img src="docs/images/thumbs/gearbox_ui_windows.webp" width="400" loading="lazy" alt="The gearbox assembly (section view), its rear cover and the assembly drawing. The rear cover is in front"></a><br>The gearbox assembly (section view), its rear cover and the assembly drawing. The rear cover is in front</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_ask.png"><img src="docs/images/thumbs/gearbox_ui_windows_ask.webp" width="400" loading="lazy" alt="Make the cover 20 mm longer and go back to the assembly: it asks whether to update"></a><br>Make the cover 20 mm longer and go back to the assembly: it asks whether to update</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_updated.png"><img src="docs/images/thumbs/gearbox_ui_windows_updated.webp" width="400" loading="lazy" alt="“Yes” lengthens the cover in the assembly too. The dimension in the drawing has changed from 266 to 286"></a><br>“Yes” lengthens the cover in the assembly too. The dimension in the drawing has changed from 266 to 286</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_windows.png"><img src="docs/images/thumbs/unit_ui_windows.webp" width="400" loading="lazy" alt="Placing furniture while reading the dimensions on the floor plan"></a><br>Placing furniture while reading the dimensions on the floor plan</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/rocket_windows.webp"><img src="docs/images/thumbs/rocket_windows.webp" width="400" loading="lazy" alt="Compare assembly and drawing: the launch pad, the ship and the pad drawing"></a><br><b>Compare assembly and drawing</b>: the launch pad, the ship and the pad drawing</td>
+<td valign="top" width="50%"><a href="docs/images/features/jet_compare.webp"><img src="docs/images/thumbs/jet_compare.webp" width="400" loading="lazy" alt="Compare two assemblies: gear down and in flight, with separate tab colours"></a><br><b>Compare two assemblies</b>: gear down and in flight, with separate tab colours</td>
+</tr>
+</table>
+
+To try it (the interface is in Japanese):
+
+1. Open `Data/Gearbox/Gearbox_drawing.usda` (the assembly drawing) with 「開く」 (Open), then `Gearbox_asm.usda` and `RearCover.usda` from the same folder
+2. Tile the subwindows side by side or top to bottom with the buttons at the right end of the tabs. Drag a title bar to move a subwindow, or an edge to resize it
+3. In RearCover, change `cover` from 32 to 52 under 「グローバル変数」 (Global variables) on the left
+4. Click the Gearbox_asm subwindow and press 「はい」 (Yes). The drawing follows without asking
+
+### 8. Export
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/unit_export.webp"><img src="docs/images/thumbs/unit_export.webp" width="400" loading="lazy" alt="Export: STEP, STL, 3MF, GLB and OBJ"></a><br><b>Export</b>: STEP, STL, 3MF, GLB and OBJ</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g1_hero.jpg"><img src="docs/images/thumbs/gearbox_g1_hero.webp" width="400" loading="lazy" alt="Photo-like pictures: an exported GLB rendered in Blender (Cycles)"></a><br><b>Photo-like pictures</b>: an exported GLB rendered in Blender (Cycles)</td>
+</tr>
+</table>
+
+## Examples
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="Reusable rocket and launch pad (an original design)A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns on grid fins and four legs, the ship on heat shield tiles and flaps, and both land upright. There are assemblies for launch, landing and flight, and a launch pad with a service tower."></a><br><b>Reusable rocket and launch pad (an original design)</b><br>A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns on grid fins and four legs, the ship on heat shield tiles and flaps, and both land upright. There are assemblies for launch, landing and flight, and a launch pad with a service tower.</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="Sports car (an original design)A 4.5 m mid-engined car. The lines of the hood, fenders, shoulders and sills come first, and a loft through 20 sections makes the body. The windows and lamp covers are cut from the same surface with the "common" operation. All four wheels turn, and a variable steers the front ones."></a><br><b>Sports car (an original design)</b><br>A 4.5 m mid-engined car. The lines of the hood, fenders, shoulders and sills come first, and a loft through 20 sections makes the body. The windows and lamp covers are cut from the same surface with the "common" operation. All four wheels turn, and a variable steers the front ones.</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="Fighter jet (an original design)A 19 m twin-engined jet. The fuselage is lofted along an edge line that runs from the nose into the wing roots, and the intakes change from square to round. There are two assemblies: gear down, and in flight."></a><br><b>Fighter jet (an original design)</b><br>A 19 m twin-engined jet. The fuselage is lofted along an edge line that runs from the nose into the wing roots, and the intakes change from square to round. There are two assemblies: gear down, and in flight.</td>
+<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="Concert grand piano2.74 m long, with 88 keys and 230 strings. The keyboard, action and lid are subassemblies, and the prop stick follows when the lid angle changes."></a><br><b>Concert grand piano</b><br>2.74 m long, with 88 keys and 230 strings. The keyboard, action and lid are subassemblies, and the prop stick follows when the lid angle changes.</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="Nine-cylinder radial aircraft engineMates link the master and articulated rods, so turning the crank moves all nine pistons."></a><br><b>Nine-cylinder radial aircraft engine</b><br>Mates link the master and articulated rods, so turning the crank moves all nine pistons.</td>
+<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="Skeleton pocket watchThe whole gear train, from the mainspring barrel to the escapement and balance."></a><br><b>Skeleton pocket watch</b><br>The whole gear train, from the mainspring barrel to the escapement and balance.</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 steam locomotive with tenderDrivers, side rods, main rods and crossheads move together."></a><br><b>4-6-2 steam locomotive with tender</b><br>Drivers, side rods, main rods and crossheads move together.</td>
+<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="OrreryA gear pair for each planet sets how fast it orbits."></a><br><b>Orrery</b><br>A gear pair for each planet sets how fast it orbits.</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="Five-storey apartment building with 20 unitsThe two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. check_walk.py checks that people can walk through the stairs, corridors and rooms."></a><br><b>Five-storey apartment building with 20 units</b><br>The two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. <a href="Data/Mansion/check_walk.py">check_walk.py</a> checks that people can walk through the stairs, corridors and rooms.</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="Middle apartment unit (three bedrooms)With storage, bathroom, kitchen and furniture."></a><br><b>Middle apartment unit (three bedrooms)</b><br>With storage, bathroom, kitchen and furniture.</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="400" loading="lazy" alt="Corner apartment unit (four bedrooms)At both ends of each floor, with windows and small balconies on the side as well."></a><br><b>Corner apartment unit (four bedrooms)</b><br>At both ends of each floor, with windows and small balconies on the side as well.</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="Two-stage planetary gear reducer with a servo motorRatio 20, with involute teeth. The bearings and the inside of the motor are modeled too."></a><br><b>Two-stage planetary gear reducer with a servo motor</b><br>Ratio 20, with involute teeth. The bearings and the inside of the motor are modeled too.</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="Life-size humanoid robotAbout 1.6 m tall. Mates let its 16 joints move."></a><br><b>Life-size humanoid robot</b><br>About 1.6 m tall. Mates let its 16 joints move.</td>
 </tr>
 </table>
 
