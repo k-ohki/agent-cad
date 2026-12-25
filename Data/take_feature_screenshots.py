@@ -281,7 +281,7 @@ def car_paint(s):
 @scene("SportsCar", ["BodyMulticolor"])
 def car_paint_face(s):
     s.at("BodyMulticolor").view(75, 20, 1.15)
-    s.click((900, 560, 60), button="right")
+    s.click((878, 300, 60), button="right")
     s.ui.locator("#ctx-menu button", has_text="この面の色").click()
 
 

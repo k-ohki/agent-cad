@@ -5,6 +5,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
+from build_multicolor import PALETTE
 from sample_kit import render
 
 LOOK = {
@@ -24,11 +25,7 @@ LOOK = {
     "#8a4b2a": [0, 0.5],
     "#1f2024": [0, 0.6],
     "#6f7680": [1, 0.4],
-    # 4 色の塗り分け（build_multicolor.py）
-    "#15171b": [0, 0.3, {"coat": 1}],
-    "#f1f2ee": [0, 0.3, {"coat": 1}],
-    "#a3ad3f": [0.15, 0.3, {"coat": 1}],
-    "#71869b": [0.25, 0.3, {"coat": 1}],
+    **{c: [0, 0.3, {"coat": 1}] for c in PALETTE},  # 配色の失敗例
 }
 DARK = dict(
     light=0.95, materials=LOOK, floor=0, floor_color="#2b2f36", floor_rough=0.16, sky="#1d2229", ambient=0.5, bevel=1
