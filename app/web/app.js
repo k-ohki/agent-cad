@@ -750,7 +750,7 @@ function startCommand(label, text, want, go) {
   app.pending = null; app.selected = null; app.selPlane = null; app.pickedName = null; app.selEdges.clear();
   app.command = { label, text, want, go };
   viewer.setSelected(-1); markPlaneRows(); updateButtons();
-  document.querySelectorAll("#tree li.item").forEach((li) => li.classList.remove("selected"));
+  renderTree(app.state);                               // 選んでいたスケッチのために開いていた行を、閉じる
   showCommand(); viewer.redraw();
 }
 
@@ -799,6 +799,7 @@ async function addFeature(type, params) {
   if (!fid) return false;
   app.selEdges.clear(); app.pickedName = null; viewer.setSelected(-1);
   app.pending = fid;                                   // 右のパネルに ✓ / ✗ を出す
+  app.selected = fid; renderTree(app.state);           // 使ったスケッチのために開いていた行を、すぐ閉じる（次に描くまで残さない）
   await selectFeature(fid, true);
   const t = st.tree.find((x) => x.id === fid), list = { fillet: "edges", chamfer: "edges", shell: "faces", draft: "faces" }[type];
   if (list && !params[list].length) { await pickList(fid, list, true); return true; }     // 何も選んでいなければ、3D で選ぶところから

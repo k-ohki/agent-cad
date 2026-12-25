@@ -1578,6 +1578,7 @@ def scenario_button_first(pg, api, shot):
     pg.click("#btn-sketch-end")
     pg.wait_for_selector("#btn-confirm")
     assert tree() == ["Sketch1", "Extrude1"]
+    assert pg.locator("#tree li.item[data-id=Sketch1]").count() == 0  # 使ったスケッチは、すぐ折りたたむ
     pg.keyboard.press("Enter")
     time.sleep(0.4)
     # 押し出しを作ったあと、もう一度: 今度はツリーのスケッチを選ぶ。選べないものは断って待ち続ける。Esc でやめる
