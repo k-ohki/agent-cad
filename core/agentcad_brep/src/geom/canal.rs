@@ -89,8 +89,8 @@ impl Canal {
     /// 横の位置 u の跡の点と、そこで u が 1 増えたときに跡が進む本当の長さ。
     fn spot(&self, u: f64) -> (Spot, f64) {
         let (t, pace) = self.track.parameter_at(u * self.pace());
-        let (center, velocity) = self.track.curve().passing(t);
-        (self.track.spot(center), norm(velocity) * pace * self.pace())
+        let (spot, speed) = self.track.passing(t);
+        (spot, speed * pace * self.pace())
     }
 
     /// p の断面の円。

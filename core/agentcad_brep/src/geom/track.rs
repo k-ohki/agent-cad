@@ -76,6 +76,8 @@ impl Change {
     }
 }
 
+/// 跡の点が、壁からの決まった高さに乗ったとみなすずれ（mm）。
+const EXACT: f64 = 1e-11;
 /// 節から節までに変わってよい向き（rad）。
 const STEP: f64 = 0.25;
 
@@ -99,19 +101,18 @@ impl Track {
         let (p, velocity) = out.curve.passing(ts[0]);
         out.sign = dot(out.spot(p).ahead, velocity).signum();
         let node = |t: f64| -> Result<Node> {
-            let center = out.curve.point(t);
-            let [(g, a), (h, b)] = [0, 1].map(|k| out.walls[k].near(center));
-            if (g - heights[0]).abs().max((h - heights[1]).abs()) > TOLERANCE {
+            let ([g, h], [a, b]) = out.off(out.curve.point(t));
+            if g.abs().max(h.abs()) > TOLERANCE {
                 return Err(Error::Unsupported("壁からの離れが途中で変わる跡"));
             }
             if norm(cross(a, b)) < 1e-3 {
                 return Err(Error::Unsupported("両側の面がほとんどなめらかにつながる縁の丸み"));
             }
-            let spot = out.spot(center);
+            let spot = out.at(t);
             Ok(Node {
                 t,
                 s: 0.0,
-                center,
+                center: spot.center,
                 ahead: spot.ahead,
                 bend: out.change(&spot).bend,
             })
@@ -196,7 +197,53 @@ impl Track {
     }
 
     pub fn at(&self, t: f64) -> Spot {
-        self.spot(self.curve.point(t))
+        self.settled(self.curve.point(t))
+    }
+
+    /// パラメータの所の様子と、進む速さ。
+    ///
+    /// 曲線は、壁をずらした面が当てはめで求まるとき、壁からの高さがわずかに（5e-8 mm まで）波打つ。点はいつも壁に合わせ直し、
+    /// [`Track::nearest`] の答える中心と食い違わないようにする。
+    pub fn passing(&self, t: f64) -> (Spot, f64) {
+        let (p, velocity) = self.curve.passing(t);
+        let spot = self.settled(p);
+        let off = sub(p, spot.center);
+        let speed = dot(velocity, spot.ahead);
+        match norm(off) < EXACT {
+            true => (spot, speed),
+            // 離れた線は、曲がりの内側なら短く進む
+            false => (spot, speed / (1.0 - dot(self.change(&spot).bend, off))),
+        }
+    }
+
+    /// p を通って跡に直角な平面の上の、跡の点。
+    fn settled(&self, p: P3) -> Spot {
+        let mut c = p;
+        for _ in 0..8 {
+            let (off, normals) = self.off(c);
+            let step = self.toward(off, normals);
+            if norm(step) < EXACT {
+                return self.seen(c, normals);
+            }
+            c = add(c, step);
+        }
+        self.spot(c)
+    }
+
+    /// 壁からの高さの、決まった高さとの差と、壁の法線。
+    fn off(&self, c: P3) -> (P2, [P3; 2]) {
+        let [(g, m), (h, n)] = [0, 1].map(|k| self.walls[k].near(c));
+        ([g - self.heights[0], h - self.heights[1]], [m, n])
+    }
+
+    /// 高さの差を無くす、跡に直角な向きの 1 歩。
+    fn toward(&self, [g, h]: P2, [m, n]: [P3; 2]) -> P3 {
+        let across = cross(m, n);
+        let square = dot(across, across);
+        add(
+            scale(cross(n, across), -g / square),
+            scale(cross(across, m), -h / square),
+        )
     }
 
     fn seen(&self, center: P3, [a, b]: [P3; 2]) -> Spot {
@@ -253,23 +300,17 @@ impl Track {
         let mut c = add(along(a.center, chord, s), bulge);
         let bend = add(scale(a.bend, r), scale(b.bend, s));
         for _ in 0..30 {
-            let [(g, m), (h, n)] = [0, 1].map(|k| {
-                let (height, normal) = self.walls[k].near(c);
-                (height - self.heights[k], normal)
-            });
-            let across = cross(m, n);
-            let sine = norm(across);
-            let ahead = scale(across, 1.0 / sine);
+            let (off, normals) = self.off(c);
+            let ahead = unit(cross(normals[0], normals[1]));
             let to = sub(p, c);
             // 曲がりの内側では、進んだ分より速く近づく
             let forward = dot(to, ahead) / (1.0 - dot(to, bend)).max(0.1);
             // 遠い点では、見当の曲がり方が当てにならない
             let forward = forward.clamp(-long, long);
-            let aside = add(scale(cross(n, ahead), -g), scale(cross(ahead, m), -h));
-            let step = along(scale(aside, 1.0 / sine), ahead, forward);
+            let step = along(self.toward(off, normals), ahead, forward);
             c = add(c, step);
             if dot(step, step) < 1e-20 {
-                return self.seen(c, [m, n]);
+                return self.seen(c, normals);
             }
         }
         self.spot(c)

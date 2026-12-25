@@ -224,19 +224,19 @@ impl Bench<'_> {
                 continue;
             }
             let old = self.body.edge(id);
-            let curves = match self.bands.get(&id) {
-                Some(band) => band.contacts.to_vec(),
-                None => vec![old.curve.clone()],
+            // 線と、元の始点から終点までのパラメータ。触れる線では、増える向きが元のエッジと違うことがある
+            let lines_of = match self.bands.get(&id) {
+                Some(band) => band.contacts.iter().cloned().zip(band.ranges).collect(),
+                None => vec![(old.curve.clone(), old.range)],
             };
-            for (side, curve) in curves.into_iter().enumerate() {
+            for (side, (curve, whole)) in lines_of.into_iter().enumerate() {
                 let mut place = |end: usize| {
                     let known = self.moved.get(&End { edge: id, side, end }).copied();
                     known.unwrap_or_else(|| {
                         let v = old.ends[end];
                         // 丸みがエッジをちょうど使い切ると、動いた頂点と重なる
                         let new = kept.entry(v).or_insert_with(|| self.vertex(self.body.vertex(v)));
-                        let own = [old.range.0, old.range.1][end];
-                        (self.bands.get(&id).map_or(own, |b| b.end(side, end)), *new)
+                        ([whole.0, whole.1][end], *new)
                     })
                 };
                 let ((from, a), (to, b)) = (place(0), place(1));
@@ -247,7 +247,7 @@ impl Bench<'_> {
                     continue;
                 }
                 let speed = norm(curve.velocity(from));
-                let left = (to - from) * (old.range.1 - old.range.0).signum() * speed;
+                let left = (to - from) * (whole.1 - whole.0).signum() * speed;
                 if a == b && left.abs() < 10.0 * TOLERANCE {
                     continue;
                 }
@@ -310,7 +310,7 @@ impl Bench<'_> {
         }
         self.collapse(&mut origins, &mut fresh);
         let body = self.draft.finish()?;
-        clear::check(self.body, &self.bands, &body, &fresh)?;
+        clear::check(&body, &fresh)?;
         Ok((body, origins))
     }
 

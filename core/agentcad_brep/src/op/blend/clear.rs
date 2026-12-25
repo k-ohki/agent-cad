@@ -3,9 +3,6 @@
 //! 立体の検査（[`crate::topo::check`]）は、つながりと体積の向きしか見ない。大きすぎる丸みは、つながりの正しいまま面が裏返ったり
 //! 重なったりするので、ここで断る。
 
-use std::collections::HashMap;
-
-use super::band::Band;
 use crate::error::{Error, Result};
 use crate::geom::Curve;
 use crate::math::*;
@@ -13,7 +10,7 @@ use crate::query::locate::is_nested;
 use crate::topo::{Body, Coedge, EdgeId, FaceId};
 
 /// 新しい線が、同じ面のほかの縁にぶつからず、面の穴を飲み込んでもいないか。
-pub fn check(old: &Body, bands: &HashMap<EdgeId, Band>, body: &Body, fresh: &[EdgeId]) -> Result<()> {
+pub fn check(body: &Body, fresh: &[EdgeId]) -> Result<()> {
     const HIT: Error = Error::Unsupported("丸みが、ほかの縁にぶつかる形");
     for face in body.faces() {
         let edges: Vec<EdgeId> = face.loops.iter().flatten().map(|c| c.edge).collect();
@@ -44,32 +41,8 @@ pub fn check(old: &Body, bands: &HashMap<EdgeId, Band>, body: &Body, fresh: &[Ed
     }
     for (i, face) in body.faces().iter().enumerate() {
         let is_new = |l: &Vec<Coedge>| l.iter().any(|c| fresh.contains(&c.edge));
-        let wraps = face.surface.period().or(face.surface.lap()).is_some();
-        if !wraps && face.loops.iter().any(is_new) && !is_nested(body, FaceId(i as u32)) {
+        if face.loops.iter().any(is_new) && !is_nested(body, FaceId(i as u32)) {
             return Err(HIT);
-        }
-    }
-    for (id, band) in bands {
-        let edge = old.edge(*id);
-        let around = old
-            .faces()
-            .iter()
-            .filter(|f| f.loops.iter().flatten().any(|c| c.edge == *id));
-        for face in around {
-            for l in face
-                .loops
-                .iter()
-                .filter(|l| l.iter().all(|c| !bands.contains_key(&c.edge)))
-            {
-                let p = old.edge(l[0].edge).point(0.5);
-                let t = edge.curve.parameter(p);
-                let (foot, reach) = (edge.curve.point(t), edge.curve.ahead(edge.range, t));
-                let is_beside = (0.0..=(edge.range.1 - edge.range.0).abs()).contains(&reach);
-                let wide = |c: &Curve| distance(c.point(c.parameter(foot)), foot);
-                if is_beside && distance(p, foot) < band.contacts.iter().map(wide).fold(0.0, f64::max) {
-                    return Err(HIT);
-                }
-            }
         }
     }
     Ok(())

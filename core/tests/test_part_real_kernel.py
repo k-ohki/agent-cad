@@ -556,3 +556,52 @@ def test_outlines_that_share_edges_or_corners():
     found, sketch, feature, volume = made([[0, 0, 10, 10], [20, 0, 30, 10]], [[[0, 0], [10, 10]]])
     assert found == 1 and feature["state"] == "ok" and volume == pytest.approx(100)
     assert sketch["state"] == "warning" and "枝分かれ" in sketch["message"]
+
+
+def rolled_fillet(big, thin, r):
+    """太さ `big` の円柱に直角に付いた、太さ `thin` の円柱の付け根の丸みの体積。
+
+    球を転がした跡の高さを、細い円柱の軸の向きに見て、点ごとに足す（カーネルは使わない）。
+    """
+    far = thin + r
+    t = np.linspace(0, 2 * math.pi, 721)
+    y, z = far * np.cos(t), far * np.sin(t)
+    level = np.sqrt((big + r) ** 2 - y * y)
+    total, turns, steps = 0.0, 90, 80
+    for a in (np.arange(turns) + 0.5) * (math.pi / 2 / turns):
+        w = (np.arange(steps) + 0.5) / steps * math.sqrt(r)  # 壁のそばを細かく刻む
+        s = thin + w * w
+        py, pz = s * math.cos(a), s * math.sin(a)
+        off = (y[None] - py[:, None]) ** 2 + (z[None] - pz[:, None]) ** 2
+        ball = np.where(off < r * r, level[None] - np.sqrt(np.maximum(r * r - off, 0)), np.inf)
+        inside = np.hypot(py * (big + r) / big, pz) < far
+        thick = np.where(inside, ball.min(axis=1) - np.sqrt(big * big - py * py), 0)
+        total += float((np.maximum(thick, 0) * s * 2 * w).sum()) * math.sqrt(r) / steps
+    return 4 * total * (math.pi / 2 / turns)
+
+
+def test_fillet_along_a_general_rim(tmp_path):
+    """円柱から横に出た円柱の付け根（断面が縁に沿って変わる）を丸めて、半径を直して、STEP に書き出す。"""
+    api = App("brep")
+    d = api.call("doc.new", {"name": "Tee"})["doc"]
+    call = lambda m, **p: api.call(m, {"doc": d, **p})
+    sides = []
+    for k, (plane, radius) in enumerate([("Front", 6), ("Right", 2.5)], 1):
+        call("sketch.new", plane={"plane": plane})
+        circle = call("sketch.add", kind="circle", points=[[0, 0], [radius, 0]])["created"][0]
+        st = call(
+            "feature.add", type="extrude", sketch=f"Sketch{k}", distance=[20, 12][k - 1], end=["mid", "blind"][k - 1]
+        )
+        sides.append(f"Extrude{k}/side/{circle}")
+    plain = st["volume"]
+    st = call("feature.add", type="fillet", edges=[f"E[{sides[0]}|{sides[1]}]"], radius=0.8)
+    assert states(st)["Fillet1"] == "ok"
+    assert st["volume"] - plain == pytest.approx(rolled_fillet(6, 2.5, 0.8), rel=5e-3)
+    faces = names(api, d, "face")
+    assert sum(n.startswith("Fillet1/fillet/") for n in faces) == 1 and set(sides) <= set(faces)
+    st = call("feature.edit", id="Fillet1", key="radius", value=1.5)
+    assert st["volume"] - plain == pytest.approx(rolled_fillet(6, 2.5, 1.5), rel=5e-3)
+    assert states(st)["Fillet1"] == "ok"
+    out = tmp_path / "tee.step"
+    call("doc.export", path=str(out))
+    assert "B_SPLINE_SURFACE" in out.read_text(encoding="utf-8")

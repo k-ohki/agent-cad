@@ -54,8 +54,7 @@ impl Rail {
 
     /// 位置と速さ。
     pub fn passing(&self, t: f64) -> (P3, P3) {
-        let (center, velocity) = self.track.curve().passing(t);
-        let spot = self.track.spot(center);
+        let (spot, speed) = self.track.passing(t);
         let change = self.track.change(&spot);
         // 中心からの向きと、跡に沿って 1 進むごとのその変わり方
         let (out, turn, far) = match &self.aim {
@@ -68,8 +67,8 @@ impl Rail {
                 (out, along(leaning, up, change.twist(&spot)), canal.radius())
             }
         };
-        let speed = norm(velocity);
-        (along(center, out, far), along(velocity, turn, far * speed))
+        let velocity = scale(along(spot.ahead, turn, far), speed);
+        (along(spot.center, out, far), velocity)
     }
 
     pub fn parameter(&self, p: P3) -> f64 {

@@ -539,17 +539,49 @@ pub fn enclosed(body: &Body, id: FaceId, around: &[Coedge]) -> Option<f64> {
     is_closed.then_some(if face.flipped { -area } else { area })
 }
 
-/// 1 周しない面の穴が、どれも外形の中にあるか。線が交わらなくても、広がった穴が、縮んだ外形をまるごと飲み込むことがある。
+/// 面の輪が、正しく入れ子になっているか。線が交わらなくても、広がった穴が外形やほかの穴を丸ごと飲み込んだり、1 周する 2 つの縁の
+/// 上下が入れ替わったりすることがある。
+///
 /// 外形は、輪の並び順や大きさでなく、回る向きで見分ける（飲み込んだ穴は、外形より大きい）。
 pub fn is_nested(body: &Body, id: FaceId) -> bool {
     let face = &body.faces()[id.index()];
-    let is_outer = |l: &&Vec<Coedge>| enclosed(body, id, l).is_some_and(|area| area > 0.0);
-    let (outer, holes): (Vec<_>, Vec<_>) = face.loops.iter().partition(is_outer);
-    let [outer] = outer[..] else { return false };
-    let mut whole = Patch::new(body, id);
-    whole.spans = outer.iter().map(|&c| body.run(c)).collect();
-    whole.rings = vec![between_poles(&whole.spans, &whole.poles)];
-    holes
-        .iter()
-        .all(|h| whole.locate(body.edge(h[0].edge).point(0.5)) == Place::In)
+    let surface = &face.surface;
+    let areas: Vec<Option<f64>> = face.loops.iter().map(|l| enclosed(body, id, l)).collect();
+    let is_flat = surface.period().or(surface.lap()).is_none();
+    if is_flat && areas.iter().filter(|a| a.is_some_and(|a| a > 0.0)).count() != 1 {
+        return false;
+    }
+    // 極があれば、輪 1 つでも面になるので、広さは輪だけでは決まらない
+    let is_belt = surface.period().is_some() && surface.lap().is_none() && poles(surface).is_empty();
+    if is_belt && spread(body, id) <= 0.0 {
+        return false;
+    }
+    let is_hole = |k: &usize| areas[*k].is_none_or(|a| a < 0.0) && (is_flat || areas[*k].is_some());
+    (0..areas.len()).filter(is_hole).all(|k| {
+        let others = face.loops.iter().enumerate().filter(|(i, _)| *i != k);
+        let mut rest = Patch::new(body, id);
+        let runs = others.map(|(_, l)| l.iter().map(|&c| body.run(c)).collect::<Vec<_>>());
+        let runs: Vec<_> = runs.collect();
+        rest.rings = runs.iter().map(|r| between_poles(r, &rest.poles)).collect();
+        rest.spans = runs.concat();
+        rest.locate(body.edge(face.loops[k][0].edge).point(0.5)) == Place::In
+    })
+}
+
+/// 横にだけ 1 周する面の、(u, v) の図の上での広さ（目安）。上と下の縁が入れ替わっていれば負になる。
+fn spread(body: &Body, id: FaceId) -> f64 {
+    let face = &body.faces()[id.index()];
+    let along = |s: Span| {
+        let at = s.steps(&face.surface, 8);
+        let at: Vec<P2> = at.iter().map(|&k| face.surface.uv(s.point(k))).collect();
+        let strip =
+            |w: &[P2]| -(w[0][1] + w[1][1]) / 2.0 * difference(w[1][0], w[0][0], face.surface.period());
+        at.windows(2).map(strip).sum::<f64>()
+    };
+    let area: f64 = face.loops.iter().flatten().map(|&c| along(body.run(c))).sum();
+    if face.flipped {
+        -area
+    } else {
+        area
+    }
 }
