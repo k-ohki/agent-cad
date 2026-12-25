@@ -374,6 +374,7 @@ Regeneration benchmark: `cargo build --release`, then `python scripts\bench_rege
 | Toolbars | Row 1: new, open, save, undo. Row 2: tabs (フィーチャー features / スケッチ sketch / アセンブリ assembly). Display controls are at the top center of the 3D view |
 | Rotate / pan / zoom | Middle-drag / Ctrl+middle-drag (or right-drag) / wheel (Shift+middle-drag) |
 | View orientation | Ctrl+1–7 (front, back, left, right, top, bottom, isometric), Ctrl+8 = normal to the selected face or plane, F = fit |
+| Drawing mode | Bottom of the display style menu: 自動 (automatic), 品質優先 (quality first), 速度優先 (speed first). Choose what suits your PC |
 | Handy keys | S = command bar next to the cursor, Enter = accept / repeat the last command, Space = view orientation menu, Esc = cancel |
 | Start a sketch | Select a face or a plane in the tree, then 「スケッチ」 |
 | Create a feature | Click its button → change values in the right panel → ✓ (Enter) to accept / ✗ (Esc) to cancel |

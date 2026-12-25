@@ -191,6 +191,7 @@ impl Api {
             "doc.close" => call.edit(Api::doc_close),
             "doc.export" => call.read(Api::doc_export),
             "doc.state" => call.read(Api::doc_state),
+            "doc.mesh" => call.read(Api::doc_mesh),
             "doc.faces" => call.read(Api::doc_faces),
             "doc.unsaved" => call.read(Api::doc_unsaved),
             "doc.dont_ask" => call.read(Api::doc_dont_ask),

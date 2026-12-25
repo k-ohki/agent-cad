@@ -202,3 +202,25 @@ def test_declined_documents_are_asked_about_only_after_another_change():
     assert api.call("doc.state", {"doc": d})["modified"] is True  # 保存したことにはしない
     api.call("variable.set", {"doc": d, "name": "w", "expr": "11"})
     assert len(api.call("doc.unsaved")) == 1
+
+
+def test_mesh_of_other_detail():
+    """細かさを替えた表示メッシュ（D161）: 面・エッジの番号と名前は普段と同じで、三角形の数だけが変わる。"""
+    api = App("brep")
+    st = api.call("doc.demo")
+    d, usual = st["doc"], st["mesh"]
+    count = lambda m: len(arr(m["indices"], np.uint32)) // 3
+    made = {k: api.call("doc.mesh", {"doc": d, "detail": k}) for k in ("far", "rough", "fine")}
+    for m in made.values():
+        for key in ("face_names", "edge_names", "edge_faces", "face_colors", "closed"):
+            assert m.get(key) == usual.get(key), key
+        assert np.array_equal(np.unique(arr(m["face_of_triangle"], np.uint32)), np.arange(len(usual["face_names"])))
+        # 頂点の数は変わっても、平らな外形の範囲は同じ
+        assert m["bbox"] == [pytest.approx(p, abs=1e-4) for p in usual["bbox"]]
+    assert count(made["far"]) <= count(made["rough"]) < count(usual) < count(made["fine"])
+    with pytest.raises(RpcError):
+        api.call("doc.mesh", {"doc": d, "detail": "finest"})
+
+
+def test_mesh_of_other_detail_is_null_when_unavailable(api):
+    assert api.call("doc.mesh", {"doc": api.call("doc.demo")["doc"], "detail": "fine"}) is None

@@ -83,9 +83,9 @@ Object.assign(viewer, {
 function drawEdgeHighlights() {
   const m = app.mesh;
   if (!m || (!app.selEdges.size && app.hoverEdge === null)) return;
-  const ctx = $("#overlay").getContext("2d"), E = m.edges;
-  for (let k = 0; k < m.edgeOfSegment.length; k++) {
-    const ei = m.edgeOfSegment[k], sel = app.selEdges.has(m.edgeNames[ei]);
+  const ctx = $("#overlay").getContext("2d"), { edges: E, edgeOfSegment } = viewer.shown(m);
+  for (let k = 0; k < edgeOfSegment.length; k++) {
+    const ei = edgeOfSegment[k], sel = app.selEdges.has(m.edgeNames[ei]);
     if (!sel && ei !== app.hoverEdge) continue;
     const a = viewer.project([E[6 * k], E[6 * k + 1], E[6 * k + 2]]), b = viewer.project([E[6 * k + 3], E[6 * k + 4], E[6 * k + 5]]);
     if (!a || !b) continue;
@@ -232,7 +232,7 @@ function render(st) {
     app.hoverEdge = null;
     for (const n of [...app.selEdges]) if (!app.mesh || !app.mesh.edgeNames.includes(n)) app.selEdges.delete(n);
     if (app.pickedName && !(app.mesh && app.mesh.faceNames.includes(app.pickedName))) app.pickedName = null;
-    viewer.setMesh(app.mesh);
+    viewer.setMesh(app.mesh, { doc: app.doc });
     viewer.setSelected(-1);
     if ((app.firstMesh || switching) && app.mesh) { viewer.setView("iso"); app.firstMesh = false; }
   }
@@ -703,6 +703,12 @@ document.querySelectorAll("#style-menu [data-style]").forEach((b) => (b.onclick 
   $("#btn-style .ic").innerHTML = b.querySelector(".ic").innerHTML;
 }));
 $("#style-menu [data-style=shaded_edges]").classList.add("on");
+document.querySelectorAll("#style-menu [data-mode]").forEach((b) => (b.onclick = () => { setRenderMode(b.dataset.mode); saveSettings({ ...loadSettings(), render_mode: b.dataset.mode }); }));
+/** 描画モード（D161）。PC の性能で変わるので、文書でなくブラウザに覚えておく。 */
+function setRenderMode(mode) {
+  viewer.setMode(mode);
+  for (const x of document.querySelectorAll("#style-menu [data-mode]")) x.classList.toggle("on", x.dataset.mode === viewer.mode);
+}
 $("#btn-persp").onclick = () => { const p = !$("#btn-persp").classList.contains("on"); $("#btn-persp").classList.toggle("on", p); viewer.setOrtho(!p); };
 document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => viewer.setView(b.dataset.view)));
 $("#btn-save").onclick = (e) => save(e.shiftKey);
@@ -1060,6 +1066,7 @@ async function loadPlugins() {
     app.shellWindows = !!(await rpcRaw("kernel.info")).shell_windows;
     const saved = loadSettings();
     $("#show-volume").checked = !!saved.show_volume;
+    setRenderMode(saved.render_mode);
     await rpcRaw("ui.settings", { show_volume: !!saved.show_volume });
     const docs = await rpcRaw("doc.list");
     const want = new URLSearchParams(location.search).get("doc");      // ?doc=…: その文書のウィンドウ

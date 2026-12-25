@@ -269,6 +269,11 @@ const HUD = `
       <button data-style="shaded">${icon("shaded")}シェイディング</button>
       <button data-style="hlr">${icon("hlr")}隠線なし</button>
       <button data-style="wire">${icon("wire")}ワイヤーフレーム</button>
+      <hr>
+      <div class="menu-title">描画モード</div>
+      <button data-mode="auto" title="見た目が変わらない範囲で省いて描く。GPU が遅いときだけ、動かしている間を軽く描く">自動</button>
+      <button data-mode="quality" title="何も省かず、丸い所を細かく描く。動かしている間も画質を落とさない">品質優先</button>
+      <button data-mode="speed" title="少し粗い形で描き、動かしている間も早めに軽くする">速度優先</button>
     </div>
   </div>
   <button id="btn-persp" title="透視投影（押していないときは平行投影）">${icon("persp")}</button>`;

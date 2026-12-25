@@ -4,6 +4,8 @@ use std::sync::Arc;
 
 use crate::assembly::Component;
 use crate::geom::{bounds, P3};
+use crate::kernel::facemesh::{FaceMesh, TopoEdge};
+use crate::kernel::Detail;
 use crate::naming::TopoNames;
 use crate::part::Body;
 
@@ -31,11 +33,21 @@ pub struct DisplayMesh {
 
 impl DisplayMesh {
     pub fn of_body(body: &Body) -> DisplayMesh {
+        DisplayMesh::made_of(body, body.shape.faces(), body.shape.edges())
+    }
+
+    /// 細かさを替えたもの。面・エッジの番号と名前は [`DisplayMesh::of_body`] と同じ。替えられない形は `None`。
+    pub fn detailed(body: &Body, detail: Detail) -> Option<DisplayMesh> {
+        let (faces, edges) = body.shape.detailed(detail)?;
+        Some(DisplayMesh::made_of(body, &faces, &edges))
+    }
+
+    fn made_of(body: &Body, faces: &[FaceMesh], edges: &[TopoEdge]) -> DisplayMesh {
         let mut out = DisplayMesh {
             closed: body.shape.is_editable(),
             ..DisplayMesh::default()
         };
-        for (i, face) in body.shape.faces().iter().enumerate() {
+        for (i, face) in faces.iter().enumerate() {
             let first = out.positions.len();
             out.positions.extend(&face.pos);
             out.indices
@@ -45,7 +57,7 @@ impl DisplayMesh {
         out.face_names = body.names.face_labels().to_vec();
         out.edge_names = body.names.edge_labels().to_vec();
         out.names.push((String::new(), 0, body.names.clone()));
-        for (i, edge) in body.shape.edges().iter().enumerate() {
+        for (i, edge) in edges.iter().enumerate() {
             out.edges.extend(&edge.segments);
             out.edge_of_segment.extend(edge.segments.iter().map(|_| i as u32));
             out.edge_faces.push([edge.faces.0 as u32, edge.faces.1 as u32]);

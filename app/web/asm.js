@@ -87,7 +87,7 @@ export class AsmEditor {
     for (const c of this.st.components) {
       const m = this.parts[c.source];
       if (!m || c.hidden) continue;
-      items.push({ mesh: m, matrix: c.matrix, firstFace: refs.length });
+      items.push({ mesh: m, doc: c.source, matrix: c.matrix, firstFace: refs.length });
       for (const n of m.faceNames) refs.push([c.id, n]);
     }
     this.faceRef = refs;

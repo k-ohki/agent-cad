@@ -88,7 +88,7 @@ export const SOLVE_LABEL = { full: "完全定義", under: "未定義", over: "�
 /** 画面位置の近く（6px 以内）にあるエッジの番号。face はその位置に見えている面（隠れたエッジを除くのに使う）。
     真上から見た板の上下の縁のように、画面で重なるエッジは手前のほうを選ぶ。 */
 export function edgeAt(pos, face) {
-  const m = app.mesh;
+  const m = app.mesh && viewer.shown(app.mesh);              // 見えている線で測る
   if (!m || !m.edgeNames.length) return null;
   let best = null, bd = 6, bz = Infinity;
   const E = m.edges, { eye, fwd } = viewer.cam || viewer._camera();
@@ -227,6 +227,7 @@ export const ui = {};
 
 // ---------------------------------------------------------------- 3D ビューと編集器（入力の配線は app.js / sketch_ui.js / asm_ui.js）
 export const viewer = new Viewer($("#view"));
+viewer.loadDetail = async (doc, detail) => decodeMesh(await rpcRaw("doc.mesh", { doc, detail }));
 export const sketch = new SketchEditor(viewer, $("#overlay"), {
   rpc, toast, onState: (st) => ui.render(st), onSelection: () => ui.renderSketchProps(), ask: (m, v) => askText(m, v),
 });

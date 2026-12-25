@@ -3,14 +3,14 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::state::Reply;
+use super::state::{Mesh, Reply};
 use super::{dialogs, Api, Doc, Done, Nothing, Settings};
 use crate::error::{fail, Error, Result};
 use crate::exchange::Exported;
 use crate::expr::{is_identifier, references, Variables};
 use crate::geom::P3;
 use crate::history::Undoable;
-use crate::kernel::Kernel;
+use crate::kernel::{Detail, Kernel};
 use crate::part::PartDocument;
 use crate::paths;
 use crate::recovery::{Found, Recovery};
@@ -21,6 +21,13 @@ const DEMOS: [(&str, &str, &str); 2] = [
     ("plate", "Demo", include_str!("../../demos/plate.json")),
     ("car", "Car", include_str!("../../demos/car.json")),
 ];
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Detailed {
+    doc: String,
+    detail: Detail,
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -282,6 +289,18 @@ impl Api {
     pub(super) fn doc_state(&mut self, p: StateOf) -> Result<Reply<'_>> {
         let volume = p.volume.unwrap_or(self.settings.show_volume);
         self.state_showing(&p.doc, p.mesh.unwrap_or(true), volume)
+    }
+
+    /// 細かさを替えた表示メッシュ（D161）。替えられない形は `None`。
+    pub(super) fn doc_mesh(&mut self, p: Detailed) -> Result<Option<Mesh<'_>>> {
+        self.ws.entry(&p.doc)?;
+        let Some(mesh) = self.ws.detailed_mesh(&p.doc, p.detail) else {
+            return Ok(None);
+        };
+        let colors = self.ws.face_colors(&p.doc);
+        let part = self.ws.part(&p.doc).ok();
+        let own = part.map_or("", |d| d.definition.appearance.part_color());
+        Ok(Some(Mesh::of(&mesh, own, colors)))
     }
 
     /// パートの面の形の一覧（メッシュからの推定ではなく、カーネルの答え）。

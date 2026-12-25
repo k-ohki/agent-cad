@@ -181,6 +181,7 @@ ol.list li button { padding: 0 6px; font-size: 11px; }
 .menu button { border: 0; border-radius: 4px; text-align: left; padding: 5px 10px; display: flex; justify-content: space-between; gap: 18px; white-space: nowrap; }
 .menu kbd { font: inherit; font-size: 11px; color: var(--muted); }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; width: auto; align-self: stretch; }
+.menu .menu-title { padding: 2px 10px; font-size: 11px; color: var(--muted); }
 #shortcut-bar { position: fixed; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; max-width: 330px; padding: 4px;
   background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.22); }
 #shortcut-bar[hidden] { display: none; }

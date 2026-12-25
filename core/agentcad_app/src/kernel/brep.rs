@@ -9,20 +9,22 @@ use std::sync::{Arc, Mutex};
 
 use agentcad_brep::geom::section::{self, Region as Area};
 use agentcad_brep::geom::{Chain, Surface};
-use agentcad_brep::math::Frame;
+use agentcad_brep::math::{Fineness, Frame};
 use agentcad_brep::op::blend::{self, Kind};
 use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
 use agentcad_brep::op::shell::{self, Origin as Skin};
 use agentcad_brep::op::{extrude, loft, revolve, sweep, taper};
 use agentcad_brep::query::mass::volume;
-use agentcad_brep::query::mesh::mesh;
+use agentcad_brep::query::mesh::{mesh, mesh_as_fine};
 use agentcad_brep::step;
 use agentcad_brep::topo::{Body, EdgeId, FaceId};
 
 use super::facemesh::{FaceMesh, TopoEdge};
 use super::profile::{outline, Loop, Profile, Region};
-use super::{Boolean, Cylinder, Origin, Pose, Raw, Shape, Sources, StepBody, StepPart, Tolerance, CHORD};
+use super::{
+    Boolean, Cylinder, Detail, Drawn, Origin, Pose, Raw, Shape, Sources, StepBody, StepPart, Tolerance, CHORD,
+};
 use crate::curves2::{Curve, P2};
 use crate::error::{fail, Error, Result};
 use crate::geom::{add, bounds, distance, sub, Plane};
@@ -271,7 +273,18 @@ pub fn lumps(shape: &Shape) -> Result<Vec<(Shape, Sources)>> {
 /// 立体を、表示用のメッシュとエッジの付いた形にする。
 fn shaped(body: Body) -> Result<Shape> {
     let size = size_of(&body);
-    let whole = mesh(&body, CHORD * size)?;
+    let (faces, edges) = drawn(&body, Fineness::within(CHORD * size))?;
+    Ok(Shape::new(
+        Raw::Brep(Box::new(body)),
+        faces,
+        Tolerance::of_size(size),
+        Some(edges),
+    ))
+}
+
+/// 立体を、表示用の面とエッジにする。番号は、細かさによらず立体の面・エッジと同じ。
+fn drawn(body: &Body, fineness: Fineness) -> Result<Drawn> {
+    let whole = mesh_as_fine(body, fineness)?;
     let sides = body.sides();
     let edge = |(i, line): (usize, &Vec<usize>)| {
         let points: Vec<_> = line.iter().map(|&k| whole.points[k]).collect();
@@ -283,13 +296,17 @@ fn shaped(body: Body) -> Result<Shape> {
         }
     };
     let edges = whole.edges.iter().enumerate().map(edge).collect();
-    let faces = split(&whole);
-    Ok(Shape::new(
-        Raw::Brep(Box::new(body)),
-        faces,
-        Tolerance::of_size(size),
-        Some(edges),
-    ))
+    Ok((split(&whole), edges))
+}
+
+/// 画面での大きさに合わせた細かさの、面とエッジ。
+pub fn detailed(body: &Body, detail: Detail) -> Result<Drawn> {
+    let (chord, degrees) = detail.limits();
+    let fineness = Fineness {
+        chord: chord * size_of(body),
+        turn: f64::to_radians(degrees),
+    };
+    drawn(body, fineness)
 }
 
 /// 部品 1 つだけの STEP を読む。取り込みのときに確かめた形を、再生成でそのまま使えるように、最近の分を覚えておく

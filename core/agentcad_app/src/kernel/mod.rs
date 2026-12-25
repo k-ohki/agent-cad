@@ -34,6 +34,32 @@ const FLAT: f64 = 1e-6;
 /// 頂点をまとめる（溶接する）距離（同）。
 const WELD: f64 = 1e-9;
 
+/// 画面での大きさに合わせて替える、表示の細かさ（普段の細かさのほかに作るもの。D161）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Detail {
+    /// 小さく映るとき
+    Far,
+    /// 中くらいに映るとき
+    Rough,
+    /// 大きく映るとき
+    Fine,
+}
+
+impl Detail {
+    /// (弦誤差（モデルの大きさに対する比）, 1 つの弦が見込む角の上限（度）)。画面（scene.js の LEVELS）と同じ比にすること。
+    fn limits(self) -> (f64, f64) {
+        match self {
+            Detail::Far => (8e-3, 90.0),
+            Detail::Rough => (2e-3, 60.0),
+            Detail::Fine => (2e-4, 5.0),
+        }
+    }
+}
+
+/// 表示用の面とエッジ。
+pub type Drawn = (Vec<FaceMesh>, Vec<TopoEdge>);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kernel {
     /// 自前のカーネル
@@ -197,6 +223,14 @@ impl Shape {
         match &self.raw {
             Raw::Brep(body) => brep::finer(body, chord),
             _ => Ok(self.faces.clone()),
+        }
+    }
+
+    /// 細かさを替えた面とエッジ。番号は [`Shape::faces`]・[`Shape::edges`] と同じ。替えられない形（取り込んだメッシュなど）は `None`。
+    pub fn detailed(&self, detail: Detail) -> Option<Drawn> {
+        match &self.raw {
+            Raw::Brep(body) => brep::detailed(body, detail).ok(),
+            _ => None,
         }
     }
 }

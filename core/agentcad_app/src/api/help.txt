@@ -37,6 +37,10 @@ doc.state(doc: str, mesh: bool = true, volume: bool = null)
     同じ由来のものが複数あると、見分ける条件が付く: "Extrude1/end{Extrude1/side/L3}" は、Extrude1/end のうち L3 の側面に接するもの。
     条件を付けずに "Extrude1/end" と指定すると、分かれた全部を指す。
 
+doc.mesh(doc: str, detail: str)
+    細かさを替えた表示メッシュ（画面用）。detail: far（粗い）/ rough / fine（細かい）。中身は doc.state の mesh と同じで、面・エッジの番号も同じ。
+    替えられない形（取り込んだメッシュなど）は null。
+
 doc.faces(doc: str)
     パートの面の形の一覧 [{name, kind: plane / cylinder / other, origin, direction, radius}]。
     direction は平面なら法線、円筒なら軸の向き（origin は軸の上の点）。

@@ -11,6 +11,8 @@
 //   ドラッグの量を onSectionGizmo({ move } / { rotate: 軸, angle, about }) で知らせる（平面を変えるのは呼び出し側）
 // 座標系は Y 上（一般的な 3D CAD と同じ。正面 = XY 平面を +Z から見る）。
 
+import { Occlusion } from "./occlusion.js";
+import { MODES, Pace, PLANS } from "./render_mode.js";
 import { ATTR, Scene } from "./scene.js";
 
 // vN の centroid: 縁のなめらか処理では、画素の中心が三角形の外でも塗る。細い三角形では、外へ延ばした法線が逆を向くので、中の点で補間する
@@ -130,60 +132,6 @@ export const VIEWS = {
   iso: [45, 35.264], front: [0, 0], back: [180, 0], right: [90, 0], left: [-90, 0], top: [0, 89.999], bottom: [0, -89.999],
 };
 
-/** 動いている間の描き方。fine = 画面の細かさに対する割合。遅いときは、上から順に試す。 */
-const PLANS = [{ fine: 1, edges: true }, { fine: 0.5, edges: true }, { fine: 0.5, edges: false }, { fine: 1, edges: false }];
-
-/** 1 コマにかかった GPU の時間を測り、動いている間の描き方を選ぶ（内蔵 GPU で大きな形を回すとき）。塗る量と形の量のどちらが重いかは
- *  文書と GPU で違うので、試して速かったものにする。時間を測れない環境（EXT_disjoint_timer_query_webgl2 が無い）では、いつも普通に描く。 */
-class Pace {
-  constructor(gl) {
-    this.gl = gl; this.ext = gl.getExtension("EXT_disjoint_timer_query_webgl2"); this.wait = null;
-    this.reset();
-  }
-
-  /** 別の形を表示したら、測り直す。 */
-  reset() { this.plan = 0; this.ms = []; this.slow = 0; this.trying = this.settled = false; }
-
-  /** 1 コマ描く。draw には描き方を渡す。普通に描いたら true。 */
-  frame(moving, draw) {
-    const gl = this.gl, E = this.ext;
-    this._read();
-    const plan = moving ? this.plan : 0;
-    if (!E || this.wait || !moving) draw(PLANS[plan]);
-    else {
-      const query = gl.createQuery();
-      gl.beginQuery(E.TIME_ELAPSED_EXT, query); draw(PLANS[plan]); gl.endQuery(E.TIME_ELAPSED_EXT);
-      this.wait = { query, plan };
-    }
-    return plan === 0;
-  }
-
-  _read() {
-    const gl = this.gl, w = this.wait;
-    if (!w || !gl.getQueryParameter(w.query, gl.QUERY_RESULT_AVAILABLE)) return;
-    const ms = gl.getQueryParameter(w.query, gl.QUERY_RESULT) / 1e6, broken = gl.getParameter(this.ext.GPU_DISJOINT_EXT);
-    gl.deleteQuery(w.query); this.wait = null;
-    if (!broken && w.plan === this.plan) this.learn(ms);
-  }
-
-  /** 今の描き方でかかった時間（ミリ秒）から、次の描き方を決める。 */
-  learn(ms) {
-    this.ms[this.plan] = ms;
-    if (this.plan === 0) {
-      this.slow = ms > 25 ? this.slow + 1 : 0;                      // 1 回だけの遅れでは変えない
-      if (this.slow >= 2 && !this.settled) { this.plan = 1; this.trying = true; }
-    } else if (this.trying) {
-      if (ms <= 25) this.trying = false;
-      else if (this.plan < PLANS.length - 1) this.plan++;
-      else {                                                         // どれも間に合わない: いちばん速いもの。大して変わらなければ普通に描く
-        const best = this.ms.indexOf(Math.min(...this.ms));
-        this.plan = this.ms[best] < 0.8 * this.ms[0] ? best : 0;
-        this.trying = false; this.settled = true;
-      }
-    } else if (ms < 5) this.reset();                                 // 拡大して軽くなったなど
-  }
-}
-
 export class Viewer {
   constructor(canvas, { onPick = () => {}, onHover = () => {}, onContext = () => {} } = {}) {
     this.canvas = canvas;
@@ -199,28 +147,32 @@ export class Viewer {
     this.mesh = null;         // 今描いている形のまとめ（{ count: 三角形の頂点の数 }）。何も無ければ null
     this.axes = null;
     this.pace = new Pace(gl); this._seen = null;
+    this.occlusion = new Occlusion(gl);
+    this.mode = "auto";       // 描画モード（render_mode.js の MODES）
+    this.loadDetail = null;   // (文書, 細かさ) → 細かさを替えた形（無ければ null）。画面の側が決める
     this.yaw = 45; this.pitch = 35.264; this.dist = 100; this.target = [0, 0, 0]; this.radius = 50;
     this.hover = -1; this.sel = -1;
     this.section = null; this._cap = null;
-    this.capColor = null;     // 切り口の色。null なら部品の色に面と同じ光を当てた色（_capShade） this.sectionGizmo = false; this.onSectionGizmo = null;
+    this.capColor = null;     // 切り口の色。null なら部品の色に面と同じ光を当てた色（_capShade）
+    this.sectionGizmo = false; this.onSectionGizmo = null;
     this._gHover = null; this._gDrag = null;
     this.fovy = 30 * Math.PI / 180;
     this._pickFbo = null; this._picked = null;
     this._dirty = true;
     this._bindInput();
     new ResizeObserver(() => this.redraw()).observe(canvas);
-    const loop = () => { if (this._dirty) { this._dirty = false; this._frame(); } requestAnimationFrame(loop); };
+    const loop = () => { this._settleHidden(); if (this._dirty) { this._dirty = false; this._frame(); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 
   // ------------------------------------------------------------ データ
-  /** 1 つの形を表示する（パート）。 */
-  setMesh(m, { keepView = false } = {}) {
+  /** 1 つの形を表示する（パート）。doc = 細かさを替えた形を頼む文書。 */
+  setMesh(m, { keepView = false, doc = null } = {}) {
     this.partColor = m?.partColor ? hexRgb(m.partColor) : BASE;
-    this._show(m ? [{ mesh: m }] : [], m?.bbox, keepView);
+    this._show(m ? [{ mesh: m, doc }] : [], m?.bbox, keepView);
   }
 
-  /** 部品を並べて表示する（アセンブリ）。items: [{ mesh, matrix, firstFace }]（scene.js）。同じ mesh を渡せば、形は GPU に送り直さない。 */
+  /** 部品を並べて表示する（アセンブリ）。items: [{ mesh, doc, matrix, firstFace }]（scene.js）。同じ mesh を渡せば、形は GPU に送り直さない。 */
   setItems(items, { keepView = false } = {}) {
     this.partColor = BASE;
     this._show(items, null, keepView);
@@ -232,7 +184,7 @@ export class Viewer {
     this.axes = this._cut = this._cutKey = this._capKey = null;
     this.scene.set(items);
     this.redraw();
-    const count = this.scene.items.reduce((s, x) => s + x.shape.count, 0);
+    const count = this.scene.items.reduce((s, x) => s + x.part.mesh.indices.length, 0);
     this.mesh = count ? { count } : null;
     if (!count) return;
     const [lo, hi] = this.bbox = bbox || this.scene.bounds();
@@ -285,6 +237,16 @@ export class Viewer {
   }
 
   setStyle(s) { this.style = s; this.redraw(); }
+
+  /** 描画モード（render_mode.js の MODES の名前）。 */
+  setMode(name) {
+    this.mode = MODES[name] ? name : "auto";
+    this.pace.limit = MODES[this.mode].slow; this.pace.reset();
+    this.redraw();
+  }
+
+  /** 今描いている形（面・エッジの番号は m と同じ。線の位置は細かさで変わる）。m を描いていなければ m のまま。 */
+  shown(m) { return this.scene.items.find((x) => x.part.mesh === m)?.shape.mesh || m; }
 
   /** 断面表示（D62）。s = null（やめる）か { normal: [x, y, z], offset: 距離 }。dot(normal, p) > offset の側を消す。 */
   setSection(s) {
@@ -448,7 +410,7 @@ export class Viewer {
   _cutLines() {
     const s = this.section;
     if (!s) return null;
-    const key = `${s.normal}|${s.offset}`;
+    const key = `${s.normal}|${s.offset}|${this.scene.looks}`;
     if (this._cut && this._cutKey === key) return this._cut;
     if (this._cut) { this.gl.deleteVertexArray(this._cut.vao); this._cut.bufs.forEach((b) => this.gl.deleteBuffer(b)); this._cut = null; }
     this._cutKey = key;
@@ -498,7 +460,9 @@ export class Viewer {
     const proj = this.ortho ? M.ortho(hw, hh, d - 4 * R, d + 4 * R)
       : M.perspective(this.fovy, w / h, Math.max(d - 3 * R, d * 1e-3, 1e-4), d + 3 * R);
     const fwd = norm(sub(this.target, eye)), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd);
-    this.cam = { view, mvp: M.mul(proj, view), w, h, eye, fwd, right, up, hw, hh,
+    // near = 手前のクリップ面、pixel = 注視点の奥行きでの 1 画素（mm）、dist = 透視投影での注視点の奥行き（平行投影は 0）
+    const near = this.ortho ? d - 4 * R : Math.max(d - 3 * R, d * 1e-3, 1e-4);
+    this.cam = { view, mvp: M.mul(proj, view), w, h, eye, fwd, right, up, hw, hh, near, pixel: 2 * hh / h, dist: this.ortho ? 0 : this.dist,
       cw: c.clientWidth, ch: c.clientHeight };
     return this.cam;
   }
@@ -536,12 +500,49 @@ export class Viewer {
   _frame() {
     const now = [...this._camera().mvp, this.scene.version].join(), moving = this._seen !== null && this._seen !== now;
     this._seen = now;
-    clearTimeout(this._settle);
-    if (!this.pace.frame(moving, (plan) => this._draw(plan))) this._settle = setTimeout(() => this.redraw(), 150);
+    clearTimeout(this._settle); clearTimeout(this._wanting);
+    const hides = MODES[this.mode].occlusion && !this.section && this.style !== "wire";
+    if (!hides) for (const x of this.scene.items) x.occ.hidden = false;           // 調べない間の古い答えを、あとで使わない
+    if (!this.pace.frame(moving, (plan) => this._draw(plan, hides && { view: now, moving }))) this._settle = setTimeout(() => this.redraw(), 150);
+    if (this.scene.missing.size && this.loadDetail) this._wanting = setTimeout(() => this._fetchDetail(), 200);
   }
 
-  /** 描く（PLANS）。 */
-  _draw({ fine, edges } = PLANS[0]) {
+  /** 隠れた部品の答えを読み、見えるはずの部品があれば描き直す。 */
+  _settleHidden() {
+    const o = this.occlusion;
+    if (o.pending.length && (o.read() || (!o.pending.length && Occlusion.stale(this.scene.seen, o.view)))) this.redraw();
+  }
+
+  /** 使いたいのにまだ無い細かさの形を、本体から受け取る（視点が落ち着いてから、1 つずつ）。 */
+  async _fetchDetail() {
+    if (this._fetching) return;
+    this._fetching = true;
+    try {
+      for (const [part, level] of [...this.scene.missing]) {
+        const m = await this.loadDetail(part.doc, level).catch(() => null);
+        if (this.scene.parts.get(part.mesh) !== part) continue;              // 待つ間に、別の形になった
+        const same = m && m.faceNames.length === part.mesh.faceNames.length && m.faceNames.every((n, i) => n === part.mesh.faceNames[i]);
+        part.put(level, same ? m : null);
+      }
+    } finally { this._fetching = false; }
+    this.redraw();
+  }
+
+  /** 隠した部品を、どれも今の視点と配置で確かめてあるか。 */
+  _sure() {
+    const view = [...this._camera().mvp, this.scene.version].join();
+    return MODES[this.mode].occlusion && !this.section && this.style !== "wire" && this.occlusion.view === view && !Occlusion.stale(this.scene.seen, view);
+  }
+
+  /** 粗い形・細かい形の使い方。plan = 動いている間の描き方。 */
+  _look(plan, occlusion = false) {
+    const mode = MODES[this.mode];
+    return { coarse: Math.max(mode.coarse, plan.coarse), fine: plan.coarse ? Infinity : mode.fine, most: mode.most, occlusion, want: false };
+  }
+
+  /** 描く。plan = 描き方（PLANS）。hide = { view, moving }: 隠れた部品を省き、次のために調べる。無ければ全部描く。 */
+  _draw(plan = PLANS[0], hide = null) {
+    const { fine, edges } = plan;
     const gl = this.gl, cam = this._camera(), c = this.canvas;
     const w = Math.max(1, Math.round(cam.w * fine)), h = Math.max(1, Math.round(cam.h * fine));
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -549,7 +550,11 @@ export class Viewer {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     const st = this.style;
-    if (this.mesh) this.scene.prepare(cam, this.section);
+    if (this.mesh) this.scene.prepare(cam, this.section, { ...this._look(plan, !!hide), want: true });
+    if (hide && !Occlusion.worth(this.scene.seen)) {                    // 調べないなら、隠したままにもしない
+      hide = null;
+      if (this.scene.seen.some((x) => x.occ.hidden)) this.scene.prepare(cam, this.section, { ...this._look(plan), want: true });
+    }
     if (this.mesh && st !== "wire") {
       const p = this._use(this.prog, cam.mvp);
       gl.uniform1f(this._u(p, "uFlat"), st === "hlr" ? 1 : 0);
@@ -567,6 +572,7 @@ export class Viewer {
       this._use(this.lineProg, cam.mvp, false);
       gl.bindVertexArray(this.axes.vao); gl.drawArrays(gl.LINES, 0, this.axes.count);
     }
+    if (hide) { this._use(this.lineProg, cam.mvp, false); this.occlusion.test(this.scene.seen, hide.view, cam, hide.moving); }
     if (this.section && this.sectionGizmo) this._drawGizmo(cam);
     gl.bindVertexArray(null);
     this.afterDraw?.(this);
@@ -576,7 +582,7 @@ export class Viewer {
   pick(x, y) {
     if (!this.mesh) return -1;
     const gl = this.gl, cam = this._camera(), w = Math.max(1, cam.cw), h = Math.max(1, cam.ch), s = this.section;
-    const key = [w, h, this.scene.version, ...cam.mvp, ...(s ? [...s.normal, s.offset] : [])].join();
+    const key = [w, h, this.scene.version, this.scene.looks, this.mode, ...cam.mvp, ...(s ? [...s.normal, s.offset] : [])].join();
     if (!this._pickFbo || this._pickFbo.w !== w || this._pickFbo.h !== h) { this._makePickFbo(w, h); this._picked = null; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this._pickFbo.fbo);
     if (this._picked !== key) {
@@ -584,7 +590,7 @@ export class Viewer {
       gl.viewport(0, 0, w, h);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
-      this.scene.prepare(cam, s);
+      this.scene.prepare(cam, s, this._look(PLANS[0], this._sure()));
       this._use(this.pickProg, cam.mvp);
       this.scene.drawFaces();
       gl.bindVertexArray(null);

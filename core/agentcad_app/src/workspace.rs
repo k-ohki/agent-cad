@@ -19,7 +19,7 @@ use crate::drawing::{self, Drawing};
 use crate::error::{fail, Error, Result};
 use crate::exchange::is_step_file;
 use crate::history::Undoable;
-use crate::kernel::{Kernel, Shape};
+use crate::kernel::{Detail, Kernel, Shape};
 use crate::meshio::is_mesh_file;
 use crate::naming::Topo;
 use crate::part::{self, Body, PartDocument};
@@ -353,6 +353,29 @@ impl Workspace {
         let made = (body.shape.clone(), mesh.clone());
         self.meshes.insert(id.into(), made);
         Some(mesh)
+    }
+
+    /// 細かさを替えた表示メッシュ（D161）。面・エッジの番号は [`Workspace::mesh`] と同じ。どの部品も替えられなければ `None`。
+    pub fn detailed_mesh(&mut self, id: &str, detail: Detail) -> Option<DisplayMesh> {
+        let Document::Assembly(a) = &self.docs.get(id)?.doc else {
+            return DisplayMesh::detailed(self.body(id)?, detail);
+        };
+        let components: Vec<Component> = a.definition.components.values().cloned().collect();
+        // 同じ部品を何度も使っていても、1 回だけ作る。替えられない部品は、普段の細かさのまま
+        let mut made: HashMap<&str, Option<Arc<DisplayMesh>>> = HashMap::new();
+        for c in &components {
+            if !made.contains_key(c.source.as_str()) {
+                let mesh = self.detailed_mesh(&c.source, detail).map(Arc::new);
+                made.insert(&c.source, mesh);
+            }
+        }
+        made.values().find(|m| m.is_some())?;
+        let mut parts = Vec::new();
+        for c in &components {
+            let mesh = made[c.source.as_str()].clone().or_else(|| self.mesh(&c.source));
+            parts.extend(mesh.map(|m| (c, m)));
+        }
+        Some(DisplayMesh::of_components(parts.iter().map(|(c, m)| (*c, &**m))))
     }
 
     /// アセンブリの表示メッシュ（D72）。部品の姿勢・パートの形が同じ間は作り直さない。形のある部品が無ければ `None`。

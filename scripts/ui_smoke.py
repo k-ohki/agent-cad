@@ -1323,24 +1323,93 @@ def scenario_light_drawing(pg, api, shot):
         const w = v.canvas.clientWidth, h = v.canvas.clientHeight;
         v.pick(w / 2, h / 2); drawn = 0; for (let x = 10; x < w; x += 50) v.pick(x, h / 2); out.reused = drawn;
         v.yaw += 1; v.pick(w / 2, h / 2); out.turned = drawn; v.yaw -= 1;
-        out.shapes = v.scene.shapes.size; out.parts = v.scene.items.length;
+        out.shapes = v.scene.parts.size; out.parts = v.scene.items.length;
         delete gl.bufferData; delete gl.drawElementsInstanced; v.redraw(); return out; }""")
     assert found["sent"] < 4000, found  # 姿勢と軸だけ（部品 1 つの形より小さい）
     assert found["reused"] == 0 and found["turned"] > 0, found  # 視点が変わったときだけ描き直す
     assert found["shapes"] == 2 and found["parts"] > 2, found  # 形は部品の種類ごとに 1 つ
     # 描き方の選び方: 遅いコマの時間を渡して、何を選ぶかを見る
     chosen = pg.evaluate("""() => { const P = window.__agentcad.viewer.pace.constructor, gl = window.__agentcad.viewer.gl;
-        return [[10, 30, 10, 30], [40, 40, 12], [100, 100, 95, 20], [100, 100, 90, 70, 40], [100, 100, 90, 95, 99], [40, 40, 12, 3]].map((times) => {
+        return [[10, 30, 10, 30], [40, 40, 12], [40, 40, 60, 12], [100, 100, 95, 95, 20], [100, 100, 90, 90, 70, 70, 40, 40, 60, 60],
+            [100, 100, 90, 90, 95, 95, 99, 99, 97, 97], [40, 40, 12, 3]].map((times) => {
             const p = new P(gl); for (const ms of times) p.learn(ms); return p.plan; }); }""")
-    assert chosen == [0, 1, 2, 3, 0, 0], chosen
+    assert chosen == [0, 1, 1, 2, 3, 0, 0], chosen
     # 軽く描いている間は画素が減り、止まると元に戻る（時間を測らず、描き方だけを決めておく）
     widths = pg.evaluate("""async () => { const v = window.__agentcad.viewer, pace = v.pace, wait = (ms) => new Promise((r) => setTimeout(r, ms));
         await wait(300); const full = v.canvas.width, yaw = v.yaw; let least = full;
-        pace._read = () => {}; pace.wait = {}; pace.plan = 1;
+        pace._read = () => {}; pace.wait = {}; pace.plan = 2;
         for (let i = 0; i < 6; i++) { v.yaw += 2; v.redraw(); await wait(40); least = Math.min(least, v.canvas.width); }
         await wait(400); const after = v.canvas.width;
         delete pace._read; pace.wait = null; pace.reset(); v.yaw = yaw; v.redraw(); return [full, least, after]; }""")
     assert widths[1] == round(widths[0] / 2) and widths[2] == widths[0], widths
+
+
+def scenario_render_modes(pg, api, shot):
+    """描画モード（D161）: 切り替えと覚え、隠れた部品を省いても絵が同じこと、画面での大きさに合わせた細かさ、三角形の並べ替え。"""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(root, "Data", "Gearbox", "Gearbox_asm.usda")
+    did, url = api.call("doc.open", {"path": path})["doc"], api.url
+    pg, bad = pg.context.new_page(), []
+    pg.on("console", lambda m: bad.append(m.text) if m.type == "error" else None)
+    pg.on("pageerror", lambda e: bad.append(str(e)))
+    ready = "() => window.__agentcad?.viewer.mesh"
+    # 落ち着く = 欲しい形がすべて届き、隠れた部品をどれも今の視点で確かめた
+    settled = """() => { const v = window.__agentcad.viewer;
+        return !v._dirty && !v.scene.missing.size && !v._fetching && (v.mode === 'quality' || (!v.occlusion.pending.length && v._sure())); }"""
+
+    def choose(mode):
+        pg.click("#btn-style")
+        pg.click(f"#style-menu [data-mode={mode}]")
+        pg.wait_for_function(settled, timeout=60000)
+        return pg.evaluate("""() => { const v = window.__agentcad.viewer, used = {};
+            for (const x of v.scene.items) for (const [k, s] of Object.entries(x.part.shapes)) if (s === x.shape) used[k] = (used[k] || 0) + 1;
+            return { mode: v.mode, used, drawn: v.scene.runs.reduce((s, r) => s + r.count, 0), hidden: v.scene.seen.filter((x) => x.occ.hidden).length }; }""")
+
+    same = """() => { const v = window.__agentcad.viewer, g = v.gl, read = () => { const p = new Uint8Array(v.cam.w * v.cam.h * 4);
+            g.readPixels(0, 0, v.cam.w, v.cam.h, g.RGBA, g.UNSIGNED_BYTE, p); return p; };
+        v._draw(undefined, { view: v._seen, moving: false }); const a = read(), some = v.scene.runs.reduce((s, r) => s + r.count, 0);
+        v._draw(); const b = read(), all = v.scene.runs.reduce((s, r) => s + r.count, 0);
+        v.redraw(); return [a.reduce((s, x, i) => s + (x !== b[i]), 0), some, all]; }"""
+    pg.goto(f"{url}?doc={did}")
+    pg.wait_for_function(ready, timeout=60000)
+    assert pg.evaluate("() => window.__agentcad.viewer.mode") == "auto"  # 既定
+    pg.wait_for_function(settled, timeout=60000)
+    for yaw in (0, 130):
+        pg.evaluate("(a) => { const v = window.__agentcad.viewer; v.yaw += a; v.redraw(); }", yaw)
+        time.sleep(0.3)
+        pg.wait_for_function(settled, timeout=60000)
+        differ, some, all_ = pg.evaluate(same)
+        assert differ == 0 and some < all_, (differ, some, all_)
+    speed = choose("speed")
+    assert speed["used"].get("rough", 0) + speed["used"].get("far", 0) > 0 and "fine" not in speed["used"], speed
+    pg.reload()  # 選んだモードは、次に開いたときも続く
+    pg.wait_for_function(ready, timeout=60000)
+    assert pg.evaluate("() => window.__agentcad.viewer.mode") == "speed"
+    pg.click("#btn-style")
+    time.sleep(0.2)
+    assert pg.evaluate(
+        "() => [...document.querySelectorAll('#style-menu [data-mode].on')].map((b) => b.dataset.mode)"
+    ) == ["speed"]
+    pg.screenshot(path=os.path.join(OUT, "ui_render_modes.png"))
+    pg.click("#btn-style")
+    quality = choose("quality")
+    assert set(quality["used"]) <= {"standard", "fine"} and quality["used"].get("fine") and quality["hidden"] == 0, (
+        quality
+    )
+    auto = choose("auto")
+    assert auto["hidden"] > 0, auto
+    # 並べ替え: 三角形と向きは変わらず、頂点の計算（覚えている 16 個に無いもの）は減る
+    counts = pg.evaluate("""async () => { const { ordered } = await import('./vertex_order.js'), out = [0, 0];
+        const work = (I) => { const q = []; let n = 0; for (const v of I) if (!q.includes(v)) { n++; q.push(v); if (q.length > 16) q.shift(); } return n; };
+        const key = (I) => { const t = []; for (let i = 0; i < I.length; i += 3) { const a = [I[i], I[i + 1], I[i + 2]], k = a.indexOf(Math.min(...a));
+            t.push([a[k], a[(k + 1) % 3], a[(k + 2) % 3]].join()); } return t.sort().join(' '); };
+        for (const m of window.__agentcad.viewer.scene.parts.keys()) { const T = ordered(m.indices, m.positions.length / 3);
+            if (key(T) !== key(m.indices)) return null; out[0] += work(m.indices); out[1] += work(T); }
+        return out; }""")
+    assert counts and counts[1] < 0.9 * counts[0], counts
+    assert not bad, bad
+    pg.evaluate("() => localStorage.removeItem('agentcad.settings.render_mode')")
+    pg.close()
 
 
 def scenario_sketch_ext(pg, api, shot):
@@ -2941,6 +3010,7 @@ def main():
             scenario_windows(pg, api, shot, url)
             scenario_assembly(pg, api, shot)
             scenario_light_drawing(pg, api, shot)
+            scenario_render_modes(pg, api, shot)
             scenario_save_open(pg, api, shot)
             scenario_close(pg, api, shot)
             scenario_recovery(pg, api, shot)
