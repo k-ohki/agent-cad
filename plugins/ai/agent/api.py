@@ -48,9 +48,10 @@ class AgentApi:
         self.session.chat(text, found, doc)
         return {"running": True}
 
-    def poll(self, since: int = 0, wait: float = 0.0):
-        """since 番目より後のイベントと、次の番号・実行中か。wait 秒まで新しいイベントを待つ。"""
-        return self.session.poll(int(since), min(float(wait), 25.0))
+    def poll(self, since: int = 0, wait: float = 0.0, talk: int | None = None):
+        """since 番目より後のイベントと、次の番号・会話の番号（talk）・実行中か。wait 秒まで新しいイベントを待つ。
+        talk を渡すと、会話が新しくなっていたときは最初から返す。"""
+        return self.session.poll(int(since), min(float(wait), 25.0), talk)
 
     def stop(self):
         self.session.stop()

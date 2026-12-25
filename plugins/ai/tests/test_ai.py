@@ -170,6 +170,14 @@ def test_agent_methods(cad, tmp_path, monkeypatch):
     out = api.call("agent.poll", {"since": 1, "wait": 5})
     assert [e["type"] for e in out["events"]] == ["text", "done"] and not out["running"]
     assert prov.user[0][1][0][0] == "image/png"
+    # 会話が新しくなったら、前の会話で数えた since では取りこぼさず、最初から返す
+    api.call("agent.settings", {"model": "other"})
+    prov.turns = [Turn(text="別の会話", stop="end_turn")]
+    api.call("agent.chat", {"text": "hi"})
+    api.session.thread.join(10)
+    new = api.call("agent.poll", {"since": out["next"], "talk": out["talk"]})
+    assert [e["type"] for e in new["events"]] == ["user", "text", "done"] and new["talk"] != out["talk"]
+    assert api.call("agent.poll", {"since": new["next"], "talk": new["talk"]})["events"] == []
     with pytest.raises(ValueError):
         api.call("agent.settings", {"provider": "nope"})
 
@@ -178,7 +186,7 @@ def test_the_app_runs_the_plugin(app, tmp_path, monkeypatch):
     """本体が plugin.json のとおりに起動し、agent.* を取り次ぐ。待っている間も、ほかの呼び出しに答える。"""
     (listed,) = [p for p in app.call("plugins.list") if p["id"] == "ai"]
     assert listed["panel"] == "/plugins/ai/panel.js" and not listed["running"]
-    assert app.call("agent.poll", since=0) == {"events": [], "next": 0, "running": False}
+    assert app.call("agent.poll", since=0) == {"events": [], "next": 0, "talk": 0, "running": False}
     (listed,) = [p for p in app.call("plugins.list") if p["id"] == "ai"]
     assert listed["running"]
     with pytest.raises(CadError, match="依頼の文を入れてください"):

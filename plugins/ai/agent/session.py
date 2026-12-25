@@ -35,6 +35,7 @@ class AgentSession:
         self.provider = None
         self.tools = CadTools(cad, emit=self._emit)
         self.events: list[dict] = []
+        self.talk = 0  # 何番目の会話か（画面が、会話が替わったことに気づくため）
         self.cond = threading.Condition()
         self.thread: threading.Thread | None = None
         self.stop_flag = False
@@ -51,6 +52,8 @@ class AgentSession:
         self.tools.reset()
         with self.cond:
             self.events = []
+            self.talk += 1
+            self.cond.notify_all()
 
     def chat(self, text: str, images: list[tuple[str, bytes]] = (), doc: str | None = None):
         if self.running:
@@ -75,12 +78,14 @@ class AgentSession:
     def stop(self):
         self.stop_flag = True
 
-    def poll(self, since: int = 0, wait: float = 0.0) -> dict:
-        """since 番目より後のイベント。wait 秒まで新しいイベントを待つ。"""
+    def poll(self, since: int = 0, wait: float = 0.0, talk: int | None = None) -> dict:
+        """since 番目より後のイベント。wait 秒まで新しいイベントを待つ。talk: since を数えた会話。今の会話と違えば、最初から返す。"""
         with self.cond:
+            if talk is not None and talk != self.talk:
+                since = 0
             if wait and len(self.events) <= since and self.running:
                 self.cond.wait(timeout=wait)
-            return {"events": self.events[since:], "next": len(self.events), "running": self.running}
+            return {"events": self.events[since:], "next": len(self.events), "talk": self.talk, "running": self.running}
 
     # ------------------------------------------------------------ 裏のスレッド
     def _emit(self, ev: dict):

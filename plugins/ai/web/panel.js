@@ -4,7 +4,7 @@ import { $, app, el, rpcRaw, toast } from "/core.js";
 
 const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe08a" stroke="#b7791f" d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/><path fill="#cfe0f7" stroke="#1e6fff" d="M17.5 13l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>`;
 let host = null;
-let next = 0, polling = false, pending = [], newModel = false, cfg = null, lastTool = null;
+let next = 0, talk = null, polling = false, pending = [], newModel = false, cfg = null, lastTool = null;
 let mine = false;                                                // 今の依頼を送ったウィンドウか（AI が画面を動かすのは、そのウィンドウだけ）
 const MINE = "agentcad-ai-mine";
 
@@ -175,10 +175,10 @@ async function poll() {
   polling = true; busy(true);
   try {
     for (;;) {
-      const r = await rpcRaw("agent.poll", { since: next, wait: 15 });
+      const r = await rpcRaw("agent.poll", { since: next, talk, wait: 15 });
       await consume(r);
       if (!r.running && !r.events.length) break;
-      if (!r.running) { const last = await rpcRaw("agent.poll", { since: next }); await consume(last); break; }
+      if (!r.running) { const last = await rpcRaw("agent.poll", { since: next, talk }); await consume(last); break; }
     }
   } catch (e) { toast(`AI との通信が切れました: ${e.message}`, true); }
   polling = false; busy(false);
@@ -194,6 +194,8 @@ function busy(on) {
 async function consume(r, past = false) {
   const act = mine && !past;
   const log = $("#ai-log");
+  if (talk !== null && r.talk !== talk) log.replaceChildren();     // 設定の変更やほかのウィンドウで、会話が新しくなっていた
+  talk = r.talk;
   log.querySelector(".ai-empty")?.remove();
   for (const e of r.events) {
     if (e.type === "user") {
