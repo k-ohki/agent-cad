@@ -33,6 +33,10 @@ impl Canal {
     /// 跡を、使う所の先へ延ばしておく長さ（半径の何倍か）。折れた角や斜めの行き止まりでは、丸みは縁の端より先で終わる。
     pub const MARGIN: f64 = 4.0;
 
+    /// 面を、足の先へ延ばしておく角度（rad）。使うのは足から足までだが、折れた角では、管どうしの交線を触れる線の少し先まで追う。
+    /// 管のまわり全部にしないのは、使わない側（跡の内側）では、管が自分とぶつかって折れていることがあるから。
+    const ASIDE: f64 = 0.3;
+
     pub fn new(track: Arc<Track>, radius: f64) -> Result<Canal> {
         let (mut bend, mut twist, mut half) = (0.0f64, 0.0f64, 0.0f64);
         // 節の間でも曲がり方は変わるので、真ん中も見る
@@ -151,14 +155,20 @@ impl Form for Canal {
         }
     }
 
+    /// 管のまわりでは、足の少し先（[`Canal::ASIDE`]）で終わる。
     fn overrun(&self, p: P3) -> f64 {
-        match self.track.is_closed() {
+        let spot = self.track.nearest(p);
+        let ([x, y], out) = (spot.axes(), sub(p, spot.center));
+        let v = dot(out, y).atan2(dot(out, x));
+        let aside = (v.abs() - spot.half() - Canal::ASIDE) * self.radius;
+        let beyond = match self.track.is_closed() {
             true => 0.0,
             false => {
-                let s = self.track.parameter(&self.track.nearest(p));
-                (-s).max(s - self.track.length()).max(0.0)
+                let s = self.track.parameter(&spot);
+                (-s).max(s - self.track.length())
             }
-        }
+        };
+        aside.max(beyond).max(0.0)
     }
 
     fn rightward(&self, p: P3) -> P3 {

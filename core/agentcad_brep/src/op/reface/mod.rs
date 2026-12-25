@@ -17,7 +17,7 @@ use links::{Fading, Links};
 
 use crate::error::{Error, Result};
 use crate::geom::meet::{meet, Meet, Near};
-use crate::geom::{fit, Crossings, Curve, Free, Surface};
+use crate::geom::{fit, Crossings, Curve, Free, Spline, Surface};
 use crate::math::*;
 use crate::op::apart;
 use crate::topo::{Body, Coedge, Draft, Edge, EdgeId, Face, FaceId, VertexId};
@@ -280,7 +280,8 @@ impl<'a> Bench<'a> {
         let limit = if was_smooth { 1e-4 } else { 1e-6 };
         let curve = match fold(walls, middle) < limit {
             true => {
-                let simple = touching(&old.curve, [0.1, 0.45, 0.8].map(moved));
+                let marks = [0.1, 0.45, 0.8];
+                let simple = touching(&old.curve, marks.map(|s| old.point(s)), marks.map(moved), &walls);
                 let holds = |c: &Curve| {
                     let on = |s: f64| distance(c.point(c.parameter(moved(s))), moved(s)) < TOLERANCE;
                     [0.0, 0.3, 0.6, 1.0].into_iter().all(on)
@@ -428,7 +429,8 @@ fn straight_to(from: P3, direction: P3, wall: &Surface) -> P3 {
 
 /// 元の線の点を 1 つずつ動かした先をたどる線。接する 2 面がずれたあとも接しているときの、つなぎ目になる。
 ///
-/// 角は線の端の先へ動くことがあるので、両側へ、動いた長さの何倍かだけ余分に作る。ただし、面の終わりは越えない。
+/// 角は線の端の先へ動くことがあるので、両側へ、動いた長さの何倍かだけ余分に作る。ただし、面の終わりは越えない。1 周する線は、
+/// 端と端がつながったままなので、延ばさない。
 fn followed(old: &Edge, moved: impl Fn(P3) -> P3, walls: &[&Surface]) -> Result<Curve> {
     const MARGINS: [f64; 5] = [4.0, 2.0, 1.0, 0.5, 0.25];
     let whole = old.range.1 - old.range.0;
@@ -438,9 +440,13 @@ fn followed(old: &Edge, moved: impl Fn(P3) -> P3, walls: &[&Surface]) -> Result<
         let (p, d) = old.curve.passing(old.range.0 + whole * inside);
         along(p, d, whole * (s - inside))
     };
+    let is_ring = old.ends[0] == old.ends[1];
     let shift = |s: f64| distance(source(s), moved(source(s)));
     let speed = |s: f64| norm(old.curve.passing(old.range.0 + whole * s).1) * whole.abs();
     let over = [(0.0, -1.0), (1.0, 1.0)].map(|(s, way)| {
+        if is_ring {
+            return 0.0;
+        }
         let unit = shift(s) / speed(s).max(TOLERANCE);
         let is_on = |w: &f64| {
             let p = moved(source(s + way * w));
@@ -474,8 +480,10 @@ fn followed(old: &Edge, moved: impl Fn(P3) -> P3, walls: &[&Surface]) -> Result<
     Ok(Curve::Free(Box::new(Free::new(fit::trace(&stops, on)?))))
 }
 
-/// 3 点を通る、元の曲線と同じ種類の線（直線か円）。接する 2 面の交線は交わりとしては求めにくいので、点から決める。
-fn touching(old: &Curve, [p, q, r]: [P3; 3]) -> Option<Curve> {
+/// 接する 2 面 `walls` のつなぎ目になる、元の曲線と同じ種類の線。接する面の交線は交わりとしては求めにくいので、元の線の上の
+/// 3 点 `from` と、その行き先 `to` から決める。
+fn touching(old: &Curve, from: [P3; 3], to: [P3; 3], walls: &[&Surface]) -> Option<Curve> {
+    let [p, q, r] = to;
     match old {
         Curve::Line { .. } => {
             let direction = unit(sub(r, p));
@@ -494,6 +502,22 @@ fn touching(old: &Curve, [p, q, r]: [P3; 3]) -> Option<Curve> {
             let radius = norm(x);
             let x = scale(x, 1.0 / radius);
             Some(Curve::circle(&Frame::new(center, x, cross(z, x)), radius))
+        }
+        // 輪郭を平面の中で平行にずらし、平面ごと持ち上げたもの
+        Curve::Spline(s) => {
+            let ahead = unit(old.passing(old.parameter(from[0])).1);
+            let gone = sub(p, from[0]);
+            let aside = dot(gone, cross(ahead, s.plane.z));
+            let [chain] = s.chain.beside([aside])?;
+            let plane = s
+                .plane
+                .moved_to(along(s.plane.origin, s.plane.z, dot(gone, s.plane.z)));
+            Some(Curve::Spline(Box::new(Spline { plane, chain })))
+        }
+        // 丸みがそのまま太る（細る）と、触れる線もいっしょに動く
+        Curve::Rail(rail) => {
+            let moved = walls.iter().find_map(|wall| rail.moved_to(wall));
+            moved.map(|rail| Curve::Rail(Box::new(rail)))
         }
         _ => None,
     }

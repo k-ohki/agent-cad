@@ -107,7 +107,7 @@ fn smooth_neighbours(body: &Body, f: FaceId, open: &[FaceId], surfaces: &Surface
 /// 取り除く面と、それを厚さだけずらした面の間の立体。横の壁は、なめらかな縁では面に直角、ほかの縁ではずらした隣の面。
 fn neck(body: &Body, f: FaceId, open: &[FaceId], surfaces: &Surfaces, thickness: f64) -> Result<Body> {
     let (plane, region): (Frame, Region) = drawn(body, f).ok_or(Error::Unsupported(
-        "丸みとなめらかにつながる、平らでない面を取り除くシェル",
+        "丸みとなめらかにつながる面のうち、平らでないか、縁が線・円弧・スプラインでない面を取り除くシェル",
     ))?;
     let smooth = smooth_neighbours(body, f, open, surfaces);
     let sides = body.sides();

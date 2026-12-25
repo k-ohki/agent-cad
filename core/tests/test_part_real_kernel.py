@@ -581,7 +581,7 @@ def rolled_fillet(big, thin, r):
 
 
 def test_fillet_along_a_general_rim(tmp_path):
-    """円柱から横に出た円柱の付け根（断面が縁に沿って変わる）を丸めて、半径を直して、STEP に書き出す。"""
+    """円柱から横に出た円柱の付け根（断面が縁に沿って変わる）を丸めて、半径を直して、STEP で往復し、シェルにする。"""
     api = App("brep")
     d = api.call("doc.new", {"name": "Tee"})["doc"]
     call = lambda m, **p: api.call(m, {"doc": d, **p})
@@ -605,6 +605,16 @@ def test_fillet_along_a_general_rim(tmp_path):
     out = tmp_path / "tee.step"
     call("doc.export", path=str(out))
     assert "B_SPLINE_SURFACE" in out.read_text(encoding="utf-8")
+    again = api.call("doc.open", {"path": str(out)})
+    assert list(states(again).values()) == ["ok"]
+    assert again["volume"] == pytest.approx(st["volume"], rel=1e-7)
+    assert len(names(api, again["doc"], "face")) == len(faces)
+    # 丸みの内側の壁は、中心の跡が同じで、厚さだけ太い丸みになる
+    solid = st["volume"]
+    st = call("feature.add", type="shell", faces=["Extrude1/end"], thickness=1)
+    assert states(st)["Shell1"] == "ok"
+    inside = math.pi * 5**2 * 19  # 主の円柱の中。これに、枝の中（半径 1.5、長さ 6 ほど）が加わる
+    assert inside < solid - st["volume"] < inside + math.pi * 1.5**2 * 8
 
 
 def test_fillet_along_a_rim_with_ends():
