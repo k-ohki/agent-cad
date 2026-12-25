@@ -420,8 +420,22 @@ impl<'a> Patch<'a> {
 
     /// 縦に 1 周しても縁に当たらないとき: 横へ進んで最初に当たる縁を見る。それも無ければ、縁のある縦の線まで横へ移る。
     fn is_inside_sideways(&self, p: P3) -> bool {
+        /// 上へのずれ（`TOLERANCE` の何倍か）。横の線も、縁の角に重ならないものを選ぶ（[`Patch::upright`] と同じ理由）
+        const TRIES: [f64; 5] = [0.0, 0.31, -0.31, 0.62, -0.62];
         let surface = self.surface;
         let [u, v] = surface.uv(p);
+        let corners: Vec<f64> = self
+            .spans
+            .iter()
+            .flat_map(|s| s.ends.map(|q| surface.uv(q)[1]))
+            .collect();
+        let climb = surface.climb();
+        let is_clear = |v: &f64| {
+            let grazes = |&c: &f64| difference(c, *v, surface.lap()).abs() * climb < 0.02 * TOLERANCE;
+            !corners.iter().any(grazes)
+        };
+        let shifted = TRIES.iter().map(|y| v + y * TOLERANCE / climb);
+        let v = shifted.into_iter().find(is_clear).unwrap_or(v);
         let levels = |s: &Span| s.levels(surface, &s.heights(surface), v);
         let all: Vec<(f64, bool)> = self.spans.iter().flat_map(levels).collect();
         let ahead = |w: f64| match surface.period() {
