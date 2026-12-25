@@ -225,7 +225,7 @@ Thirteen examples in `Data/`, with models, drawings and build scripts. Pictures 
 </tr>
 </table>
 
-All examples designed by AI. Human on a break. Dimensions and structure are for appearance only and not verified as practical designs.
+All examples designed by AI. Humans only gave the orders. Dimensions and structure are for appearance only and not verified as practical designs.
 
 ### Customizing
 - **On screen**: open a document and edit its variables, dimensions or colours. 「名前を付けて保存」 (Save as) keeps the original
