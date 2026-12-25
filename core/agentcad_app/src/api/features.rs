@@ -16,6 +16,7 @@ use crate::error::{fail, Error, Result};
 use crate::expr::references;
 use crate::geom::P3;
 use crate::history::Undoable;
+use crate::naming::Topo;
 use crate::part::appearance::normalized_color;
 use crate::part::features::{
     ChamferFeature, CircularPatternFeature, DraftFeature, ExtrudeFeature, FilletFeature, HoleEnd,
@@ -620,6 +621,21 @@ fn dim_rows(f: &Feature) -> Vec<DimRow> {
 fn option_rows(d: &PartDocument, f: &Feature) -> Result<Vec<OptionRow>> {
     let before = &d.features()[..d.index(&f.id)?];
     let info = f.info();
+    let body = d.context_before(&f.id)?.body;
+    // 面・エッジの一覧は、画面で選び直せるように、直前の形での今の名前にする
+    let value = |key: &str, kind: OptionKind| {
+        let value = f.option(key);
+        let topo = match kind {
+            OptionKind::Faces => Topo::Face,
+            OptionKind::Edges => Topo::Edge,
+            _ => return value,
+        };
+        let names: Option<Vec<String>> = serde_json::from_value(value.clone()).ok();
+        match (&body, names) {
+            (Some(body), Some(names)) => json!(body.names.current(topo, &names)),
+            _ => value,
+        }
+    };
     let row = |&(key, kind): &(&'static str, OptionKind)| {
         let own = info.option_labels.iter().find(|(k, _)| *k == key);
         let choices = match kind {
@@ -643,7 +659,7 @@ fn option_rows(d: &PartDocument, f: &Feature) -> Result<Vec<OptionRow>> {
         OptionRow {
             key,
             label: own.map_or_else(|| option_label(key), |(_, label)| label),
-            value: f.option(key),
+            value: value(key, kind),
             kind: kind.name(),
             choices,
         }

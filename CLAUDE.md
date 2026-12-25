@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-25（D1〜D153 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-25（D1〜D154 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -20,7 +20,7 @@
   Write ツールでファイルに書いてから実行する（Windows のパス・正規表現・JSON で事故が起きた）
 
 ## 引き継ぎ（2026-12-25 の区切り）
-- 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェル。D1〜D153）。作りかけは無い。
+- 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェル、分かれた面・エッジの名前。D1〜D154）。作りかけは無い。
   テストは Mac で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 文書は、エラーなしで開き、開いただけで「変更あり」にならない
 - **Windows で確認済み**（Windows 11、Rust 1.100.1 の MSVC、Python 3.12、Edge。2026-12-25、利用者）:
   - `139575f`（D145 まで）: `cargo build --release`・`clippy --all-targets`（警告なし）・`cargo test`（core・brep・app の 309 件）・`core/tests`（194 件）・`-m slow`（23 件）・
@@ -29,7 +29,7 @@
   - 同じ版で種を増やした検査: `blend_round`（`AGENTCAD_SEEDS=600`）は合格。`boolean`（40。丸い形・スプライン各 1,200 組）は誤り・内部エラーとも 0 で、
     断った組（6 組と 11 組）は `e791f3c` と同じ
   - `3d82fa9`: Gearbox の `g1_hero` の描画
-- **Windows で未確認**: D146〜D153（端のある縁の丸み、傾いた壁の丸み、丸みの STEP の読み戻しとシェル、壁を使い切る丸み、外形の壁どうしが食い込むシェル）の入った版、デスクトップ版の画面の中の操作、実際の AI の API、Gearbox 以外の作例の描画。
+- **Windows で未確認**: D146〜D154（端のある縁の丸み、傾いた壁の丸み、丸みの STEP の読み戻しとシェル、壁を使い切る丸み、外形の壁どうしが食い込むシェル、分かれた面・エッジの名前と古い文書の読み替え）の入った版、デスクトップ版の画面の中の操作、実際の AI の API、Gearbox 以外の作例の描画。
   問題が出たら、`139575f` と比べて切り分ける
 - ui_smoke の `ui_fillet_pick.png` で、ツリーの Extrude1 が開いていたことが 1 回ある（Windows、`139575f`。4 回やり直して再発なし。原因は未特定）
 - ui_smoke の `scenario_appearance_open` が 1 回だけ失敗した件（Windows、`3d82fa9`）は、そのころ残っていた「前の文書で画面が上書きされる」不具合（`3863185` と D143 で
@@ -44,7 +44,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D153 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D154 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -80,7 +80,7 @@
 
 ## 構成（どこに何があるか）
 ```
-core/agentcad_core 拘束ソルバ（Rust。D94）: kinds.rs（残差の式の表）、dual.rs（自動微分）、linalg.rs、system.rs（求解・継続法（D113）・ドラッグ・診断）。ほかに hlr.rs（隠線処理）・polyline.rs（折れ線の当てはめ）・loops.rs・interference.rs（干渉チェック。D97）・naming.rs・usd.rs（D96）・bezier.rs（スプライン・楕円。D104）。必ず要る
+core/agentcad_core 拘束ソルバ（Rust。D94）: kinds.rs（残差の式の表）、dual.rs（自動微分）、linalg.rs、system.rs（求解・継続法（D113）・ドラッグ・診断）。ほかに hlr.rs（隠線処理）・polyline.rs（折れ線の当てはめ）・loops.rs・interference.rs（干渉チェック。D97）・usd.rs（D96）・bezier.rs（スプライン・楕円。D104）。必ず要る
 core/agentcad_brep  自前の形状カーネル（依存なし。D119）: 層ごとのフォルダ geom/（曲線・曲面。種類ごとに 1 ファイル）・topo/（位相と検査）・query/（メッシュ・体積・位置）・op/（演算。boolean/ は 1 段 = 1 ファイル。D120）。本体との接続は agentcad_app の kernel/brep.rs
 core/agentcad_app  本体（src/）
   sketch/          スケッチ（entities.rs: 要素、constraints.rs: 拘束の種類の表、ops/: 作図・スマート寸法・トリム・ミラー・パターン・オフセット）
@@ -88,7 +88,8 @@ core/agentcad_app  本体（src/）
   lettering.rs     文字の輪郭（PC のフォントから。D105）
   part/            フィーチャー（feature.rs: 種類と決まりごと、features/: 種類ごとの実装、holes.rs: 穴の規格、document.rs: 差分再生成・ロールバック・
                    抑制・エラー隔離、appearance.rs: 色）
-  naming.rs        トポロジカルネーミング（永続名）と参照の解決（救済・候補提示）
+  naming/          トポロジカルネーミング（永続名）と参照の解決（D154）: mod.rs（由来・解決）、condition.rs（分かれたものを見分ける条件）、
+                   numbered.rs（以前の番号の名前。古い文書の読み替えだけに使う）
   kernel/          カーネルの入口（mod.rs）、brep.rs（自前のカーネルとの接続）、prism.rs（押し出しのみの簡易形状）、meshbody.rs（取り込んだメッシュ。D71）
   assembly/        アセンブリと合致（mates.rs: 種類と残差、mod.rs: 求解・ドラッグ・D99）
   drawing/         2 次元図面（D60）: view.rs（投影・隠線）、section.rs（断面。D92）、draft.rs（用紙に描く線。D115）、region.rs（ハッチングの領域）、document.rs（シート・ビュー・寸法）、render.rs（描く要素の一覧）、pdf.rs・dxf.rs

@@ -25,9 +25,11 @@ use crate::error::{fail, Error, Result};
 use crate::geom::{self, add, along, cross, dot, scale, OtherEnd, P3};
 use crate::history::{History, Undoable};
 use crate::naming::base_name;
+use crate::part::features::renamed_edge;
 use crate::sketch::{Sketch, Solved};
 
-pub const FORMAT: &str = "agentcad.drawing/1";
+/// 版は、面・エッジの名前の付け方を表す（パートと同じ。D154）。
+pub const FORMAT: &str = "agentcad.drawing/2";
 /// 用紙（横置きの幅・高さ mm）。
 pub const SHEETS: [(&str, P2); 5] = [
     ("A4", [297.0, 210.0]),
@@ -495,6 +497,8 @@ pub struct Drawing {
     pub definition: Definition,
     /// モデルの今の表示メッシュ。作業場（`Workspace::drawing`）が、使う前に新しくする。無ければその理由。
     pub mesh: Result<Arc<DisplayMesh>>,
+    /// 寸法の相手が以前の名前（書式の版が 1）のまま。作業場が、モデルを開いたあとで書き換える。
+    pub outdated: bool,
     history: History<Definition>,
     /// 作図のスケッチと、その診断（状態を返すたびに解き直さない）。
     solved: Option<(Sketch, Solved)>,
@@ -548,6 +552,7 @@ impl Drawing {
             definition,
             mesh: Err(Error::new("モデルにボディがありません")),
             history: History::default(),
+            outdated: false,
             solved: None,
             cache: Mutex::new(None),
         }
@@ -557,7 +562,26 @@ impl Drawing {
         let definition = serde_json::from_value(value);
         let definition: Definition = definition.map_err(|e| Error(format!("図面の定義を読めません: {e}")))?;
         definition.draft.sketch.check()?;
-        Ok(Drawing::from_definition(definition))
+        let mut drawing = Drawing::from_definition(definition);
+        drawing.outdated = drawing.definition.format != FORMAT;
+        drawing.definition.format = FORMAT.into();
+        Ok(drawing)
+    }
+
+    /// 寸法の相手のエッジの名前を書き換える。
+    pub fn rename_edges(&mut self, rename: impl Fn(&str) -> Option<String>) {
+        for dim in self.definition.dims.values_mut() {
+            let anchors = match &mut dim.kind {
+                DimKind::Linear { a, b, .. } => vec![a, b],
+                DimKind::Diameter { a } | DimKind::Radius { a } => vec![a],
+                DimKind::Note { .. } => vec![],
+            };
+            for anchor in anchors {
+                if let Some(new) = renamed_edge(&anchor.src, &rename) {
+                    anchor.src = new;
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------ シート
@@ -1079,11 +1103,11 @@ impl Drawing {
         let found = self.shapes().ok().and_then(|(mesh, shapes)| {
             let (name, at) = split_source(&anchor.src);
             let at = at?;
-            let index = mesh.edge_names.iter().position(|n| n == name);
+            let index = mesh.find_edge(name);
             match index.and_then(|i| shapes.get(&(i as i64))) {
                 Some(shape) => anchor_point(&shape.points, at, hint, anchor.other),
                 None => {
-                    // 名前の `#n`（同じ名前の面・エッジの番号）だけが違うエッジが、前と同じ位置にあれば、そこへ付け替える（D80）
+                    // 由来が同じエッジが、前と同じ位置にあれば、そこへ付け替える（D80）
                     let hint = anchor.hint?;
                     let base = base_name(name);
                     let same = shapes.iter().filter_map(|(&i, shape)| {
@@ -1116,7 +1140,7 @@ impl Drawing {
     pub fn circle_of(&self, view: &View, src: &str) -> Option<(P2, f64, bool)> {
         let (mesh, shapes) = self.shapes().ok()?;
         let name = split_source(src).0;
-        let index = mesh.edge_names.iter().position(|n| n == name)?;
+        let index = mesh.find_edge(name)?;
         let shape = shapes.get(&(index as i64))?;
         let (center, r, normal) = shape.circle?;
         let facing = dot(normal, view.frame.toward()).abs() >= 1.0 - 1e-9;

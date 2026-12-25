@@ -151,11 +151,7 @@ impl Behavior for DraftFeature {
         if !(self.angle > 0.0 && self.angle <= STEEPEST) {
             fail!("角度は 0 より大きく {STEEPEST} 度以下にしてください");
         }
-        let faces: Vec<usize> = self
-            .faces
-            .iter()
-            .map(|f| Ok(ctx.face(f)?.1))
-            .collect::<Result<_>>()?;
+        let faces = ctx.all_faces(&self.faces)?;
         let mut neutral = ctx.plane(&self.neutral)?;
         // 抜く向きは、中立面からボディのある側（面の法線は外向きなので、そのままでは逆になる）
         let (lo, hi) = ctx.extent(&neutral)?;

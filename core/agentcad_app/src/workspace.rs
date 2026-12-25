@@ -21,6 +21,7 @@ use crate::exchange::is_step_file;
 use crate::history::Undoable;
 use crate::kernel::{Kernel, Shape};
 use crate::meshio::is_mesh_file;
+use crate::naming::Topo;
 use crate::part::{self, Body, PartDocument};
 use crate::paths::{
     absolute_path, extension, file_name, folder, is_same, join, relative, stem, without_extension,
@@ -175,6 +176,14 @@ fn is_native(path: &str) -> bool {
     matches!(extension(path).as_str(), USD | "ucpart" | "ucasm")
 }
 
+/// 面ごとの色。形が無ければ空。
+fn part_colors(part: &PartDocument) -> Vec<&str> {
+    let body = part.body.as_ref();
+    let look = &part.definition.appearance;
+    body.map(|b| look.face_colors(&b.names, part.features()))
+        .unwrap_or_default()
+}
+
 fn read_definition(path: &str) -> Result<Value> {
     if extension(path) == USD {
         return usd::read_definition(path);
@@ -309,13 +318,8 @@ impl Workspace {
 
     /// 表示メッシュの面ごとの色（[`Workspace::mesh`] の面の順）。
     pub fn face_colors(&mut self, id: &str) -> Vec<String> {
-        let Some(mesh) = self.mesh(id) else {
-            return vec![];
-        };
         if let Ok(part) = self.part(id) {
-            let names: Vec<&str> = mesh.face_names.iter().map(String::as_str).collect();
-            let colors = part.definition.appearance.face_colors(&names, part.features());
-            return colors.into_iter().map(String::from).collect();
+            return part_colors(part).into_iter().map(String::from).collect();
         }
         let sources = self.docs.get(id).map(|e| match &e.doc {
             Document::Assembly(a) => a
@@ -581,7 +585,9 @@ impl Workspace {
                 fail!("図面のモデルのファイルが見つかりません: {model}");
             }
             definition["model"] = self.open_file(&file)?.into();
-            let doc = Document::Drawing(Box::new(Drawing::from_value(definition)?));
+            let mut drawing = Drawing::from_value(definition)?;
+            self.rename_anchors(&mut drawing);
+            let doc = Document::Drawing(Box::new(drawing));
             return Ok(self.insert(doc, name, Some(path.into())));
         }
         if !format.starts_with("agentcad.part") {
@@ -659,7 +665,44 @@ impl Workspace {
                 None => fail!("部品 {} のパートがありません", c.id),
             }
         }
+        self.rename_mates(&mut assembly);
         Ok(self.insert(Document::Assembly(Box::new(assembly)), name, Some(path.into())))
+    }
+
+    /// 以前の名前で書かれた合致・寸法の相手を、今の名前に読み替える（古い書式の文書を開いたときだけ）。部品・モデルは、もう
+    /// 開いてあること。
+    fn rename_mates(&self, assembly: &mut Assembly) {
+        if !std::mem::take(&mut assembly.outdated) {
+            return;
+        }
+        let d = &mut assembly.definition;
+        for (component, name) in d.mates.values_mut().flat_map(|m| &mut m.refs) {
+            let source = d.components.get(component).map(|c| c.source.as_str());
+            if let Some(new) = source.and_then(|s| self.renamed(s, Topo::Face, name)) {
+                *name = new;
+            }
+        }
+    }
+
+    fn rename_anchors(&self, drawing: &mut Drawing) {
+        if std::mem::take(&mut drawing.outdated) {
+            let model = drawing.definition.model.clone();
+            drawing.rename_edges(|old| self.renamed(&model, Topo::Edge, old));
+        }
+    }
+
+    /// 文書 `id`（パートかアセンブリ）の中の、以前の名前 → 今の名前。アセンブリの中の名前は `<部品の ID>/<部品の中での名前>`。
+    fn renamed(&self, id: &str, topo: Topo, old: &str) -> Option<String> {
+        if let Some(body) = self.body(id) {
+            return body.names.renamed(topo, old).map(String::from);
+        }
+        let Document::Assembly(a) = &self.docs.get(id)?.doc else {
+            return None;
+        };
+        a.definition.components.values().find_map(|c| {
+            let inner = old.strip_prefix(&c.id)?.strip_prefix('/')?;
+            Some(format!("{}/{}", c.id, self.renamed(&c.source, topo, inner)?))
+        })
     }
 
     /// まだ開いていないパートのファイルを、まとめて開く。パートでないものは飛ばす。
@@ -760,8 +803,7 @@ impl Workspace {
         let Some(mesh) = mesh else {
             return Ok(usd::part_text(&part.to_value(), None));
         };
-        let names: Vec<&str> = mesh.face_names.iter().map(String::as_str).collect();
-        let colors = part.definition.appearance.face_colors(&names, part.features());
+        let colors = part_colors(part);
         Ok(usd::part_text(&part.to_value(), Some((&mesh, &colors))))
     }
 
@@ -926,6 +968,7 @@ impl Workspace {
                 for component in assembly.definition.components.values_mut() {
                     component.source = known(&component.source)?;
                 }
+                self.rename_mates(&mut assembly);
                 Document::Assembly(Box::new(assembly))
             }
             (Some(value), _) => {
@@ -933,6 +976,7 @@ impl Workspace {
                 if drawing.has_model() {
                     drawing.definition.model = known(&drawing.definition.model)?;
                 }
+                self.rename_anchors(&mut drawing);
                 Document::Drawing(Box::new(drawing))
             }
         };

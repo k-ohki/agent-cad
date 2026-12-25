@@ -132,6 +132,11 @@ impl Shape {
         self.tol.curved
     }
 
+    /// 平面の頂点の誤差。同じ点から作った座標は、この距離まで同じ点とみなす。
+    pub fn flatness(&self) -> f64 {
+        self.tol.flat
+    }
+
     pub fn edges(&self) -> &[TopoEdge] {
         self.edges.get_or_init(|| adjacency(&self.faces, self.tol.curved))
     }
@@ -166,7 +171,7 @@ impl Shape {
         self.cylinders.get(&face)
     }
 
-    /// 形から決まる順序のキー。同じ名前の面・エッジに #n を振る順序に使う。
+    /// 形から決まる順序のキー。以前の名前の番号（`naming/numbered.rs`）の順序に使う。
     fn sort_key(&self, p: P3) -> Vec<i64> {
         p.map(|v| (v / self.tol.curved).round_ties_even() as i64).to_vec()
     }

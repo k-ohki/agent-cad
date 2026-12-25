@@ -84,7 +84,9 @@ def test_a_bent_pipe_through_the_api():
     assert st["tree"][-1]["state"] == "ok", st["tree"][-1]
     assert st["volume"] == pytest.approx(math.pi * 4 * 50, rel=1e-9)
     names = set(st["mesh"]["face_names"])
-    assert {"Sweep1/start", "Sweep1/end", "Sweep1/side/C2"} <= names and len(names) == 4
+    # 角の前後の管は、どちらの端に接するかで見分ける
+    pipes = {f"Sweep1/side/C2{{Sweep1/{end}}}" for end in ("start", "end")}
+    assert names == {"Sweep1/start", "Sweep1/end"} | pipes
 
 
 def test_a_spline_outline_through_the_api():

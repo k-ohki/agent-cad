@@ -31,7 +31,8 @@ use crate::quat::{self, Quat};
 use geometry::{perpendicular, unit_or_zero};
 use mates::Residual;
 
-pub const FORMAT: &str = "agentcad.assembly/1";
+/// 版は、面・エッジの名前の付け方を表す（パートと同じ。D154）。
+pub const FORMAT: &str = "agentcad.assembly/2";
 
 fn no_turn() -> Quat {
     quat::IDENTITY
@@ -153,6 +154,8 @@ pub struct Assembly {
     pub definition: Definition,
     /// 部品の元の文書の今の形。作業場（`Workspace::assembly`）が、使う前に新しくする。
     pub models: Models,
+    /// 合致の相手が以前の名前（書式の版が 1）のまま。作業場が、部品を開いたあとで書き換える。
+    pub outdated: bool,
     /// 最後に落ち着かせた（[`Assembly::settle`]）ときの内容と形。
     settled: Option<(Definition, Models)>,
     variables: Values,
@@ -769,6 +772,7 @@ impl Assembly {
     }
 
     pub fn from_value(value: Value) -> Result<Assembly> {
+        let outdated = value["format"] != FORMAT;
         let definition: Definition =
             serde_json::from_value(value).map_err(|e| Error(format!("アセンブリの定義が読めません: {e}")))?;
         for (id, m) in &definition.mates {
@@ -782,6 +786,7 @@ impl Assembly {
         }
         Ok(Assembly {
             definition,
+            outdated,
             ..Assembly::default()
         })
     }

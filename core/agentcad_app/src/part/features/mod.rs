@@ -12,7 +12,7 @@ mod sketch;
 mod solid;
 
 pub use dressup::{ChamferFeature, FilletFeature, ShellFeature};
-pub use external::{external_geometry, ExternalRef};
+pub use external::{external_geometry, renamed_edge, ExternalRef};
 pub use hole::{HoleEnd, HoleFeature};
 pub use imported::ImportFeature;
 pub use pattern::{CircularPatternFeature, LinearPatternFeature, MirrorFeature};

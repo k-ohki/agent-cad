@@ -299,7 +299,7 @@ impl Api {
                 (None, None) => ("other", None, None),
             };
             FaceShape {
-                name: (*name).to_owned(),
+                name: name.clone(),
                 kind,
                 origin,
                 direction,

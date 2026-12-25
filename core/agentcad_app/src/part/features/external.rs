@@ -88,6 +88,16 @@ impl<'a> ExternalRef<'a> {
     }
 }
 
+/// 参照の中のエッジの名前を書き換えたもの。モデルのエッジへの参照でないか、`rename` が `None` なら `None`。
+pub fn renamed_edge(source: &str, rename: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let r = ExternalRef::parse(source);
+    let edge = rename(r.name).filter(|_| r.sketch.is_none())?;
+    Some(match r.at {
+        "" => format!("edge:{edge}"),
+        at => format!("edge:{edge}@{at}"),
+    })
+}
+
 /// 参照する点の位置と、`@vertex` ならエッジの反対の端。
 type Known = (P2, OtherEnd<P2>);
 

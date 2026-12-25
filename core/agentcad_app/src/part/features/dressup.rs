@@ -22,7 +22,7 @@ fn blended(
     blend: impl Fn(Kernel, &Shape, &[usize]) -> Result<Made>,
 ) -> Result<Output> {
     let body = body(ctx)?;
-    let edges: Vec<usize> = edges.iter().map(|e| Ok(ctx.edge(e)?.1)).collect::<Result<_>>()?;
+    let edges = ctx.all_edges(edges)?;
     let made = blend(ctx.kernel, &body.shape, &edges)?;
     let names = name_result(id, &made, &[&body.names]);
     Ok(Output::body(made.shape, names))
@@ -145,11 +145,7 @@ impl Behavior for ShellFeature {
         if self.thickness <= 0.0 {
             fail!("厚さは正の値にしてください");
         }
-        let faces: Vec<usize> = self
-            .faces
-            .iter()
-            .map(|f| Ok(ctx.face(f)?.1))
-            .collect::<Result<_>>()?;
+        let faces = ctx.all_faces(&self.faces)?;
         let thickness = if self.outward {
             self.thickness
         } else {

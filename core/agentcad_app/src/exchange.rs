@@ -46,10 +46,7 @@ fn colored_faces<'a>(doc: &'a PartDocument, name: &str) -> Result<(&'a crate::pa
     let Some(body) = &doc.body else {
         fail!("{name} には形状がありません");
     };
-    let colors = doc
-        .definition
-        .appearance
-        .face_colors(&body.names.face_labels(), doc.features());
+    let colors = doc.definition.appearance.face_colors(&body.names, doc.features());
     Ok((body, colors))
 }
 

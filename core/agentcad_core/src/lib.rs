@@ -9,7 +9,6 @@
 //! - [`polyline`] … エッジの折れ線（つなぐ、直線・円の当てはめ）
 //! - [`hlr`] … 図面の隠線処理
 //! - [`interference`] … アセンブリの干渉チェック
-//! - [`naming`] … 永続名の番号付け
 //! - [`usd`] … USD のテキスト形式の文字列
 //! - [`nodes`] … 近い点を同じ点とみなす番号付け
 
@@ -20,7 +19,6 @@ pub mod interference;
 pub mod kinds;
 mod linalg;
 pub mod loops;
-pub mod naming;
 mod nodes;
 pub mod polyline;
 pub mod system;

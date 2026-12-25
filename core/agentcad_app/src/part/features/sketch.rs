@@ -11,6 +11,7 @@ use crate::error::{fail, Error, Result};
 use crate::expr::evaluate;
 use crate::geom::{same_end, OtherEnd, Plane};
 use crate::kernel::profile::{Loop, Profile, Segment, SegmentKind};
+use crate::naming::Topo;
 use crate::part::context::{Context, Data, Output, SketchData};
 use crate::part::feature::{Behavior, Info, PlaneRef};
 use crate::sketch::{Constraint, Entity, Sketch};
@@ -129,6 +130,24 @@ impl SketchFeature {
             }
             self.sketch.set_geometry(&entity, &shape);
             self.sketch.constraints[&id].data = Some(shape);
+        }
+    }
+
+    /// 覚えている面・エッジの名前を書き換える（[`Feature::rename_references`]）。
+    ///
+    /// [`Feature::rename_references`]: crate::part::feature::Feature
+    pub(in crate::part) fn rename_references(&mut self, rename: impl Fn(Topo, &str) -> Option<String>) {
+        if let PlaneRef::Face(name) = &mut self.plane {
+            *name = rename(Topo::Face, name).unwrap_or_else(|| name.clone());
+        }
+        for c in self.sketch.constraints.values_mut() {
+            let Some(source) = &c.source else { continue };
+            let new = if c.kind == "on_edge" {
+                rename(Topo::Edge, source)
+            } else {
+                super::external::renamed_edge(source, |edge| rename(Topo::Edge, edge))
+            };
+            c.source = new.or_else(|| c.source.take());
         }
     }
 

@@ -20,8 +20,10 @@ use crate::error::{fail, Error, Result};
 use crate::expr::{evaluate_all, Values, Variables};
 use crate::history::{History, Undoable};
 use crate::kernel::Kernel;
+use crate::naming::Topo;
 
-pub const FORMAT: &str = "agentcad.part/1";
+/// 版は、面・エッジの名前の付け方を表す。1 は番号（`#2`）、2 は条件で見分ける（D154）。
+pub const FORMAT: &str = "agentcad.part/2";
 
 /// 保存する内容。元に戻す操作のために、変えるたびに写しを取る（フィーチャーは変えたものだけ複製される）。
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -106,6 +108,8 @@ pub struct PartDocument {
     /// 表示用の一時的なロールバック（スケッチの編集中など）。保存・元に戻す操作の対象外。
     pub view_rollback: Option<usize>,
     pub progress: Option<Progress>,
+    /// 参照が以前の名前（書式の版が 1）のまま。最初の再生成で、今の名前に書き換える。
+    outdated: bool,
     history: History<Definition>,
     cache: HashMap<String, Cached>,
     version: u64,
@@ -146,6 +150,7 @@ impl PartDocument {
             definition: Definition::default(),
             view_rollback: None,
             progress: None,
+            outdated: false,
             history: History::default(),
             cache: HashMap::new(),
             version: 0,
@@ -264,6 +269,43 @@ impl PartDocument {
     // ------------------------------------------------------------ 再生成
     /// 上から順に評価し直す。
     pub fn regenerate(&mut self) {
+        if std::mem::take(&mut self.outdated) {
+            // ロールバックバーより下のフィーチャーの名前も書き換えるために、いったん最後まで作る
+            let rollback = self.definition.rollback.take();
+            self.evaluate_all(true);
+            self.rename_colors();
+            self.definition.rollback = rollback;
+            if rollback.is_none() {
+                return;
+            }
+        }
+        self.evaluate_all(false);
+    }
+
+    /// 覚えている以前の名前を、直前のボディで今の名前に読み替える。見つからない名前は、そのまま残す。
+    fn rename_references(&mut self, i: usize, body: &Option<Body>) {
+        let Some(body) = body else { return };
+        let slot = &mut self.definition.features[i];
+        let mut renamed = (**slot).clone();
+        let done = renamed.rename_references(|topo, old| Some(body.names.renamed(topo, old)?.into()));
+        if done.is_ok() && renamed != **slot {
+            *slot = Arc::new(renamed);
+        }
+    }
+
+    /// 面の色の名前。番号の無い名前は、分かれた面の全部の色なので、そのまま。
+    fn rename_colors(&mut self) {
+        let Some(body) = &self.body else { return };
+        let faces = std::mem::take(&mut self.definition.appearance.faces);
+        let renamed = faces.into_iter().map(|(old, color)| {
+            let new = Some(&old).filter(|old| old.contains('#'));
+            let new = new.and_then(|old| body.names.renamed(Topo::Face, old));
+            (new.map(String::from).unwrap_or(old), color)
+        });
+        self.definition.appearance.faces = renamed.collect();
+    }
+
+    fn evaluate_all(&mut self, rename: bool) {
         self.variables = evaluate_all(&self.definition.variables);
         self.results.clear();
         self.status.clear();
@@ -279,6 +321,9 @@ impl PartDocument {
             if i >= stop {
                 self.status.insert(id, Status::skipped("rolled_back"));
                 continue;
+            }
+            if rename {
+                self.rename_references(i, &body);
             }
             let applied = self.apply_exprs(i, &mut dims);
             let feature = self.features()[i].clone();
@@ -402,6 +447,7 @@ impl PartDocument {
             variables: Option<Variables>,
             appearance: Option<Appearance>,
         }
+        let outdated = value["format"] != FORMAT;
         let saved: Saved =
             serde_json::from_value(value).map_err(|e| Error(format!("パートの定義が読めません: {e}")))?;
         let features = saved
@@ -409,6 +455,7 @@ impl PartDocument {
             .into_iter()
             .map(|f| Feature::from_value(f).map(Arc::new));
         let mut doc = PartDocument::new(kernel);
+        doc.outdated = outdated;
         doc.definition = Definition {
             features: features.collect::<Result<_>>()?,
             rollback: saved.rollback,
@@ -595,7 +642,7 @@ mod tests {
         doc.regenerate();
         assert!(near(volume(&doc), 8300.0));
         let names = &doc.body.as_ref().unwrap().names;
-        assert!(names.faces.contains_key("LPattern1~2/end"));
+        assert!(names.has_faces_of("LPattern1~2"));
     }
 
     #[test]

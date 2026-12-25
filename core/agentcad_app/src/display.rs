@@ -1,10 +1,13 @@
 //! 表示用のメッシュ: 画面への送信、USD の写し、図面で使う。
 
+use std::sync::Arc;
+
 use crate::assembly::Component;
 use crate::geom::{bounds, P3};
+use crate::naming::TopoNames;
 use crate::part::Body;
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default)]
 pub struct DisplayMesh {
     pub positions: Vec<P3>,
     pub indices: Vec<[u32; 3]>,
@@ -20,6 +23,8 @@ pub struct DisplayMesh {
     /// アセンブリなら、部品の ID と、面ごとの部品の番号（断面図で、部品ごとに切り口を分ける。D92）。
     pub components: Vec<String>,
     pub component_of_face: Vec<u32>,
+    /// パートごとの名前: 頭に付く部品の ID（`<部品>/`。パートだけなら空）、エッジの番号の始まり、名前。
+    names: Vec<(String, usize, Arc<TopoNames>)>,
 }
 
 impl DisplayMesh {
@@ -32,9 +37,9 @@ impl DisplayMesh {
                 .extend(face.tri.iter().map(|t| t.map(|v| (v + first) as u32)));
             out.face_of_triangle.extend(face.tri.iter().map(|_| i as u32));
         }
-        let own = |names: Vec<&str>| names.into_iter().map(String::from).collect();
-        out.face_names = own(body.names.face_labels());
-        out.edge_names = own(body.names.edge_labels());
+        out.face_names = body.names.face_labels().to_vec();
+        out.edge_names = body.names.edge_labels().to_vec();
+        out.names.push((String::new(), 0, body.names.clone()));
         for (i, edge) in body.shape.edges().iter().enumerate() {
             out.edges.extend(&edge.segments);
             out.edge_of_segment.extend(edge.segments.iter().map(|_| i as u32));
@@ -63,6 +68,9 @@ impl DisplayMesh {
             out.edges.extend(m.edges.iter().map(|s| s.map(|p| c.place(p))));
             out.edge_of_segment
                 .extend(m.edge_of_segment.iter().map(|e| e + edge));
+            let parts = m.names.iter().cloned();
+            out.names
+                .extend(parts.map(|(p, first, n)| (named(&p), first + edge as usize, n)));
             out.edge_names.extend(m.edge_names.iter().map(named));
             out.edge_faces
                 .extend(m.edge_faces.iter().map(|f| f.map(|i| i + face)));
@@ -78,6 +86,17 @@ impl DisplayMesh {
             }
         }
         out
+    }
+
+    /// 参照の指すエッジの番号。1 本に決まらなければ `None`。
+    pub fn find_edge(&self, name: &str) -> Option<usize> {
+        self.names.iter().find_map(|(prefix, first, names)| {
+            let found = names.find_edges(name.strip_prefix(prefix.as_str())?).ok()?;
+            match found.items[..] {
+                [edge] => Some(first + edge),
+                _ => None,
+            }
+        })
     }
 
     pub fn is_empty(&self) -> bool {

@@ -19,6 +19,7 @@ use crate::error::{fail, Error, Result};
 use crate::expr::evaluate;
 use crate::geom::{Placement, P3};
 use crate::kernel::Made;
+use crate::naming::Topo;
 
 /// 平面の参照（保存する形は `{"plane": "Front"}` など）。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -395,6 +396,43 @@ impl Feature {
         for dim in self.option_changed(key) {
             self.exprs.shift_remove(dim);
         }
+        Ok(())
+    }
+
+    /// 覚えている面・エッジの名前（スケッチの中の参照も）を `rename` で書き換える。`None` ならそのまま。
+    pub(super) fn rename_references(&mut self, rename: impl Fn(Topo, &str) -> Option<String>) -> Result<()> {
+        if let Kind::Sketch(sketch) = &mut self.kind {
+            sketch.rename_references(rename);
+            return Ok(());
+        }
+        let change = |topo: Topo, value: &mut Value| {
+            if let Some(new) = value.as_str().and_then(|old| rename(topo, old)) {
+                *value = new.into();
+            }
+        };
+        let mut params = self.params();
+        for (key, kind) in self.info().options {
+            let value = &mut params[*key];
+            match kind {
+                OptionKind::Faces | OptionKind::Edges => {
+                    let topo = match kind {
+                        OptionKind::Faces => Topo::Face,
+                        _ => Topo::Edge,
+                    };
+                    let list = value.as_array_mut().into_iter().flatten();
+                    list.for_each(|name| change(topo, name));
+                }
+                OptionKind::Plane | OptionKind::Dir | OptionKind::DirOptional | OptionKind::Axis => {
+                    for (field, topo) in [("face", Topo::Face), ("edge", Topo::Edge)] {
+                        if let Some(name) = value.get_mut(field) {
+                            change(topo, name);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.kind = kind_from(self.type_name(), params)?;
         Ok(())
     }
 

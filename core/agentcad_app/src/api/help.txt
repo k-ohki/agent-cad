@@ -34,6 +34,8 @@ doc.export(doc: str, path: str, quality: str = "standard")
 doc.state(doc: str, mesh: bool = true, volume: bool = null)
     文書の状態。mesh=false でメッシュを省く。volume=true で体積を載せる（省くと表示の設定に従う）。
     パートの mesh.face_names・mesh.edge_names が、今ある面・エッジの名前の一覧。
+    同じ由来のものが複数あると、見分ける条件が付く: "Extrude1/end{Extrude1/side/L3}" は、Extrude1/end のうち L3 の側面に接するもの。
+    条件を付けずに "Extrude1/end" と指定すると、分かれた全部を指す。
 
 doc.faces(doc: str)
     パートの面の形の一覧 [{name, kind: plane / cylinder / other, origin, direction, radius}]。
@@ -100,7 +102,7 @@ feature.add(doc: str, type: str, **params)
     - lpattern: seeds, direction, spacing, count、cpattern: seeds, axis, count, angle（seeds はフィーチャーの ID）
 
 feature.params(doc: str, id: str)
-    フィーチャーの寸法と設定（key は feature.edit・feature.set で使う名前）。
+    フィーチャーの寸法と設定（key は feature.edit・feature.set で使う名前）。面・エッジの一覧は、直前の形での今の名前。
 
 feature.dims(doc: str, id: str)
     3D に出す寸法: フィーチャー自身の寸法 dims（a・b = 測っている 2 点。無ければ文字だけ）と、使っているスケッチの寸法。

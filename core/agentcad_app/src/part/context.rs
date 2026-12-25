@@ -11,10 +11,10 @@ use super::feature::{DirRef, Feature, Op, PlaneRef};
 use super::features::SketchFeature;
 use crate::curves2::P2;
 use crate::error::{fail, Result};
-use crate::geom::{standard_plane, Plane, P3};
+use crate::geom::{cross, dot, norm, standard_plane, sub, unit, Plane, P3};
 use crate::kernel::profile::Profile;
-use crate::kernel::{straight_edge, Boolean, Kernel, Made, Shape};
-use crate::naming::{name_result, TopoNames};
+use crate::kernel::{straight_edge, Boolean, Cylinder, Kernel, Made, Shape};
+use crate::naming::{name_result, Found, TopoNames};
 use crate::sketch::Solved;
 
 /// 形と、面・エッジの名前。
@@ -22,6 +22,75 @@ use crate::sketch::Solved;
 pub struct Body {
     pub shape: Arc<Shape>,
     pub names: Arc<TopoNames>,
+}
+
+/// 分かれた部分のそれぞれから取った形が、どれも同じなら、その形。
+fn agreed<T: Copy>(
+    parts: &[usize],
+    shape: impl Fn(usize) -> Option<T>,
+    same: impl Fn(&T, &T) -> bool,
+) -> Agreed<T> {
+    let all: Option<Vec<T>> = parts.iter().map(|&i| shape(i)).collect();
+    match all.as_deref() {
+        Some([first, rest @ ..]) if rest.iter().all(|other| same(first, other)) => Agreed::Same(*first),
+        Some(_) => Agreed::Differs,
+        None => Agreed::NotSuch,
+    }
+}
+
+enum Agreed<T> {
+    Same(T),
+    /// 部分ごとに違う
+    Differs,
+    /// その種類の形ではない
+    NotSuch,
+}
+
+impl Body {
+    /// 参照の指す面が、ある平面・軸の上にあるか。参照が複数に分かれた面を指していても、同じ平面・軸なら使える。
+    /// どちらでもなければ `None`。
+    pub fn plane_of(&self, faces: &[usize], name: &str) -> Result<Option<Plane>> {
+        let tolerance = self.shape.flatness();
+        let same = |a: &Plane, b: &Plane| {
+            dot(a.normal, b.normal) > 1.0 - 1e-9 && a.height(b.origin).abs() <= tolerance
+        };
+        self.one(agreed(faces, |f| self.shape.face_plane(f), same), faces, name)
+    }
+
+    pub fn cylinder_of(&self, faces: &[usize], name: &str) -> Result<Option<Cylinder>> {
+        let tolerance = self.shape.flatness();
+        let same = |a: &Cylinder, b: &Cylinder| {
+            let away = cross(sub(b.point, a.point), unit(a.direction));
+            dot(unit(a.direction), unit(b.direction)).abs() > 1.0 - 1e-9
+                && norm(away) <= tolerance
+                && (a.radius - b.radius).abs() <= tolerance
+        };
+        self.one(
+            agreed(faces, |f| self.shape.face_cylinder(f).copied(), same),
+            faces,
+            name,
+        )
+    }
+
+    fn one<T>(&self, found: Agreed<T>, faces: &[usize], name: &str) -> Result<Option<T>> {
+        match found {
+            Agreed::Same(shape) => Ok(Some(shape)),
+            Agreed::NotSuch => Ok(None),
+            Agreed::Differs => {
+                let names = faces.iter().map(|&f| self.names.face_label(f));
+                fail!("{}", ambiguous("面", name, names))
+            }
+        }
+    }
+}
+
+fn ambiguous<'a>(kind: &str, name: &str, candidates: impl Iterator<Item = &'a str>) -> String {
+    let candidates: Vec<&str> = candidates.collect();
+    format!(
+        "{kind} {name} は {} つに分かれているので、1 つに決まりません（候補: {}）",
+        candidates.len(),
+        candidates.join("、")
+    )
 }
 
 /// 再生成したスケッチ。
@@ -83,6 +152,26 @@ impl Output {
     }
 }
 
+fn certain<'a>(kind: &str, name: &str, found: Found, label: impl Fn(usize) -> &'a str) -> Result<Vec<usize>> {
+    if found.mixed {
+        fail!("{}", ambiguous(kind, name, found.items.iter().map(|&i| label(i))));
+    }
+    Ok(found.items)
+}
+
+/// 集めて、同じものは 1 つにする。
+fn distinct(lists: impl Iterator<Item = Result<Vec<usize>>>) -> Result<Vec<usize>> {
+    let mut out: Vec<usize> = Vec::new();
+    for list in lists {
+        for i in list? {
+            if !out.contains(&i) {
+                out.push(i);
+            }
+        }
+    }
+    Ok(out)
+}
+
 pub struct Context<'a> {
     pub kernel: Kernel,
     /// 直前のボディ（このフィーチャーより前で、最後にボディを出したフィーチャーの結果）。
@@ -136,27 +225,64 @@ impl<'a> Context<'a> {
     }
 
     // ------------------------------------------------------------ 参照の解決
-    /// 面の永続名 → 直前のボディと、面の番号。完全一致でなければ警告を残す。
-    pub fn face(&self, name: &str) -> Result<(&Body, usize)> {
-        let Some(body) = &self.body else {
-            fail!("面 {name} が見つかりません（ボディがありません）");
-        };
-        let found = body.names.find_face(name)?;
-        if found.repaired {
-            self.note(format!("参照 {name} を {} に付け替えました", found.name));
+    fn body_with(&self, kind: &str, name: &str) -> Result<&Body> {
+        match &self.body {
+            Some(body) => Ok(body),
+            None => fail!("{kind} {name} が見つかりません（ボディがありません）"),
         }
-        Ok((body, found.index))
     }
 
-    pub fn edge(&self, name: &str) -> Result<(&Body, usize)> {
-        let Some(body) = &self.body else {
-            fail!("エッジ {name} が見つかりません（ボディがありません）");
-        };
-        let found = body.names.find_edge(name)?;
+    /// 面の参照 → 直前のボディと、見つかった面（分かれていれば複数）。条件を外して見つけたら警告を残す。
+    fn faces(&self, name: &str) -> Result<(&Body, Found)> {
+        let body = self.body_with("面", name)?;
+        let found = body.names.find_faces(name)?;
+        self.note_repaired(name, &found, |f| body.names.face_label(f));
+        Ok((body, found))
+    }
+
+    fn edges(&self, name: &str) -> Result<(&Body, Found)> {
+        let body = self.body_with("エッジ", name)?;
+        let found = body.names.find_edges(name)?;
+        self.note_repaired(name, &found, |e| body.names.edge_label(e));
+        Ok((body, found))
+    }
+
+    fn note_repaired<'n>(&self, name: &str, found: &Found, label: impl Fn(usize) -> &'n str) {
         if found.repaired {
-            self.note(format!("参照 {name} を {} に付け替えました", found.name));
+            self.note(format!(
+                "参照 {name} を {} に付け替えました",
+                label(found.items[0])
+            ));
         }
-        Ok((body, found.index))
+    }
+
+    /// 面の参照の一覧の指す面の全部（重なりは除く）。関係の無い面が混ざるかもしれないときは断る。
+    pub fn all_faces(&self, names: &[String]) -> Result<Vec<usize>> {
+        let of = |name: &String| {
+            let (body, found) = self.faces(name)?;
+            certain("面", name, found, |f| body.names.face_label(f))
+        };
+        distinct(names.iter().map(of))
+    }
+
+    pub fn all_edges(&self, names: &[String]) -> Result<Vec<usize>> {
+        let of = |name: &String| {
+            let (body, found) = self.edges(name)?;
+            certain("エッジ", name, found, |e| body.names.edge_label(e))
+        };
+        distinct(names.iter().map(of))
+    }
+
+    /// 1 本に決まるエッジ。
+    fn edge(&self, name: &str) -> Result<(&Body, usize)> {
+        let (body, Found { items: edges, .. }) = self.edges(name)?;
+        match edges[..] {
+            [edge] => Ok((body, edge)),
+            _ => {
+                let names = edges.iter().map(|&e| body.names.edge_label(e));
+                fail!("{}", ambiguous("エッジ", name, names))
+            }
+        }
     }
 
     /// エッジの折れ線の線分。
@@ -176,8 +302,8 @@ impl<'a> Context<'a> {
                 _ => fail!("参照平面 {id} が無効です"),
             },
             PlaneRef::Face(name) => {
-                let (body, face) = self.face(name)?;
-                match body.shape.face_plane(face) {
+                let (body, Found { items: faces, .. }) = self.faces(name)?;
+                match body.plane_of(&faces, name)? {
                     Some(plane) => Ok(plane),
                     None => fail!("面 {name} は平面ではありません"),
                 }
@@ -185,11 +311,20 @@ impl<'a> Context<'a> {
         }
     }
 
+    /// 直線のエッジ → (上の点, 方向)。分かれていても、1 本の直線に並んでいれば使える。
     fn edge_line(&self, name: &str) -> Result<(P3, P3)> {
-        let (body, edge) = self.edge(name)?;
-        match straight_edge(&body.shape.edges()[edge]) {
-            Some(line) => Ok(line),
-            None => fail!("エッジ {name} は直線ではありません"),
+        let (body, Found { items: edges, .. }) = self.edges(name)?;
+        let tolerance = body.shape.flatness();
+        let same = |a: &(P3, P3), b: &(P3, P3)| {
+            dot(a.1, b.1).abs() > 1.0 - 1e-9 && norm(cross(sub(b.0, a.0), a.1)) <= tolerance
+        };
+        match agreed(&edges, |e| straight_edge(&body.shape.edges()[e]), same) {
+            Agreed::Same(line) => Ok(line),
+            Agreed::NotSuch => fail!("エッジ {name} は直線ではありません"),
+            Agreed::Differs => {
+                let names = edges.iter().map(|&e| body.names.edge_label(e));
+                fail!("{}", ambiguous("エッジ", name, names))
+            }
         }
     }
 
@@ -212,8 +347,8 @@ impl<'a> Context<'a> {
             DirRef::Axis(_) => Ok(([0.0; 3], self.direction(reference)?)),
             DirRef::Edge(name) => self.edge_line(name),
             DirRef::Face(name) => {
-                let (body, face) = self.face(name)?;
-                match body.shape.face_cylinder(face) {
+                let (body, Found { items: faces, .. }) = self.faces(name)?;
+                match body.cylinder_of(&faces, name)? {
                     Some(c) => Ok((c.point, c.direction)),
                     None => fail!("面 {name} は円筒面ではありません"),
                 }
@@ -307,8 +442,7 @@ impl<'a> Context<'a> {
         // 結果にこのフィーチャーの面が 1 つも無い = 形が変わっていない（ボディの中に埋まった追加・材料に届かないカット）。
         // カーネルはエラーにしないので、気づけるように警告にする（D68）。パターンの複製（ID に "~"）は、既存の形と
         // ちょうど重なることがよくあるので対象にしない
-        let own = |name: &String| name.strip_prefix(id).is_some_and(|rest| rest.starts_with('/'));
-        let unchanged = !id.contains('~') && !named.faces.is_empty() && !named.faces.keys().any(own);
+        let unchanged = !id.contains('~') && !made.shape.faces().is_empty() && !named.has_faces_of(id);
         let mut out = Output::body(made.shape, named);
         out.warning = unchanged.then(|| {
             "形が変わりませんでした（追加した形がボディの中に埋まっている、またはカットが材料に届いていない、共通部分の形がボディを丸ごと囲んでいる）。\

@@ -118,6 +118,7 @@ d.dim(ビュー, dict(x=…, y=…), dict(…), "h"|"v", 寸法線の位置)、d
    - cpattern {seeds, axis: {"axis": "Y"} | {"face": 円筒面}, count, angle} / mirror {seeds, plane: 平面の参照}
 5. 名前: 面は "<フィーチャー>/start"・"<フィーチャー>/end"（押し出しの始め・終わりの面）・"<フィーチャー>/side/<スケッチ要素 ID>"、
    エッジは "E[<面a>|<面b>]"（2 つの面の境目）。状態の要約の face_names に今ある面の名前が並ぶ。
+   溝などで分かれると "<名前>{<接する面>}" のように条件が付く。条件を付けない名前は、分かれた全部を指す
    ID・名前・位置を確かめるには、run_python で p.face(x, y, z)・p.edges(条件) を使う
 6. 外観（色）: appearance.set {color: "#rrggbb"（null で解除）, feature | features: [ID…] | face | faces: [面の名前…]}。
    対象を省くとパート全体。優先は 面 > フィーチャー > パート。パターン・ミラーの複製は元のフィーチャーの色を引き継ぐ。

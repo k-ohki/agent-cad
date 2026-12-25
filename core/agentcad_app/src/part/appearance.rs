@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use super::feature::Feature;
 use crate::error::{fail, Result};
+use crate::naming::{base_name, TopoNames};
 
 /// 色を付けていない部品の色（viewer.js の BASE と同じ）。
 pub const DEFAULT_PART: &str = "#b8c2d4";
@@ -88,16 +89,20 @@ impl Appearance {
         seeds.find_map(|s| self.feature_color(s, features, &seen))
     }
 
-    /// 面ごとの色。
-    pub fn face_colors<'a>(&'a self, faces: &[&str], features: &[Arc<Feature>]) -> Vec<&'a str> {
-        let color = |name: &&str| {
-            let base = name.split('#').next().unwrap_or_default(); // 分かれた面（"…#2"）も同じ色
-            let own = self.faces.get(*name).or_else(|| self.faces.get(base));
-            own.map(String::as_str)
-                .or_else(|| self.feature_color(feature_of_face(name), features, &[]))
-                .unwrap_or_else(|| self.part_color())
+    /// 面ごとの色。面の色は、条件の付いた名前（分かれた面の一部）を、付いていない名前（全部）より優先する。
+    pub fn face_colors<'a>(&'a self, names: &TopoNames, features: &[Arc<Feature>]) -> Vec<&'a str> {
+        let labels = names.face_labels();
+        let color = |name: &String| {
+            let of_feature = self.feature_color(feature_of_face(name), features, &[]);
+            of_feature.unwrap_or_else(|| self.part_color())
         };
-        faces.iter().map(color).collect()
+        let mut out: Vec<&str> = labels.iter().map(color).collect();
+        let (whole, some): (Vec<_>, Vec<_>) =
+            self.faces.iter().partition(|(name, _)| base_name(name) == **name);
+        for (name, color) in whole.into_iter().chain(some) {
+            names.own_faces(name).into_iter().for_each(|f| out[f] = color);
+        }
+        out
     }
 }
 

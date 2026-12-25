@@ -112,15 +112,15 @@ pub(super) fn find(body: Option<&Body>, name: &str) -> Result<Geometry> {
     let Some(body) = body else {
         fail!("面 {name} が見つかりません（ボディがありません）");
     };
-    let face = body.names.find_face(name)?.index;
-    if let Some(c) = body.shape.face_cylinder(face) {
+    let faces = body.names.find_faces(name)?.items;
+    if let Some(c) = body.cylinder_of(&faces, name)? {
         return Ok(Axis {
             origin: c.point,
             direction: c.direction,
             radius: Some(c.radius),
         });
     }
-    match body.shape.face_plane(face) {
+    match body.plane_of(&faces, name)? {
         Some(plane) => Ok(Plane {
             origin: plane.origin,
             normal: plane.normal,

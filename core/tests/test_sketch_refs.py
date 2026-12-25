@@ -27,7 +27,7 @@ def edge(names, *parts):
 
 def test_model_snap_points(part):
     api, d, names = part
-    circ = edge(names, "C", "end#2")  # 円柱の上（end 側）の円
+    circ = edge(names, "C", "end")  # 円柱の上（end 側）の円
     api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
     st = api.call(
         "sketch.add",
