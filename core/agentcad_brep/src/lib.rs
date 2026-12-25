@@ -1,4 +1,4 @@
-//! AgentCAD の自前の形状カーネル（BRep = 境界表現）。設計と計画は `docs/KERNEL.md`、読み物は `docs/kernel-book/`。
+//! AgentCAD の自前の形状カーネル（BRep = 境界表現）。設計は `docs/KERNEL.md`、読み物は `docs/kernel-book/`。
 //!
 //! 層ごとにフォルダを分ける。下から順に読める。
 //!

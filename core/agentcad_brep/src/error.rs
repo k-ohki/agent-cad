@@ -2,9 +2,9 @@
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Error {
-    /// 正しい入力だが、まだ作れない。呼ぶ側は別のカーネルに回してよい。
+    /// 正しい入力だが、まだ作れない。
     Unsupported(&'static str),
-    /// 入力が形にならない（閉じていない輪郭など）。どのカーネルでも作れない。
+    /// 入力が形にならない（閉じていない輪郭など）。どうやっても作れない。
     Invalid(&'static str),
     /// できた形が検査に落ちた。カーネルの不具合。
     Broken(String),
