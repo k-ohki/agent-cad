@@ -207,7 +207,9 @@ fn join(old: &Lines, seams: &[usize]) -> Result<(Lines, HashMap<usize, Half>)> {
         let curve = &old.pieces[h.piece].curve;
         // くびれから出て戻る線の先は角で、通り抜けられない
         let is_tip = curve.returns() && distance(curve.point(0.0), old.nodes[old.span(h).1[1]]) < JOINT;
-        let same = next.piece != h.piece && !is_tip && curve.same(&old.pieces[next.piece].curve);
+        // ずれが許容誤差の境目にあると、どちらから比べるかで答えが割れる。行きと帰りで違うと、線が 1 本消える
+        let other = &old.pieces[next.piece].curve;
+        let same = next.piece != h.piece && !is_tip && curve.same(other) && other.same(curve);
         same.then_some(next)
     };
     let mut lines = Lines::on(old.nodes.clone());
