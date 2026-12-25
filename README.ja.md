@@ -17,7 +17,7 @@ UI は自作の WebGL2（外部ライブラリなし）、デスクトップ版�
 AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉でモデルを作る・操作する）。
 
 ## 使い方の流れ
-部品を作り、組み立て、図面にするまでを、使う順に並べた。画面はどれも、下の作例をアプリで開いたもの。画像をクリックすると大きく表示する。
+部品を作り、組み立て、図面にするまでを、使う順に並べた。個人開発なのでできないことも多く、節ごとに「できないこと」を書いた。画面はどれも、下の作例をアプリで開いたもの。画像をクリックすると大きく表示する。
 自分の PC で動かすには、[起動](#起動windows)へ。
 
 ### 1. スケッチを描く
@@ -32,6 +32,8 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 <td valign="top" width="50%"><a href="docs/images/features/jet_text.webp"><img src="docs/images/thumbs/jet_text.webp" width="400" loading="lazy" alt="モデルに重ねて描く: 尾翼の番号の輪郭"></a><br><b>モデルに重ねて描く</b>: 尾翼の番号の輪郭</td>
 </tr>
 </table>
+
+> **できないこと**: 単位は mm だけ。矛盾した拘束は赤で示すだけで、直し方は提案しない。モデルのエッジの写し取り（エンティティ変換）は、直線・円・円弧だけ。文字の形は PC に入っているフォントで変わる（保存した文書は、作ったときの形のまま）。
 
 ### 2. 立体にする
 
@@ -54,6 +56,9 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 </tr>
 </table>
 
+> **できないこと**: 半径が途中で変わるフィレット、ガイドカーブ付きのロフトやスイープ、らせん、ねじ山（穴ウィザードは穴だけ）、板金・溶接・サーフェス。パターンとミラーの元にできるのは、押し出し・カット・回転だけ。
+> 形状カーネルも自作なので、込み入った角の丸み、球やトーラスの面の抜き勾配などは「できません」と断ることがある（[断る形の一覧](docs/PLAN.md#71-自前のカーネルの弱い所宿題)）。
+
 ### 3. 部品を直す
 
 <table>
@@ -66,6 +71,8 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 <td valign="top" width="50%"><a href="docs/images/features/car_appearance.webp"><img src="docs/images/thumbs/car_appearance.webp" width="400" loading="lazy" alt="外観: フィーチャー・面・パートごとに色を付ける"></a><br><b>外観</b>: フィーチャー・面・パートごとに色を付ける</td>
 </tr>
 </table>
+
+> **できないこと**: 値を変えるとすぐ反映され、まとめて取り消すボタンは無い（Ctrl+Z で 1 つずつ戻す）。3D の矢印を引いて寸法を変えること、寸法違いを 1 つの文書に持つこと（コンフィギュレーション）もできない。外観は色だけで、質感や模様は付けられない。
 
 ### 4. 組み立てる
 
@@ -107,6 +114,8 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 
 上に載せた物は、台を動かしてもついてこない（合致の「ロック」でつなぐと、いっしょに動く）。家具どうしの食い込みは「干渉チェック」で調べる。
 
+> **できないこと**: 合致は標準の 8 種（一致・距離・平行・直角・角度・同心・正接・ロック）だけ。ギア・カム・動く範囲の制限は無いので、歯車どうしは連動しない。サブアセンブリの中の部品は動かせない。「動かしてみる」は当たりを見ず、力や速さの計算も無い。「配置」は一度に 1 つずつ。
+
 ### 5. 見て確かめる
 
 <table>
@@ -128,6 +137,8 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 </tr>
 </table>
 
+> **できないこと**: 強度・熱・流れなどの解析。材料の密度を持たないので、質量も出ない（体積まで）。干渉チェックは、止まった状態の重なりだけを見る。
+
 ### 6. 図面にする
 
 <table>
@@ -144,6 +155,8 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 <td valign="top" width="50%"><a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="2 次元 CAD: 白紙の図面に、スケッチと同じ道具で直接描く"></a><br><b>2 次元 CAD</b>: 白紙の図面に、スケッチと同じ道具で直接描く</td>
 </tr>
 </table>
+
+> **できないこと**: 部品表と部品番号の自動作成（上の組立図のものは、スクリプトで線と文字を描いた）。幾何公差・表面粗さ・溶接の記号、階段状の断面・半断面・部分断面、レイヤー、DXF の読み込みも無い。
 
 ### 7. 部品・アセンブリ・図面を並べて直す
 開いた文書は、1 つのウィンドウの中の小窓になる。上のメニューは共通で、手前の文書（パート・アセンブリ・図面）に合わせて替わる。タブは、アセンブリごとに色が付く。
@@ -170,6 +183,8 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 3. RearCover の左の欄の「グローバル変数」で、`cover` を 32 から 52 にする
 4. Gearbox_asm の小窓をクリックし、「はい」を押す。図面は、聞かずに追従する
 
+> **できないこと**: アセンブリの中で、まわりの部品を見ながら部品の形を直すこと（部品は自分の小窓で直す）。複数の人で同時に編集すること。
+
 ### 8. 書き出す
 
 <table>
@@ -179,44 +194,89 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 </tr>
 </table>
 
+> **できないこと**: ほかの CAD の独自形式（SOLIDWORKS・Parasolid など）と IGES・DWG の読み書き。STEP には作り方の履歴が入らない。読み込んだ STL・3MF・OBJ は形を変えられない。
+> **アプリだけでは、写真のような絵は描けない**。レンダリングは Blender 頼みで、このアプリがするのは GLB の書き出しまで（[謝辞](#謝辞)）。
+
 ## 作例
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。"></a><br><b>再利用ロケットと発射台（オリジナルのデザイン）</b><br>全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。</td>
-<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）全長 4.5 m のミッドシップ。ボンネット・フェンダー・肩・裾の線を先に決め、20 の断面をロフトして車体にしている。窓とライトのカバーは、同じ面を「共通部分」で切り抜いたもの。4 輪が回り、変数で前輪の向きが変わる。"></a><br><b>スポーツカー（オリジナルのデザイン）</b><br>全長 4.5 m のミッドシップ。ボンネット・フェンダー・肩・裾の線を先に決め、20 の断面をロフトして車体にしている。窓とライトのカバーは、同じ面を「共通部分」で切り抜いたもの。4 輪が回り、変数で前輪の向きが変わる。</td>
+<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="再利用ロケットと発射台（オリジナルのデザイン）全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。"></a><br><b>再利用ロケットと発射台（オリジナルのデザイン）</b><br>全高 48.5 m・直径 4.2 m の 2 段式。1 段目は格子フィンと 4 本の脚で、宇宙船は耐熱タイルとフラップで宇宙から戻り、どちらも垂直に着陸する。打ち上げ・着陸・飛行の姿と、整備塔のある発射台のアセンブリがある。<br><b>変え方</b>: <code>build_rocket.py</code> の <code>"TSUBAME"</code> が機体の名前、<code>COLORS</code> の <code>accent</code> が差し色</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="スポーツカー（オリジナルのデザイン）全長 4.5 m のミッドシップ。ボンネット・フェンダー・肩・裾の線を先に決め、20 の断面をロフトして車体にしている。窓とライトのカバーは、同じ面を「共通部分」で切り抜いたもの。4 輪が回り、変数で前輪の向きが変わる。"></a><br><b>スポーツカー（オリジナルのデザイン）</b><br>全長 4.5 m のミッドシップ。ボンネット・フェンダー・肩・裾の線を先に決め、20 の断面をロフトして車体にしている。窓とライトのカバーは、同じ面を「共通部分」で切り抜いたもの。4 輪が回り、変数で前輪の向きが変わる。<br><b>変え方</b>: アセンブリの変数 <code>steer</code> で前輪の向き。色は<a href="#スポーツカーの色を変える">下</a>で</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）全長 19 m の双発機。機首から翼の付け根まで流れる稜線で胴体をロフトし、吸気口は四角から丸へ変わる。脚を下ろした姿と飛んでいる姿の 2 つのアセンブリがある。"></a><br><b>戦闘機（オリジナルのデザイン）</b><br>全長 19 m の双発機。機首から翼の付け根まで流れる稜線で胴体をロフトし、吸気口は四角から丸へ変わる。脚を下ろした姿と飛んでいる姿の 2 つのアセンブリがある。</td>
-<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="コンサートグランドピアノ長さ 2.74 m、88 鍵・230 本の弦。鍵盤・アクション・大屋根などはサブアセンブリで、大屋根の角度を変えると突上棒が追従する。"></a><br><b>コンサートグランドピアノ</b><br>長さ 2.74 m、88 鍵・230 本の弦。鍵盤・アクション・大屋根などはサブアセンブリで、大屋根の角度を変えると突上棒が追従する。</td>
+<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="戦闘機（オリジナルのデザイン）全長 19 m の双発機。機首から翼の付け根まで流れる稜線で胴体をロフトし、吸気口は四角から丸へ変わる。脚を下ろした姿と飛んでいる姿の 2 つのアセンブリがある。"></a><br><b>戦闘機（オリジナルのデザイン）</b><br>全長 19 m の双発機。機首から翼の付け根まで流れる稜線で胴体をロフトし、吸気口は四角から丸へ変わる。脚を下ろした姿と飛んでいる姿の 2 つのアセンブリがある。<br><b>変え方</b>: <code>build_jet.py</code> の <code>COLORS</code> の <code>skin</code> が機体の色、<code>DIGITS</code> が尾翼の番号の輪郭</td>
+<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="コンサートグランドピアノ長さ 2.74 m、88 鍵・230 本の弦。鍵盤・アクション・大屋根などはサブアセンブリで、大屋根の角度を変えると突上棒が追従する。"></a><br><b>コンサートグランドピアノ</b><br>長さ 2.74 m、88 鍵・230 本の弦。鍵盤・アクション・大屋根などはサブアセンブリで、大屋根の角度を変えると突上棒が追従する。<br><b>変え方</b>: <code>GrandPiano_asm</code> の変数 <code>open</code> で大屋根の角度（5〜34。一度に大きく変えると解けないので、10 くらいずつ）、<code>Bench_asm</code> の <code>height</code> で椅子の高さ。<code>build_piano.py</code> の <code>BLACK</code> を白にすると白いピアノ</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン親子コンロッドまで合致でつながり、クランクを回すと 9 本のピストンが動く。"></a><br><b>星型 9 気筒の航空エンジン</b><br>親子コンロッドまで合致でつながり、クランクを回すと 9 本のピストンが動く。</td>
-<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="スケルトンの懐中時計香箱から脱進機・てんぷまで歯車列が入っている。"></a><br><b>スケルトンの懐中時計</b><br>香箱から脱進機・てんぷまで歯車列が入っている。</td>
+<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="星型 9 気筒の航空エンジン親子コンロッドまで合致でつながり、クランクを回すと 9 本のピストンが動く。"></a><br><b>星型 9 気筒の航空エンジン</b><br>親子コンロッドまで合致でつながり、クランクを回すと 9 本のピストンが動く。<br><b>変え方</b>: <code>Engine_core</code> を開いて「動かしてみる」で回す。<code>build_engine.py</code> の <code>CRANK</code> が初めのクランク角、<code>COLORS</code> の <code>blade</code> がプロペラの色</td>
+<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="スケルトンの懐中時計香箱から脱進機・てんぷまで歯車列が入っている。"></a><br><b>スケルトンの懐中時計</b><br>香箱から脱進機・てんぷまで歯車列が入っている。<br>歯車どうしは連動せず、1 つずつ回る。<br><b>変え方</b>: <code>build_watch.py</code> の <code>COLORS</code> の <code>gold</code> と <code>case</code> を銀色にすると、銀時計</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車動輪・連結棒・主連棒・クロスヘッドが連動する。"></a><br><b>4-6-2 テンダー式の蒸気機関車</b><br>動輪・連結棒・主連棒・クロスヘッドが連動する。</td>
-<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="太陽系儀惑星ごとの歯車で公転の速さが変わる。"></a><br><b>太陽系儀</b><br>惑星ごとの歯車で公転の速さが変わる。</td>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 テンダー式の蒸気機関車動輪・連結棒・主連棒・クロスヘッドが連動する。"></a><br><b>4-6-2 テンダー式の蒸気機関車</b><br>動輪・連結棒・主連棒・クロスヘッドが連動する。<br><b>変え方</b>: <code>build_locomotive.py</code> の <code>COLORS</code> の <code>green</code> が塗装、<code>CRANK</code> が動輪の角度</td>
+<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="太陽系儀惑星ごとの歯車。"></a><br><b>太陽系儀</b><br>惑星ごとに、柱のまわりを回せる。<br>歯数の比は決めてあるが、歯車どうしは連動しない。<br><b>変え方</b>: <code>build_orrery.py</code> の <code>PLANETS</code> が、惑星ごとの軌道の半径・大きさ・歯数・位置の表</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは check_walk.py で確かめている。"></a><br><b>5 階建て・20 戸のマンション</b><br>下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは <a href="Data/Mansion/check_walk.py">check_walk.py</a> で確かめている。</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）収納・水まわり・家具まで入っている。"></a><br><b>マンションの中央の住戸（3LDK）</b><br>収納・水まわり・家具まで入っている。</td>
+<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="5 階建て・20 戸のマンション下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは check_walk.py で確かめている。"></a><br><b>5 階建て・20 戸のマンション</b><br>下の 2 種類の住戸を家具ごと実際に積んである（各階の両端が 4LDK の角部屋、中央の 2 戸が 3LDK で、左右対称）。階段・廊下・部屋を歩いて通れることは <a href="Data/Mansion/check_walk.py">check_walk.py</a> で確かめている。<br><b>変え方</b>: <code>build_mansion.py</code> の <code>FLOORS</code> が階数（7 階建てでも作れることを確認済み）。図面の表の文字（階数・戸数）は手で直す</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="マンションの中央の住戸（3LDK）収納・水まわり・家具まで入っている。"></a><br><b>マンションの中央の住戸（3LDK）</b><br>収納・水まわり・家具まで入っている。<br><b>変え方</b>: <code>build_unit.py</code> の <code>COLORS</code> の <code>oak</code> が床、<code>sofa</code> がソファの色。間取りは <code>WALLS</code>（壁）と <code>OPENINGS</code>（窓・扉）の表だが、家具は自動では付いてこない</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="400" loading="lazy" alt="マンションの角部屋（4LDK）各階の両端の住戸。横にも窓と小さなバルコニーがある。"></a><br><b>マンションの角部屋（4LDK）</b><br>各階の両端の住戸。横にも窓と小さなバルコニーがある。</td>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。"></a><br><b>サーボモータ付きの 2 段遊星減速機</b><br>減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="400" loading="lazy" alt="マンションの角部屋（4LDK）各階の両端の住戸。横にも窓と小さなバルコニーがある。"></a><br><b>マンションの角部屋（4LDK）</b><br>各階の両端の住戸。横にも窓と小さなバルコニーがある。<br><b>変え方</b>: <code>Layout_asm</code> を開き、「配置」で家具を好きな所へ（<a href="#4-組み立てる">4 章</a>）</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="サーボモータ付きの 2 段遊星減速機減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。"></a><br><b>サーボモータ付きの 2 段遊星減速機</b><br>減速比 20、インボリュート歯形。軸受とモータの中まで作ってある。<br>歯車どうしは連動しない。<br><b>変え方</b>: <code>RearCover</code> の変数 <code>cover</code> で後ろカバーの長さ。<code>build_gearbox.py</code> の <code>STAGES</code> で歯数（太陽 + 遊星 × 2 = 72、太陽 + 72 が遊星の数で割り切れること）。1 段目を 24・24 にすると減速比 16</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="等身大の人型ロボット全高 約 1.6 m。16 の関節を合致で動かせる。"></a><br><b>等身大の人型ロボット</b><br>全高 約 1.6 m。16 の関節を合致で動かせる。</td>
+<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="等身大の人型ロボット全高 約 1.6 m。16 の関節を合致で動かせる。"></a><br><b>等身大の人型ロボット</b><br>全高 約 1.6 m。16 の関節を合致で動かせる。<br><b>変え方</b>: <code>Robot_asm</code> で手足をドラッグ。<code>build_robot.py</code> の <code>POSE</code> が初めの姿勢（関節の角度）、<code>COLORS</code> の <code>accent</code> が差し色</td>
 </tr>
 </table>
 
+### 作例を変えるには
+13 点とも、モデル・図面・作るスクリプトが [Data/](Data/) に入っている。変え方は 2 通り。
+
+- **画面で変える**: 「開く」で文書を開き、変数・寸法・色を直す。元のファイルを残すなら「名前を付けて保存」
+- **スクリプトで変える**: `build_*.py` の初めのほうにある色や寸法の表を書き換えて、実行し直す（要るものと実行のしかたは[下](#作例を作り直す)）。
+  同じフォルダの `.usda` が上書きされる。元に戻すには `git checkout -- Data/<フォルダ>`
+
+見た目のための作例なので、どんな値でも形になるわけではない。無理な値では、フィーチャーがエラーになって止まる。
+
+### スポーツカーの色を変える
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/car_paint.webp"><img src="docs/images/thumbs/car_paint.webp" width="400" loading="lazy" alt="一色に塗り替える: 屋根と車体を青にして、アセンブリに反映したところ。ミラーは別の部品なので、まだ赤い"></a><br><b>一色に塗り替える</b>: 屋根と車体を青にして、アセンブリに反映したところ。ミラーは別の部品なので、まだ赤い</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_shijukara_face.webp"><img src="docs/images/thumbs/car_shijukara_face.webp" width="400" loading="lazy" alt="面ごとに塗り分ける: 面を右クリックして「この面の色」"></a><br><b>面ごとに塗り分ける</b>: 面を右クリックして「この面の色」</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s1_shijukara.jpg"><img src="docs/images/thumbs/sportscar_s1_shijukara.webp" width="400" loading="lazy" alt="シジュウカラ: 黒い頭、白い頬、黄緑の背、青灰の翼と白い帯、白い腹"></a><br><b>シジュウカラ</b>: 黒い頭、白い頬、黄緑の背、青灰の翼と白い帯、白い腹</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s2_shijukara_rear.jpg"><img src="docs/images/thumbs/sportscar_s2_shijukara_rear.webp" width="400" loading="lazy" alt="シジュウカラの後ろ姿: 背中の黄緑が、屋根から後ろへ続く"></a><br><b>シジュウカラの後ろ姿</b>: 背中の黄緑が、屋根から後ろへ続く</td>
+</tr>
+</table>
+
+**一色に塗り替える（画面で）**
+
+1. `Data/SportsCar/Car_asm.usda` と `Body.usda` を開く
+2. Body のツリーで「車体」を右クリック →「外観: 車体 の色…」→ 色を選ぶ（「その他の色…」で自由な色）。「屋根」も同じように
+3. ミラーは `MirrorL.usda`・`MirrorR.usda` の「ミラーの外装」。ホイールはスポーク 1 本ずつに色が付いているので、まとめて変えるなら次のスクリプトで
+4. Car_asm に戻って「はい」を押すと、組み立てた車の色も変わる
+
+**一色に塗り替える（スクリプトで）**: [build_car.py](Data/SportsCar/build_car.py) の `COLORS` の `"paint"` を書き換えて実行すると、車体とミラーがまとめて変わる。
+`rim`（ホイール）・`caliper`（ブレーキ）・`leather`（内装）も同じ。Blender の絵のつやは色ごとに決めているので、
+[render_pictures.py](Data/SportsCar/render_pictures.py) の `LOOK` にも新しい色を足す。
+
+**塗り分ける（シジュウカラ）**: 完成品は `Car_shijukara.usda`。作り方は [build_shijukara.py](Data/SportsCar/build_shijukara.py)。
+色は面ごとにしか付かないので、色の変わる所に幅 2 mm の溝を切って面を分けてから、面ごとに塗っている。
+線の位置（`CHEEK`・`BACK`・`BAR`）と 4 つの色を変えれば、ほかの鳥にもなる。
+
+> **できないこと**: 絵や模様を貼ること、色のぼかし。溝は塗装の線でなく本物のすき間で、溝を足した分だけ開くのも遅い（開発に使っている PC で、元の車が約 20 秒、シジュウカラが約 40 秒）。
+
 写真のような絵は、アプリから書き出した GLB を Blender（Cycles）で描いたものです。ほかの向きの絵と図面は、各作例の `screenshots` フォルダにあります。
+
+ちなみに、ここの作例は設計も色選びも全部 AI の仕事です。人間は「シジュウカラっぽくして」と言って、お茶を飲んでいただけです。
 
 ※ 作例はすべて AI エージェントがこのアプリの API を使って生成したもので、**設計として実用レベルではありません**
 （寸法・構造・部品の構成は見た目のための仮のもので、強度・可動範囲・施工などは検討していません）。
 
-モデル（`.usda`）・図面・生成スクリプト・スクリーンショットはサンプルとして [Data/](Data/) に置いています
+### 作例を作り直す
+モデル（`.usda`）・図面・生成スクリプト・スクリーンショットは、すべてサンプルとして [Data/](Data/) に付属しています
 （`RadialEngine`・`PocketWatch`・`Locomotive`・`Orrery`・`Mansion`・`Unit`・`Robot`・`Gearbox`・`GrandPiano`・`SportsCar`・`FighterJet`・`Rocket`）。本体をビルドしてから（`cargo build --release`）、リポジトリ直下で次のように
 実行すると、どれも 1 から作り直せます（numpy を入れた Python が要ります。共通の道具は [Data/sample_kit.py](Data/sample_kit.py)。画面の撮影には playwright も）:
 ```
@@ -232,6 +292,31 @@ python Data/RadialEngine/render_pictures.py    :: 写真のような絵（Blende
 - 仕様: [docs/SPEC.md](docs/SPEC.md)
 - 設計判断: [docs/DECISIONS.md](docs/DECISIONS.md)
 - 開発の引き継ぎ: [CLAUDE.md](CLAUDE.md)
+
+## 謝辞
+### Blender
+この README の写真のような絵は、**すべて [Blender](https://www.blender.org/) の Cycles が描いたもの**です。このアプリは形と色を渡しているだけで、
+光・反射・ガラス・影の美しさは、Blender の力です。これほどの道具を、長年にわたって自由に使える形で作り続けている Blender の開発者・Blender Foundation・
+支えているコミュニティの皆さんに、深く感謝します。フィーチャーの再生成のしくみを考えるときも、Blender の Depsgraph の設計を手本として挙げています。
+
+### 参考にしたコードと文献
+コードは写していませんが、考え方・設計・答え合わせで、次のものに助けられました。作った方々に感謝します。
+
+| 参考にしたもの | 助けられた所 |
+|---|---|
+| [solidcore](https://github.com/tangency-labs/solidcore) | 自作の形状カーネルができるまで、形状の計算を任せていた。置き換えのときは、答えを比べる目安にした |
+| [usd-brep](https://github.com/NVIDIA-Omniverse/usd-brep) | いちばん初めの形状カーネル。このアプリの土台は、これの上で作った |
+| [truck](https://github.com/ricosjp/truck) | カーネルの層の分け方、曲線を包んで面にする考え、ブーリアンの段の分け方 |
+| [Open CASCADE Technology](https://github.com/Open-Cascade-SAS/OCCT) | 書き出した STEP の答え合わせ。面やエッジを、隣の要素で見分ける考え |
+| [FreeCAD](https://github.com/FreeCAD/FreeCAD) と [realthunder 氏](https://github.com/realthunder/FreeCAD)の設計文書 | 形が変わっても、面・エッジの名前を保つ考え |
+| Cascaval ほか「A Lineage-Based Referencing DSL for Computer-Aided Design」（PLDI 2023） | 参照を「条件」とみなす考え |
+| Marcheix「A Persistent Naming of Shells」（2006） | 名前の対応のさせ方の比較 |
+| [Linux](https://www.kernel.org/)・[Git](https://git-scm.com/)・[SQLite](https://www.sqlite.org/) | ソースの分け方、段ごとに 1 ファイルにする形、成り立つはずのことをその場で確かめる習慣 |
+| [OpenUSD](https://openusd.org/) | 保存形式 |
+
+デスクトップ版は [Tauri](https://tauri.app/) に、文字・圧縮・JSON などは Rust のライブラリ（[Cargo.toml](core/agentcad_app/Cargo.toml)）に支えられています。
+操作の流れは SOLIDWORKS を手本にしました（本プロジェクトは Dassault Systèmes 社とは関係ありません。製品名は各社の商標です）。
+詳しくは [カーネルの設計](docs/KERNEL.md) の 5 章と [設計判断](docs/DECISIONS.md) に書いています。
 
 ## 必要なもの
 - [Rust](https://rustup.rs/) 1.100 以上（古ければ `rustup update stable`）と C コンパイラ（Windows は Visual Studio の C++ ビルドツール、macOS は Xcode のコマンドラインツール）
@@ -254,6 +339,9 @@ Ollama・LM Studio などの手元のモデルも使えます（接続先 URL �
 
 AI は、公開している作例と同じ Python の道具（[modeling.py](plugins/ai/agent/modeling.py)）で形を書き、画像で確かめながら直します。
 1 回の実行は、1 回の「元に戻す」で取り消せます。
+
+> **できないこと**: API キー（または手元のモデル）が無いと動きません。利用料は接続先に直接かかります。できた形が正しいか・使えるかは保証されないので、
+> 寸法は人が確かめてください。
 
 AI アシスタントはプラグイン（[plugins/ai](plugins/ai)）で、Python 3.12 の別のプロセスとして動きます:
 ```

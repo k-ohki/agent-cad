@@ -20,7 +20,7 @@ assemblies (subassemblies, mates with equations, interference check, "move it" p
 and edits models from natural language (Claude or any OpenAI-compatible API).
 
 ## From sketch to drawing
-The features, in the order you use them. The screens show the examples below opened in the application. Click an image to enlarge.
+The features, in the order you use them. This is a one-person project and there is a lot it can't do, so each section says what. The screens show the examples below opened in the application. Click an image to enlarge.
 To run it yourself, see [Running](#running-windows).
 
 ### 1. Sketch
@@ -35,6 +35,8 @@ To run it yourself, see [Running](#running-windows).
 <td valign="top" width="50%"><a href="docs/images/features/jet_text.webp"><img src="docs/images/thumbs/jet_text.webp" width="400" loading="lazy" alt="Draw over the model: the outline of a tail number"></a><br><b>Draw over the model</b>: the outline of a tail number</td>
 </tr>
 </table>
+
+> **What it can't do**: units are millimetres only. Conflicting constraints are marked in red, with no suggestion how to fix them. Projecting model edges into a sketch works for lines, circles and arcs only. The shape of text depends on the fonts installed on your PC (a saved document keeps the outlines it was made with).
 
 ### 2. Make it solid
 
@@ -57,6 +59,9 @@ To run it yourself, see [Running](#running-windows).
 </tr>
 </table>
 
+> **What it can't do**: variable-radius fillets, lofts and sweeps with guide curves, helices, screw threads (the Hole Wizard makes the hole only), sheet metal, weldments and surfaces. Only extrudes, cuts and revolves can be patterned or mirrored.
+> The geometry kernel is home-made too, so it may refuse some shapes, such as fillets at complicated corners or draft on spherical and toroidal faces ([list of refused shapes](docs/PLAN.md#71-自前のカーネルの弱い所宿題), in Japanese).
+
 ### 3. Edit the part
 
 <table>
@@ -69,6 +74,8 @@ To run it yourself, see [Running](#running-windows).
 <td valign="top" width="50%"><a href="docs/images/features/car_appearance.webp"><img src="docs/images/thumbs/car_appearance.webp" width="400" loading="lazy" alt="Appearance: colour a feature, a face or the whole part"></a><br><b>Appearance</b>: colour a feature, a face or the whole part</td>
 </tr>
 </table>
+
+> **What it can't do**: edits apply at once, and there is no button to cancel them together (Ctrl+Z undoes them one by one). You can't drag arrows in 3D to change a dimension, or keep several sizes in one document (configurations). Appearance means colour only: no textures or materials.
 
 ### 4. Assemble
 
@@ -110,6 +117,8 @@ To try it (the interface is in Japanese):
 
 Items resting on a piece do not follow it when it moves (join them with a 「ロック」 (Lock) mate and they move together). Use 「干渉チェック」 (Interference check) to find furniture that overlaps.
 
+> **What it can't do**: there are only the eight standard mates (coincident, distance, parallel, perpendicular, angle, concentric, tangent, lock). There are no gear, cam or limit mates, so gears do not drive each other. Parts inside a subassembly can't move. “Move it” ignores collisions and computes no forces or speeds. “Place” moves one component at a time.
+
 ### 5. Inspect
 
 <table>
@@ -131,6 +140,8 @@ Items resting on a piece do not follow it when it moves (join them with a 「ロ
 </tr>
 </table>
 
+> **What it can't do**: strength, thermal or flow analysis. There is no material density, so you get volume but not mass. The interference check looks at overlaps in the current position only.
+
 ### 6. Draw
 
 <table>
@@ -147,6 +158,8 @@ Items resting on a piece do not follow it when it moves (join them with a 「ロ
 <td valign="top" width="50%"><a href="docs/images/drafting_ui.png"><img src="docs/images/thumbs/drafting_ui.webp" width="400" loading="lazy" alt="2D drafting: draw directly on a blank sheet with the sketch tools"></a><br><b>2D drafting</b>: draw directly on a blank sheet with the sketch tools</td>
 </tr>
 </table>
+
+> **What it can't do**: automatic parts lists and balloons (those in the assembly drawing above were drawn as lines and text by a script). There are no symbols for geometric tolerances, surface finish or welds, no stepped, half or broken-out sections, no layers, and no DXF import.
 
 ### 7. Edit part, assembly and drawing side by side
 Every open document is a subwindow of one window. They share one menu, which switches to match the front document (part, assembly or drawing). Tabs are coloured by assembly.
@@ -173,6 +186,8 @@ To try it (the interface is in Japanese):
 3. In RearCover, change `cover` from 32 to 52 under 「グローバル変数」 (Global variables) on the left
 4. Click the Gearbox_asm subwindow and press 「はい」 (Yes). The drawing follows without asking
 
+> **What it can't do**: editing a part inside its assembly with the neighbouring parts in view (each part is edited in its own subwindow), or editing by several people at once.
+
 ### 8. Export
 
 <table>
@@ -182,45 +197,90 @@ To try it (the interface is in Japanese):
 </tr>
 </table>
 
+> **What it can't do**: read or write other CAD systems' native files (SOLIDWORKS, Parasolid and so on), IGES or DWG. STEP carries no feature history. Imported STL, 3MF and OBJ shapes can't be modified.
+> **The application can't make photo-like pictures by itself.** Rendering relies entirely on Blender; this application only exports the GLB ([acknowledgements](#acknowledgements)).
+
 ## Examples
 
 <table>
 <tr>
-<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="Reusable rocket and launch pad (an original design)A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns on grid fins and four legs, the ship on heat shield tiles and flaps, and both land upright. There are assemblies for launch, landing and flight, and a launch pad with a service tower."></a><br><b>Reusable rocket and launch pad (an original design)</b><br>A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns on grid fins and four legs, the ship on heat shield tiles and flaps, and both land upright. There are assemblies for launch, landing and flight, and a launch pad with a service tower.</td>
-<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="Sports car (an original design)A 4.5 m mid-engined car. The lines of the hood, fenders, shoulders and sills come first, and a loft through 20 sections makes the body. The windows and lamp covers are cut from the same surface with the "common" operation. All four wheels turn, and a variable steers the front ones."></a><br><b>Sports car (an original design)</b><br>A 4.5 m mid-engined car. The lines of the hood, fenders, shoulders and sills come first, and a loft through 20 sections makes the body. The windows and lamp covers are cut from the same surface with the "common" operation. All four wheels turn, and a variable steers the front ones.</td>
+<td valign="top" width="50%"><a href="Data/Rocket/screenshots/r1_pad.jpg"><img src="docs/images/thumbs/rocket_r1_pad.webp" width="400" loading="lazy" alt="Reusable rocket and launch pad (an original design)A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns on grid fins and four legs, the ship on heat shield tiles and flaps, and both land upright. There are assemblies for launch, landing and flight, and a launch pad with a service tower."></a><br><b>Reusable rocket and launch pad (an original design)</b><br>A two-stage rocket, 48.5 m tall and 4.2 m in diameter. The first stage returns on grid fins and four legs, the ship on heat shield tiles and flaps, and both land upright. There are assemblies for launch, landing and flight, and a launch pad with a service tower.<br><b>Make it yours</b>: in <code>build_rocket.py</code>, <code>"TSUBAME"</code> is the name on the hull and <code>accent</code> in <code>COLORS</code> is the accent colour</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/c1_hero.jpg"><img src="docs/images/thumbs/sportscar_c1_hero.webp" width="400" loading="lazy" alt="Sports car (an original design)A 4.5 m mid-engined car. The lines of the hood, fenders, shoulders and sills come first, and a loft through 20 sections makes the body. The windows and lamp covers are cut from the same surface with the "common" operation. All four wheels turn, and a variable steers the front ones."></a><br><b>Sports car (an original design)</b><br>A 4.5 m mid-engined car. The lines of the hood, fenders, shoulders and sills come first, and a loft through 20 sections makes the body. The windows and lamp covers are cut from the same surface with the "common" operation. All four wheels turn, and a variable steers the front ones.<br><b>Make it yours</b>: the assembly variable <code>steer</code> turns the front wheels. For the colour, see <a href="#repainting-the-sports-car">below</a></td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="Fighter jet (an original design)A 19 m twin-engined jet. The fuselage is lofted along an edge line that runs from the nose into the wing roots, and the intakes change from square to round. There are two assemblies: gear down, and in flight."></a><br><b>Fighter jet (an original design)</b><br>A 19 m twin-engined jet. The fuselage is lofted along an edge line that runs from the nose into the wing roots, and the intakes change from square to round. There are two assemblies: gear down, and in flight.</td>
-<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="Concert grand piano2.74 m long, with 88 keys and 230 strings. The keyboard, action and lid are subassemblies, and the prop stick follows when the lid angle changes."></a><br><b>Concert grand piano</b><br>2.74 m long, with 88 keys and 230 strings. The keyboard, action and lid are subassemblies, and the prop stick follows when the lid angle changes.</td>
+<td valign="top" width="50%"><a href="Data/FighterJet/screenshots/j1_flight.jpg"><img src="docs/images/thumbs/fighterjet_j1_flight.webp" width="400" loading="lazy" alt="Fighter jet (an original design)A 19 m twin-engined jet. The fuselage is lofted along an edge line that runs from the nose into the wing roots, and the intakes change from square to round. There are two assemblies: gear down, and in flight."></a><br><b>Fighter jet (an original design)</b><br>A 19 m twin-engined jet. The fuselage is lofted along an edge line that runs from the nose into the wing roots, and the intakes change from square to round. There are two assemblies: gear down, and in flight.<br><b>Make it yours</b>: in <code>build_jet.py</code>, <code>skin</code> in <code>COLORS</code> is the body colour and <code>DIGITS</code> holds the outlines of the tail number</td>
+<td valign="top" width="50%"><a href="Data/GrandPiano/screenshots/p1_hero.jpg"><img src="docs/images/thumbs/grandpiano_p1_hero.webp" width="400" loading="lazy" alt="Concert grand piano2.74 m long, with 88 keys and 230 strings. The keyboard, action and lid are subassemblies, and the prop stick follows when the lid angle changes."></a><br><b>Concert grand piano</b><br>2.74 m long, with 88 keys and 230 strings. The keyboard, action and lid are subassemblies, and the prop stick follows when the lid angle changes.<br><b>Make it yours</b>: <code>open</code> in <code>GrandPiano_asm</code> is the lid angle (5–34; change it by about 10 at a time, as a big jump fails to solve), and <code>height</code> in <code>Bench_asm</code> is the bench height. Set <code>BLACK</code> in <code>build_piano.py</code> to white for a white piano</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="Nine-cylinder radial aircraft engineMates link the master and articulated rods, so turning the crank moves all nine pistons."></a><br><b>Nine-cylinder radial aircraft engine</b><br>Mates link the master and articulated rods, so turning the crank moves all nine pistons.</td>
-<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="Skeleton pocket watchThe whole gear train, from the mainspring barrel to the escapement and balance."></a><br><b>Skeleton pocket watch</b><br>The whole gear train, from the mainspring barrel to the escapement and balance.</td>
+<td valign="top" width="50%"><a href="Data/RadialEngine/screenshots/e1_hero.jpg"><img src="docs/images/thumbs/radialengine_e1_hero.webp" width="400" loading="lazy" alt="Nine-cylinder radial aircraft engineMates link the master and articulated rods, so turning the crank moves all nine pistons."></a><br><b>Nine-cylinder radial aircraft engine</b><br>Mates link the master and articulated rods, so turning the crank moves all nine pistons.<br><b>Make it yours</b>: open <code>Engine_core</code> and turn it with 「動かしてみる」 (Move it). In <code>build_engine.py</code>, <code>CRANK</code> is the initial crank angle and <code>blade</code> in <code>COLORS</code> the propeller colour</td>
+<td valign="top" width="50%"><a href="Data/PocketWatch/screenshots/w1_hero.jpg"><img src="docs/images/thumbs/pocketwatch_w1_hero.webp" width="400" loading="lazy" alt="Skeleton pocket watchThe whole gear train, from the mainspring barrel to the escapement and balance."></a><br><b>Skeleton pocket watch</b><br>The whole gear train, from the mainspring barrel to the escapement and balance.<br>The gears turn one by one; they do not drive each other.<br><b>Make it yours</b>: make <code>gold</code> and <code>case</code> in <code>COLORS</code> of <code>build_watch.py</code> silver for a silver watch</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 steam locomotive with tenderDrivers, side rods, main rods and crossheads move together."></a><br><b>4-6-2 steam locomotive with tender</b><br>Drivers, side rods, main rods and crossheads move together.</td>
-<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="OrreryA gear pair for each planet sets how fast it orbits."></a><br><b>Orrery</b><br>A gear pair for each planet sets how fast it orbits.</td>
+<td valign="top" width="50%"><a href="Data/Locomotive/screenshots/l1_hero.jpg"><img src="docs/images/thumbs/locomotive_l1_hero.webp" width="400" loading="lazy" alt="4-6-2 steam locomotive with tenderDrivers, side rods, main rods and crossheads move together."></a><br><b>4-6-2 steam locomotive with tender</b><br>Drivers, side rods, main rods and crossheads move together.<br><b>Make it yours</b>: in <code>build_locomotive.py</code>, <code>green</code> in <code>COLORS</code> is the livery and <code>CRANK</code> the angle of the driving wheels</td>
+<td valign="top" width="50%"><a href="Data/Orrery/screenshots/o1_hero.jpg"><img src="docs/images/thumbs/orrery_o1_hero.webp" width="400" loading="lazy" alt="OrreryA gear pair for each planet."></a><br><b>Orrery</b><br>Each planet turns around the column on its own arm.<br>The gear ratios are there, but the gears do not drive each other.<br><b>Make it yours</b>: <code>PLANETS</code> in <code>build_orrery.py</code> is a table of orbit radius, size, teeth and position for each planet</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="Five-storey apartment building with 20 unitsThe two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. check_walk.py checks that people can walk through the stairs, corridors and rooms."></a><br><b>Five-storey apartment building with 20 units</b><br>The two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. <a href="Data/Mansion/check_walk.py">check_walk.py</a> checks that people can walk through the stairs, corridors and rooms.</td>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="Middle apartment unit (three bedrooms)With storage, bathroom, kitchen and furniture."></a><br><b>Middle apartment unit (three bedrooms)</b><br>With storage, bathroom, kitchen and furniture.</td>
+<td valign="top" width="50%"><a href="Data/Mansion/screenshots/m1_south.jpg"><img src="docs/images/thumbs/mansion_m1_south.webp" width="400" loading="lazy" alt="Five-storey apartment building with 20 unitsThe two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. check_walk.py checks that people can walk through the stairs, corridors and rooms."></a><br><b>Five-storey apartment building with 20 units</b><br>The two furnished units below are actually stacked in it: four-bedroom units at both ends, three-bedroom units in the middle, symmetric left to right. <a href="Data/Mansion/check_walk.py">check_walk.py</a> checks that people can walk through the stairs, corridors and rooms.<br><b>Make it yours</b>: <code>FLOORS</code> in <code>build_mansion.py</code> is the number of storeys (seven has been checked to build). The storey and unit counts written on the drawing have to be edited by hand</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/u1_isometric.jpg"><img src="docs/images/thumbs/unit_u1_isometric.webp" width="400" loading="lazy" alt="Middle apartment unit (three bedrooms)With storage, bathroom, kitchen and furniture."></a><br><b>Middle apartment unit (three bedrooms)</b><br>With storage, bathroom, kitchen and furniture.<br><b>Make it yours</b>: in <code>COLORS</code> of <code>build_unit.py</code>, <code>oak</code> is the floor and <code>sofa</code> the sofa. The floor plan is in the tables <code>WALLS</code> and <code>OPENINGS</code> (windows and doors), but the furniture does not follow by itself</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="400" loading="lazy" alt="Corner apartment unit (four bedrooms)At both ends of each floor, with windows and small balconies on the side as well."></a><br><b>Corner apartment unit (four bedrooms)</b><br>At both ends of each floor, with windows and small balconies on the side as well.</td>
-<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="Two-stage planetary gear reducer with a servo motorRatio 20, with involute teeth. The bearings and the inside of the motor are modeled too."></a><br><b>Two-stage planetary gear reducer with a servo motor</b><br>Ratio 20, with involute teeth. The bearings and the inside of the motor are modeled too.</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/c1_isometric.jpg"><img src="docs/images/thumbs/unit_c1_isometric.webp" width="400" loading="lazy" alt="Corner apartment unit (four bedrooms)At both ends of each floor, with windows and small balconies on the side as well."></a><br><b>Corner apartment unit (four bedrooms)</b><br>At both ends of each floor, with windows and small balconies on the side as well.<br><b>Make it yours</b>: open <code>Layout_asm</code> and put the furniture where you like with 「配置」 (Place; see <a href="#4-assemble">section 4</a>)</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g2_cutaway.jpg"><img src="docs/images/thumbs/gearbox_g2_cutaway.webp" width="400" loading="lazy" alt="Two-stage planetary gear reducer with a servo motorRatio 20, with involute teeth. The bearings and the inside of the motor are modeled too."></a><br><b>Two-stage planetary gear reducer with a servo motor</b><br>Ratio 20, with involute teeth. The bearings and the inside of the motor are modeled too.<br>The gears do not drive each other.<br><b>Make it yours</b>: <code>cover</code> in <code>RearCover</code> is the length of the rear cover. <code>STAGES</code> in <code>build_gearbox.py</code> holds the tooth counts (sun + 2 × planet = 72, and sun + 72 must divide by the number of planets). 24 and 24 in the first stage gives a ratio of 16</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="Life-size humanoid robotAbout 1.6 m tall. Mates let its 16 joints move."></a><br><b>Life-size humanoid robot</b><br>About 1.6 m tall. Mates let its 16 joints move.</td>
+<td valign="top" width="50%"><a href="Data/Robot/screenshots/r1_hero.jpg"><img src="docs/images/thumbs/robot_r1_hero.webp" width="400" loading="lazy" alt="Life-size humanoid robotAbout 1.6 m tall. Mates let its 16 joints move."></a><br><b>Life-size humanoid robot</b><br>About 1.6 m tall. Mates let its 16 joints move.<br><b>Make it yours</b>: drag the limbs in <code>Robot_asm</code>. In <code>build_robot.py</code>, <code>POSE</code> is the initial pose (joint angles) and <code>accent</code> in <code>COLORS</code> the accent colour</td>
 </tr>
 </table>
 
+### Changing the examples
+All 13 examples ship with their models, drawings and build scripts in [Data/](Data/). There are two ways to change them.
+
+- **On screen**: open a document with 「開く」 (Open) and edit variables, dimensions or colours. Use 「名前を付けて保存」 (Save as) to keep the original
+- **In the script**: edit the tables of colours and sizes near the top of a `build_*.py` and run it again (see [below](#rebuilding-the-examples) for what you need).
+  This overwrites the `.usda` files in the folder; `git checkout -- Data/<folder>` brings them back
+
+The examples were made for their looks, so not every value works. With an impossible value, a feature reports an error and the script stops.
+
+### Repainting the sports car
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/car_paint.webp"><img src="docs/images/thumbs/car_paint.webp" width="400" loading="lazy" alt="One colour: the roof and the body in blue, carried over to the assembly. The mirrors are separate parts, so they are still red"></a><br><b>One colour</b>: the roof and the body in blue, carried over to the assembly. The mirrors are separate parts, so they are still red</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_shijukara_face.webp"><img src="docs/images/thumbs/car_shijukara_face.webp" width="400" loading="lazy" alt="Face by face: right-click a face and choose 「この面の色」 (Colour of this face)"></a><br><b>Face by face</b>: right-click a face and choose 「この面の色」 (Colour of this face)</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s1_shijukara.jpg"><img src="docs/images/thumbs/sportscar_s1_shijukara.webp" width="400" loading="lazy" alt="Japanese tit (shijukara): black head, white cheeks, yellow-green back, blue-grey wings with a white bar, white belly"></a><br><b>Japanese tit (shijukara)</b>: black head, white cheeks, yellow-green back, blue-grey wings with a white bar, white belly</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s2_shijukara_rear.jpg"><img src="docs/images/thumbs/sportscar_s2_shijukara_rear.webp" width="400" loading="lazy" alt="The tit from behind: the yellow-green of the back runs from the roof to the tail"></a><br><b>The tit from behind</b>: the yellow-green of the back runs from the roof to the tail</td>
+</tr>
+</table>
+
+**One colour, on screen**
+
+1. Open `Data/SportsCar/Car_asm.usda` and `Body.usda`
+2. In the tree of Body, right-click 「車体」 (body) → 「外観: 車体 の色…」 → pick a colour (「その他の色…」 for any colour). Do the same for 「屋根」 (roof)
+3. The mirrors are 「ミラーの外装」 in `MirrorL.usda` and `MirrorR.usda`. The wheels are coloured spoke by spoke, so the script below is the easier way to change them
+4. Go back to Car_asm and press 「はい」 (Yes): the assembled car changes too
+
+**One colour, in the script**: change `"paint"` in `COLORS` of [build_car.py](Data/SportsCar/build_car.py) and run it; the body and the mirrors change together.
+`rim` (wheels), `caliper` (brakes) and `leather` (interior) work the same way. The gloss in the Blender pictures is set per colour, so add the new colour to
+`LOOK` in [render_pictures.py](Data/SportsCar/render_pictures.py) as well.
+
+**Several colours (the tit)**: the finished car is `Car_shijukara.usda`, made by [build_shijukara.py](Data/SportsCar/build_shijukara.py).
+A colour belongs to a whole face, so the script first cuts 2 mm grooves where the colour changes, which splits the faces, and then paints each face.
+Move the lines (`CHEEK`, `BACK`, `BAR`) and change the four colours to get another bird.
+
+> **What it can't do**: put pictures or patterns on a surface, or blend colours. The grooves are real gaps rather than painted lines, and the extra cuts make the car slower to open (about 40 seconds instead of 20 on the development PC).
+
 The photo-like pictures were rendered in Blender (Cycles) from the GLB files this application exports. More of them, and the drawings, are in each example's `screenshots` folder.
+
+By the way, the AI did all of the designing here, colour schemes included. The human said “make it look like a shijukara, the little bird” and went off to have some tea.
 
 Note: all of these examples were generated by an AI agent through this application's API, and **they are not
 practical designs**. Dimensions, structure and part breakdown are placeholders chosen for appearance; strength,
 range of motion, constructability and the like were not considered.
 
-The models (`.usda`), drawings, build scripts and screenshots are in [Data/](Data/) as samples
+### Rebuilding the examples
+The models (`.usda`), drawings, build scripts and screenshots all ship in [Data/](Data/) as samples
 (`RadialEngine`, `PocketWatch`, `Locomotive`, `Orrery`, `Mansion`, `Unit`, `Robot`, `Gearbox`, `GrandPiano`, `SportsCar`, `FighterJet`, `Rocket`). After building the application (`cargo build --release`), run these
 from the repository root to rebuild any of them from scratch (they need Python with numpy; shared helpers are in
 [Data/sample_kit.py](Data/sample_kit.py); screenshots need playwright):
@@ -237,6 +297,31 @@ The other samples have their own `build_*.py` in each folder.
 - Specification: [docs/SPEC.md](docs/SPEC.md) (Japanese)
 - Design decisions: [docs/DECISIONS.md](docs/DECISIONS.md) (Japanese)
 - Developer handover notes: [CLAUDE.md](CLAUDE.md) (Japanese)
+
+## Acknowledgements
+### Blender
+**Every photo-like picture in this README was rendered by Cycles in [Blender](https://www.blender.org/).** This application only hands over shapes and colours;
+the beauty of the light, reflections, glass and shadows is Blender's. My deep thanks to the Blender developers, the Blender Foundation and the community behind them,
+who have kept such a tool free for everyone for so many years. The design of Blender's Depsgraph is also a reference for how features are regenerated here.
+
+### Code and papers I learned from
+No code was copied, but these helped with ideas, design and checking results. Thank you to everyone who made them.
+
+| Reference | What it helped with |
+|---|---|
+| [solidcore](https://github.com/tangency-labs/solidcore) | Did the geometry until this project's own kernel was ready, and served as a yardstick when it was replaced |
+| [usd-brep](https://github.com/NVIDIA-Omniverse/usd-brep) | The very first geometry kernel; the foundations of this application were built on it |
+| [truck](https://github.com/ricosjp/truck) | Layering of the kernel, wrapping curves into surfaces, splitting booleans into stages |
+| [Open CASCADE Technology](https://github.com/Open-Cascade-SAS/OCCT) | Checking the exported STEP files; telling faces and edges apart by their neighbours |
+| [FreeCAD](https://github.com/FreeCAD/FreeCAD) and the design notes by [realthunder](https://github.com/realthunder/FreeCAD) | Keeping the names of faces and edges stable as the shape changes |
+| Cascaval et al., “A Lineage-Based Referencing DSL for Computer-Aided Design” (PLDI 2023) | Treating a reference as a condition |
+| Marcheix, “A Persistent Naming of Shells” (2006) | Comparing ways to match names |
+| [Linux](https://www.kernel.org/), [Git](https://git-scm.com/), [SQLite](https://www.sqlite.org/) | How to divide source code, one file per stage, and asserting on the spot what should hold |
+| [OpenUSD](https://openusd.org/) | The file format |
+
+The desktop version stands on [Tauri](https://tauri.app/), and text, compression, JSON and so on on Rust libraries ([Cargo.toml](core/agentcad_app/Cargo.toml)).
+The workflow is modelled on SOLIDWORKS (this project is not affiliated with Dassault Systèmes; product names are trademarks of their owners).
+More in chapter 5 of the [kernel design](docs/KERNEL.md) and in the [design decisions](docs/DECISIONS.md), both in Japanese.
 
 ## Requirements
 - [Rust](https://rustup.rs/) 1.100 or later (update with `rustup update stable`), and a C compiler (Visual Studio C++ build tools on Windows, Xcode command line tools on macOS)
@@ -260,6 +345,9 @@ stored in `~/.agentcad/agent.json`.
 
 The assistant writes shapes in Python with the same toolkit as the bundled examples ([modeling.py](plugins/ai/agent/modeling.py))
 and checks its work on rendered images. One run of its code is one step of undo.
+
+> **What it can't do**: it does nothing without an API key (or a local model), and the provider charges you directly. Nothing guarantees that the result is correct
+> or usable, so check the dimensions yourself.
 
 The assistant is a plugin ([plugins/ai](plugins/ai)) that runs in Python 3.12 as a separate process:
 ```
