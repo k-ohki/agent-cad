@@ -590,6 +590,32 @@ def test_fillet_that_uses_the_walls_up():
     assert states(st)["Fillet1"] == "error"
 
 
+def test_shell_of_a_thin_legged_l():
+    """足の細い L のシェル。厚さが足の半分を超えると、足の中には空洞ができない。面の名前は、厚さを変えて戻しても同じ。"""
+    api = App("brep")
+    d = api.call("doc.new", {"name": "Leg"})["doc"]
+    call = lambda m, **p: api.call(m, {"doc": d, **p})
+    call("sketch.new", plane={"plane": "Top"})
+    corners = [[0, 0], [30, 0], [30, 4], [12, 4], [12, 20], [0, 20]]
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        call("sketch.add", kind="line", points=[a, b])
+    solid = call("feature.add", type="extrude", sketch="Sketch1", distance=10)["volume"]
+    assert solid == pytest.approx((30 * 4 + 12 * 16) * 10, rel=1e-9)
+    st = call("feature.add", type="shell", faces=["Extrude1/end"], thickness=1)
+    seen = {}
+    for t in (1, 3, 1.5, 3):
+        st = call("feature.edit", id="Shell1", key="thickness", value=t)
+        assert states(st)["Shell1"] == "ok"
+        # 芯: 太い足は 1 辺ずつ t だけ縮み、細い足は幅が 4 − 2t
+        core = (12 - 2 * t) * (20 - 2 * t) + (18 * (4 - 2 * t) if t < 2 else 0)
+        assert solid - st["volume"] == pytest.approx(core * (10 - t), rel=1e-9)
+        faces = names(api, d, "face")
+        assert seen.setdefault(t, faces) == faces
+    # 何も残らない厚さは断る
+    st = call("feature.edit", id="Shell1", key="thickness", value=7)
+    assert states(st)["Shell1"] == "error"
+
+
 def rolled_fillet(big, thin, r):
     """太さ `big` の円柱に直角に付いた、太さ `thin` の円柱の付け根の丸みの体積。
 

@@ -9,8 +9,10 @@
 //! | 3 | [`Bench::corner`] | 頂点ごとに、縁が、ほかの面を通る点を求める |
 //! | 4 | [`clash`] | つながりが同じでも、面どうしがぶつかっていないかを確かめる |
 //! | 5 | [`detached`] | ぶつかっていれば、穴・ボスを切り離して 1〜4 を別々に行い、ブーリアンで合わせ直す |
+//! | 6 | [`layers`] | それでも外形の壁どうしが食い込むなら、面ごとに厚さの層を作り、立体から引く（足す） |
 
 pub(super) mod clash;
+mod layers;
 mod links;
 
 use links::{Fading, Links};
@@ -44,12 +46,17 @@ pub struct Spent {
 /// 曲面を取り替えた立体と、面ごとの元の面。
 pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
     match replaced(body, surfaces, &Spent::default()).map(|made| (made.body, made.faces)) {
-        Err(Error::Unsupported(why)) => match detached(body, surfaces) {
-            Ok(Some(made)) => Ok(made),
-            // 切り離しても作れなければ、はじめの理由を伝える
-            Ok(None) | Err(Error::Unsupported(_)) => Err(Error::Unsupported(why)),
-            Err(e) => Err(e),
-        },
+        // どの道でも作れなければ、はじめの理由を伝える
+        Err(Error::Unsupported(why)) => {
+            for way in [detached, layers::layered] {
+                match way(body, surfaces) {
+                    Ok(Some(made)) => return Ok(made),
+                    Ok(None) | Err(Error::Unsupported(_)) => {}
+                    Err(e) => return Err(e),
+                }
+            }
+            Err(Error::Unsupported(why))
+        }
         made => made,
     }
 }
@@ -205,7 +212,12 @@ impl Line {
             (true, true) => self.sense * TAU,
             (true, false) => {
                 let near = (self.sense * self.turn - (b - a)) / TAU;
-                b - a + near.round() * TAU
+                let sweep = b - a + near.round() * TAU;
+                // 端が入れ替わって、1 周を超えて自分に重なる
+                if sweep.abs() > TAU {
+                    return Err(clash::HIT);
+                }
+                sweep
             }
             (false, true) => return Err(Error::Unsupported("1 点へ戻る縁を持つ面の動かし方")),
             (false, false) => b - a,
@@ -413,6 +425,7 @@ impl<'a> Bench<'a> {
 /// `from` に近い、どの曲面の上にもある点。
 ///
 /// 曲面を平面とみなして解くのを繰り返す。前の曲面と同じ向きの法線（なめらかにつながる面）は、前の曲面と同じ条件なので飛ばす。
+/// ほとんどまっすぐな角（0.01° など）は別の条件なので、写し取った面の法線の誤差（1e-6 ほど）より大きければ数える。
 fn common_point(from: P3, walls: &[&Surface]) -> P3 {
     let mut p = from;
     for _ in 0..50 {
@@ -421,7 +434,7 @@ fn common_point(from: P3, walls: &[&Surface]) -> P3 {
             let (height, normal) = wall.near(p);
             let fresh = known.iter().fold(normal, |n, &k| along(n, k, -dot(normal, k)));
             let size = norm(fresh);
-            if size > 1e-3 && known.len() < 3 {
+            if size > 1e-5 && known.len() < 3 {
                 let left = -height - dot(normal, step);
                 step = along(step, fresh, left / (size * size));
                 known.push(scale(fresh, 1.0 / size));

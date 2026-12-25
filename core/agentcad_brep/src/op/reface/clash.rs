@@ -4,7 +4,7 @@
 //! 突き抜けることがある。
 
 use crate::error::{Error, Result};
-use crate::geom::{Crossings, Surface};
+use crate::geom::Crossings;
 use crate::math::*;
 use crate::query::locate::{is_nested, Patch, Place, Span};
 use crate::topo::{Body, EdgeId, FaceId};
@@ -26,9 +26,8 @@ pub fn check(body: &Body) -> Result<()> {
             }
         }
     }
-    let is_flat = |f: &&FaceId| matches!(body.faces()[f.index()].surface, Surface::Plane(_));
-    let all: Vec<FaceId> = (0..faces.len()).map(|i| FaceId(i as u32)).collect();
-    match all.iter().filter(is_flat).all(|&f| is_nested(body, f)) {
+    // 穴が外形を飲み込んだり、1 周する 2 本の縁の上下が入れ替わったりすると、エッジはどの面にも当たらない
+    match (0..faces.len() as u32).all(|f| is_nested(body, FaceId(f))) {
         true => Ok(()),
         false => Err(HIT),
     }
