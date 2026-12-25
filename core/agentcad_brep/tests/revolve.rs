@@ -168,3 +168,22 @@ fn a_rod_as_thick_as_the_ring_it_enters() {
         assert!((of(Operation::Union) + common - a - b).abs() < 1e-7 * a, "{x:?}");
     }
 }
+
+/// 輪の形の平らな面では、断面をどちら向きに回っても、外形の輪が先頭に来る。
+#[test]
+fn the_outline_of_a_washer_comes_first() {
+    let body = turned(rect([3.0, 0.0], [5.0, 2.0]), TAU);
+    let size = |c: &agentcad_brep::topo::Coedge| {
+        let e = body.edge(c.edge);
+        distance(e.point(0.0), e.point(0.5))
+    };
+    let flat = body
+        .faces()
+        .iter()
+        .filter(|f| matches!(f.surface, agentcad_brep::geom::Surface::Plane(_)));
+    let sizes: Vec<Vec<f64>> = flat
+        .map(|f| f.loops.iter().map(|l| size(&l[0])).collect())
+        .collect();
+    assert_eq!(sizes.len(), 2);
+    assert!(sizes.iter().all(|s| s.len() == 2 && s[0] > s[1]), "{sizes:?}");
+}

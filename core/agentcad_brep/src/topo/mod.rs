@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use crate::error::{Error, Result};
 use crate::geom::{Curve, Surface};
 use crate::math::*;
-use crate::query::locate::{Patch, Place, Span};
+use crate::query::locate::{enclosed, Patch, Place, Span};
 use crate::query::mass;
 
 /// 番号の型。面の番号でエッジを引くような取り違えを、コンパイラに見つけさせる。
@@ -269,11 +269,29 @@ impl Draft {
     pub fn finish_after(self, refuse: impl Fn(&Body) -> Result<()>) -> Result<Body> {
         // 番号が範囲の中にあることだけは、つながりをたどる前に確かめる
         check::references(&self).map_err(Error::Broken)?;
-        let body = Body::unchecked(self);
+        let mut body = Body::unchecked(self);
+        body.put_outlines_first();
         refuse(&body)?;
         match check::problems(&body).as_slice() {
             [] => Ok(body),
             found => Err(Error::Broken(found.join(" / "))),
+        }
+    }
+}
+
+impl Body {
+    /// 平らな面の先頭の輪を、外形にする。作る側は、輪の順番を気にしなくてよい。
+    fn put_outlines_first(&mut self) {
+        for i in 0..self.faces.len() {
+            let face = &self.faces[i];
+            if face.loops.len() < 2 || !matches!(face.surface, Surface::Plane(_)) {
+                continue;
+            }
+            let is_outline =
+                |l: &Vec<Coedge>| enclosed(self, FaceId(i as u32), l).is_some_and(|area| area > 0.0);
+            if let Some(k) = face.loops.iter().position(is_outline) {
+                self.faces[i].loops[..=k].rotate_right(1);
+            }
         }
     }
 }
