@@ -178,6 +178,83 @@ def shoot(here, shots, out=None, size=(1600, 900)):
         b.close()
 
 
+class Desk:
+    """文書を 1 つのウィンドウの中の小窓に並べ、マウスとキーで操作して撮る（D163）。
+    windows = {文書のファイル名: 場所 [x, y, 幅, 高さ]（置き場所に対する割合）}。後のものほど手前。画像は here の screenshots に置く。"""
+
+    BAR = 170  # 上のメニューとタブの高さ
+
+    def __init__(self, here, windows, size=(1600, 900)):
+        self.here, self.windows, self.size, self.docs = here, windows, size, {}
+
+    def __enter__(self):
+        import json
+
+        from playwright.sync_api import sync_playwright
+
+        self.api = new_api()
+        # アセンブリや図面を先に開くと、使っている部品も開く
+        for n in sorted(self.windows, key=lambda n: not n.endswith(("_asm", "_drawing"))):
+            self.docs[n] = self.api.call("doc.open", {"path": os.path.join(self.here, n + ".usda")})["doc"]
+        w, h = self.size[0], self.size[1] - self.BAR
+        rects = [[round(a * b) for a, b in zip(r, (w, h, w, h))] for r in self.windows.values()]
+        layout = {"maximized": False, "front": self.docs[list(self.windows)[-1]]}
+        layout["list"] = [{"doc": self.docs[n], "rect": r, "min": False} for n, r in zip(self.windows, rects)]
+        self.play = sync_playwright().start()
+        gpu = "metal" if sys.platform == "darwin" else "swiftshader"
+        self.browser = self.play.chromium.launch(
+            executable_path=os.environ.get("CHROME"),
+            args=["--use-gl=angle", f"--use-angle={gpu}", "--enable-unsafe-swiftshader"],
+        )
+        context = self.browser.new_context(viewport={"width": w, "height": self.size[1]}, device_scale_factor=2)
+        # 画面が覚えている小窓の並び（読み直したときに戻すもの）として渡す
+        context.add_init_script(f"sessionStorage.setItem('agentcad.desk', {json.dumps(json.dumps(layout))})")
+        self.page = context.new_page()
+        self.page.on("pageerror", lambda e: print("pageerror", e))
+        self.page.goto(self.api.url + "desk.html")
+        for n in self.windows:
+            self.inner(n).locator("body[data-ready='1']").wait_for(timeout=120000)
+        self.wait(2)
+        return self
+
+    def __exit__(self, *_):
+        self.browser.close()
+        self.play.stop()
+
+    def inner(self, name):
+        """小窓の中身。"""
+        return self.page.frame_locator(f"iframe[data-doc='{self.docs[name]}']")
+
+    def wait(self, seconds):
+        self.page.wait_for_timeout(seconds * 1000)
+
+    def front(self, name):
+        """小窓の題名を押して、手前に出す。"""
+        self.page.click(f".win[data-doc='{self.docs[name]}'] .title .name")
+        self.wait(0.5)
+
+    def look(self, name, **view):
+        """視点と断面（section）。"""
+        self.inner(name).locator("body").evaluate(
+            """(_, o) => { const v = window.__agentcad.viewer; v.sectionGizmo = false; v.setSection(o.section || null);
+            v.animateTo({ yaw: o.yaw, pitch: o.pitch, target: o.target, dist: o.dist }, 0); v.redraw(); }""",
+            view,
+        )
+
+    def sheet(self, name, x0, y0, x1, y1):
+        """図面の、用紙のこの範囲（mm）を画面いっぱいに見せる。"""
+        self.inner(name).locator("body").evaluate(
+            """(_, [x0, y0, x1, y1]) => { const d = window.__agentcad.drawing, k = Math.min(d.w / (x1 - x0), d.hgt / (y1 - y0));
+            d.scale = k; d.ox = d.w / 2 - k * (x0 + x1) / 2; d.oy = d.hgt / 2 + k * (y0 + y1) / 2; d.draw(); }""",
+            [x0, y0, x1, y1],
+        )
+
+    def shot(self, name):
+        self.wait(1)
+        self.page.screenshot(path=os.path.join(self.here, "screenshots", name + ".png"))
+        print("撮影:", name, flush=True)
+
+
 def pdf_to_png(pdf, png, width=2400):
     """PDF を PNG に（macOS の Quick Look。無い環境では飛ばす）。"""
     out = os.path.dirname(png)

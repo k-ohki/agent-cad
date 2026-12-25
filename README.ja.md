@@ -16,6 +16,27 @@ UI は自作の WebGL2（外部ライブラリなし）、デスクトップ版�
 シェル・リブ・抜き勾配・共通部分（積）・パターン・ミラー、式と変数、外観（色）、断面表示、アセンブリ（サブアセンブリ・合致と式・干渉チェック・動かしてみる）、2 次元図面（PDF・DXF。モデルからの投影のほか、用紙に直接描く 2 次元 CAD としても使えます）、STEP の読み書き、
 AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉でモデルを作る・操作する）。
 
+**1 つのウィンドウに、アセンブリ・部品・図面を並べる**<br>
+開いた文書は、1 つのウィンドウの中の小窓になる。上のメニューは共通で、手前の文書（パート・アセンブリ・図面）に合わせて替わる。タブは、アセンブリごとに色が付く。
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows.png"><img src="docs/images/thumbs/gearbox_ui_windows.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: 減速機のアセンブリ（断面表示）・後ろカバー・組立図。手前は後ろカバー"></a><br>減速機のアセンブリ（断面表示）・後ろカバー・組立図。手前は後ろカバー</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_ask.png"><img src="docs/images/thumbs/gearbox_ui_windows_ask.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: カバーを 20 mm 長くしてアセンブリに戻ると、更新するかを聞く"></a><br>カバーを 20 mm 長くしてアセンブリに戻ると、更新するかを聞く</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_updated.png"><img src="docs/images/thumbs/gearbox_ui_windows_updated.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: 「はい」で、アセンブリもカバーが伸びる。図面の寸法は 266 から 286 に変わっている"></a><br>「はい」で、アセンブリもカバーが伸びる。図面の寸法は 266 から 286 に変わっている</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_windows.png"><img src="docs/images/thumbs/unit_ui_windows.webp" width="400" loading="lazy" alt="1 つのウィンドウに、アセンブリ・部品・図面を並べる: 4LDK の平面図の寸法を見ながら、家具を置く"></a><br>4LDK の平面図の寸法を見ながら、家具を置く</td>
+</tr>
+</table>
+
+試すには:
+
+1. 「開く」で `Data/Gearbox/Gearbox_drawing.usda`（組立図）を開き、続けて同じフォルダの `Gearbox_asm.usda` と `RearCover.usda` を開く
+2. タブの右端のボタンで「左右に並べる」か「上下に並べる」。小窓は、題名の帯で動かし、端で大きさを変えられる
+3. RearCover の左の欄の「グローバル変数」で、`cover` を 32 から 52 にする
+4. Gearbox_asm の小窓をクリックし、「はい」を押す。図面は、聞かずに追従する
+
 作例（画像をクリックすると大きく表示）:
 
 **再利用ロケットと発射台（オリジナルのデザイン）**<br>
@@ -337,7 +358,7 @@ python Data/RadialEngine/render_pictures.py    :: 写真のような絵（Blende
 ## 必要なもの
 - [Rust](https://rustup.rs/) 1.100 以上（古ければ `rustup update stable`）と C コンパイラ（Windows は Visual Studio の C++ ビルドツール、macOS は Xcode のコマンドラインツール）
 - Python 3.12 は、AI アシスタント・テスト・作例を作るスクリプトを使うときだけ
-- Windows と macOS で開発しています。本体を Rust にしてからの確認は macOS だけですが、Windows・Linux でも同じ手順のはずです
+- Windows と macOS で開発しています。Linux では確かめていませんが、同じ手順のはずです
 
 ## 起動（Windows）
 リポジトリ直下で:

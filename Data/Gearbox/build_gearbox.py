@@ -258,11 +258,12 @@ def motor_case(api):
 
 
 def rear_cover(api):
-    """回転検出器の覆いとコネクタ。"""
-    p = Part(api, "RearCover", COLORS)
-    p.extrude("z", -214, -182, "覆い", "motor", rect(-42, -42, 42, 42, 9))
+    """回転検出器の覆いとコネクタ。変数 cover = 覆いの長さ（変えると、モータ側の端はそのままで、後ろへ伸びる）。"""
+    p = Part(api, "RearCover", COLORS, cover=32)
+    p.extrude("z", -214, -182, "覆い", "motor", rect(-42, -42, 42, 42, 9), exprs={"distance": "cover"})
+    p.call("feature.edit", id=p.planes["z", -214], key="offset", expr="182 + cover")
     p.fillet(5, flat("z", -214), "覆いの丸み", "motor")
-    p.cut("z", -209, -181, "覆いの中", rect(-38, -38, 38, 38, 6), color="core")
+    p.cut("z", -209, -181, "覆いの中", rect(-38, -38, 38, 38, 6), color="core", exprs={"distance": "cover - 4"})
     for x, r, n in ((-20, 13, "動力"), (19, 10.5, "信号")):
         p.revolve("y", [(0, 40), (r, 40), (r, 47), (r - 1.5, 49), (r - 1.5, 62), (r, 62), (r, 70), (r - 3, 72), (r - 3, 64), (0, 64)],
                   f"{n}のコネクタ", "plug", center=(x, -198))  # fmt: skip

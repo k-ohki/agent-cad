@@ -19,6 +19,27 @@ Hole Wizard, fillet, chamfer, shell, patterns, mirror, equations and variables, 
 assemblies (subassemblies, mates with equations, interference check, "move it" preview), 2D drawings with section and detail views (PDF, DXF; you can also draft directly on a blank sheet, as in a 2D CAD), STEP import and export, and an AI assistant that builds
 and edits models from natural language (Claude or any OpenAI-compatible API).
 
+**Assembly, part and drawing side by side in one window**<br>
+Every open document is a subwindow of one window. They share one menu, which switches to match the front document (part, assembly or drawing). Tabs are coloured by assembly.
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows.png"><img src="docs/images/thumbs/gearbox_ui_windows.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: The gearbox assembly (section view), its rear cover and the assembly drawing. The rear cover is in front"></a><br>The gearbox assembly (section view), its rear cover and the assembly drawing. The rear cover is in front</td>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_ask.png"><img src="docs/images/thumbs/gearbox_ui_windows_ask.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: Make the cover 20 mm longer and go back to the assembly: it asks whether to update"></a><br>Make the cover 20 mm longer and go back to the assembly: it asks whether to update</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="Data/Gearbox/screenshots/ui_windows_updated.png"><img src="docs/images/thumbs/gearbox_ui_windows_updated.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: “Yes” lengthens the cover in the assembly too. The dimension in the drawing has changed from 266 to 286"></a><br>“Yes” lengthens the cover in the assembly too. The dimension in the drawing has changed from 266 to 286</td>
+<td valign="top" width="50%"><a href="Data/Unit/screenshots/ui_windows.png"><img src="docs/images/thumbs/unit_ui_windows.webp" width="400" loading="lazy" alt="Assembly, part and drawing side by side in one window: Placing furniture while reading the dimensions on the floor plan"></a><br>Placing furniture while reading the dimensions on the floor plan</td>
+</tr>
+</table>
+
+To try it (the interface is in Japanese):
+
+1. Open `Data/Gearbox/Gearbox_drawing.usda` (the assembly drawing) with 「開く」 (Open), then `Gearbox_asm.usda` and `RearCover.usda` from the same folder
+2. Tile the subwindows side by side or top to bottom with the buttons at the right end of the tabs. Drag a title bar to move a subwindow, or an edge to resize it
+3. In RearCover, change `cover` from 32 to 52 under 「グローバル変数」 (Global variables) on the left
+4. Click the Gearbox_asm subwindow and press 「はい」 (Yes). The drawing follows without asking
+
 Examples (click an image to enlarge):
 
 **Reusable rocket and launch pad (an original design)**<br>
@@ -342,7 +363,7 @@ The other samples have their own `build_*.py` in each folder.
 ## Requirements
 - [Rust](https://rustup.rs/) 1.100 or later (update with `rustup update stable`), and a C compiler (Visual Studio C++ build tools on Windows, Xcode command line tools on macOS)
 - Python 3.12 only for the AI assistant, the tests and the scripts that build the samples
-- Developed on Windows and macOS. Since the move to Rust it has been checked on macOS only; the same steps should work on Windows and Linux
+- Developed on Windows and macOS. Not checked on Linux, but the same steps should work there
 
 ## Running (Windows)
 From the repository root:
