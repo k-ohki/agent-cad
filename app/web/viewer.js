@@ -502,7 +502,7 @@ export class Viewer {
     this._seen = now;
     clearTimeout(this._settle); clearTimeout(this._wanting);
     const hides = MODES[this.mode].occlusion && !this.section && this.style !== "wire";
-    if (!hides) for (const x of this.scene.items) x.occ.hidden = false;           // 調べない間の古い答えを、あとで使わない
+    if (!hides) for (const x of this.scene.items) { x.occ.hidden = false; x.occ.view = null; }      // 調べない間の古い答えを、あとで使わない（また調べ直す）
     if (!this.pace.frame(moving, (plan) => this._draw(plan, hides && { view: now, moving }))) this._settle = setTimeout(() => this.redraw(), 150);
     if (this.scene.missing.size && this.loadDetail) this._wanting = setTimeout(() => this._fetchDetail(), 200);
   }
