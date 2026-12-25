@@ -40,6 +40,8 @@ pub struct Fading<'a> {
     pub spent_faces: &'a [bool],
     /// 長さの無くなった縁
     pub spent_edges: &'a [bool],
+    /// 呼ぶ側が、無くなると確かめた面
+    pub known: &'a [FaceId],
 }
 
 impl Fading<'_> {
@@ -79,9 +81,12 @@ impl Fading<'_> {
     /// そうでなければ、立体が裏返るほど動かしている。`place` は、頂点の行き先。
     pub fn is_hidden(&self, body: &Body, place: impl Fn(VertexId) -> Option<P3>) -> bool {
         let sides = body.sides();
-        let all = body.faces().iter().zip(self.surfaces).zip(self.spent_faces);
-        all.filter(|(_, &is_spent)| is_spent).all(|((face, surface), _)| {
-            let Some(surface) = surface else { return true };
+        let is_found = |&f: &usize| self.spent_faces[f] && !self.known.contains(&FaceId(f as u32));
+        (0..self.surfaces.len()).filter(is_found).all(|f| {
+            let face = &body.faces()[f];
+            let Some(surface) = &self.surfaces[f] else {
+                return true;
+            };
             let around = || face.loops.iter().flatten();
             // 隠した両隣との縁（触れる線。無ければ、まわりの全部）
             let is_whole = around().all(|c| self.spent_edges[c.edge.index()]);

@@ -25,9 +25,25 @@ use crate::topo::{Body, Coedge, Draft, Edge, EdgeId, Face, FaceId, VertexId};
 /// 面ごとの新しい曲面。`None` の面は無くなる。
 pub type Surfaces = Vec<Option<Surface>>;
 
+/// つながりを保ったまま、曲面を取り替えた立体。
+pub struct Refaced {
+    pub body: Body,
+    /// 面ごとの、元の面
+    pub faces: Vec<FaceId>,
+    /// 元のエッジごとの行き先。無くなったか、ほかのエッジにまとまれば `None`
+    pub edges: Vec<Option<EdgeId>>,
+}
+
+/// 無くなると分かっている面と、その縁のうち長さの無くなるもの。残りの 2 本の縁は 1 本にまとまる。
+#[derive(Default)]
+pub struct Spent {
+    pub faces: Vec<FaceId>,
+    pub edges: Vec<EdgeId>,
+}
+
 /// 曲面を取り替えた立体と、面ごとの元の面。
 pub fn reface(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
-    match replaced(body, surfaces) {
+    match replaced(body, surfaces, &Spent::default()).map(|made| (made.body, made.faces)) {
         Err(Error::Unsupported(why)) => match detached(body, surfaces) {
             Ok(Some(made)) => Ok(made),
             // 切り離しても作れなければ、はじめの理由を伝える
@@ -50,8 +66,9 @@ fn detached(body: &Body, surfaces: &Surfaces) -> Result<Option<(Body, Vec<FaceId
         if !all.any(|(s, &is_lid)| s.is_some() && !is_lid) {
             return Ok(None);
         }
-        let (body, from) = replaced(&part.body, &own)?;
-        Ok(Some((body, from.iter().map(|f| part.faces[f.index()]).collect())))
+        let made = replaced(&part.body, &own, &Spent::default())?;
+        let from = made.faces.iter().map(|f| part.faces[f.index()]);
+        Ok(Some((made.body, from.collect())))
     });
     let moved = moved.collect::<Result<_>>()?;
     apart::joined(&parts, moved, &clash::HIT).map(Some)
@@ -59,17 +76,22 @@ fn detached(body: &Body, surfaces: &Surfaces) -> Result<Option<(Body, Vec<FaceId
 
 /// 無くなる面を縮めるほかは、つながりを変えずに、曲面を取り替える。
 ///
-/// 縁の長さが無くなる面は、動かしてみて初めて分かる。見つけたら無くすことにして、やり直す。
-fn replaced(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
+/// 縁の長さが無くなる面は、動かしてみて初めて分かる。見つけたら無くすことにして、やり直す。初めから分かっているものは `known` で渡す。
+pub fn replaced(body: &Body, surfaces: &Surfaces, known: &Spent) -> Result<Refaced> {
     const USED_UP: Error = Error::Unsupported("エッジを使い切るほど大きな動かし方");
     let mut left = surfaces.clone();
     let mut spent_faces = vec![false; surfaces.len()];
     let mut spent_edges = vec![false; body.edges().len()];
+    for f in &known.faces {
+        (left[f.index()], spent_faces[f.index()]) = (None, true);
+    }
+    known.edges.iter().for_each(|e| spent_edges[e.index()] = true);
     loop {
         let fading = Fading {
             surfaces,
             spent_faces: &spent_faces,
             spent_edges: &spent_edges,
+            known: &known.faces,
         };
         let links = Links::new(body, &fading)?;
         let spent = match attempt(body, &left, &fading, &links) {
@@ -97,7 +119,7 @@ fn replaced(body: &Body, surfaces: &Surfaces) -> Result<(Body, Vec<FaceId>)> {
 }
 
 enum Attempt {
-    Made((Body, Vec<FaceId>)),
+    Made(Refaced),
     /// 長さの無くなった縁
     Spent(Vec<EdgeId>),
 }
@@ -154,7 +176,11 @@ fn attempt(body: &Body, surfaces: &Surfaces, fading: &Fading, links: &Links) -> 
     if kept.is_empty() {
         return Err(clash::HIT);
     }
-    Ok(Attempt::Made((draft.finish_after(clash::check)?, kept)))
+    Ok(Attempt::Made(Refaced {
+        body: draft.finish_after(clash::check)?,
+        faces: kept,
+        edges,
+    }))
 }
 
 /// 縁の新しい曲線。

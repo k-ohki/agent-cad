@@ -5,8 +5,7 @@ mod common;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use agentcad_brep::error::Error;
-use agentcad_brep::geom::section::{area, Loop, Region, Segment};
-use agentcad_brep::geom::Chain;
+use agentcad_brep::geom::section::{Loop, Region, Segment};
 use agentcad_brep::math::*;
 use agentcad_brep::op::blend::{blend, Kind};
 use agentcad_brep::op::boolean::{boolean, Operation};
@@ -39,58 +38,6 @@ fn is_top(z: [f64; 3]) -> bool {
     z.iter().all(|z| (z - HEIGHT).abs() < 1e-6)
 }
 
-/// 輪郭を i だけ内側へ縮めた面積の係数 [i⁰, i¹, i²]。角は折れたまま、弧は半径だけが変わる。
-fn shrinking(outline: &Loop) -> [f64; 3] {
-    let ends = |s: &Segment| -> ([P2; 2], f64, f64) {
-        match s {
-            Segment::Line { start, end } => {
-                let d = unit2(sub2(*end, *start));
-                ([d, d], distance2(*start, *end), 0.0)
-            }
-            Segment::Arc {
-                radius, start, sweep, ..
-            } => {
-                let along = |a: f64| [-a.sin() * sweep.signum(), a.cos() * sweep.signum()];
-                (
-                    [along(*start), along(start + sweep)],
-                    radius * sweep.abs(),
-                    *sweep,
-                )
-            }
-            Segment::Spline(c) => {
-                let turning = gauss_all(c, |x| c.curvature(x) * norm2(c.velocity(x)));
-                ([c.tangent(0.0), c.tangent(c.span())], c.length(), turning)
-            }
-        }
-    };
-    let n = outline.len();
-    let (mut round, mut turn) = (0.0, 0.0);
-    for i in 0..n {
-        let ([_, out], length, sweep) = ends(&outline[i]);
-        let ([into, _], ..) = ends(&outline[(i + 1) % n]);
-        round += length;
-        turn += sweep / 2.0 + (cross2(out, into).atan2(dot2(out, into)) / 2.0).tan();
-    }
-    [area(outline), -round, turn]
-}
-
-/// ベジェごとに足した積分。
-fn gauss_all(c: &Chain, f: impl Fn(f64) -> f64) -> f64 {
-    let part = |w: &[f64]| {
-        (0..8)
-            .map(|k| {
-                let at = |k: i32| w[0] + (w[1] - w[0]) * f64::from(k) / 8.0;
-                gauss((at(k), at(k + 1)), &f)
-            })
-            .sum::<f64>()
-    };
-    c.starts().windows(2).map(part).sum()
-}
-
-fn unit2(a: P2) -> P2 {
-    [a[0] / norm2(a), a[1] / norm2(a)]
-}
-
 /// 上の縁を全部丸めた（削った）柱の体積。
 fn expected(loops: &[Loop], size: f64, kind: Kind) -> f64 {
     let k = loops
@@ -103,28 +50,6 @@ fn expected(loops: &[Loop], size: f64, kind: Kind) -> f64 {
         Kind::Chamfer => [0.5, 1.0 / 3.0],
     };
     k[0] * HEIGHT + k[1] * size * size * first + k[2] * size.powi(3) * second
-}
-
-/// 角丸の長方形。
-fn rounded([w, h]: P2, r: f64) -> Loop {
-    let mut out = vec![];
-    let corners = [[w - r, r], [w - r, h - r], [r, h - r], [r, r]];
-    for (k, center) in corners.into_iter().enumerate() {
-        let start = FRAC_PI_2 * (k as f64 - 1.0);
-        let next = corners[(k + 1) % 4];
-        let at = |c: P2| along2(c, [(start + FRAC_PI_2).cos(), (start + FRAC_PI_2).sin()], r);
-        out.push(Segment::Arc {
-            center,
-            radius: r,
-            start,
-            sweep: FRAC_PI_2,
-        });
-        out.push(Segment::Line {
-            start: at(center),
-            end: at(next),
-        });
-    }
-    out
 }
 
 fn outlines() -> Vec<(&'static str, Vec<Loop>)> {
@@ -609,60 +534,6 @@ fn a_blend_runs_into_a_boss_but_never_under_it() {
         .collect();
     assert_eq!(front.len(), 1);
     refused(&island, &front);
-}
-
-/// 点から線分までの距離。
-fn gap(p: P2, [a, b]: [P2; 2]) -> f64 {
-    let d = sub2(b, a);
-    let t = (dot2(sub2(p, a), d) / dot2(d, d)).clamp(0.0, 1.0);
-    distance2(p, along2(a, d, t))
-}
-
-/// 多角形の辺。
-fn sides(corners: &[P2]) -> Vec<[P2; 2]> {
-    let n = corners.len();
-    (0..n).map(|k| [corners[k], corners[(k + 1) % n]]).collect()
-}
-
-/// 半径 r の円が、多角形（反時計回り）の内側に離れて収まるか。
-fn holds(corners: &[P2], center: P2, r: f64) -> bool {
-    let turn = |[a, b]: [P2; 2]| {
-        let (u, v) = (sub2(a, center), sub2(b, center));
-        cross2(u, v).atan2(dot2(u, v))
-    };
-    let around: f64 = sides(corners).into_iter().map(turn).sum();
-    around > PI && sides(corners).into_iter().all(|s| gap(center, s) > r)
-}
-
-/// 辺を i だけ内側へ動かした多角形。角は、隣り合う 2 本の交点。
-fn inset(corners: &[P2], i: f64) -> Vec<P2> {
-    let n = corners.len();
-    let dir = |k: usize| unit2(sub2(corners[(k + 1) % n], corners[k % n]));
-    let corner = |k: usize| {
-        let (into, out) = (dir(k + n - 1), dir(k));
-        // 角から、両方の辺の内向きの法線の和に沿って動く
-        let normals = [-into[1] - out[1], into[0] + out[0]];
-        along2(corners[k], normals, i / (1.0 + dot2(into, out)))
-    };
-    (0..n).map(corner).collect()
-}
-
-/// 幅 size の丸みが、多角形と丸い穴の縁に収まるか。縮めていく途中で、辺が消えず、離れた辺や穴にぶつからないこと。
-fn fits(corners: &[P2], center: P2, r: f64, size: f64) -> bool {
-    let crosses = |[a, b]: [P2; 2], [c, d]: [P2; 2]| {
-        let side = |p: P2, q: P2, x: P2| cross2(sub2(q, p), sub2(x, p)) > 0.0;
-        side(a, b, c) != side(a, b, d) && side(c, d, a) != side(c, d, b)
-    };
-    let old = sides(corners);
-    (1..=50).all(|k| {
-        let i = size * f64::from(k) / 50.0;
-        let small = inset(corners, i);
-        let new = sides(&small);
-        let n = new.len();
-        let keeps = |k: usize| dot2(sub2(new[k][1], new[k][0]), sub2(old[k][1], old[k][0])) > 0.0;
-        let apart = |j: usize, k: usize| k - j < 2 || (j == 0 && k == n - 1) || !crosses(new[j], new[k]);
-        (0..n).all(keeps) && (0..n).all(|j| (j + 1..n).all(|k| apart(j, k))) && holds(&small, center, r + i)
-    })
 }
 
 /// でたらめな多角形の柱（丸い穴つき）の、上の縁を全部丸める。収まる丸みは必ず作れて体積が式と合い、収まらない丸みは必ず断る。

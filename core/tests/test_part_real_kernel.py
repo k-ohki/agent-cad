@@ -558,6 +558,38 @@ def test_outlines_that_share_edges_or_corners():
     assert sketch["state"] == "warning" and "枝分かれ" in sketch["message"]
 
 
+def test_fillet_that_uses_the_walls_up():
+    """薄い板の上の縁を、板の厚さより大きい半径で丸める。壁は無くなり、丸みは下の面で終わる。"""
+    api = App("brep")
+    d = api.call("doc.new", {"name": "Thin"})["doc"]
+    call = lambda m, **p: api.call(m, {"doc": d, **p})
+    call("sketch.new", plane={"plane": "Top"})
+    call("sketch.add", kind="rect", points=[[0, 0], [20, 12]])
+    call("feature.add", type="extrude", sketch="Sketch1", distance=1.5)
+    walls = {n for n in names(api, d, "face") if "/side/" in n}
+    assert len(walls) == 4
+    st = call("feature.add", type="fillet", edges=[f"E[Extrude1/end|{w}]" for w in sorted(walls)], radius=1)
+
+    def left(r, depth=1.5):
+        """上の面から z 下がった所の断面は、どの辺も同じだけ内側にある長方形。"""
+        w = (np.arange(4000) + 0.5) / 4000 * math.sqrt(depth)  # 始まりの平方根を消す
+        z = w * w
+        inset = np.where(z < r, r - np.sqrt(np.maximum(r * r - (r - z) ** 2, 0)), 0)
+        return float(((20 - 2 * inset) * (12 - 2 * inset) * 2 * w).mean()) * math.sqrt(depth)
+
+    for radius in (1, 3, 1.2, 5):
+        st = call("feature.edit", id="Fillet1", key="radius", value=radius)
+        assert states(st)["Fillet1"] == "ok"
+        assert st["volume"] == pytest.approx(left(radius), rel=1e-5)
+        faces = set(names(api, d, "face"))
+        assert {"Extrude1/start", "Extrude1/end"} <= faces
+        assert faces & walls == (walls if radius < 1.5 else set())
+        assert sum(n.startswith("Fillet1/fillet/") for n in faces) == 4
+    # 上の面が無くなる半径は、理由を付けて断る
+    st = call("feature.edit", id="Fillet1", key="radius", value=40)
+    assert states(st)["Fillet1"] == "error"
+
+
 def rolled_fillet(big, thin, r):
     """太さ `big` の円柱に直角に付いた、太さ `thin` の円柱の付け根の丸みの体積。
 

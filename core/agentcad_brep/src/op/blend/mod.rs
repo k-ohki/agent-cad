@@ -11,6 +11,7 @@
 //! | 3 | このファイル | 面の輪を差し替えて立体にする |
 //! | 4 | [`clear`] | 丸みが、ほかの縁にぶつかっていないかを確かめる |
 //! | 5 | [`apart`] | ぶつかっていれば、選んでいない穴とボスを切り離して 0〜4 を行い、ブーリアンで合わせ直す |
+//! | 6 | [`widen`] | 帯が壁を使い切るなら、先の面をどけて壁を広げてから 0〜5 を行い、先の面を戻す |
 //!
 //! ```text
 //!        面 A                     面 A
@@ -24,6 +25,7 @@ mod band;
 mod clear;
 mod corner;
 mod order;
+mod widen;
 
 use std::collections::HashMap;
 
@@ -78,10 +80,23 @@ struct Bench<'a> {
     balls: Vec<(crate::geom::Surface, bool, Vec<usize>)>,
 }
 
-/// 選んだエッジを置き換えた立体と、面ごとの元の面（帯と角は `None`）。
+/// 置き換えた立体と、面ごとの元の面（帯と角は `None`）。
+type Made = (Body, Vec<Option<FaceId>>);
+
+/// 選んだエッジを置き換える。
 ///
-/// 帯が、選んでいない穴やボスに届く形では、それを切り離して丸め、合わせ直す。
-pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Body, Vec<Option<FaceId>>)> {
+/// 帯が、選んでいない穴やボスに届く形では、それを切り離して丸め、合わせ直す。壁を使い切る形では、壁を広げて丸め、元の広さに戻す。
+pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<Made> {
+    match within(body, edges, size, kind) {
+        Err(Error::Unsupported(why)) => {
+            widen::widened(body, edges, size, kind)?.ok_or(Error::Unsupported(why))
+        }
+        made => made,
+    }
+}
+
+/// 帯が両側の壁に収まる形。
+fn within(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<Made> {
     match attached(body, edges, size, kind) {
         Err(Error::Unsupported(why)) => match detached(body, edges, size, kind) {
             Ok(Some(made)) => Ok(made),
@@ -94,12 +109,7 @@ pub fn blend(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Bo
 }
 
 /// 穴とボスを切り離して丸め、合わせ直す。切り離す所が無ければ `None`。
-fn detached(
-    whole: &Body,
-    edges: &[EdgeId],
-    size: f64,
-    kind: Kind,
-) -> Result<Option<(Body, Vec<Option<FaceId>>)>> {
+fn detached(whole: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<Option<Made>> {
     const HIT: Error = Error::Unsupported("丸みが、ほかの縁にぶつかる形");
     let is_picked = |l: &[Coedge]| l.iter().any(|c| edges.contains(&c.edge));
     let Some(parts) = apart::split(whole, is_picked)? else {
@@ -154,7 +164,7 @@ fn raised(hole: Body, lids: Vec<bool>, by: f64, whole: &Body) -> Result<Body> {
 }
 
 /// 穴もボスも付いたまま、選んだエッジを置き換える。
-fn attached(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Body, Vec<Option<FaceId>>)> {
+fn attached(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<Made> {
     if size.is_nan() || size <= TOLERANCE {
         return Err(Error::Invalid("半径・距離は 0 より大きくしてください"));
     }
@@ -180,7 +190,7 @@ fn attached(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Bod
 }
 
 /// 1 組のエッジを置き換える。
-fn replaced(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<(Body, Vec<Option<FaceId>>)> {
+fn replaced(body: &Body, edges: &[EdgeId], size: f64, kind: Kind) -> Result<Made> {
     let mut bench = Bench {
         body,
         sides: body.sides(),
@@ -209,7 +219,7 @@ impl Bench<'_> {
         }
     }
 
-    fn assemble(mut self, picked: &[EdgeId]) -> Result<(Body, Vec<Option<FaceId>>)> {
+    fn assemble(mut self, picked: &[EdgeId]) -> Result<Made> {
         let mut kept = HashMap::new();
         let mut lines: HashMap<(EdgeId, usize), EdgeId> = HashMap::new();
         let (mut fresh, first) = (Vec::new(), self.seams.len());
@@ -309,8 +319,7 @@ impl Bench<'_> {
             origins.push(None);
         }
         self.collapse(&mut origins, &mut fresh);
-        let body = self.draft.finish()?;
-        clear::check(&body, &fresh)?;
+        let body = self.draft.finish_after(|body| clear::check(body, &fresh))?;
         Ok((body, origins))
     }
 

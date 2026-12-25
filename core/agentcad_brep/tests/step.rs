@@ -142,6 +142,17 @@ fn rounded_edges_come_back_the_same() {
     assert_round_trip(&blend(&body, &edges, 0.5, Kind::Round).unwrap().0);
 }
 
+/// 丸みが薄い板の壁を使い切り、下の面で終わる形。
+#[test]
+fn rounds_that_use_their_walls_up_come_back() {
+    for outline in [rect([0.0, 0.0], [20.0, 12.0]), circle([0.0, 0.0], 8.0, TAU)] {
+        let plate = extrude(&flat(), &[solid(outline)], 8.5, 10.0).unwrap().0;
+        let out = rounded(&plate, &edges_on(&plate, is_top), 3.0);
+        assert!(out.faces().len() <= plate.faces().len(), "壁が無くなる");
+        assert_round_trip(&out);
+    }
+}
+
 /// 全部の点が条件に合う縁。
 fn edges_on(body: &Body, is_on: impl Fn(P3) -> bool) -> Vec<EdgeId> {
     let is_wanted = |&e: &EdgeId| (0..=6).all(|k| is_on(body.edge(e).point(f64::from(k) / 6.0)));
