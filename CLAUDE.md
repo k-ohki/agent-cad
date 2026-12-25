@@ -23,11 +23,15 @@
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9。D1〜D146）。作りかけは一般の縁の丸み（平面・円筒・円すい・球の壁は作れる。勾配付きのスプラインの壁が残り）だけ。
   テストは Mac で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 文書は、エラーなしで開き、開いただけで「変更あり」にならない
 - **Windows で確認済み**（Windows 11、Rust 1.100.1 の MSVC、Python 3.12、Edge。2026-12-25、利用者）:
-  - `0db7eaf` に画面の修正（`windows-ui-fixes`。main に取り込み済み）を足した版: `cargo test`（core・brep・app の 293 件）・`core/tests`（193 件）・ui_smoke
-  - `3d82fa9`: `-m slow`（23 件）・AI のテスト（偽の API。19 件）・ruff・`cargo fmt`・`pnpm release`・デスクトップ版の起動と終了・Gearbox の `g1_hero` の描画。
-    `bench_regen.py` は車の作成 0.033 秒・再生成 0.031 秒・板 0.002 秒
-- **Windows で未確認**: D142（ブーリアンの内部エラーの修正）より後の版、デスクトップ版の画面の中の操作、実際の AI の API、Gearbox 以外の作例の描画。
-  問題が出たら、`0db7eaf` と比べて切り分ける
+  - `139575f`（D145 まで）: `cargo build --release`・`clippy --all-targets`（警告なし）・`cargo test`（core・brep・app の 309 件）・`core/tests`（194 件）・`-m slow`（23 件）・
+    AI のテスト（偽の API。19 件）・ruff・`cargo fmt`・ui_smoke（全 30 シナリオ）・`pnpm release`・デスクトップ版の起動と終了。
+    `bench_regen.py` は車の作成 0.034 秒・再生成 0.033 秒・板 0.002 秒
+  - 同じ版で種を増やした検査: `blend_round`（`AGENTCAD_SEEDS=600`）は合格。`boolean`（40。丸い形・スプライン各 1,200 組）は誤り・内部エラーとも 0 で、
+    断った組（6 組と 11 組）は `e791f3c` と同じ
+  - `3d82fa9`: Gearbox の `g1_hero` の描画
+- **Windows で未確認**: D146（端のある縁の丸み）より後の版、デスクトップ版の画面の中の操作、実際の AI の API、Gearbox 以外の作例の描画。
+  問題が出たら、`139575f` と比べて切り分ける
+- ui_smoke の `ui_fillet_pick.png` で、ツリーの Extrude1 が開いていたことが 1 回ある（Windows、`139575f`。4 回やり直して再発なし。原因は未特定）
 - ui_smoke の `scenario_appearance_open` が 1 回だけ失敗した件（Windows、`3d82fa9`）は、そのころ残っていた「前の文書で画面が上書きされる」不具合（`3863185` と D143 で
   直した）が有力な原因。失敗そのものは再現していない。待ち方も、決め打ちの時間から、題名が変わるのを待つ形に替えた
 - **利用者の確認待ち**: DXF の日本語（D60）、実際の AI の API（D67）、デスクトップ版での「動かしてみる」の体感と「その他の色…」（D69・D70）、
