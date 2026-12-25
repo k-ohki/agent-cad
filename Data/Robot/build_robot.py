@@ -245,7 +245,8 @@ def foot(api):
     side = poly((g + 12, -80), (g + 58, -66), (g + 62, 34), (g + 36, 138), (g + 12, 190))
     p.extrude("x", -46, 46, "足の外装", "shell", side)
     p.fillet(22, along("x", y=(g + 20, 0)), "外装の角の丸み", "shell")
-    p.fillet(12, lambda P: bool(np.allclose(np.abs(P[:, 0]), 46) and P[:, 1].max() > g + 13), "外装の丸み", "shell")
+    rims = [flat("x", x, lambda P: P[:, 1].max() > g + 13) for x in (-46, 46)]  # 左右の面の、足裏より上の縁
+    p.fillet(12, any_of(*rims), "外装の丸み", "shell")
     drum(p, 30, 26, name="足首のモータ", ring=False)
     p.extrude("x", -20, 20, "足首の台", "dark", poly((-20, -30), (-20, 34), (g + 24, 52), (g + 24, -46)))
     p.extrude(
