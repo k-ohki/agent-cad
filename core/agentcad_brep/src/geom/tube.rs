@@ -66,6 +66,16 @@ impl Tube {
         }
     }
 
+    /// u の所の断面の円。パラメータは管のまわりの角度。
+    pub fn section(&self, u: f64) -> Curve {
+        let spot = self.chain.at_length(u * self.pace());
+        let right = self.lifted([spot.along[1], -spot.along[0]]);
+        let (sin, cos) = self.middle.sin_cos();
+        let x = along(scale(right, cos), self.frame.z, sin);
+        let y = along(scale(right, -sin), self.frame.z, cos);
+        Curve::circle(&Frame::new(self.frame.point(spot.at, 0.0), x, y), self.radius)
+    }
+
     /// 通り道の x の所の、断面の円。
     fn ring(&self, x: f64) -> Curve {
         let [a, b] = self.chain.tangent(x);
@@ -106,26 +116,22 @@ impl Tube {
     /// 同じ面の B スプライン。s は通り道に沿い、t は管のまわりの角度（`around` の始めから終わりまで）。
     pub fn grid(&self, around: [f64; 2]) -> Result<Grid> {
         let r = self.radius;
-        let corner = |[x, t]: P2, [inside, _]: P2| {
-            let (sin, cos) = (self.middle + t).sin_cos();
-            let [a, b] = self.chain.tangent(inside);
-            let (right, d) = (self.lifted([b, -a]), self.lifted(self.chain.velocity(inside)));
+        let on = |x: f64, inside: f64| {
+            let axes = |x: f64| {
+                let [a, b] = self.chain.tangent(x);
+                [scale(self.lifted([b, -a]), r), scale(self.frame.z, r)]
+            };
+            let [right, up] = axes(x);
             // 通り道が左へ曲がると、右側の点ほど長く進む
-            let bend = r * self.chain.curvature(inside);
-            let center = self.frame.point(self.chain.point(x), r * sin);
+            let ahead = self.lifted(self.chain.velocity(inside));
+            let turn = scale(ahead, r * self.chain.curvature(inside));
             [
-                along(center, right, r * cos),
-                scale(d, 1.0 + bend * cos),
-                along(scale(right, -r * sin), self.frame.z, r * cos),
-                scale(d, -bend * sin),
+                [self.frame.point(self.chain.point(x), 0.0), right, up],
+                [ahead, turn, [0.0; 3]],
             ]
         };
-        fit::grid(
-            self.chain.starts().to_vec(),
-            vec![around[0], (around[0] + around[1]) / 2.0, around[1]],
-            corner,
-            |_, p| self.height(p),
-        )
+        let around = around.map(|v| self.middle + v);
+        fit::rings(self.chain.starts(), around, on, |p| self.height(p))
     }
 }
 

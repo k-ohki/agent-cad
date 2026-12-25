@@ -30,6 +30,9 @@ pub struct Canal {
 }
 
 impl Canal {
+    /// 跡を、使う所の先へ延ばしておく長さ（半径の何倍か）。折れた角や斜めの行き止まりでは、丸みは縁の端より先で終わる。
+    pub const MARGIN: f64 = 4.0;
+
     pub fn new(track: Arc<Track>, radius: f64) -> Result<Canal> {
         let (mut bend, mut twist, mut half) = (0.0f64, 0.0f64, 0.0f64);
         // 節の間でも曲がり方は変わるので、真ん中も見る
@@ -66,7 +69,11 @@ impl Canal {
         (self.track.heights()[side].abs() - self.radius).abs() < TOLERANCE
     }
 
-    /// p の断面の円。
+    /// u の所の断面の円。パラメータは管のまわりの角度。
+    pub fn section(&self, u: f64) -> Curve {
+        self.ring(&self.track.at(u))
+    }
+
     fn ring(&self, spot: &Spot) -> Curve {
         let [x, y] = spot.axes();
         Curve::circle(&Frame::new(spot.center, x, y), self.radius)
@@ -86,26 +93,24 @@ impl Canal {
                 us
             }
         };
-        let corner = |[u, v]: P2, [inside, _]: P2| {
+        let on = |u: f64, inside: f64| {
             let center = self.track.at(u).center;
             let (spot, change, pace) = self.track.passing(inside);
-            let ([x, y], (sin, cos)) = (spot.axes(), v.sin_cos());
-            let out = add(scale(x, cos), scale(y, sin));
-            let up = add(scale(x, -sin), scale(y, cos));
-            let twist = r * change.twist(&spot);
-            let stretch = 1.0 - r * dot(change.bend, out);
-            [
-                along(center, out, r),
-                scale(along(scale(spot.ahead, stretch), up, twist), pace),
-                scale(up, r),
+            let ([x, y], twist) = (spot.axes(), change.twist(&spot));
+            // 軸は、円の平面といっしょに傾き、足についてまわる
+            let turn = |own: P3, other: P3, by: f64| {
                 scale(
-                    along(scale(spot.ahead, -r * dot(change.bend, up)), out, -twist),
-                    pace,
-                ),
+                    along(scale(spot.ahead, -dot(change.bend, own)), other, by),
+                    pace * r,
+                )
+            };
+            let own = self.track.at(u).axes().map(|a| scale(a, r));
+            [
+                [center, own[0], own[1]],
+                [scale(spot.ahead, pace), turn(x, y, twist), turn(y, x, -twist)],
             ]
         };
-        let vs = vec![around[0], (around[0] + around[1]) / 2.0, around[1]];
-        fit::grid(us, vs, corner, |_, p| self.height(p))
+        fit::rings(&us, around, on, |p| self.height(p))
     }
 }
 

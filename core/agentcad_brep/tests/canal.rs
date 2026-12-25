@@ -399,7 +399,7 @@ fn assert_same(body: &Body, canal: &Canal, is_round: impl Fn(&Surface) -> bool) 
     assert_copied(canal);
 }
 
-/// STEP に書く B スプラインの写しは、管の上にあり、同じ (u, v) で同じ所を通る。
+/// STEP に書く B スプラインの写しは、管の上にあり、同じ u の断面をまわる（重みつきの弧なので、まわる速さは v と少し違う）。
 fn assert_copied(canal: &Canal) {
     let s = Surface::from(canal.clone());
     let grid = canal.grid(0.4, [-0.8, 0.8]).unwrap();
@@ -409,7 +409,8 @@ fn assert_copied(canal: &Canal) {
         let (u, v) = (dice.roll(a, b), dice.roll(c, d));
         let p = grid.at(u, v).at;
         assert!(s.height(p).abs() < 2e-7, "{}", s.height(p));
-        assert!(distance(p, s.point([u, v])) < 1e-4);
+        let v = s.uv(p)[1];
+        assert!((c - 1e-9..=d + 1e-9).contains(&v) && distance(p, s.point([u, v])) < 1e-4);
     }
 }
 

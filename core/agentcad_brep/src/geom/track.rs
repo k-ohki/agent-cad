@@ -105,6 +105,27 @@ impl Track {
         walls: [(Surface, f64); 2],
         margin: f64,
     ) -> Result<(Track, (f64, f64))> {
+        Track::through(edge, closed, walls, margin, Track::grown)
+    }
+
+    /// 中心の見当 `guide`（0〜1）のそばを通る跡。見当は、跡から少し離れていてよい（ファイルから読んだ管など）。ほかは [`Track::beside`] と同じ。
+    pub fn near(
+        guide: impl Fn(f64) -> P3,
+        closed: bool,
+        walls: [(Surface, f64); 2],
+        margin: f64,
+    ) -> Result<(Track, (f64, f64))> {
+        Track::through(guide, closed, walls, margin, |track, p| track.onto(p))
+    }
+
+    /// 道案内 `guide` に沿う跡。`find` は、道案内の点に向かい合う跡の点。
+    fn through(
+        guide: impl Fn(f64) -> P3,
+        closed: bool,
+        walls: [(Surface, f64); 2],
+        margin: f64,
+        find: impl Fn(&mut Track, P3) -> Option<Spot>,
+    ) -> Result<(Track, (f64, f64))> {
         let heights = [walls[0].1, walls[1].1];
         let mut out = Track {
             closed,
@@ -114,22 +135,24 @@ impl Track {
             nodes: vec![],
             seams: vec![],
         };
-        let [start, end] = [0.0, 1.0].map(&edge);
+        let [start, end] = [0.0, 1.0].map(&guide);
         let own = out.seen(start, out.off(start).1);
-        out.sign = dot(own.ahead, sub(edge(1e-4), start)).signum();
-        let first = out.grown(start).ok_or(LARGE)?;
+        out.sign = dot(own.ahead, sub(guide(1e-4), start)).signum();
+        let first = find(&mut out, start).ok_or(LARGE)?;
         let last = if closed {
             first
         } else {
-            out.grown(end).ok_or(LARGE)?
+            find(&mut out, end).ok_or(LARGE)?
         };
         out.nodes.push(out.node(&first)?);
-        let along_edge = |k: u32| edge(f64::from(k) / 32.0);
-        let length = (0..32).map(|k| distance(along_edge(k), along_edge(k + 1))).sum();
+        let along_guide = |k: u32| guide(f64::from(k) / 32.0);
+        let length = (0..32)
+            .map(|k| distance(along_guide(k), along_guide(k + 1)))
+            .sum();
         out.walk(&last, length)?;
         // 半径が大きいと、跡がつなぎ替わって、縁とは別の物のまわりを回ることがある
         for share in [0.25, 0.5, 0.75] {
-            let c = out.grown(edge(share)).ok_or(LARGE)?.center;
+            let c = find(&mut out, guide(share)).ok_or(LARGE)?.center;
             if distance(out.nearest(c).center, c) > TOLERANCE {
                 return Err(LARGE);
             }

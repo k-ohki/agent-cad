@@ -10,15 +10,17 @@
 //! ```
 //!
 //! 1. 面・エッジ・頂点を集める（[`Raw`]）
-//! 2. 両側が同じ曲面のエッジを消し、面をまとめる
-//! 3. 通り抜けるだけになった頂点を消し、エッジをつなぐ（[`Strand`]）
-//! 4. 頂点とエッジを、曲面に乗せ直す（[`super::mend`]）
+//! 2. 丸みの面を、触れている壁から引き直す（[`super::roll`]）
+//! 3. 両側が同じ曲面のエッジを消し、面をまとめる
+//! 4. 通り抜けるだけになった頂点を消し、エッジをつなぐ（[`Strand`]）
+//! 5. 頂点とエッジを、曲面に乗せ直す（[`super::mend`]）
 
 use std::collections::HashMap;
 
-use super::forms::Forms;
+use super::forms::{Aligned, Forms, Shape};
 use super::mend::{self, Guide};
 use super::p21::Record;
+use super::roll::Ball;
 use crate::error::{Error, Result};
 use crate::geom::meet::{same, Near};
 use crate::geom::{Curve, Surface};
@@ -37,9 +39,11 @@ const SAME: f64 = 1e-5;
 /// 輪がエッジを使う 1 回分: (エッジ, 正の向きか)。
 type Use = (usize, bool);
 
-struct RawFace {
+/// `S` は曲面。集め終わるまでは [`Shape`]、丸みを引き直したあとは [`Surface`]。
+struct RawFace<S> {
     entity: u64,
-    surface: Surface,
+    surface: S,
+    /// 立体の外が、曲面の法線と逆か（引き直す前は、ファイルの曲面の法線と逆か）
     flipped: bool,
     loops: Vec<Vec<Use>>,
 }
@@ -50,11 +54,10 @@ struct RawEdge {
 }
 
 /// ファイルに書いてあるとおりの立体。
-#[derive(Default)]
-struct Raw {
+struct Raw<S> {
     points: Vec<P3>,
     edges: Vec<RawEdge>,
-    faces: Vec<RawFace>,
+    faces: Vec<RawFace<S>>,
 }
 
 /// 1 本につながるエッジの列。
@@ -68,7 +71,7 @@ fn odd(what: &str) -> Error {
 
 /// `MANIFOLD_SOLID_BREP` か `BREP_WITH_VOIDS`。
 pub fn solid(forms: &Forms, id: u64) -> Result<Solid> {
-    let raw = Raw::of(forms, id)?;
+    let raw = Raw::of(forms, id)?.rolled()?;
     let mut bounds = Bounds::EMPTY;
     let paths = raw.edges.iter().flat_map(|e| e.guide.path());
     paths
@@ -90,17 +93,21 @@ pub fn solid(forms: &Forms, id: u64) -> Result<Solid> {
 /// 読んでいる途中の、番号の対応。
 struct Reading<'a> {
     forms: &'a Forms<'a>,
-    raw: Raw,
+    raw: Raw<Shape>,
     points: HashMap<u64, usize>,
     /// エッジの番号 → エッジと、同じ向きか。`None` は長さの無いエッジ
     edges: HashMap<u64, Option<Use>>,
 }
 
-impl Raw {
-    fn of(forms: &Forms, id: u64) -> Result<Raw> {
+impl Raw<Shape> {
+    fn of(forms: &Forms, id: u64) -> Result<Raw<Shape>> {
         let mut at = Reading {
             forms,
-            raw: Raw::default(),
+            raw: Raw {
+                points: vec![],
+                edges: vec![],
+                faces: vec![],
+            },
             points: HashMap::new(),
             edges: HashMap::new(),
         };
@@ -113,6 +120,60 @@ impl Raw {
         }
         at.raw.pair_up();
         Ok(at.raw)
+    }
+
+    /// 丸みの面を、触れている壁から引き直す。丸みに乗る丸みもあるので、壁の分かったものから順に決める。壁の見つからないものは、
+    /// 書いてあるとおりの B スプラインにする。
+    fn rolled(self) -> Result<Raw<Surface>> {
+        let sides = self.sides()?;
+        let mut known: Vec<Option<Aligned>> = Vec::with_capacity(self.faces.len());
+        let mut balls: Vec<(usize, Ball)> = Vec::new();
+        let mut frames = Vec::with_capacity(self.faces.len());
+        for (i, f) in self.faces.into_iter().enumerate() {
+            known.push(match f.surface {
+                Shape::Known(own) => Some(own),
+                Shape::Rolled(ball) => {
+                    balls.push((i, ball));
+                    None
+                }
+            });
+            frames.push((f.entity, f.flipped, f.loops));
+        }
+        let settled = |i: usize, ball: &Ball, known: &[Option<Aligned>]| {
+            let uses = || frames[i].2.iter().flatten();
+            let beside = uses().filter_map(|&(edge, forward)| {
+                let (wall, _) = known[sides[edge][usize::from(forward)]].as_ref()?;
+                Some((wall, self.edges[edge].guide.path()))
+            });
+            let rim: Vec<P3> = uses().flat_map(|u| self.edges[u.0].guide.path()).collect();
+            ball.between(&beside.collect::<Vec<_>>(), &rim)
+        };
+        loop {
+            let before = balls.len();
+            balls.retain(|(i, ball)| {
+                known[*i] = settled(*i, ball, &known);
+                known[*i].is_none()
+            });
+            if balls.len() == before {
+                break;
+            }
+        }
+        for (i, ball) in balls {
+            known[i] = Some(ball.plain()?);
+        }
+        let faces = frames.into_iter().zip(known.into_iter().flatten());
+        Ok(Raw {
+            points: self.points,
+            edges: self.edges,
+            faces: faces
+                .map(|((entity, flipped, loops), (surface, aligned))| RawFace {
+                    entity,
+                    surface,
+                    flipped: flipped == aligned,
+                    loops,
+                })
+                .collect(),
+        })
     }
 }
 
@@ -149,8 +210,8 @@ impl Reading<'_> {
             .flatten()
             .flat_map(|u: &Use| self.raw.edges[u.0].guide.path())
             .collect();
-        let (surface, aligned) = self.forms.surface(r.id(2)?, &rim)?;
-        let flipped = (r.flag(3) == aligned) == flip;
+        let surface = self.forms.surface(r.id(2)?, &rim)?;
+        let flipped = r.flag(3) == flip;
         self.raw.faces.push(RawFace {
             entity: id,
             surface,
@@ -250,7 +311,7 @@ fn root(group: &mut [usize], mut i: usize) -> usize {
     i
 }
 
-impl Raw {
+impl<S> Raw<S> {
     /// 面ごとに別のエッジを書くソフトがある。1 回しか使われていないエッジを、同じ線どうしでまとめる。
     ///
     /// 2 回使われているエッジには触らない。立体が線で自分に触れている所では、同じ線の上に別のエッジが 2 本あって正しい。
@@ -320,7 +381,9 @@ impl Raw {
         }
         Ok(sides)
     }
+}
 
+impl Raw<Surface> {
     fn solved(self, near: Near) -> Result<Solid> {
         let sides = self.sides()?;
         // 両側が同じ曲面のエッジを消し、面をまとめる
@@ -353,6 +416,7 @@ impl Raw {
                 other == [p, q] || other == [q, p]
             },
             &between,
+            near,
         );
 
         // 残った頂点と、そこに集まる曲面
@@ -472,6 +536,7 @@ impl Raw {
         gone: &[bool],
         beside: impl Fn(usize, usize) -> bool,
         between: &impl Fn(usize) -> [&'a Surface; 2],
+        near: Near,
     ) -> Vec<Strand> {
         let mut around: Vec<Vec<Use>> = vec![vec![]; self.points.len()];
         for (i, e) in self.edges.iter().enumerate().filter(|e| !gone[e.0]) {
@@ -489,7 +554,11 @@ impl Raw {
             let goes_on = other.0 != edge
                 && beside(edge, other.0)
                 && is_smooth()
-                && (g.curve.same(&h.curve) || mend::is_crossing(between(edge), &[g, h]));
+                && (g.curve.same(&h.curve) || {
+                    let (walls, both) = (between(edge), [g, h]);
+                    // 丸みと壁のように接している所でも、式で求まる 1 本の線の上なら、続いている
+                    mend::is_crossing(walls, &both) || mend::is_one_line(walls, &both, near)
+                });
             goes_on.then_some(other)
         };
         let mut taken = gone.to_vec();

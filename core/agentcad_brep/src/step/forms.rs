@@ -6,11 +6,12 @@
 //! エッジの曲線は、直線・楕円のほかはみな空間の B スプラインとして読む。これは道案内で、本当の線は後で両側の曲面から
 //! 解き直す（[`super::mend`]）。
 
-use std::f64::consts::{FRAC_1_SQRT_2, TAU};
+use std::f64::consts::TAU;
 
 use super::p21::{File, Record, Value};
+use super::roll::Ball;
 use crate::error::{Error, Result};
-use crate::geom::bspline::{Grid, Knots, Strip};
+use crate::geom::bspline::{arc, Grid, Knots, Strip};
 use crate::geom::{
     fit, nurbs, Chain, Cone, Curve, Cylinder, Extruded, Free, Nurbs, Plane, Revolved, Sphere, Surface, Torus,
     Tube,
@@ -29,6 +30,23 @@ pub struct Units {
 
 /// 曲面と、その法線がファイルの曲面の法線と同じ向きか。
 pub type Aligned = (Surface, bool);
+
+/// 読んだ曲面。
+pub enum Shape {
+    Known(Aligned),
+    /// 玉の転がった跡。正確な形は、玉の触れている壁が分かってから決まる
+    Rolled(Ball),
+}
+
+impl Shape {
+    /// 壁を見ずに決める曲面。
+    pub fn plain(self) -> Result<Aligned> {
+        match self {
+            Shape::Known(known) => Ok(known),
+            Shape::Rolled(ball) => ball.plain(),
+        }
+    }
+}
 
 pub struct Forms<'a> {
     pub file: &'a File,
@@ -238,8 +256,8 @@ impl Forms<'_> {
         Ok(Grid { knots, points })
     }
 
-    /// 曲面。`rim` は、面の縁の点（果ての無い曲面を B スプラインに直すとき、どこまで要るか）。
-    pub fn surface(&self, id: u64, rim: &[P3]) -> Result<Aligned> {
+    /// 面の曲面。`rim` は、面の縁の点（果ての無い曲面を B スプラインに直すとき、どこまで要るか）。
+    pub fn surface(&self, id: u64, rim: &[P3]) -> Result<Shape> {
         let r = self.file.record(id)?;
         let size = |i: usize| r.number(i).map(|v| v * self.units.length);
         let made = match r.kind.as_str() {
@@ -262,34 +280,35 @@ impl Forms<'_> {
             .into(),
             "SURFACE_OF_LINEAR_EXTRUSION" => {
                 let along = self.direction(self.file.record(r.id(2)?)?.id(1)?)?;
-                return extruded(&self.profile(r.id(1)?)?, along, rim);
+                return extruded(&self.profile(r.id(1)?)?, along, rim).map(Shape::Known);
             }
             "SURFACE_OF_REVOLUTION" => {
                 let axis = self.file.record(r.id(2)?)?;
                 let z = self.maybe(axis, 2)?.unwrap_or([0.0, 0.0, 1.0]);
-                return revolved(&self.profile(r.id(1)?)?, self.point(axis.id(1)?)?, z);
+                return revolved(&self.profile(r.id(1)?)?, self.point(axis.id(1)?)?, z).map(Shape::Known);
             }
             "OFFSET_SURFACE" => {
-                let (basis, aligned) = self.surface(r.id(1)?, rim)?;
+                let (basis, aligned) = self.surface(r.id(1)?, rim)?.plain()?;
                 let by = if aligned { size(2)? } else { -size(2)? };
                 let moved = basis.shifted(by)?;
-                return Ok((
-                    moved.ok_or(Error::Unsupported("つぶれたオフセットの面"))?,
-                    aligned,
-                ));
+                let moved = moved.ok_or(Error::Unsupported("つぶれたオフセットの面"))?;
+                return Ok(Shape::Known((moved, aligned)));
             }
             _ => {
                 let grid = self.grid(id)?;
                 if let Some(plane) = nurbs::flat(&grid) {
-                    return Ok((plane.into(), true));
+                    return Ok(Shape::Known((plane.into(), true)));
                 }
                 if let Some(found) = recognized(&grid, rim) {
-                    return Ok(found);
+                    return Ok(Shape::Known(found));
                 }
-                Nurbs::new(grid)?.into()
+                match Ball::of(&grid) {
+                    Some(ball) => return Ok(Shape::Rolled(ball)),
+                    None => Nurbs::new(grid)?.into(),
+                }
             }
         };
-        Ok((made, true))
+        Ok(Shape::Known((made, true)))
     }
 
     fn profile(&self, id: u64) -> Result<Profile> {
@@ -416,34 +435,18 @@ fn strip_of(curve: &Curve) -> Result<Strip> {
     match curve {
         Curve::Free(s) => Ok(s.strip().clone()),
         Curve::Ellipse { center, x, y } => {
-            let points = ring().map(|[c, s, w]| {
+            let (ring, knots) = arc([0.0, TAU]);
+            let points = ring.into_iter().map(|[c, s, w]| {
                 let p = along(along(scale(*center, w), *x, c), *y, s);
                 [p[0], p[1], p[2], w]
             });
             Ok(Strip {
-                knots: ring_knots()?,
-                points: points.to_vec(),
+                knots,
+                points: points.collect(),
             })
         }
         _ => Err(Error::Unsupported("この曲線を掃いた面")),
     }
-}
-
-/// 単位円の、2 次の B スプラインの制御点（重みを掛けた cos・sin と、重み）。
-fn ring() -> [P3; 9] {
-    std::array::from_fn(|i| {
-        let (s, c) = (TAU * i as f64 / 8.0).sin_cos();
-        // 角の点は、円の外の正方形の角。重み √½ を掛けると、ちょうど cos・sin になる
-        [c, s, if i % 2 == 0 { 1.0 } else { FRAC_1_SQRT_2 }]
-    })
-}
-
-fn ring_knots() -> Result<Knots> {
-    Knots::new(
-        2,
-        vec![0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0],
-        9,
-    )
 }
 
 /// 曲線の上に細かく取った点と、そこでの進む向き。
@@ -468,7 +471,7 @@ fn agrees(made: Surface, p: P3, n: P3) -> Aligned {
 const LOOKS: [f64; 5] = [0.03, 0.27, 0.5, 0.71, 0.96];
 
 /// 面の k の向きの、端から x だけ進んだ所。
-fn part_way(grid: &Grid, k: usize, x: f64) -> f64 {
+pub fn part_way(grid: &Grid, k: usize, x: f64) -> f64 {
     let (from, to) = grid.knots[k].ends();
     from + (to - from) * x
 }
@@ -815,9 +818,10 @@ fn revolved(profile: &Profile, origin: P3, z: P3) -> Result<Aligned> {
                         });
                         own.collect::<Vec<_>>()
                     };
-                    let points = ring().into_iter().flat_map(turn).collect();
+                    let (ring, around) = arc([0.0, TAU]);
+                    let points = ring.into_iter().flat_map(turn).collect();
                     let grid = Grid {
-                        knots: [ring_knots()?, strip.knots.clone()],
+                        knots: [around, strip.knots.clone()],
                         points,
                     };
                     Nurbs::new(grid)?.into()
@@ -834,21 +838,25 @@ mod tests {
 
     /// (輪を z のまわりに回した面。`profile` は半径と高さと重み) トーラスも円筒も、B スプラインで書くソフトがある。
     fn turned(profile: &[P3], knots: Knots) -> Grid {
-        let points = ring().into_iter().flat_map(|[c, s, w]| {
+        let (ring, around) = arc([0.0, TAU]);
+        let points = ring.into_iter().flat_map(|[c, s, w]| {
             profile
                 .iter()
                 .map(move |&[r, h, v]| [r * c * v, r * s * v, h * w * v, w * v])
         });
         Grid {
             points: points.collect(),
-            knots: [ring_knots().unwrap(), knots],
+            knots: [around, knots],
         }
     }
 
     #[test]
     fn known_surfaces_are_recognized_in_splines() {
-        let tube = ring().map(|[c, s, w]| [7.123456 + 2.0 * c / w, 1.0 + 2.0 * s / w, w]);
-        let torus = turned(&tube, ring_knots().unwrap());
+        let (ring, around) = arc([0.0, TAU]);
+        let tube = ring
+            .iter()
+            .map(|[c, s, w]| [7.123456 + 2.0 * c / w, 1.0 + 2.0 * s / w, *w]);
+        let torus = turned(&tube.collect::<Vec<_>>(), around);
         let straight = || Knots::new(1, vec![0.0, 0.0, 1.0, 1.0], 2).unwrap();
         let wall = turned(&[[3.0, 0.0, 1.0], [3.0, 5.0, 1.0]], straight());
         for (grid, name) in [(&torus, "torus 7.1235 x 2"), (&wall, "cylinder r=3")] {

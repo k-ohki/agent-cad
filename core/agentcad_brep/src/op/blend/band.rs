@@ -236,16 +236,13 @@ fn steady(edge: &Edge, walls: &[Wall; 2], section: &Section, size: f64, kind: Ki
     Ok((0..=6).all(is_on).then_some(strip))
 }
 
-/// 帯を、エッジの端の先へ延ばしておく長さ（半径の何倍か）。折れた角や斜めの行き止まりでは、帯は端より先で終わる。
-const MARGIN: f64 = 4.0;
-
 /// 断面の形がエッジに沿って変わる丸み。`offset` は面の外へ測った、円の中心の高さ。
 fn changing(edge: &Edge, walls: &[Wall; 2], offset: f64) -> Result<Strip> {
     let size = offset.abs();
     // 曲面の法線の側から測った高さ
     let beside = walls.map(|w| (w.surface.clone(), if w.flipped { -offset } else { offset }));
     let is_ring = edge.ends[0] == edge.ends[1];
-    let (track, range) = Track::beside(|s| edge.point(s), is_ring, beside, MARGIN * size)?;
+    let (track, range) = Track::beside(|s| edge.point(s), is_ring, beside, Canal::MARGIN * size)?;
     let canal = Canal::new(Arc::new(track), size)?;
     let contacts = [0, 1].map(|side| Curve::Rail(Box::new(Rail::contact(canal.track(), side))));
     Ok((canal.into(), contacts, [range; 2]))

@@ -2,6 +2,8 @@
 //!
 //! 重みつき（円弧も正確に書ける）を特別扱いしないように、点は (w·x, w·y, w·z, w) の 4 つ組で持つ。重みの無い形は w = 1。
 
+use std::f64::consts::FRAC_PI_2;
+
 use crate::error::{Error, Result};
 use crate::math::*;
 
@@ -207,6 +209,25 @@ pub struct Grid {
 /// 角での、曲面の値と微分: [値, s, t, st]。
 pub type Corner = [P3; 4];
 
+/// 円: 中心と、そこから円周への直角な 2 本の軸。
+pub type Ring = [P3; 3];
+
+/// 単位円の弧の、重みつき 2 次式。写しではなく、ちょうど円になる。節は角度。
+///
+/// 点は (w·cos, w·sin, w)。90° より広い弧は、いくつかに分ける。
+pub fn arc([from, to]: P2) -> (Vec<P3>, Knots) {
+    let parts = ((to - from) / FRAC_PI_2 - 1e-9).ceil().max(1.0) as usize;
+    let half = (to - from) / (2 * parts) as f64;
+    let points = (0..=2 * parts).map(|i| {
+        let (sin, cos) = (from + half * i as f64).sin_cos();
+        // 角の点は円の外にある。重みは cos(半分の角度) なので、掛けると、ちょうど円の上の値になる
+        [cos, sin, if i % 2 == 0 { 1.0 } else { half.cos() }]
+    });
+    let inner = (1..parts).flat_map(|k| [from + 2.0 * half * k as f64; 2]);
+    let at = [from; 3].into_iter().chain(inner).chain([to; 3]).collect();
+    (points.collect(), Knots { degree: 2, at })
+}
+
 impl Grid {
     pub fn is_weighted(&self) -> bool {
         is_weighted(&self.points)
@@ -336,6 +357,26 @@ impl Grid {
         out
     }
 
+    /// 円を動かした面の、角度 `around` の間。s は動く向き、t は円のまわりの角度。
+    ///
+    /// `rings` は、動く円の 3 次ベジェの列（3n+1 個）で、`starts` はそれぞれの始まり（最後に終わり）。円の式は中心と軸について 1 次なので、
+    /// 重みつきの弧の点に中心と軸の制御点を入れれば、どの断面もちょうどその円になる。
+    pub fn of_rings(rings: &[Ring], starts: &[f64], around: P2) -> Grid {
+        let (ring, across) = arc(around);
+        let point = |[center, x, y]: Ring, [cos, sin, w]: P3| {
+            let [a, b, c] = along(along(scale(center, w), x, cos), y, sin);
+            [a, b, c, w]
+        };
+        let points = rings
+            .iter()
+            .flat_map(|&r| ring.iter().map(move |&on| point(r, on)));
+        let (points, at) = slimmed(points.collect(), ring.len(), starts);
+        Grid {
+            knots: [Knots { degree: 3, at }, across],
+            points,
+        }
+    }
+
     /// 網の目ごとの双 3 次式をつないだもの。`corner(i, j, [a, b])` は、目 (i, j) の角 (a, b)（0 か 1）での値を、
     /// その目の側から見て答える。
     pub fn patched(ss: &[f64], ts: &[f64], corner: impl Fn(usize, usize, [usize; 2]) -> Corner) -> Grid {
@@ -414,6 +455,8 @@ fn slimmed(points: Vec<P4>, width: usize, starts: &[f64]) -> (Vec<P4>, Vec<f64>)
 
 #[cfg(test)]
 mod tests {
+    use std::f64::consts::TAU;
+
     use super::*;
 
     /// 四半円を、重みつき 2 次式 1 つで。
@@ -474,6 +517,25 @@ mod tests {
                 pairs
                     .into_iter()
                     .for_each(|(a, b)| assert!(distance(a, b) < 1e-7, "{a:?} {b:?}"));
+            }
+        }
+    }
+
+    #[test]
+    fn arcs_of_any_width_are_true_circles() {
+        for around in [[0.2, 0.5], [-1.4, 1.5], [0.0, TAU], [1.0, 6.0]] {
+            let (points, knots) = arc(around);
+            let count = points.len();
+            let strip = Strip {
+                knots: Knots::new(2, knots.at, count).unwrap(),
+                points: points.into_iter().map(|[x, y, w]| [x, y, 0.0, w]).collect(),
+            };
+            for stop in strip.knots.stops() {
+                assert!(distance(strip.at(stop)[0], [stop.cos(), stop.sin(), 0.0]) < 1e-14);
+            }
+            for k in 0..=20 {
+                let t = around[0] + (around[1] - around[0]) * f64::from(k) / 20.0;
+                assert!((norm(strip.at(t)[0]) - 1.0).abs() < 1e-14);
             }
         }
     }

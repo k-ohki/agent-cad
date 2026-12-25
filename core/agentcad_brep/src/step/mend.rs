@@ -190,6 +190,24 @@ pub fn is_crossing([a, b]: [&Surface; 2], guides: &[Guide]) -> bool {
         .all(|p| norm(cross(a.normal(p), b.normal(p))) > 1e-3)
 }
 
+/// 2 つの曲面の交わりが式で求まり、`guides` が全部その 1 本の線の上にあるか。
+pub fn is_one_line([a, b]: [&Surface; 2], guides: &[Guide], near: Near) -> bool {
+    let Ok(Some(Meet::Along(curves))) = known(a, b, near) else {
+        return false;
+    };
+    let points: Vec<P3> = guides.iter().flat_map(Guide::path).collect();
+    let is_on = |c: &Curve| {
+        let off = |&p: &P3| distance(c.point(c.parameter(p)), p);
+        points.iter().all(|p| off(p) < slack(near))
+    };
+    curves.iter().any(is_on)
+}
+
+/// ファイルの線と、求め直した線の離れの上限。小さな立体では、別の線と取り違えないように狭める。
+fn slack(near: Near) -> f64 {
+    COARSE.min(0.05 * near.reach)
+}
+
 /// 2 つの曲面の間のエッジの曲線と範囲。`ends` は、もう乗せ直した両端。
 pub fn edge(
     surfaces: [&Surface; 2],
@@ -222,7 +240,7 @@ pub fn edge(
     }
     // 式で求まる組
     let path = path();
-    let slack = COARSE.min(0.05 * near.reach);
+    let slack = slack(near);
     if let Ok(Some(Meet::Along(curves))) = known(surfaces[0], surfaces[1], near) {
         let away = |c: &Curve| {
             path.iter()

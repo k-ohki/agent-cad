@@ -7,11 +7,12 @@ mod common;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use agentcad_brep::error::Error;
-use agentcad_brep::geom::section::{Region, Segment};
+use agentcad_brep::geom::section::{Loop, Region, Segment};
 use agentcad_brep::geom::Surface;
+use agentcad_brep::math::*;
 use agentcad_brep::op::blend::{blend, Kind};
 use agentcad_brep::op::boolean::{boolean, Operation};
-use agentcad_brep::op::extrude::extrude;
+use agentcad_brep::op::extrude::{extrude, extrude_tapered};
 use agentcad_brep::op::loft::loft;
 use agentcad_brep::op::revolve::revolve;
 use agentcad_brep::query::mass::volume;
@@ -139,6 +140,99 @@ fn rounded_edges_come_back_the_same() {
     };
     let edges: Vec<EdgeId> = (0..body.edges().len() as u32).filter(top).map(EdgeId).collect();
     assert_round_trip(&blend(&body, &edges, 0.5, Kind::Round).unwrap().0);
+}
+
+/// 全部の点が条件に合う縁。
+fn edges_on(body: &Body, is_on: impl Fn(P3) -> bool) -> Vec<EdgeId> {
+    let is_wanted = |&e: &EdgeId| (0..=6).all(|k| is_on(body.edge(e).point(f64::from(k) / 6.0)));
+    (0..body.edges().len() as u32)
+        .map(EdgeId)
+        .filter(is_wanted)
+        .collect()
+}
+
+fn rounded(body: &Body, edges: &[EdgeId], r: f64) -> Body {
+    blend(body, edges, r, Kind::Round).unwrap().0
+}
+
+/// 断面が縁に沿って変わる丸みは、B スプラインの面として書く。読むときは、転がった玉だと見分けて、触れている壁から引き直す
+/// （D148）。面とエッジの数も体積も丸みの種類も、もとのとおりになる。
+fn assert_rounds_return(body: &Body) -> Body {
+    let canals = |b: &Body| {
+        b.faces()
+            .iter()
+            .filter(|f| matches!(f.surface, Surface::Canal(_)))
+            .count()
+    };
+    let again = assert_round_trip(body);
+    let tubes = body
+        .faces()
+        .iter()
+        .filter(|f| matches!(f.surface, Surface::Tube(_)));
+    // まっすぐな壁の口の管（`Tube`）も、変わる断面の管として戻る
+    assert_eq!(canals(&again), canals(body) + tubes.count(), "{again}");
+    assert_ne!(canals(&again), 0);
+    again
+}
+
+fn is_top(p: P3) -> bool {
+    (p[2] - 10.0).abs() < 1e-6
+}
+
+fn wavy() -> Loop {
+    blob([0.0; 2], &[6.0, 7.0, 6.5, 7.5, 6.5])
+}
+
+#[test]
+fn rounds_between_crossing_cylinders_come_back() {
+    // 丸棒の横に付けた丸棒の付け根と、横にあけた穴の口
+    let post = extrude(&flat(), &[solid(circle([0.0; 2], 6.0, TAU))], -10.0, 10.0)
+        .unwrap()
+        .0;
+    let across = Frame::new([0.0; 3], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]);
+    let rod = extrude(&across, &[solid(circle([1.0, 0.0], 2.0, TAU))], 0.0, 14.0)
+        .unwrap()
+        .0;
+    let is_foot = |[x, y, z]: P3| ((y - 1.0).hypot(z) - 2.0).abs() < 1e-6 && (x.hypot(y) - 6.0).abs() < 1e-6;
+    for operation in [Operation::Union, Operation::Cut] {
+        let body = boolean(operation, &[&post, &rod]).unwrap().0;
+        assert_rounds_return(&rounded(&body, &edges_on(&body, is_foot), 0.7));
+    }
+}
+
+#[test]
+fn a_round_of_a_straight_spline_mouth_comes_back() {
+    let straight = extrude(&flat(), &[solid(wavy())], 0.0, 10.0).unwrap().0;
+    assert_rounds_return(&rounded(&straight, &edges_on(&straight, is_top), 0.7));
+}
+
+/// 勾配付きの柱の口。溝で切って、端のある丸みにもする。
+#[test]
+fn rounds_of_a_drafted_mouth_come_back() {
+    let drafted = extrude_tapered(&flat(), &[solid(wavy())], 10.0, 0.1).unwrap().0;
+    let mouth = rounded(&drafted, &edges_on(&drafted, is_top), 0.7);
+    let again = assert_rounds_return(&mouth);
+    let groove = extrude(&flat(), &[solid(rect([-1.0, -9.0], [2.0, 9.0]))], 3.0, 30.0)
+        .unwrap()
+        .0;
+    let cut = |body: &Body| boolean(Operation::Cut, &[body, &groove]).unwrap().0;
+    let notched = cut(&mouth);
+    assert_rounds_return(&notched);
+    // 読んだ形も、同じように切れる
+    let (own, expected) = (volume(&cut(&again)), volume(&notched));
+    assert!((own - expected).abs() < 1e-7 * expected, "{own} != {expected}");
+}
+
+/// 四角から円へのロフトの、端で行き止まりになる 1 本。
+#[test]
+fn a_round_with_ends_on_a_loft_comes_back() {
+    let above = Frame::new([0.0, 0.0, 10.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+    let sections = [
+        (flat(), rect([-5.0; 2], [10.0; 2])),
+        (above, circle([0.0; 2], 4.0, TAU)),
+    ];
+    let duct = loft(&sections, false).unwrap().0;
+    assert_rounds_return(&rounded(&duct, &edges_on(&duct, is_top)[..1], 0.6));
 }
 
 /// 直径 2・高さ 3 の円筒を、縦の線で切り分けて書いたもの。`angles` は縦の線の位置。1 本なら継ぎ目になる。

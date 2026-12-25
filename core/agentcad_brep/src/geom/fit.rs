@@ -1,9 +1,9 @@
 //! 式の違う形を、B スプラインで写し取る（STEP で渡すとき）。写しと元の離れは [`SLACK`] まで。
 //!
 //! どちらも、区切りでの位置と微分をそのまま写した 3 次式を並べる。離れが大きい区間だけを半分に割るので、もともと 3 次式の形は、
-//! 割らずにそのまま写る。
+//! 割らずにそのまま写る。円を動かした面だけは、円の向きを写さず、重みつきの式でちょうど書く（[`rings`]）。
 
-use super::bspline::{Corner, Grid, Strip};
+use super::bspline::{Corner, Grid, Ring, Strip};
 use super::Curve;
 use crate::error::{Error, Result};
 use crate::math::*;
@@ -92,6 +92,60 @@ pub fn trace(stops: &[f64], on: impl Fn(f64) -> (P3, P3)) -> Result<Strip> {
         }
     }
     Ok(Strip::of_cubics(&points, &starts))
+}
+
+/// 円を動かした面の、角度 `around` の間。`on(at, inside)` は、`at` での円と、その変わり方（`inside` の側から見る）。`off` は、写しの点の、
+/// 本当の曲面からの離れ。
+///
+/// 写すのは円の動き方だけで、円はちょうど円のまま残る（[`Grid::of_rings`]）。
+pub fn rings(
+    stops: &[f64],
+    around: P2,
+    on: impl Fn(f64, f64) -> [Ring; 2],
+    off: impl Fn(P3) -> f64,
+) -> Result<Grid> {
+    const DEPTH: u32 = 14;
+    /// 離れを見る、円のまわりの所（`around` の始めから終わりまでを 0〜1 として）
+    const LOOKS: [f64; 5] = [0.0, 0.25, 0.5, 0.75, 1.0];
+    let spokes = LOOKS.map(|v| (around[0] + (around[1] - around[0]) * v).sin_cos());
+    // 端と、そこから内側へ 3 分の 1 進んだ所の、円の制御点
+    let node = |at: f64, other: f64| -> [Ring; 2] {
+        let third = (other - at) / 3.0;
+        let [ring, _] = on(at, at);
+        let [near, far] = asides(at, other).map(|inside| on(at, inside)[1]);
+        let control = |k: usize| along(ring[k], sub(scale(near[k], 2.0), far[k]), third);
+        [ring, std::array::from_fn(control)]
+    };
+    let (mut out, mut starts) = (vec![on(stops[0], stops[0])[0]], vec![stops[0]]);
+    for w in stops.windows(2) {
+        let mut left = vec![(w[0], w[1], 0)];
+        while let Some((a, b, depth)) = left.pop() {
+            let ([p, c], [q, d]) = (node(a, b), node(b, a));
+            let is_off = |s: f64| {
+                let r = 1.0 - s;
+                let shares = [r * r * r, 3.0 * r * r * s, 3.0 * r * s * s, s * s * s];
+                let mixed = |k: usize| {
+                    let each = [p, c, d, q].into_iter().zip(shares);
+                    each.fold([0.0; 3], |sum, (ring, w)| along(sum, ring[k], w))
+                };
+                let [center, x, y] = [0, 1, 2].map(mixed);
+                spokes
+                    .into_iter()
+                    .any(|(sin, cos)| off(along(along(center, x, cos), y, sin)).abs() > SLACK)
+            };
+            if [0.25, 0.5, 0.75].into_iter().any(is_off) {
+                if depth == DEPTH {
+                    return Err(Error::Unsupported("B スプラインに直せないほど鋭く曲がる面"));
+                }
+                let middle = (a + b) / 2.0;
+                left.extend([(middle, b, depth + 1), (a, middle, depth + 1)]);
+                continue;
+            }
+            out.extend([c, d, q]);
+            starts.push(b);
+        }
+    }
+    Ok(Grid::of_rings(&out, &starts, around))
 }
 
 /// 曲面。`corner(at, inside)` は、(s, t) = `at` での値と微分を、`inside` の側から見て答える。`off` は、(s, t) の写しの点の、本当の曲面からの離れ。
