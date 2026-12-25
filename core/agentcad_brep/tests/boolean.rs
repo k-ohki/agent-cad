@@ -135,6 +135,25 @@ fn a_jaw_leaves_a_thin_strip_of_the_rod() {
     assert_sound(&body, 80.0 * PI + 600.0 - inside);
 }
 
+/// 幅が許容誤差の数十倍しか無い面。丸棒から、軸に沿った細い板を切り出す。
+#[test]
+fn a_sliver_of_a_rod() {
+    let (radius, length) = (5.0, 10.0);
+    let rod = rod([0.0; 3], [0.0, 0.0, 1.0], radius, length);
+    for width in [1e-3, 1e-4, 3e-5, 1e-5] {
+        let plate = block([1.0, 0.0, -6.0], [width, 8.0, 12.0]);
+        let (body, _) = both(Common, &rod, &plate).unwrap();
+        // 板の幅の中では、丸棒の高さはほとんど一定
+        let expected = width * length * (radius * radius - (1.0 + width / 2.0_f64).powi(2)).sqrt();
+        let made = volume(&body);
+        assert!(
+            (made - expected).abs() < 1e-4 * expected,
+            "{width}: {made} != {expected}"
+        );
+        assert_eq!(counts(&body), [8, 12, 6, 1]);
+    }
+}
+
 /// 円すいの頂点のまわりだけを、軸を通る 2 枚の平面で 4 分の 1 に切る。面のどこも、頂点のすぐそばにある。
 #[test]
 fn a_quarter_of_a_tiny_tip() {

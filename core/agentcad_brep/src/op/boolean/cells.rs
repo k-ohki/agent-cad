@@ -40,6 +40,11 @@ pub fn cut(board: &Board) -> Result<Vec<Cell>> {
     Ok(out)
 }
 
+/// 縁の角を、これより近くでかすめる眺めは信じない（`TOLERANCE` の倍数）。
+const MARGIN: f64 = 20.0;
+/// 細いセルを見直すときの [`MARGIN`]。点も線も `TOLERANCE` までずれるので、2 つ分より小さくはできない。
+const CLOSE: f64 = 3.0;
+
 /// 見つけた中で、縁からいちばん離れた中の点 (幅, 点)
 type Widest = Option<(f64, P3)>;
 
@@ -79,6 +84,7 @@ fn arrange(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<(Vec
         loops: &shape,
         heights,
         poles,
+        margin: MARGIN,
     };
     // 最後の 1 つは、下の極。縁が通らない極は 1 つのセルにしか入らないので、極が見える輪はどれも同じ組になる
     let pole = loops.len();
@@ -132,6 +138,7 @@ fn arrange(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<(Vec
     if surface.lap().is_some() {
         link_around(&view, &mut groups, &mut inside);
     }
+    look_closer(view, &mut groups, &mut inside);
     // 組ごとにまとめる。中の点は、いちばん広い所のもの
     let mut cells: Vec<(usize, Vec<usize>, Widest)> = Vec::new();
     for (i, found) in inside.into_iter().enumerate() {
@@ -146,15 +153,54 @@ fn arrange(lines: &Lines, surface: &Surface, halves: &[Half]) -> Result<Vec<(Vec
         }
     }
     let finish = |(_, own, best): (usize, Vec<usize>, Widest)| {
-        // 上の極のまわりのように、下に何も無いセルは、上を見る
-        let up = || own.iter().find_map(|&i| view.above(i));
-        let (_, inside) = best
-            .or_else(up)
-            .ok_or(Error::Unsupported("細すぎて内側が見つからない面"))?;
+        let (_, inside) = best.ok_or(Error::Unsupported("細すぎて内側が見つからない面"))?;
         let halves = own.iter().flat_map(|&i| loops[i].iter().copied()).collect();
         Ok((halves, inside))
     };
     cells.into_iter().map(finish).collect()
+}
+
+/// 中の点がまだ無い組を、見直す。
+fn look_closer(mut view: View, groups: &mut Groups, inside: &mut [Widest]) {
+    let n = view.loops.len();
+    let is_found = |groups: &Groups, inside: &[Widest], i: usize| {
+        (0..n).any(|j| groups.0[j] == groups.0[i] && inside[j].is_some())
+    };
+    // 上の極のまわりのように、下に何も無いセルは、上を見る
+    for i in 0..n {
+        if !is_found(groups, inside, i) {
+            inside[i] = view.above(i);
+        }
+    }
+    // 幅が `MARGIN` の数倍も無いセルでは、どこから見ても縁の角をかすめる。角のほうへ寄って、細かく探す
+    view.margin = CLOSE;
+    for i in 0..n {
+        if is_found(groups, inside, i) {
+            continue;
+        }
+        const PIECES: u32 = 32;
+        for (span, k) in view.loops[i]
+            .iter()
+            .flat_map(|s| (0..PIECES).map(move |k| (s, k)))
+        {
+            let s = (f64::from(k) + 0.5) / f64::from(PIECES);
+            let from = span.point(s);
+            let right = heading_right(view.surface, span, s, from);
+            if right.abs() < 1e-3 {
+                continue;
+            }
+            let Some(seen) = view.look(from, right > 0.0, Some(span)) else {
+                continue;
+            };
+            // 下に何も無ければ、下の極（番号は `arrange` と同じ、輪の次）
+            if let Some(j) = seen.what.or((right < 0.0).then_some(n)) {
+                groups.join(i, j);
+            }
+            if inside[i].is_none_or(|(best, _)| seen.gap > best) {
+                inside[i] = Some((seen.gap, seen.middle));
+            }
+        }
+    }
 }
 
 /// 輪の上の、低いほうから順に並べたいくつかの点。
@@ -241,6 +287,8 @@ struct View<'a> {
     heights: Vec<Vec<Vec<f64>>>,
     /// 極の点
     poles: Vec<P3>,
+    /// [`MARGIN`] か [`CLOSE`]
+    margin: f64,
 }
 
 /// 縁の上の点 p で、どれだけ右（u の増える向き）へ進んでいるか（−1〜1）。
@@ -282,7 +330,7 @@ impl View<'_> {
                 // ほかの縁がすぐそばにある（接する角の近く）と、どちらが先か決まらない
                 let is_own = own.is_some_and(|o| std::ptr::eq(o.curve, span.curve));
                 let close = |h: &Hit| {
-                    let (d, near) = (away(h.v), 20.0 * slack);
+                    let (d, near) = (away(h.v), self.margin * slack);
                     d.abs() < near || surface.lap().is_some_and(|lap| lap - d < near)
                 };
                 if own.is_some() && !is_own && hits[first..].iter().any(close) {
@@ -315,7 +363,7 @@ impl View<'_> {
         // 縁の端や折り返しをかすめるときは、どの縁に当たったか決まらない。縁に沿って下りていることもある
         let grazes = |e: P3| {
             let d = away(surface.uv(e)[1]);
-            dot(sub(e, p), right).abs() < 20.0 * TOLERANCE
+            dot(sub(e, p), right).abs() < self.margin * TOLERANCE
                 && dot(surface.rightward(e), right) > 0.0
                 && d > slack
                 && d < reach + slack
