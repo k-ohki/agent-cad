@@ -10,6 +10,7 @@
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -2382,9 +2383,25 @@ def scenario_save_open(pg, api, shot):
     pg.click("#btn-new-menu")
     pg.click("#btn-newdoc")
     time.sleep(0.3)
+    # 前の文書の返事が、切り替えたあとに届いても、描かない（描くと、見えている文書と操作の宛先が食い違う）
+    late, before = [], pg.evaluate("() => window.__agentcad.app.doc")
+
+    def hold(route):
+        asked = route.request.post_data_json
+        is_late = asked["method"] == "doc.state" and asked["params"].get("doc") == before
+        late.append(route) if is_late else route.continue_()
+
+    pg.route("**/rpc", hold)
+    with pg.expect_request(lambda q: q.url.endswith("/rpc") and q.post_data_json["method"] == "doc.state"):
+        pg.keyboard.press("Control+b")
     pg.keyboard.press("Control+o")
     answer(os.path.join(tmp, "asm.usda"))
-    pg.wait_for_function("(doc) => window.__agentcad.app.doc === doc", arg=a, timeout=10000)
+    pg.wait_for_function("(doc) => window.__agentcad.app.state.doc === doc", arg=a, timeout=10000)
+    with pg.expect_response(lambda q: q.request.post_data_json["params"].get("doc") == before):
+        late.pop().continue_()
+    pg.evaluate("() => new Promise((done) => setTimeout(done, 0))")  # 届いた返事の続きを終わらせる
+    pg.unroute("**/rpc")
+    assert pg.evaluate("() => window.__agentcad.app.state.doc") == a
     assert pg.inner_text("#doc-title") == "asm"
     shot("ui_opened")
 
@@ -2510,18 +2527,16 @@ def scenario_appearance_open(pg, api, shot):
     try:
         pg.keyboard.press("Control+o")
         answer(path)
-        pg.locator(".prog").wait_for(timeout=3000)
-        time.sleep(0.3)
-        assert "（1 / 2）" in pg.inner_text(".prog") and "colored を開いています" in pg.inner_text(".prog"), (
-            pg.inner_text(".prog")
-        )
+        # ダイアログは中身より先に出る。中身は、次の進み具合の返事で入る
+        pg.locator(".prog", has_text="（1 / 2）").wait_for(timeout=5000)
+        assert "colored を開いています" in pg.inner_text(".prog"), pg.inner_text(".prog")
         shot("ui_progress")
         held.pop().continue_()
         pg.locator(".prog").wait_for(state="detached", timeout=5000)
     finally:
         pg.unroute("**/rpc")
-    time.sleep(0.4)
-    assert pg.inner_text("#doc-title").startswith("colored")
+    # ダイアログが消えてから、文書が切り替わる
+    pg.locator("#doc-title", has_text=re.compile("^colored")).wait_for(timeout=5000)
     # フィーチャーの右クリック → 外観 → 赤 → その面が赤に
     pg.click("#tree li.item[data-id=Extrude2]", button="right")
     time.sleep(0.1)
@@ -2529,7 +2544,7 @@ def scenario_appearance_open(pg, api, shot):
     time.sleep(0.1)
     assert pg.locator("#ctx-menu .pal-sw").count() == 16
     pg.click("#ctx-menu .pal-sw[title='#b33a3a']")
-    time.sleep(0.5)
+    pg.wait_for_function("() => window.__agentcad.app.mesh.faceColors?.includes('#b33a3a')", timeout=5000)
     m = pg.evaluate("() => { const m = window.__agentcad.app.mesh; return { n: m.faceNames, c: m.faceColors }; }")
     col = dict(zip(m["n"], m["c"]))
     assert (
@@ -2542,7 +2557,7 @@ def scenario_appearance_open(pg, api, shot):
     pg.click("#ctx-menu button:has-text('パートの色')")
     time.sleep(0.1)
     pg.click("#ctx-menu .pal-sw[title='#3f7fbf']")
-    time.sleep(0.5)
+    pg.wait_for_function("() => window.__agentcad.app.mesh.partColor === '#3f7fbf'", timeout=5000)
     st = api.call("doc.state", {"doc": pg.evaluate("() => window.__agentcad.app.doc"), "mesh": False})
     assert st["appearance"]["part"] == "#3f7fbf" and st["appearance"]["features"] == {"Extrude2": "#b33a3a"}, st[
         "appearance"

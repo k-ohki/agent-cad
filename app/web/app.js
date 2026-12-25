@@ -194,6 +194,7 @@ function showPick(i, sticky) {
 }
 
 function render(st) {
+  if (st.doc !== app.doc) return;      // この窓が描くのは app.doc だけ。待つ間に文書を切り替えたら、前の文書の返事は捨てる
   const switching = app.state?.doc !== st.doc;
   if (switching) { app.selPlane = null; app.pending = null; app.pickFor = null; }
   if (switching || st.sketch) { app.command = app.pickFor = null; hideDims(); }

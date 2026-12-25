@@ -45,7 +45,9 @@ export function toast(msg, error = false) {
 export async function act(method, params) {
   try {
     const st = await rpc(method, params);
-    if (st && st.kind) ui.render(st);
+    if (!st || !st.kind) return st;
+    if (st.doc !== app.doc) return null;                               // 待つ間に文書を切り替えた。続きの操作もしない
+    ui.render(st);
     return st;
   } catch (e) { toast(e.message, true); return null; }
 }
