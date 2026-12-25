@@ -18,7 +18,8 @@ use super::beside::beside;
 use super::bspline::{Grid, Jet};
 use super::curve::on_curve;
 use super::fit::finely;
-use super::{Crossings, Curve, Form, Free, Plane, Surface};
+use super::foot::Foot;
+use super::{span_of, Crossings, Curve, Form, Free, Plane, Surface};
 use crate::error::{Error, Result};
 use crate::math::*;
 
@@ -181,6 +182,11 @@ impl Nurbs {
                     let inside =
                         s > s0 - 0.01 * ds && s < s1 + 0.01 * ds && t > t0 - 0.01 * dt && t < t1 + 0.01 * dt;
                     let p = inner.jet(s, t).at;
+                    // ねじれた面のまっすぐな縁では、目の真ん中からでも、線の上の点に着いてしまう
+                    let is_along = dot(self.normal(p), direction).abs() < 1e-9;
+                    if inside && is_along && self.runs_along(origin, direction, [s, t], [ds, dt]) {
+                        return None;
+                    }
                     if inside && !out.iter().any(|&q| distance(self.on(q), p) < TOLERANCE) {
                         out.push([s, t]);
                     }
@@ -312,14 +318,27 @@ impl Inner {
         let over = [s - inner[0], if self.closed { 0.0 } else { t - inner[1] }];
         if over != [0.0; 2] {
             let [ds, dt] = j.slopes;
-            let twist = j.bends[2];
+            let [ss, tt, twist] = j.bends;
             j.at = along(
                 along(along(j.at, ds, over[0]), dt, over[1]),
                 twist,
                 over[0] * over[1],
             );
             j.slopes = [along(ds, twist, over[1]), along(dt, twist, over[0])];
-            j.bends = [[0.0; 3], [0.0; 3], twist];
+            // 延ばした向きにはまっすぐで、もう片方の向きの曲がり方は、延ばすにつれて同じ調子で変わる
+            let curl = |k: usize| {
+                const STEP: f64 = 1e-4;
+                let lo = (inner[k] - STEP).max(0.0);
+                let mut ends = [inner, inner];
+                (ends[0][k], ends[1][k]) = (lo, (inner[k] + STEP).min(1.0));
+                let [a, b] = ends.map(|[s, t]| self.grid.at(s, t).bends[2]);
+                scale(sub(b, a), 1.0 / (ends[1][k] - lo))
+            };
+            let bend = |k: usize, own: P3| match (over[k], over[1 - k]) {
+                (0.0, far) => along(own, curl(k), far),
+                _ => [0.0; 3],
+            };
+            j.bends = [bend(0, ss), bend(1, tt), twist];
         }
         j
     }
@@ -445,6 +464,18 @@ impl Inner {
         Spot { s, t, jet }
     }
 
+    /// 点から面へ下ろした足。
+    fn foot(&self, p: P3) -> Foot {
+        let spot = self.nearest(p);
+        let [ds, dt] = spot.jet.slopes;
+        if norm(cross(ds, dt)) < 1e-9 * norm(ds) * self.length {
+            // 1 点につぶれた縁の上では、少し中へ入った所の向き
+            let [s, t] = [spot.s, spot.t].map(|v| v.clamp(1e-4, 1.0 - 1e-4));
+            return Foot::seen(p, [spot.s, spot.t], spot.jet.at, self.jet(s, t));
+        }
+        Foot::below(p, [spot.s, spot.t], |[s, t]| self.jet(s, t))
+    }
+
     /// t の k 番目の区間の中で、p にいちばん近い所。
     fn closest(&self, p: P3, h: f64, mut s: f64, k: usize, w: f64) -> Spot {
         let (mut lo, mut hi) = (self.ts[k], self.ts[k + 1]);
@@ -514,31 +545,24 @@ impl Form for Nurbs {
         self.near(p).1
     }
 
-    /// 高さは、切り口の平面の中で測った離れを、面の傾きで直したもの（ロフトの面と同じ）。
     fn near(&self, p: P3) -> (f64, P3) {
-        let spot = self.0.nearest(p);
-        let [ds, dt] = spot.jet.slopes;
-        let mut n = cross(ds, dt);
-        if norm(n) < 1e-9 * norm(ds) * self.0.length {
-            // 1 点につぶれた縁の上では、少し中へ入った所の向き
-            let j = self
-                .0
-                .jet(spot.s.clamp(1e-4, 1.0 - 1e-4), spot.t.clamp(1e-4, 1.0 - 1e-4));
-            n = cross(j.slopes[0], j.slopes[1]);
-        }
-        let n = scale(n, 1.0 / norm(n).max(1e-300));
-        (dot(sub(p, spot.jet.at), n), n)
+        let foot = self.0.foot(p);
+        (foot.height, foot.normal)
+    }
+
+    fn swinging(&self, p: P3, d: P3) -> P3 {
+        self.0.foot(p).swinging(d)
     }
 
     fn piece(&self, p: P3) -> usize {
-        let spot = self.0.nearest(p);
-        let [s, t] = &self.0.grid.knots;
-        let t_at = if self.0.closed {
-            spot.t.rem_euclid(1.0)
-        } else {
-            spot.t
+        let foot = self.0.foot(p);
+        let [s, t] = [0, 1].map(|k| self.0.grid.knots[k].stops());
+        let [ds, dt] = foot.jet.slopes.map(|d| TOLERANCE / norm(d).max(TOLERANCE));
+        let t_at = match self.0.closed {
+            true => foot.at[1].rem_euclid(1.0),
+            false => foot.at[1],
         };
-        s.span(spot.s) * t.at.len() + t.span(t_at)
+        span_of(&s, foot.at[0], ds) * (t.len() + 1) + span_of(&t, t_at, dt)
     }
 
     fn overrun(&self, p: P3) -> f64 {

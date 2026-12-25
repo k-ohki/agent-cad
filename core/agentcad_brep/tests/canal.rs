@@ -12,12 +12,13 @@ use agentcad_brep::error::Error;
 use agentcad_brep::geom::meet::{meet, Meet, Near};
 use agentcad_brep::geom::section::{Loop, Segment};
 use agentcad_brep::geom::{
-    Canal, Chain, Cone, Crossings, Curve, Cylinder, Extruded, Plane, Rail, Sphere, Surface, Torus, Traced,
-    Track,
+    Canal, Chain, Cone, Crossings, Curve, Cylinder, Extruded, Form, Nurbs, Plane, Rail, Sphere, Surface,
+    Torus, Track,
 };
 use agentcad_brep::math::*;
 use agentcad_brep::op::blend::{blend, Kind};
 use agentcad_brep::op::extrude::extrude;
+use agentcad_brep::op::loft::loft;
 use agentcad_brep::query::mass::volume;
 use agentcad_brep::topo::{Body, Coedge, Draft, Edge, EdgeId, FaceId};
 use common::*;
@@ -44,7 +45,11 @@ fn tracks(walls: &[Surface; 2], by: f64) -> Vec<Arc<Track>> {
     let Meet::Along(curves) = meet(&a, &b, NEAR).unwrap() else {
         panic!("同じ面")
     };
-    let track = |c| Arc::new(Track::new(c, walls.clone().map(|w| (w, by))).unwrap());
+    let track = |c: Curve| {
+        let guide = |s: f64| c.point(TAU * s);
+        let walls = walls.clone().map(|w| (w, by));
+        Arc::new(Track::beside(guide, c.is_periodic(), walls, 0.0).unwrap().0)
+    };
     curves.into_iter().map(track).collect()
 }
 
@@ -149,6 +154,52 @@ fn derivatives_agree_with_differences() {
     }
 }
 
+/// 切り口に直角でない、(s, t) の式で書かれた面: 傾いたスプラインの壁・ふくらんだロフト・円弧から四角へのロフトと、その B スプラインの写し。
+fn woven() -> Vec<Surface> {
+    let seat = |z: f64| Frame::new([0.0, 0.0, z], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+    let ring = |r: f64| vec![Segment::Spline(wavy().mapped(|p| p.map(|v| v * r)))];
+    let bulging = [(0.0, 1.0), (3.0, 1.4), (6.0, 1.2), (9.0, 0.6)].map(|(z, r)| (seat(z), ring(r)));
+    let (disk, slab) = (circle([0.0; 2], 6.0, TAU), rect([-5.0, -5.0], [10.0, 10.0]));
+    let mixed = [(seat(0.0), slab), (seat(4.0), disk.clone()), (seat(9.0), disk)];
+    let mut out: Vec<Surface> = vec![];
+    for sections in [bulging.to_vec(), mixed.to_vec()] {
+        let body = loft(&sections, false).unwrap().0;
+        out.push(body.faces()[0].surface.clone());
+    }
+    let upright = Extruded {
+        frame: seat(0.0),
+        chain: wavy(),
+    };
+    out.push(upright.tilted(&seat(0.0), -0.1, (0.0, 9.0)).unwrap());
+    let copy = |s: &Surface| match s {
+        Surface::Lofted(l) => Surface::from(Nurbs::new(l.grid(0.0).unwrap()).unwrap()),
+        _ => panic!("ロフトの面"),
+    };
+    let copies: Vec<Surface> = out.iter().map(copy).collect();
+    out.extend(copies);
+    out
+}
+
+/// 面から離れた点の高さは、面までの本当の距離。法線は、足での法線。
+#[test]
+fn heights_are_true_distances() {
+    let mut dice = Dice::of(3);
+    for s in woven() {
+        let mut most = [0.0f64; 2];
+        for _ in 0..200 {
+            let on = match &s {
+                Surface::Nurbs(n) => n.on([dice.roll(0.0, 1.0), dice.roll(0.0, 1.0)]),
+                Surface::Lofted(l) => l.on(dice.roll(0.0, 1.0), dice.roll(0.0, 9.0)),
+                _ => panic!("(s, t) の面"),
+            };
+            let (n, far) = (s.normal(on), dice.roll(-0.4, 0.4));
+            let (h, m) = s.near(along(on, n, far));
+            most = [most[0].max((h - far).abs()), most[1].max(distance(m, n))];
+        }
+        assert!(most[0] < 1e-10 && most[1] < 1e-8, "{}: {most:?}", s.describe());
+    }
+}
+
 /// 法線の変わり方の式は、差分と合う（壁から離れた所でも）。
 #[test]
 fn normals_swing_as_the_formulas_say() {
@@ -177,9 +228,14 @@ fn normals_swing_as_the_formulas_say() {
         }),
         changing().swap_remove(0).1.into(),
     ];
-    for s in surfaces {
+    let boxes = |s: &Surface| match s {
+        Surface::Lofted(l) => [l.ends(), [-3.0, 3.0]],
+        _ => [[-3.0, 3.0], [0.3, 1.2]],
+    };
+    for s in surfaces.into_iter().chain(woven()) {
+        let [us, vs] = boxes(&s);
         for _ in 0..40 {
-            let on = s.point([dice.roll(-3.0, 3.0), dice.roll(0.3, 1.2)]);
+            let on = s.point([dice.roll(us[0], us[1]), dice.roll(vs[0], vs[1])]);
             let p = along(on, s.normal(on), dice.roll(-0.5, 0.5));
             let d = [0; 3].map(|_| dice.roll(-1.0, 1.0));
             let apart = |k: f64| sub(s.normal(along(p, d, k * H)), s.normal(along(p, d, -k * H)));
@@ -413,13 +469,9 @@ fn a_canal_along_a_line_is_a_cylinder() {
         _ => None,
     });
     let walls = [(top(), -r), side.unwrap()];
-    let shifted = walls.clone().map(|(w, h)| w.shifted(h).unwrap().unwrap());
     let middle = along(at, ahead, dot(sub([0.0, 4.0, 4.0], at), ahead));
-    let path: Vec<P3> = (-4..=4)
-        .map(|k| along(middle, ahead, f64::from(k) * 3.0))
-        .collect();
-    let line = Traced::through(&shifted, &path, [path[0], path[8]], false, 1e-6).unwrap();
-    let track = Arc::new(Track::new(Curve::Traced(Box::new(line)), walls).unwrap());
+    let guide = |s: f64| along(middle, ahead, 24.0 * s - 12.0);
+    let track = Arc::new(Track::beside(guide, false, walls, 0.0).unwrap().0);
     let canal = Canal::new(track, r).unwrap();
     assert_same(&body, &canal, |s| matches!(s, Surface::Cylinder(_)));
 }

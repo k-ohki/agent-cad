@@ -13,6 +13,7 @@
 
 use super::bspline::{Grid, Jet};
 use super::fit;
+use super::foot::turning;
 use crate::error::{Error, Result};
 use crate::math::*;
 
@@ -98,19 +99,14 @@ struct Spot {
 
 impl Spot {
     fn of(jet: &Jet, by: f64) -> Spot {
-        let ([ds, dt], [ss, tt, st]) = (jet.slopes, jet.bends);
+        let [ds, dt] = jet.slopes;
         let n = cross(ds, dt);
-        let size = norm(n).max(1e-300);
-        let normal = scale(n, 1.0 / size);
-        // 長さをそろえた法線の変わり方は、法線に直角な分だけ
-        let turning = |d: P3| scale(along(d, normal, -dot(d, normal)), by / size);
+        let normal = scale(n, 1.0 / norm(n).max(1e-300));
+        let turns = turning(jet);
         Spot {
             at: along(jet.at, normal, by),
             normal,
-            slopes: [
-                add(ds, turning(add(cross(ss, dt), cross(ds, st)))),
-                add(dt, turning(add(cross(st, dt), cross(ds, tt)))),
-            ],
+            slopes: [along(ds, turns[0], by), along(dt, turns[1], by)],
         }
     }
 }

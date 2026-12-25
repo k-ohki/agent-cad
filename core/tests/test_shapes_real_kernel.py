@@ -149,6 +149,41 @@ def test_drafted_extrusions(part):
     assert st["volume"] > 4000 - math.pi * 90
 
 
+def crescent(slant, r):
+    """水平に中へ延びる辺と、壁に沿って `slant` だけ外へ倒れた辺と、両方に触れる半径 r の円とにはさまれた所の (面積, 角からの横のモーメント)。"""
+    half = (math.pi / 2 + slant) / 2
+    reach, far, fan = r / math.tan(half), r / math.sin(half), math.pi / 2 - half
+    center = far * (math.sin(slant) - 1) / (2 * math.cos(half))
+    # 角・触れる点・中心の三角形 2 つから、中心の側の扇形を引く
+    area = r * reach - r * r * fan
+    moment = r * reach * (reach * (math.sin(slant) - 1) + 2 * center) / 6
+    return area, moment - r * r * fan * center * (1 - 2 * r * math.sin(fan) / (3 * fan * far))
+
+
+def test_rounding_the_mouths_of_a_drafted_post(part):
+    """勾配付きの楕円の柱の口。壁の傾きが一定なので、丸みの断面はどこでも同じで、減る体積は口の縁の長さから出る。"""
+    a, b, tall, lean = 8, 5, 10, math.radians(5)
+    s = sketch(part, "Front", ("ellipse", [[0, 0], [a, 0], [0, b]]))
+    plain = ok(part("feature.add", type="extrude", sketch=s, distance=tall, draft=5))["volume"]
+    turns = [2 * math.pi * k / 1000 for k in range(1000)]
+    around = sum(math.hypot(a * math.sin(t), b * math.cos(t)) for t in turns) * 2 * math.pi / 1000
+    top, bottom = (next(n for n in names(part.api, part.doc, "edge") if k in n) for k in ("/end", "/start"))
+
+    def removed(is_top, r):
+        area, moment = crescent(lean if is_top else -lean, r)
+        return area * (around - is_top * 2 * math.pi * tall * math.tan(lean)) + 2 * math.pi * moment
+
+    st = ok(part("feature.add", type="fillet", edges=[top], radius=0.8))
+    assert plain - st["volume"] == pytest.approx(removed(True, 0.8), rel=1e-4)
+    ok(part("feature.set", id="Fillet1", key="edges", value=[top, bottom]))
+    st = ok(part("feature.edit", id="Fillet1", key="radius", value=0.5))
+    assert plain - st["volume"] == pytest.approx(removed(True, 0.5) + removed(False, 0.5), rel=1e-4)
+    assert sum(n.startswith("Fillet1/fillet/") for n in part.faces()) == 2
+    # 半径が、口の曲がり（長いほうの端で b²/a − 縮んだ分）より大きければ断って、元の形を残す
+    st = part("feature.edit", id="Fillet1", key="radius", value=2.9)
+    assert states(st)["Fillet1"] == "error" and st["volume"] == pytest.approx(plain)
+
+
 def test_draft_on_chosen_faces(part):
     box(part, 20, 20, 10)
     s = next(e for e in part("feature.dims", id="Sketch1")["sketches"][0]["entities"] if e["type"] == "line")

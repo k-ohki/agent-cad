@@ -16,6 +16,10 @@ fn slope([_, b, c, d]: Cubic, s: f64) -> f64 {
     b + s * (2.0 * c + s * 3.0 * d)
 }
 
+fn bend([_, _, c, d]: Cubic, s: f64) -> f64 {
+    2.0 * c + s * 6.0 * d
+}
+
 /// 節で分けた区間ごとに、割合と高さを、区間の中の位置 s（0〜1）の 3 次式で持つ。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Across {
@@ -31,14 +35,26 @@ pub struct Across {
 pub struct Level {
     pub span: usize,
     pub s: f64,
-    /// s が 1 増えたときの、高さの増え方
+    /// s が 1 増えたときの、高さの増え方と、その変わり方
     pub rise: f64,
+    pub bend: f64,
     /// 端の先へ出た長さ（中では 0）
     pub over: f64,
 }
 
-/// ある高さでの、断面ごとの割合と、その高さについての微分。
-pub type Shares = Vec<(f64, f64)>;
+/// ある高さでの、断面ごとの割合と、その高さについての 1 階・2 階の微分。
+pub type Shares = Vec<(f64, f64, f64)>;
+
+impl Level {
+    /// s についての 1 階・2 階の微分を、高さについての微分に直したもの。端の先は、まっすぐ続く。
+    pub fn by_height(&self, slope: f64, bend: f64) -> (f64, f64) {
+        let pace = slope / self.rise;
+        match self.over == 0.0 {
+            true => (pace, (bend - pace * self.bend) / (self.rise * self.rise)),
+            false => (pace, 0.0),
+        }
+    }
+}
 
 impl Across {
     /// `heights` は断面の高さ（増える順）、`steps` は隣の断面までの道のり。
@@ -142,6 +158,7 @@ impl Across {
                 span,
                 s,
                 rise,
+                bend: bend(height, s),
                 over: 0.0,
             },
         )
@@ -150,8 +167,8 @@ impl Across {
     /// 端の先は、端での変わり方のまま続くものとする。
     pub fn shares(&self, level: &Level) -> Shares {
         let share = |&w: &Cubic| {
-            let pace = slope(w, level.s) / level.rise;
-            (value(w, level.s) + pace * level.over, pace)
+            let (pace, bend) = level.by_height(slope(w, level.s), bend(w, level.s));
+            (value(w, level.s) + pace * level.over, pace, bend)
         };
         self.weights[level.span].iter().map(share).collect()
     }
@@ -190,6 +207,7 @@ impl Across {
             span: i,
             s,
             rise: slope(height, s),
+            bend: bend(height, s),
             over: z - inner,
         }
     }
@@ -283,7 +301,7 @@ mod tests {
                 .collect();
             let across = Across::new(&heights, &steps);
             for (i, &z) in heights.iter().enumerate() {
-                for (j, (w, _)) in across.at(z).into_iter().enumerate() {
+                for (j, (w, ..)) in across.at(z).into_iter().enumerate() {
                     assert!((w - f64::from(u8::from(i == j))).abs() < 1e-9, "{n} {i} {j} {w}");
                 }
             }

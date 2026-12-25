@@ -16,6 +16,7 @@ mod curve;
 mod cylinder;
 mod extruded;
 pub mod fit;
+mod foot;
 mod free;
 mod iso;
 mod lofted;
@@ -104,7 +105,8 @@ pub trait Form {
         scale(sub(scale(apart(1.0), 8.0), apart(2.0)), speed / (12.0 * STEP))
     }
 
-    /// 点のある区画の番号。区画の境目では、曲がり方が急に変わる（スプラインの、ベジェのつなぎ目）。
+    /// 点のある区画の番号。区画の境目では、曲がり方が急に変わる（スプラインの、ベジェのつなぎ目。終わりの先のまっすぐ延ばした所も
+    /// 別の区画で、`TOLERANCE` より先へ出たら数える。終わりにちょうど乗る縁で、丸めの分だけ行き来しないように）。
     fn piece(&self, _: P3) -> usize {
         0
     }
@@ -213,6 +215,15 @@ pub trait Form {
 
     /// 種類と寸法（人が読む用）。
     fn describe(&self) -> String;
+}
+
+/// 区切り `at`（増える順）で分けた区画の番号。`slack` より外へ出た先も、1 つの区画と数える。
+fn span_of(at: &[f64], v: f64, slack: f64) -> usize {
+    match at {
+        [first, .., _] if v < first - slack => 0,
+        [_, .., last] if v > last + slack => at.len(),
+        _ => at.partition_point(|&a| a <= v).clamp(1, at.len().max(2) - 1),
+    }
 }
 
 /// 向き `v` の点が `d` の速さで動くときの、単位ベクトル v/|v| の変わり方。

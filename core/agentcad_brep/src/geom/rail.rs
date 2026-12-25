@@ -1,7 +1,7 @@
 //! 管に沿った線: 中心の跡から決まった長さだけ離れて、跡についていく線。
 //!
 //! 使うのは、丸みが壁に触れる線（跡から壁へ下ろした足）。そこでは管と壁が接しているので、2 つの曲面の交線
-//! （[`super::Traced`]）としては解けない。跡のほうは接しない面どうしの交線なので、足として求めれば正確なまま持てる。
+//! （[`super::Traced`]）としては解けない。跡のほうは 2 つの壁からの高さではっきり決まるので、足として求めれば正確なまま持てる。
 //! 管のまわりの角度が一定の線は、管に張る網（[`Form::net`]）に使う。
 
 use std::sync::Arc;
@@ -54,8 +54,7 @@ impl Rail {
 
     /// 位置と速さ。
     pub fn passing(&self, t: f64) -> (P3, P3) {
-        let (spot, speed) = self.track.passing(t);
-        let change = self.track.change(&spot);
+        let (spot, change, speed) = self.track.passing(t);
         // 中心からの向きと、跡に沿って 1 進むごとのその変わり方
         let (out, turn, far) = match &self.aim {
             &Aim::Foot(k) => (spot.feet[k], change.feet[k], self.track.heights()[k].abs()),
@@ -72,11 +71,11 @@ impl Rail {
     }
 
     pub fn parameter(&self, p: P3) -> f64 {
-        let center = match &self.aim {
-            &Aim::Foot(k) => self.above(k, p),
-            Aim::Angle { .. } => self.track.nearest(p).center,
+        let spot = match &self.aim {
+            &Aim::Foot(k) => self.track.spot(self.above(k, p)),
+            Aim::Angle { .. } => self.track.nearest(p),
         };
-        self.track.parameter(center)
+        self.track.parameter(&spot)
     }
 
     /// 壁の上の点から、跡の高さまで立てた点。

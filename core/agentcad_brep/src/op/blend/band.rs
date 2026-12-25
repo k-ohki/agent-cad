@@ -8,14 +8,13 @@
 //! | 断面 | 帯の曲面 |
 //! |---|---|
 //! | 変わらない（[`steady`]） | 式のある曲面。直線のエッジなら円筒、円ならトーラス、平面のスプラインなら `Tube` |
-//! | 変わる（[`changing`]） | 中心の跡に沿う管 `Canal`。跡は、両側の面を半径だけずらした面どうしの交線 |
+//! | 変わる（[`changing`]） | 中心の跡に沿う管 `Canal`。跡は、両側の面から半径だけ離れた点の列 |
 
 use super::Kind;
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
 use crate::error::{Error, Result};
-use crate::geom::meet::{meet, Meet, Near};
 use crate::geom::{
     Canal, Chain, Cone, Curve, Cylinder, Lofted, Plane, Rail, Sphere, Spline, Surface, Torus, Track, Tube,
 };
@@ -90,7 +89,7 @@ impl Band {
         };
         let (surface, contacts, ranges) = match (fixed, kind) {
             (Some(strip), _) => strip,
-            (None, Kind::Round) => changing(edge, &walls, offset, p)?,
+            (None, Kind::Round) => changing(edge, &walls, offset)?,
             (None, Kind::Chamfer) => {
                 return Err(Error::Unsupported("断面の形が途中で変わるエッジの面取り"));
             }
@@ -237,106 +236,19 @@ fn steady(edge: &Edge, walls: &[Wall; 2], section: &Section, size: f64, kind: Ki
     Ok((0..=6).all(is_on).then_some(strip))
 }
 
-/// 断面の形がエッジに沿って変わる丸み。`offset` は面の外へ測った、円の中心の高さ。`p` は、エッジの真ん中の点。
-///
-/// 円の中心は、両側の面をずらした面どうしの交線を通る。エッジの点に向かい合うのは、その線の上でいちばん近い点とする。エッジに直角な
-/// 断面で決めると、面が傾いて跡が小さいとき、断面が跡に当たらないことがある。
-fn changing(edge: &Edge, walls: &[Wall; 2], offset: f64, p: P3) -> Result<Strip> {
-    const LARGE: Error = Error::Unsupported("半径が、面の曲がり方より大きい形");
-    let size = offset.abs();
-    // 曲面の法線の側から測った高さ
-    let ways = walls.map(|w| if w.flipped { -offset } else { offset });
-    let mut bounds = Bounds::EMPTY;
-    (0..=32).for_each(|k| bounds.include(edge.point(f64::from(k) / 32.0)));
-    let near = Near {
-        center: scale(add(bounds.lo, bounds.hi), 0.5),
-        reach: distance(bounds.lo, bounds.hi) / 2.0 + 2.0 * MARGIN * size,
-    };
-    let shifted = |k: usize| walls[k].surface.shifted(ways[k])?.ok_or(LARGE);
-    let Meet::Along(curves) = meet(&shifted(0)?, &shifted(1)?, near)? else {
-        return Err(LARGE);
-    };
-    let found = curves
-        .into_iter()
-        .filter_map(|c| nearest(&c, p).map(|(t, far)| (c, t, far)));
-    let own = found.min_by(|a, b| a.2.total_cmp(&b.2));
-    let (path, middle, _) = own.filter(|own| own.2 < 100.0 * size).ok_or(LARGE)?;
-    // 跡のパラメータが、エッジの進む向きに増えるなら 1、減るなら −1
-    let halfway = (edge.range.0 + edge.range.1) / 2.0;
-    let ahead = scale(edge.curve.velocity(halfway), edge.range.1 - edge.range.0);
-    let sign = dot(path.velocity(middle), ahead).signum();
-    let beside = [0, 1].map(|k| (walls[k].surface.clone(), ways[k]));
-    let (track, range) = if edge.ends[0] == edge.ends[1] {
-        if !path.is_periodic() {
-            // エッジは 1 周するのに、跡が途切れる
-            return Err(LARGE);
-        }
-        // 1 周する線の始まりは、どこでもよい
-        let half = sign * TAU / 2.0;
-        (Track::new(path, beside)?, (middle - half, middle + half))
-    } else {
-        // エッジの両端に向かい合う所
-        let facing = |end: usize| {
-            let (t, _) = nearest(&path, edge.point(end as f64)).ok_or(LARGE)?;
-            let gone = (t - middle) * sign;
-            let back = [-1.0, 1.0][end];
-            // 真ん中から、始点は後ろへ、終点は先へ進んだ所
-            let gone = match path.is_periodic() {
-                true => back * (gone * back).rem_euclid(TAU),
-                false => gone,
-            };
-            match gone * back > 0.0 {
-                true => Ok(middle + sign * gone),
-                false => Err(LARGE),
-            }
-        };
-        let range = (facing(0)?, facing(1)?);
-        (reaching(path, beside, range, size)?, range)
-    };
-    let canal = Canal::new(Arc::new(track), size)?;
-    let contacts = [0, 1].map(|side| Curve::Rail(Box::new(Rail::contact(canal.track(), side))));
-    Ok((canal.into(), contacts, [range; 2]))
-}
-
-/// 曲線の上で p にいちばん近い点の、パラメータと離れ。
-fn nearest(curve: &Curve, p: P3) -> Option<(f64, f64)> {
-    let turns = match curve {
-        Curve::Line { .. } => vec![curve.parameter(p)],
-        _ => curve.roots(|t| dot(sub(curve.point(t), p), unit(curve.velocity(t)))),
-    };
-    let all = turns.into_iter().map(|t| (t, distance(curve.point(t), p)));
-    all.min_by(|a, b| a.1.total_cmp(&b.1))
-}
-
 /// 帯を、エッジの端の先へ延ばしておく長さ（半径の何倍か）。折れた角や斜めの行き止まりでは、帯は端より先で終わる。
 const MARGIN: f64 = 4.0;
 
-/// エッジの端に向かい合う `range` より、両側へ少し延ばした跡。延ばした先で管が裏返るなら、その手前までにする。
-fn reaching(path: Curve, walls: [(Surface, f64); 2], range: (f64, f64), size: f64) -> Result<Track> {
-    let (lo, hi) = (range.0.min(range.1), range.0.max(range.1));
-    let stops = path.stops();
-    let limits = match (path.is_periodic(), &stops[..]) {
-        (true, _) => {
-            let left = 0.45 * (TAU - (hi - lo));
-            [lo - left, hi + left]
-        }
-        (false, [first, .., last]) => [first.min(lo), last.max(hi)],
-        _ => [f64::NEG_INFINITY, f64::INFINITY],
-    };
-    let extended = |from: f64, limit: f64| {
-        let most = MARGIN * size / norm(path.velocity(from));
-        let most = (limit - from).clamp(-most, most);
-        let fits = |to: &f64| {
-            let part = (from.min(*to), from.max(*to));
-            let track = Track::between(path.clone(), walls.clone(), part);
-            track.is_ok_and(|t| Canal::new(Arc::new(t), size).is_ok())
-        };
-        let shares = [1.0, 0.5, 0.25, 0.125].into_iter();
-        let longer = shares.map(|s| from + most * s).filter(|&to| to != from);
-        longer.into_iter().find(fits).unwrap_or(from)
-    };
-    let window = (extended(lo, limits[0]), extended(hi, limits[1]));
-    Track::between(path, walls, window)
+/// 断面の形がエッジに沿って変わる丸み。`offset` は面の外へ測った、円の中心の高さ。
+fn changing(edge: &Edge, walls: &[Wall; 2], offset: f64) -> Result<Strip> {
+    let size = offset.abs();
+    // 曲面の法線の側から測った高さ
+    let beside = walls.map(|w| (w.surface.clone(), if w.flipped { -offset } else { offset }));
+    let is_ring = edge.ends[0] == edge.ends[1];
+    let (track, range) = Track::beside(|s| edge.point(s), is_ring, beside, MARGIN * size)?;
+    let canal = Canal::new(Arc::new(track), size)?;
+    let contacts = [0, 1].map(|side| Curve::Rail(Box::new(Rail::contact(canal.track(), side))));
+    Ok((canal.into(), contacts, [range; 2]))
 }
 
 /// スプラインのエッジの帯。片側がスプラインの平面、もう片側がそこにまっすぐ立つ壁のときは、円の中心も、
