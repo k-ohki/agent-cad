@@ -24,6 +24,11 @@ LOOK = {
     "#8a4b2a": [0, 0.5],
     "#1f2024": [0, 0.6],
     "#6f7680": [1, 0.4],
+    # シジュウカラの配色（build_shijukara.py）
+    "#15171b": [0, 0.3, {"coat": 1}],
+    "#f1f2ee": [0, 0.3, {"coat": 1}],
+    "#a3ad3f": [0.15, 0.3, {"coat": 1}],
+    "#71869b": [0.25, 0.3, {"coat": 1}],
 }
 DARK = dict(
     light=0.95, materials=LOOK, floor=0, floor_color="#2b2f36", floor_rough=0.16, sky="#1d2229", ambient=0.5, bevel=1
@@ -76,6 +81,16 @@ if __name__ == "__main__":
                 "c8_inside",
                 "Car_asm",
                 dict(yaw=218, pitch=24, target=[0, 380, -100], dist=8800, hide=SKINS, **{**DARK, "light": 1.5}),
+            ),
+            (
+                "s1_shijukara",
+                "Car_shijukara",
+                dict(yaw=52, pitch=16, target=[0, 430, 0], dist=9600, lens=75, size=[1800, 1000], **DARK),
+            ),
+            (
+                "s2_shijukara_rear",
+                "Car_shijukara",
+                dict(yaw=140, pitch=30, target=[0, 440, -60], dist=10400, lens=75, size=[1800, 1000], **DARK),
             ),
         ],
     )

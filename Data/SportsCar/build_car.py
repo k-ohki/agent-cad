@@ -938,10 +938,10 @@ BUILDERS = [
 
 
 # ------------------------------------------------------------ 組み立て
-def assemble(api, P):
-    a = Asm(api, "Car_asm", steer=14)
+def assemble(api, P, name="Car_asm"):
+    a = Asm(api, name, steer=14)
     base = a.place(P["Chassis"])
-    for name in (
+    for skin in (
         "Body",
         "Glass",
         "LampHousing",
@@ -953,7 +953,7 @@ def assemble(api, P):
         "Engine",
         "Cockpit",
     ):
-        a.place(P[name])
+        a.place(P[skin])
     for s in (1, -1):
         a.place(P["Seat"], (s * 340, 252, -300), turn("x", -6))
     a.place(P["SteeringWheel"], (370, 690, 330), turn("x", -24, turn("y", 180)))
@@ -977,7 +977,7 @@ def assemble(api, P):
             a.mate("concentric", (k, P[kn].cylinder(36)), (w, P[wh].cylinder(36)))
             a.mate("coincident", (k, "Right"), (w, "Origin"))
     a.report()
-    save(api, HERE, {"Car_asm": a})
+    save(api, HERE, {name: a})
 
 
 if __name__ == "__main__":

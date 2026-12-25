@@ -1,0 +1,214 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/2"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/2\",\"seq\":14,\"variables\":{\"steer\":\"14\"},\"components\":{\"Chassis<1>\":{\"id\":\"Chassis<1>\",\"source\":\"./Chassis.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"BodyShijukara<1>\":{\"id\":\"BodyShijukara<1>\",\"source\":\"./BodyShijukara.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Glass<1>\":{\"id\":\"Glass<1>\",\"source\":\"./Glass.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampHousing<1>\":{\"id\":\"LampHousing<1>\",\"source\":\"./LampHousing.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampCover<1>\":{\"id\":\"LampCover<1>\",\"source\":\"./LampCover.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampLine<1>\":{\"id\":\"LampLine<1>\",\"source\":\"./LampLine.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Trim<1>\":{\"id\":\"Trim<1>\",\"source\":\"./Trim.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"MirrorLShijukara<1>\":{\"id\":\"MirrorLShijukara<1>\",\"source\":\"./MirrorLShijukara.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"MirrorRShijukara<1>\":{\"id\":\"MirrorRShijukara<1>\",\"source\":\"./MirrorRShijukara.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Engine<1>\":{\"id\":\"Engine<1>\",\"source\":\"./Engine.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Cockpit<1>\":{\"id\":\"Cockpit<1>\",\"source\":\"./Cockpit.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Seat<1>\":{\"id\":\"Seat<1>\",\"source\":\"./Seat.usda\",\"position\":[340.0,252.0,-300.0],\"rotation\":[0.9986295347545739,-0.05233595624294384,0.0,0.0],\"fixed\":true},\"Seat<2>\":{\"id\":\"Seat<2>\",\"source\":\"./Seat.usda\",\"position\":[-340.0,252.0,-300.0],\"rotation\":[0.9986295347545739,-0.05233595624294384,0.0,0.0],\"fixed\":true},\"SteeringWheel<1>\":{\"id\":\"SteeringWheel<1>\",\"source\":\"./SteeringWheel.usda\",\"position\":[370.0,690.0,330.0],\"rotation\":[5.989426641661592e-17,-1.2730919333264157e-17,0.9781476007338056,-0.20791169081775937],\"fixed\":true},\"KnuckleF<1>\":{\"id\":\"KnuckleF<1>\",\"source\":\"./KnuckleF.usda\",\"position\":[801.5443589413994,338.0,1293.7117156600498],\"rotation\":[0.9925461516413221,0.0,0.12186934340514749,0.0],\"fixed\":false},\"WheelF<1>\":{\"id\":\"WheelF<1>\",\"source\":\"./WheelF.usda\",\"position\":[801.5443589413994,338.0,1293.7117156600498],\"rotation\":[0.9879766660477454,0.09513133281511484,0.121308281122988,-0.011680658927811956],\"fixed\":false},\"KnuckleF<2>\":{\"id\":\"KnuckleF<2>\",\"source\":\"./KnuckleF.usda\",\"position\":[-801.5443589413994,338.0,1366.2882843399502],\"rotation\":[-0.12186934340514743,0.0,0.9925461516413221,0.0],\"fixed\":false},\"WheelF<2>\":{\"id\":\"WheelF<2>\",\"source\":\"./WheelF.usda\",\"position\":[-801.5443589413994,338.0,1366.2882843399502],\"rotation\":[-0.12130828112298796,0.01168065892781195,0.9879766660477454,0.09513133281511484],\"fixed\":false},\"KnuckleR<1>\":{\"id\":\"KnuckleR<1>\",\"source\":\"./KnuckleR.usda\",\"position\":[800.0,352.0,-1320.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"WheelR<1>\":{\"id\":\"WheelR<1>\",\"source\":\"./WheelR.usda\",\"position\":[800.0,352.0,-1320.0],\"rotation\":[0.9953961983671789,0.09584575252022398,0.0,0.0],\"fixed\":false},\"KnuckleR<2>\":{\"id\":\"KnuckleR<2>\",\"source\":\"./KnuckleR.usda\",\"position\":[-800.0,352.0,-1320.0],\"rotation\":[6.123233995736766e-17,0.0,1.0,0.0],\"fixed\":true},\"WheelR<2>\":{\"id\":\"WheelR<2>\",\"source\":\"./WheelR.usda\",\"position\":[-800.0,352.0,-1320.0],\"rotation\":[6.095043841069047e-17,-5.868859701788084e-18,0.9953961983671789,0.09584575252022398],\"fixed\":false}},\"mates\":{\"Mate1\":{\"type\":\"concentric\",\"refs\":[[\"Chassis<1>\",\"Extrude2/side/C2\"],[\"KnuckleF<1>\",\"Extrude3/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate2\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"KnuckleF<1>\",\"Origin\"]],\"value\":338.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate3\":{\"type\":\"angle\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"KnuckleF<1>\",\"Front\"]],\"value\":14.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":\"steer\",\"data\":null},\"Mate4\":{\"type\":\"concentric\",\"refs\":[[\"KnuckleF<1>\",\"Extrude1/side/C2{Extrude1/start}#1/2z\"],[\"WheelF<1>\",\"Revolve9/side/L20\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate5\":{\"type\":\"coincident\",\"refs\":[[\"KnuckleF<1>\",\"Right\"],[\"WheelF<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate6\":{\"type\":\"concentric\",\"refs\":[[\"Chassis<1>\",\"Extrude5/side/C2\"],[\"KnuckleF<2>\",\"Extrude3/side/C2\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate7\":{\"type\":\"distance\",\"refs\":[[\"Chassis<1>\",\"Top\"],[\"KnuckleF<2>\",\"Origin\"]],\"value\":338.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate8\":{\"type\":\"angle\",\"refs\":[[\"Chassis<1>\",\"Front\"],[\"KnuckleF<2>\",\"Front\"]],\"value\":166.0,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":\"180 - steer\",\"data\":null},\"Mate9\":{\"type\":\"concentric\",\"refs\":[[\"KnuckleF<2>\",\"Extrude1/side/C2{Extrude1/start}#1/2z\"],[\"WheelF<2>\",\"Revolve9/side/L20\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate10\":{\"type\":\"coincident\",\"refs\":[[\"KnuckleF<2>\",\"Right\"],[\"WheelF<2>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate11\":{\"type\":\"concentric\",\"refs\":[[\"KnuckleR<1>\",\"Extrude1/side/C2{Extrude1/start}#1/2z\"],[\"WheelR<1>\",\"Revolve9/side/L20\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate12\":{\"type\":\"coincident\",\"refs\":[[\"KnuckleR<1>\",\"Right\"],[\"WheelR<1>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate13\":{\"type\":\"concentric\",\"refs\":[[\"KnuckleR<2>\",\"Extrude1/side/C2{Extrude1/start}#1/2z\"],[\"WheelR<2>\",\"Revolve9/side/L20\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null},\"Mate14\":{\"type\":\"coincident\",\"refs\":[[\"KnuckleR<2>\",\"Right\"],[\"WheelR<2>\",\"Origin\"]],\"value\":null,\"aligned\":true,\"sign\":1.0,\"suppressed\":false,\"expr\":null,\"data\":null}}}"
+
+    def Xform "Chassis_1" (
+        prepend references = @./Chassis.usda@
+    )
+    {
+        custom string agentcad:component = "Chassis<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "BodyShijukara_1" (
+        prepend references = @./BodyShijukara.usda@
+    )
+    {
+        custom string agentcad:component = "BodyShijukara<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Glass_1" (
+        prepend references = @./Glass.usda@
+    )
+    {
+        custom string agentcad:component = "Glass<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LampHousing_1" (
+        prepend references = @./LampHousing.usda@
+    )
+    {
+        custom string agentcad:component = "LampHousing<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LampCover_1" (
+        prepend references = @./LampCover.usda@
+    )
+    {
+        custom string agentcad:component = "LampCover<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LampLine_1" (
+        prepend references = @./LampLine.usda@
+    )
+    {
+        custom string agentcad:component = "LampLine<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Trim_1" (
+        prepend references = @./Trim.usda@
+    )
+    {
+        custom string agentcad:component = "Trim<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MirrorLShijukara_1" (
+        prepend references = @./MirrorLShijukara.usda@
+    )
+    {
+        custom string agentcad:component = "MirrorLShijukara<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "MirrorRShijukara_1" (
+        prepend references = @./MirrorRShijukara.usda@
+    )
+    {
+        custom string agentcad:component = "MirrorRShijukara<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Engine_1" (
+        prepend references = @./Engine.usda@
+    )
+    {
+        custom string agentcad:component = "Engine<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Cockpit_1" (
+        prepend references = @./Cockpit.usda@
+    )
+    {
+        custom string agentcad:component = "Cockpit<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Seat_1" (
+        prepend references = @./Seat.usda@
+    )
+    {
+        custom string agentcad:component = "Seat<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.994521895, -0.104528463, 0), (0, 0.104528463, 0.994521895, 0), (340, 252, -300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Seat_2" (
+        prepend references = @./Seat.usda@
+    )
+    {
+        custom string agentcad:component = "Seat<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.994521895, -0.104528463, 0), (0, 0.104528463, 0.994521895, 0), (-340, 252, -300, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "SteeringWheel_1" (
+        prepend references = @./SteeringWheel.usda@
+    )
+    {
+        custom string agentcad:component = "SteeringWheel<1>"
+        matrix4d xformOp:transform = ( (-1, -0, -0, 0), (0, 0.913545458, -0.406736643, 0), (0, -0.406736643, -0.913545458, 0), (370, 690, 330, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KnuckleF_1" (
+        prepend references = @./KnuckleF.usda@
+    )
+    {
+        custom string agentcad:component = "KnuckleF<1>"
+        matrix4d xformOp:transform = ( (0.970295726, 0, -0.241921896, 0), (0, 1, 0, 0), (0.241921896, 0, 0.970295726, 0), (801.544358941, 338, 1293.71171566, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WheelF_1" (
+        prepend references = @./WheelF.usda@
+    )
+    {
+        custom string agentcad:component = "WheelF<1>"
+        matrix4d xformOp:transform = ( (0.970295726, -0, -0.241921896, 0), (0.046160874, 0.981627183, 0.185141153, 0), (0.237477109, -0.190808995, 0.952468661, 0), (801.544358941, 338, 1293.71171566, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KnuckleF_2" (
+        prepend references = @./KnuckleF.usda@
+    )
+    {
+        custom string agentcad:component = "KnuckleF<2>"
+        matrix4d xformOp:transform = ( (-0.970295726, 0, 0.241921896, 0), (0, 1, 0, 0), (-0.241921896, 0, -0.970295726, 0), (-801.544358941, 338, 1366.28828434, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WheelF_2" (
+        prepend references = @./WheelF.usda@
+    )
+    {
+        custom string agentcad:component = "WheelF<2>"
+        matrix4d xformOp:transform = ( (-0.970295726, 0, 0.241921896, 0), (0.046160874, 0.981627183, 0.185141153, 0), (-0.237477109, 0.190808995, -0.952468661, 0), (-801.544358941, 338, 1366.28828434, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KnuckleR_1" (
+        prepend references = @./KnuckleR.usda@
+    )
+    {
+        custom string agentcad:component = "KnuckleR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (800, 352, -1320, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WheelR_1" (
+        prepend references = @./WheelR.usda@
+    )
+    {
+        custom string agentcad:component = "WheelR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 0.981627183, 0.190808995, 0), (0, -0.190808995, 0.981627183, 0), (800, 352, -1320, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KnuckleR_2" (
+        prepend references = @./KnuckleR.usda@
+    )
+    {
+        custom string agentcad:component = "KnuckleR<2>"
+        matrix4d xformOp:transform = ( (-1, 0, -0, 0), (0, 1, 0, 0), (0, 0, -1, 0), (-800, 352, -1320, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "WheelR_2" (
+        prepend references = @./WheelR.usda@
+    )
+    {
+        custom string agentcad:component = "WheelR<2>"
+        matrix4d xformOp:transform = ( (-1, -0, -0, 0), (-0, 0.981627183, 0.190808995, 0), (0, 0.190808995, -0.981627183, 0), (-800, 352, -1320, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

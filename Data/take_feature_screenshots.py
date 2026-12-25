@@ -254,6 +254,42 @@ def car_appearance(s):
     s.ui.locator("#ctx-menu button", has_text="外観").first.click()
 
 
+@scene("SportsCar", {"Body": [0, 0, 0.5, 1], "Car_asm": [0.5, 0, 0.5, 1]})
+def car_paint(s):
+    """屋根と車体を青にして、アセンブリも更新し、パレットをもう一度開いたところ。"""
+
+    def palette(label):
+        s.row(label).click(button="right")
+        s.ui.locator("#ctx-menu button", has_text="外観").first.click()
+        s.wait(0.4)
+
+    s.at("Car_asm").view(42, 16, 1.2)
+    s.front("Body")
+    s.at("Body").view(42, 16, 1.2)
+    for label in ("屋根", "車体"):
+        palette(label)
+        s.ui.locator("#ctx-menu .pal-sw[title='#2f4f8f']").click()
+        s.wait(1.5)
+    s.front("Car_asm")
+    s.wait(1)
+    s.inner("Car_asm").locator("button", has_text="はい").first.click()
+    s.wait(3)
+    s.front("Body")
+    palette("車体")
+
+
+@scene("SportsCar", ["Car_shijukara"])
+def car_shijukara(s):
+    s.at("Car_shijukara").view(52, 22, 1.15)
+
+
+@scene("SportsCar", ["BodyShijukara"])
+def car_shijukara_face(s):
+    s.at("BodyShijukara").view(75, 20, 1.15)
+    s.click((900, 560, 60), button="right")
+    s.ui.locator("#ctx-menu button", has_text="この面の色").click()
+
+
 # ---------------------------------------------------------------- 戦闘機
 @scene("FighterJet", {"Jet_asm": [0, 0, 0.5, 1], "Jet_flight": [0.5, 0, 0.5, 1]})
 def jet_compare(s):
