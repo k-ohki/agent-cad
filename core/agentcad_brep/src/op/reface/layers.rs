@@ -23,23 +23,20 @@ use std::collections::HashMap;
 use std::f64::consts::TAU;
 
 use super::clash::HIT;
-use super::{common_point, replaced, Line, Spent, Surfaces};
+use super::slab::{Layer, Slab};
+use super::{common_point, replaced, Spent, Surfaces};
 use crate::error::{Error, Result};
-use crate::geom::meet::{meet, Meet, Near};
 use crate::geom::section::{area, reversed, Region, Segment};
 use crate::geom::{Cone, Curve, Cylinder, Plane, Surface};
 use crate::math::*;
 use crate::op::boolean::{boolean, Operation};
 use crate::op::extrude::extrude;
-use crate::op::outline::{self, backward, drawn, forward, Origin};
+use crate::op::outline::{self, drawn, Origin};
 use crate::op::revolve::revolve;
 use crate::topo::{Body, Coedge, Draft, EdgeId, FaceId, VertexId};
 
 /// これより小さい折れは、なめらかな縁とみなす。
 const SMOOTH: f64 = 1e-6;
-
-/// 引く（足す）立体と、面ごとに、どの面を離したものか。
-type Layer = (Body, Vec<Option<FaceId>>);
 
 /// 面をどれも同じだけずらした立体と、面ごとの元の面。面によってずらし方が違えば `None`（動かさない面はあってよい）。
 pub fn layered(body: &Body, surfaces: &Surfaces) -> Result<Option<(Body, Vec<FaceId>)>> {
@@ -156,95 +153,16 @@ impl<'a> Shift<'a> {
 
     /// 曲がった面の層。
     fn bent_layer(&self, f: FaceId) -> Result<Layer> {
-        let face = &self.body.faces()[f.index()];
-        let far = self.surfaces[f.index()];
-        let mut draft = Draft::default();
-        // 角ごとの、面の上の頂点と、ずらした頂点と、それをつなぐ縁
-        let mut posts: Vec<(VertexId, [VertexId; 2], Option<EdgeId>)> = Vec::new();
-        let (mut near_loops, mut far_loops, mut walls) = (Vec::new(), Vec::new(), Vec::new());
-        for around in &face.loops {
-            let is_ring = around.len() == 1;
-            for &c in around {
-                let v = self.body.ends(c)[0];
-                if posts.iter().any(|post| post.0 == v) {
-                    return Err(Error::Unsupported(
-                        "1 点でくびれた面の、食い込むほど大きな動かし方",
-                    ));
-                }
-                let p = self.body.vertex(v);
-                let q = self.moved(f, p);
-                let ends = [draft.vertex(p), draft.vertex(q)];
-                let post = (!is_ring).then(|| {
-                    let direction = unit(sub(q, p));
-                    draft.edge(Curve::Line { origin: p, direction }, (0.0, distance(p, q)), ends)
-                });
-                posts.push((v, ends, post));
-            }
-            let (mut near_loop, mut far_loop) = (Vec::new(), Vec::new());
-            for &c in around {
-                let post = |v: VertexId| posts.iter().find(|post| post.0 == v);
-                let [Some(&(_, a, up)), Some(&(_, b, down))] = self.body.ends(c).map(post) else {
-                    return Err(Error::Broken("層の角がありません".into()));
-                };
-                let run = self.body.run(c);
-                let wall = self.beside(f, c)?;
-                let near = draft.edge(run.curve.clone(), run.range, [a[0], b[0]]);
-                let line = self.far_line(f, c, &wall)?;
-                let ends = [a[1], b[1]].map(|v| draft.vertices[v.index()]);
-                let range = line.between(ends, is_ring)?.ok_or(HIT)?;
-                let over = draft.edge(line.curve, range, [a[1], b[1]]);
-                near_loop.push(forward(near));
-                far_loop.push(forward(over));
-                // 立体の外の側にある縁を逆に、中の側の縁をそのまま使う
-                let (outer, inner) = if self.by < 0.0 { (near, over) } else { (over, near) };
-                // 柱は、面の側から離した側へ向かう
-                let is_in = self.by < 0.0;
-                let post = |edge: EdgeId, inward: bool| Coedge {
-                    edge,
-                    forward: inward == is_in,
-                };
-                let loops = match (up, down) {
-                    (Some(p), Some(q)) if !is_ring => {
-                        vec![vec![
-                            backward(outer),
-                            post(p, true),
-                            forward(inner),
-                            post(q, false),
-                        ]]
-                    }
-                    _ => {
-                        vec![vec![backward(outer)], vec![forward(inner)]]
-                    }
-                };
-                let p = run.point(0.5);
-                let ahead = scale(
-                    run.curve
-                        .velocity(run.range.0 + (run.range.1 - run.range.0) / 2.0),
-                    run.range.1 - run.range.0,
-                );
-                let outward = cross(ahead, self.outward(f, p));
-                walls.push((wall.clone(), dot(outward, wall.normal(p)) < 0.0, loops));
-            }
-            near_loops.push(near_loop);
-            far_loops.push(far_loop);
-        }
-        let turned = |loops: Vec<Vec<Coedge>>| -> Vec<Vec<Coedge>> {
-            let back = |l: Vec<Coedge>| l.into_iter().rev().map(|c| backward(c.edge)).collect();
-            loops.into_iter().map(back).collect()
+        let slab = Slab {
+            body: self.body,
+            face: f,
+            far: self.surfaces[f.index()],
+            adds: self.by > 0.0,
+            wall: &|c| Ok((self.beside(f, c)?, None)),
+            corner: &|p, _| self.moved(f, p),
+            along: &|p, _| self.moved(f, p),
         };
-        // 外の側のふたは、元の面と同じ向き
-        let (near_loops, far_loops) = match self.by < 0.0 {
-            true => (near_loops, turned(far_loops)),
-            false => (turned(near_loops), far_loops),
-        };
-        draft.face(face.surface.clone(), face.flipped != (self.by > 0.0), near_loops);
-        draft.face(far.clone(), face.flipped != (self.by < 0.0), far_loops);
-        let mut from = vec![None, Some(f)];
-        for (surface, flipped, loops) in walls {
-            draft.face(surface, flipped, loops);
-            from.push(None);
-        }
-        Ok((draft.finish()?, from))
+        slab.build()
     }
 
     /// 縁に沿って、面に直角に立つ壁。
@@ -292,34 +210,6 @@ impl<'a> Shift<'a> {
         Err(Error::Unsupported(
             "縁に沿って向きの変わる曲面の、食い込むほど大きな動かし方",
         ))
-    }
-
-    /// ずらした面の縁。
-    fn far_line(&self, f: FaceId, c: Coedge, wall: &Surface) -> Result<Line> {
-        let run = self.body.run(c);
-        let at = |s: f64| self.moved(f, run.point(s));
-        let mut bounds = Bounds::EMPTY;
-        (0..=8).for_each(|k| bounds.include(at(f64::from(k) / 8.0)));
-        let near = Near {
-            center: scale(add(bounds.lo, bounds.hi), 0.5),
-            reach: distance(bounds.lo, bounds.hi),
-        };
-        let curves = match meet(self.surfaces[f.index()], wall, near)? {
-            Meet::Along(curves) => curves,
-            Meet::Same { .. } => vec![],
-        };
-        let middle = at(0.5);
-        let off = |c: &Curve| distance(c.point(c.parameter(middle)), middle);
-        let best = curves.into_iter().min_by(|a, b| off(a).total_cmp(&off(b)));
-        let curve = best.filter(|c| off(c) < JOINT).ok_or(HIT)?;
-        let sweep = run.range.1 - run.range.0;
-        let before = run.curve.velocity(run.range.0 + sweep / 2.0);
-        let after = curve.velocity(curve.parameter(middle));
-        Ok(Line {
-            sense: (dot(before, after) * sweep).signum(),
-            curve,
-            turn: if run.curve.is_periodic() { sweep.abs() } else { 0.0 },
-        })
     }
 
     /// 縁の両側の層の間を埋める棒。すき間が無ければ `None`。

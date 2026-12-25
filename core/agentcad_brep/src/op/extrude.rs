@@ -7,7 +7,7 @@ use crate::geom::section::{Loop, Region, Segment};
 use crate::geom::{Curve, Cylinder, Extruded, Plane, Spline, Surface};
 use crate::math::*;
 use crate::op::outline::{backward, forward, solid_from, Made, Origin, Role};
-use crate::op::taper::taper;
+use crate::op::taper::{lean, taper};
 use crate::topo::{Draft, EdgeId, FaceId, VertexId};
 
 /// 断面を `plane` の法線の向きに、高さ `from` から `to` まで押し出す。2 つ目の値は、面ごとの由来。
@@ -30,11 +30,11 @@ pub fn extrude_tapered(plane: &Frame, regions: &[Region], length: f64, angle: f6
         let (body, origins) = raise(plane, regions, length.min(0.0), length.max(0.0))?;
         let is_side = |f: &FaceId| matches!(origins[f.index()], Origin::Side { .. });
         let sides: Vec<FaceId> = (0..origins.len() as u32).map(FaceId).filter(is_side).collect();
-        let angle = match role {
-            Role::Material => angle,
-            Role::Hole => -angle,
+        let (body, from) = match role {
+            Role::Material => taper(&body, &sides, &neutral, angle)?,
+            // 外へ広がる押し出しでは、穴は途中で閉じてよい
+            Role::Hole => lean(&body, &sides, &neutral, -angle)?,
         };
-        let (body, from) = taper(&body, &sides, &neutral, angle)?;
         Ok((body, from.iter().map(|f| origins[f.index()]).collect()))
     })
 }

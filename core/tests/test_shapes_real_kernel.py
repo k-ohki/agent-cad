@@ -149,6 +149,31 @@ def test_drafted_extrusions(part):
     assert st["volume"] > 4000 - math.pi * 90
 
 
+def test_drafted_walls_may_run_into_each_other(part):
+    """太さ 4 の足の付いた L。足の壁どうしは途中で出会い、足だけが低くなる。"""
+    corners = [[0, 0], [30, 0], [30, 4], [12, 4], [12, 20], [0, 20]]
+    s = sketch(part, "Front", ("polyline", corners))
+    tall, angle = 12, 14
+    rate = math.tan(math.radians(angle))
+    full = 240 * tall - 64 * rate * tall**2 / 2 + 4 * rate**2 * tall**3 / 3
+    wanted = full + 18 * 4 * (2 / rate) / 2
+    st = ok(part("feature.add", type="extrude", sketch=s, distance=tall, draft=angle))
+    assert st["volume"] == pytest.approx(wanted, rel=1e-6)
+    walls = [f for f in part.faces() if "/side/" in f]
+    assert len(walls) == 6 and "Extrude1/end" in part.faces()
+    # できた壁は、後のフィーチャーでも名前で指せる
+    edge = next(n for n in names(part.api, part.doc, "edge") if "Extrude1/end" in n)
+    assert ok(part("feature.add", type="fillet", edges=[edge], radius=0.5))["volume"] < wanted
+    part("edit.undo")
+    # あとから付ける抜き勾配でも、同じ形になる
+    part("feature.edit", id="Extrude1", key="draft", value=0)
+    st = ok(part("feature.add", type="draft", faces=walls, neutral={"face": "Extrude1/start"}, angle=angle))
+    assert st["volume"] == pytest.approx(wanted, rel=1e-6)
+    # 口まで無くなる角度は断る
+    st = part("feature.edit", id="Draft1", key="angle", value=30)
+    assert states(st)["Draft1"] == "error" and st["volume"] == pytest.approx(240 * tall + 72 * tall)
+
+
 def crescent(slant, r):
     """水平に中へ延びる辺と、壁に沿って `slant` だけ外へ倒れた辺と、両方に触れる半径 r の円とにはさまれた所の (面積, 角からの横のモーメント)。"""
     half = (math.pi / 2 + slant) / 2

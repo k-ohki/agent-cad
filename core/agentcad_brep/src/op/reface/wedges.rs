@@ -1,0 +1,296 @@
+//! 段 6（抜き勾配）: 倒した壁どうしが食い込む形。
+//!
+//! 倒す面ごとに、元の面と倒した面の間の**くさび**を作り、立体から引く（材料が太くなる側では、足す）。シェルの [`super::layers`] と同じ
+//! 考えで、違うのは、動く長さが中立面からの高さに比例すること。
+//!
+//! ```text
+//!   上から見た、ある高さの切り口（▒ がくさび）
+//!
+//!   ┏━━━━━━━━┓          出っ張った縁: 面に直角に切る（両隣のくさびが重なる）
+//!   ┃▒▒▒▒▒▒▒▒▒▒┃          へこんだ縁: 倒した 2 面の出会う線まで延ばす（┼）
+//!   ┃▒┌────┐▒┃          動かない面との縁: その面まで
+//!   ┃▒│    ┼▒┗━━━
+//!   ┃▒│     ▒▒▒▒▒
+//! ```
+//!
+//! へこんだ縁では、元の縁・倒した 2 面の出会う線・中立面が 1 点に集まるので、間の壁は 1 枚の平面になる。へこみは初めから埋まるので、シェルの
+//! 棒や六面体は要らない。
+//!
+//! 1 枚のくさびでは済まない所は、中立面に平行に切り、別々に倒して合わせ直す。
+//! - 立体が中立面をまたぐとき: 中立面で切る（材料の増える側と減る側が分かれる）
+//! - 1 本の縦の縁が、段を境に出っ張りからへこみに変わるとき: その高さで切る（横の壁が、上と下で違う）
+//! - 面が段の所で内へ折れているとき: その高さで切る（へこんだ縁へ延びたくさびが、棚の幅を使い切ることがある）
+
+use super::clash::HIT;
+use super::common_point;
+use super::slab::{Layer, Slab};
+use crate::error::{Error, Result};
+use crate::geom::section::{Region, Segment};
+use crate::geom::{Plane, Surface};
+use crate::math::*;
+use crate::op::boolean::{boolean, Operation};
+use crate::op::extrude::extrude;
+use crate::topo::{Body, Coedge, FaceId};
+
+/// これより小さい折れは、なめらかな縁とみなす。
+const SMOOTH: f64 = 1e-6;
+
+/// 中立面 `neutral` のまわりに倒した立体と、面ごとの元の面。`surfaces` は面ごとの、倒した曲面（動かない面では元のまま）。
+pub fn wedged(body: &Body, surfaces: &[Surface], neutral: &Frame) -> Result<(Body, Vec<FaceId>)> {
+    leaned(body, surfaces, neutral)?.ok_or(HIT)
+}
+
+/// 倒した立体。何も残らなければ `None`。
+fn leaned(body: &Body, surfaces: &[Surface], neutral: &Frame) -> Result<Option<(Body, Vec<FaceId>)>> {
+    let tilt = Tilt {
+        body,
+        surfaces,
+        sides: body.sides(),
+    };
+    let heights: Vec<f64> = body.outline().iter().map(|&p| neutral.local(p)[2]).collect();
+    let (low, high) = (heights.iter()).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &h| {
+        (lo.min(h), hi.max(h))
+    });
+    let is_inside = |h: &f64| low + TOLERANCE < *h && *h < high - TOLERANCE;
+    let mut cuts: Vec<f64> = match is_inside(&0.0) {
+        true => vec![0.0],
+        false => {
+            let Some(adds) = tilt.grows()? else {
+                let all = (0..surfaces.len() as u32).map(FaceId);
+                return Ok(Some((body.clone(), all.collect())));
+            };
+            let forks = tilt.forks(adds)?.into_iter();
+            let mut at: Vec<f64> = forks.map(|p| neutral.local(p)[2]).filter(is_inside).collect();
+            if at.is_empty() {
+                return tilt.carved(adds);
+            }
+            at.sort_by(f64::total_cmp);
+            at.dedup_by(|b, a| *b - *a < TOLERANCE);
+            at
+        }
+    };
+    cuts.insert(0, low - 1.0);
+    cuts.push(high + 1.0);
+    let mut parts: Vec<(Body, Vec<Option<usize>>)> = Vec::new();
+    for w in cuts.windows(2) {
+        let (part, sources) = match boolean(Operation::Common, &[body, &slice(body, neutral, w[0], w[1])?]) {
+            Ok(made) => made,
+            // この高さには材料が無い
+            Err(Error::Invalid(_)) => continue,
+            Err(e) => return Err(e),
+        };
+        let own = |s: &Vec<u32>| Some(s[0] as usize).filter(|&i| i < surfaces.len());
+        let from: Vec<Option<usize>> = sources.iter().map(own).collect();
+        let moved = part.faces().iter().zip(&from).map(|(face, from)| match from {
+            Some(i) => surfaces[*i].clone(),
+            None => face.surface.clone(),
+        });
+        if let Some((made, names)) = leaned(&part, &moved.collect::<Vec<_>>(), neutral)? {
+            parts.push((made, names.iter().map(|f| from[f.index()]).collect()));
+        }
+    }
+    if parts.is_empty() {
+        return Ok(None);
+    }
+    let bodies: Vec<&Body> = parts.iter().map(|p| &p.0).collect();
+    let (made, sources) = boolean(Operation::Union, &bodies)?;
+    // 切り口は合わせ直すと消えるか、同じ高さの元の面とまとまる
+    let names: Vec<Option<usize>> = parts.iter().flat_map(|p| p.1.iter().copied()).collect();
+    let named = |s: &Vec<u32>| {
+        s.iter()
+            .find_map(|&k| names[k as usize])
+            .map(|i| FaceId(i as u32))
+    };
+    let from: Option<Vec<FaceId>> = sources.iter().map(named).collect();
+    Ok(Some((made, from.ok_or(HIT)?)))
+}
+
+/// 中立面に平行な、立体を覆う板。
+fn slice(body: &Body, neutral: &Frame, from: f64, to: f64) -> Result<Body> {
+    let mut bounds = Bounds::EMPTY;
+    for p in body.outline() {
+        let [x, y, _] = neutral.local(p);
+        bounds.include([x, y, 0.0]);
+    }
+    let margin = 1.0 + distance(bounds.lo, bounds.hi);
+    let [[a, b, _], [c, d, _]] = [bounds.lo.map(|v| v - margin), bounds.hi.map(|v| v + margin)];
+    let corners = [[a, b], [c, b], [c, d], [a, d]];
+    let side = |k: usize| Segment::Line {
+        start: corners[k],
+        end: corners[(k + 1) % 4],
+    };
+    Ok(extrude(neutral, &[Region::plain((0..4).map(side).collect())], from, to)?.0)
+}
+
+struct Tilt<'a> {
+    body: &'a Body,
+    surfaces: &'a [Surface],
+    sides: Vec<[FaceId; 2]>,
+}
+
+impl Tilt<'_> {
+    fn moved(&self) -> impl Iterator<Item = FaceId> + '_ {
+        (0..self.surfaces.len() as u32)
+            .map(FaceId)
+            .filter(|&f| self.moves(f))
+    }
+
+    /// 材料が増えるか。動く面が無ければ `None`。中立面の片側だけにある立体で使う。
+    fn grows(&self) -> Result<Option<bool>> {
+        let mut grows = None;
+        for f in self.moved() {
+            let edges = self.body.faces()[f.index()].loops.iter().flatten();
+            let points = edges.flat_map(|&c| [0.0, 0.3, 0.6].map(|s| self.body.run(c).point(s)));
+            for by in points
+                .map(|p| self.moved_by(f, p))
+                .filter(|by| by.abs() > TOLERANCE)
+            {
+                if *grows.get_or_insert(by > 0.0) != (by > 0.0) {
+                    return Err(Error::Unsupported(
+                        "材料の増える面と減る面が混ざる、食い込むほど大きな抜き勾配",
+                    ));
+                }
+            }
+        }
+        Ok(grows)
+    }
+
+    /// 1 枚のくさびでは済まない角。面が内へ折れている角と、まっすぐ続く 2 本の縁で横の壁の向きが変わる角（縦の縁が、段を境に
+    /// 出っ張りからへこみに変わる所など）。
+    fn forks(&self, adds: bool) -> Result<Vec<P3>> {
+        let mut out = Vec::new();
+        for f in self.moved() {
+            for around in &self.body.faces()[f.index()].loops {
+                for (i, &c) in around.iter().enumerate() {
+                    let pair = [around[(i + around.len() - 1) % around.len()], c];
+                    let p = self.body.vertex(self.body.ends(c)[0]);
+                    let ahead = pair.map(|c| {
+                        let run = self.body.run(c);
+                        let way = (run.range.1 - run.range.0).signum();
+                        scale(unit(run.curve.velocity(run.curve.parameter(p))), way)
+                    });
+                    if self.surfaces[f.index()].height(p).abs() < TOLERANCE {
+                        continue;
+                    }
+                    let turn = dot(cross(ahead[0], ahead[1]), self.outward(f, p));
+                    if turn.abs() > SMOOTH {
+                        if turn < 0.0 {
+                            out.push(p);
+                        }
+                        continue;
+                    }
+                    let [m, n] =
+                        [self.wall(f, pair[0], adds)?, self.wall(f, c, adds)?].map(|w| w.0.normal(p));
+                    if norm(cross(m, n)) > SMOOTH {
+                        out.push(p);
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// 倒す面ごとのくさびを引いた（足した）立体と、面ごとの元の面。何も残らなければ `None`。
+    fn carved(&self, adds: bool) -> Result<Option<(Body, Vec<FaceId>)>> {
+        let layers: Vec<Layer> = self.moved().map(|f| self.wedge(f, adds)).collect::<Result<_>>()?;
+        let all = (0..self.surfaces.len() as u32).map(FaceId);
+        let mut origins: Vec<Option<FaceId>> = all.map(|f| (!self.moves(f)).then_some(f)).collect();
+        origins.extend(layers.iter().flat_map(|l| &l.1));
+        let bodies: Vec<&Body> = (std::iter::once(self.body))
+            .chain(layers.iter().map(|l| &l.0))
+            .collect();
+        let operation = if adds { Operation::Union } else { Operation::Cut };
+        let (made, sources) = match boolean(operation, &bodies) {
+            Err(Error::Invalid(_)) => return Ok(None),
+            made => made?,
+        };
+        let named = |s: &Vec<u32>| s.iter().find_map(|&k| origins[k as usize]);
+        let from: Option<Vec<FaceId>> = sources.iter().map(named).collect();
+        Ok(Some((made, from.ok_or(HIT)?)))
+    }
+
+    fn moves(&self, f: FaceId) -> bool {
+        self.surfaces[f.index()] != self.body.faces()[f.index()].surface
+    }
+
+    /// 面の点での、立体の外への法線。
+    fn outward(&self, f: FaceId, p: P3) -> P3 {
+        let face = &self.body.faces()[f.index()];
+        scale(face.surface.normal(p), if face.flipped { -1.0 } else { 1.0 })
+    }
+
+    /// 面の点から倒した面までの、立体の外へ測った長さ。
+    fn moved_by(&self, f: FaceId, p: P3) -> f64 {
+        let height = self.surfaces[f.index()].height(p);
+        if self.body.faces()[f.index()].flipped {
+            height
+        } else {
+            -height
+        }
+    }
+
+    fn wedge(&self, f: FaceId, adds: bool) -> Result<Layer> {
+        let far = &self.surfaces[f.index()];
+        let on_far = |p: P3| along(p, far.normal(p), -far.height(p));
+        let slab = Slab {
+            body: self.body,
+            face: f,
+            far,
+            adds,
+            wall: &|c| self.wall(f, c, adds),
+            corner: &|p, [a, b]| common_point(on_far(p), &[far, a, b]),
+            along: &|p, wall| common_point(on_far(p), &[far, wall]),
+        };
+        slab.build()
+    }
+
+    /// 縁に沿って立つ、くさびの横の壁と、それが動かない面の続きなら、その面。
+    fn wall(&self, f: FaceId, c: Coedge, adds: bool) -> Result<(Surface, Option<FaceId>)> {
+        let [a, b] = self.sides[c.edge.index()];
+        let other = if a == f { b } else { a };
+        if !self.moves(other) {
+            return Ok((self.surfaces[other.index()].clone(), Some(other)));
+        }
+        let run = self.body.run(c);
+        let p = run.point(0.5);
+        let sweep = run.range.1 - run.range.0;
+        let ahead = scale(
+            unit(run.curve.velocity(run.range.0 + sweep / 2.0)),
+            sweep.signum(),
+        );
+        let normals = [f, other].map(|f| self.outward(f, p));
+        // 輪は、材料を左に見て回る。正なら出っ張り
+        let bend = dot(cross(normals[0], normals[1]), ahead);
+        let walls = [f, other].map(|f| &self.surfaces[f.index()]);
+        let is_open = bend.abs() > SMOOTH && (bend > 0.0) == adds;
+        let toward = |p: P3| match is_open {
+            true => sub(common_point(p, &walls), p),
+            false => self.outward(f, p),
+        };
+        // 縁が中立面の上にあれば、どこへも動かず、壁は使われない
+        let steepest = [0.0, 0.5, 1.0].map(|s| toward(run.point(s)));
+        let up = steepest.into_iter().max_by(|a, b| norm(*a).total_cmp(&norm(*b)));
+        let up = up.filter(|&up| norm(up) > TOLERANCE).unwrap_or(normals[0]);
+        let flat = Surface::Plane(Plane(Frame::new(
+            p,
+            ahead,
+            unit(along(up, ahead, -dot(up, ahead))),
+        )));
+        let holds = |s: f64| {
+            let p = run.point(s);
+            let q = along(p, toward(p), 1.0);
+            [p, q].iter().all(|&p| flat.height(p).abs() < TOLERANCE)
+        };
+        match [0.0, 0.2, 0.5, 0.8, 1.0].into_iter().all(holds) || self.is_still(c, walls[0]) {
+            true => Ok((flat, None)),
+            false => Err(Error::Unsupported("曲がった縁へ食い込むほど大きな抜き勾配")),
+        }
+    }
+
+    fn is_still(&self, c: Coedge, far: &Surface) -> bool {
+        let run = self.body.run(c);
+        [0.0, 0.3, 0.7, 1.0]
+            .iter()
+            .all(|&s| far.height(run.point(s)).abs() < TOLERANCE)
+    }
+}

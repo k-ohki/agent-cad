@@ -144,6 +144,7 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
 - リブ `rib`（D108）: `sketch`（壁から壁へ渡した開いた線）、`thickness`（スケッチ平面の両側に半分ずつ）、`reverse`（材料の側）。
 - 抜き勾配 `draft`（D107）: `faces`、`neutral`（中立面。平面の参照）、`angle`（度、80 まで）、`reverse`（離れるほど広げる）。
 - 押し出しの勾配（D107）: `draft`（度。0 なら無し）、`draft_outward`（スケッチ平面から離れるほど広げる）。中間平面・両側では、両方へ勾配が付く。
+- 倒した壁どうしが途中で出会うと、そこが尾根になる（D157）。平らな上の面（下の面）が残らず、頼まれた高さまで届かない角度は断る。
 - スイープ `sweep`（D58）: profile・path（スケッチ ID）・op。`feature.add {type: "sweep", sketch: 断面, path?: 経路, op}`（path を省くと自動で選ぶ）。
   カーネル: `Kernel.sweep(profile, path)`（path は始点から順・向きをそろえた線・円弧。"arc_cw" は時計回り）
 - 穴ウィザード `hole`（D57）: sketch（位置のスケッチ）・kind（cbore / csink / clearance / tap / simple）・size（M2〜M20 / custom）・end（blind / through）・

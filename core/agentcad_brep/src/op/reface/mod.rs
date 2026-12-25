@@ -14,6 +14,8 @@
 pub(super) mod clash;
 mod layers;
 mod links;
+mod slab;
+pub(super) mod wedges;
 
 use links::{Fading, Links};
 
