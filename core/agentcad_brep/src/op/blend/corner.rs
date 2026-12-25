@@ -8,7 +8,7 @@
 //! | 帯の数 | 帯の端 |
 //! |---|---|
 //! | 1 | 帯が、行き止まりの面とぶつかる線 |
-//! | 2 | なめらかに続くなら、共通の断面（円弧か線分）。折れていれば、2 つの帯がぶつかる線 |
+//! | 2 | なめらかに続くなら、共通の断面（円弧か線分。[`joint`]）。折れていれば、2 つの帯がぶつかる線 |
 //! | 3 以上 | 丸みは、全部の面に触れる球を置き、帯ごとに断面で終わる。面取りは、全部の帯が 1 点で出会う |
 //!
 //! 出会う点が決まりどおりに求まらない形が 2 つあり、帯の端をもう 1 本の線でつなぎ足す。
@@ -102,6 +102,17 @@ fn around(bench: &mut Bench, v: VertexId, corners: &[Corner]) -> Result<()> {
         }
     }
     let picked = || corners.iter().filter(|c| c.is_picked.contains(&true));
+    // 線の行き先が、つなぎ目の断面だけで決まる
+    if let [one, two] = ends[..] {
+        if let Some(joint) = joint(bench, [one, two], &picked().collect::<Vec<_>>(), from) {
+            for (corner, p) in picked().zip(joint.feet) {
+                for line in corner.lines {
+                    settle_end(bench, line, p)?;
+                }
+            }
+            return seam(bench, sides(bench, one), vec![joint.section], from).map(|_| ());
+        }
+    }
     // 先に点を全部求めてから、頂点を作る
     let (mut points, mut overrun) = (Vec::new(), None);
     for corner in picked() {
@@ -170,13 +181,8 @@ fn around(bench: &mut Bench, v: VertexId, corners: &[Corner]) -> Result<()> {
                 let top = top.ok_or(Error::Unsupported("帯の端がつながらない形"))?;
                 return run_out(bench, high, s.wall, [foot, top], from);
             }
-            let curves = match section(bench, one).filter(|_| continues(bench, one, two)) {
-                Some(curve) => vec![curve],
-                None => {
-                    let other = bench.bands[&two.0].surface.clone();
-                    crossing(bench, one, &other, from)?
-                }
-            };
+            let other = bench.bands[&two.0].surface.clone();
+            let curves = crossing(bench, one, &other, from)?;
             seam(bench, sides(bench, one), curves, from).map(|_| ())
         }
         _ if corners.len() != ends.len() => {
@@ -432,22 +438,6 @@ fn ends_of(curve: &Curve, p: P3, own: f64) -> Vec<f64> {
     }
 }
 
-/// 頂点での、帯の断面（丸みなら円、面取りなら直線）。
-fn section(bench: &Bench, one: (EdgeId, usize)) -> Option<Curve> {
-    let band = &bench.bands[&one.0];
-    let [p, q] = [0, 1].map(|k| band.contacts[k].point(band.end(k, one.1)));
-    match band.kind {
-        Kind::Chamfer => Some(Curve::Line {
-            origin: p,
-            direction: unit(sub(q, p)),
-        }),
-        Kind::Round => {
-            let center = along(p, band.surface.normal(p), -band.size);
-            arc(center, band.size, p, q)
-        }
-    }
-}
-
 /// p と q を通る円。
 fn arc(center: P3, radius: f64, p: P3, q: P3) -> Option<Curve> {
     let x = unit(sub(p, center));
@@ -455,20 +445,97 @@ fn arc(center: P3, radius: f64, p: P3, q: P3) -> Option<Curve> {
     (norm(y) > TOLERANCE).then(|| Curve::circle(&Frame::new(center, x, unit(y)), radius))
 }
 
-/// 2 本のエッジがなめらかにつながり、帯の断面も同じか。
-fn continues(bench: &Bench, one: (EdgeId, usize), two: (EdgeId, usize)) -> bool {
-    let at = |(e, end): (EdgeId, usize)| {
+/// なめらかに続く 2 つの帯の、共通の断面。
+struct Joint {
+    /// 面の角ごとの、触れる点
+    feet: Vec<P3>,
+    /// 断面の線（丸みなら円、面取りなら直線）
+    section: Curve,
+}
+
+/// 2 本のエッジがなめらかにつながり、帯も 1 つの断面を分け合うか。
+///
+/// 丸みでは、球が両方の帯の壁に触れる所が 1 か所ある。それは頂点の真横とは限らない。面が縁に対して傾いていると、球が隣の壁へ移るのは、
+/// 足が壁どうしの境のエッジに乗ったときで、頂点からは 半径 × tan(傾き) だけずれている。
+///
+/// ```text
+///   面 ──────V────────    V: 頂点
+///        壁  │ 隣の壁     ●: 足が境のエッジに乗る所。2 つの帯は、ここを通る断面でつながる
+///       ─────●────────
+/// ```
+fn joint(bench: &Bench, ends: [(EdgeId, usize); 2], corners: &[&Corner], from: P3) -> Option<Joint> {
+    let heading = |(e, end): (EdgeId, usize)| {
         let edge = bench.body.edge(e);
-        let t = [edge.range.0, edge.range.1][end];
-        let band: &Band = &bench.bands[&e];
-        (
-            unit(edge.curve.velocity(t)),
-            [0, 1].map(|k| band.contacts[k].point(band.end(k, end))),
-        )
+        unit(edge.curve.velocity([edge.range.0, edge.range.1][end]))
     };
-    let ((d, [p, q]), (e, [r, s])) = (at(one), at(two));
-    let same = |a: P3, b: P3| distance(a, b) < TOLERANCE;
-    norm(cross(d, e)) < 1e-6 && (same(p, r) && same(q, s) || same(p, s) && same(q, r))
+    if ends[0].0 == ends[1].0 || norm(cross(heading(ends[0]), heading(ends[1]))) > 1e-6 {
+        return None;
+    }
+    let bands = ends.map(|e| &bench.bands[&e.0]);
+    if bands[0].convex != bands[1].convex {
+        return None;
+    }
+    if bands[0].kind == Kind::Chamfer {
+        return flat_joint(bench, corners);
+    }
+    let (size, convex) = (bands[0].size, bands[0].convex);
+    let offset = if convex { -size } else { size };
+    // 境のエッジに乗る足。境が無ければ（1 つの縁が途中で区切られているだけなら）、頂点の真横
+    let border = |c: &&&Corner| c.is_picked != [true; 2];
+    let known: Vec<(FaceId, P3)> = match corners.iter().any(|c| border(&c)) {
+        true => {
+            let on = corners.iter().filter(border);
+            on.map(|c| Some((c.face, meeting(bench, c, from).ok()?)))
+                .collect::<Option<_>>()?
+        }
+        false => vec![(corners[0].face, facing(bench, corners[0].lines[0]))],
+    };
+    let wall = |face: FaceId| Wall::of(bench.body, face);
+    let centers: Vec<P3> = known
+        .iter()
+        .map(|&(face, p)| along(p, wall(face).near(p).1, offset))
+        .collect();
+    let center = centers[0];
+    let is_shared = centers.iter().all(|&c| distance(c, center) < TOLERANCE)
+        && ends.iter().flat_map(|e| bench.sides[e.0.index()]).all(|f| {
+            // 帯の両側の、どの面にも触れる
+            (wall(f).near(center).0 - offset).abs() < TOLERANCE
+        });
+    if !is_shared {
+        return None;
+    }
+    let foot = |c: &&Corner| match known.iter().find(|k| k.0 == c.face) {
+        Some(&(_, p)) => p,
+        None => along(center, wall(c.face).near(center).1, -offset),
+    };
+    let feet: Vec<P3> = corners.iter().map(foot).collect();
+    // 2 つの足。境のエッジの両側の角は、同じ点になる
+    let other = feet.iter().find(|&&p| distance(p, feet[0]) > TOLERANCE)?;
+    let section = arc(center, size, feet[0], *other)?;
+    Some(Joint { feet, section })
+}
+
+/// 面取りの、なめらかなつなぎ目。どの面でも、2 つの帯の触れる線が同じ点に来ていれば、その 2 点を結ぶ直線になる。
+fn flat_joint(bench: &Bench, corners: &[&Corner]) -> Option<Joint> {
+    let shared = |c: &&Corner| {
+        let picked = c.lines.iter().zip(c.is_picked).filter(|l| l.1);
+        let mut at = picked.map(|(&l, _)| facing(bench, l));
+        let first = at.next()?;
+        at.all(|p| distance(p, first) < TOLERANCE).then_some(first)
+    };
+    let feet: Vec<P3> = corners.iter().map(shared).collect::<Option<_>>()?;
+    let other = feet.iter().find(|&&p| distance(p, feet[0]) > TOLERANCE)?;
+    let section = Curve::Line {
+        origin: feet[0],
+        direction: unit(sub(*other, feet[0])),
+    };
+    Some(Joint { feet, section })
+}
+
+/// 触れる線の、元のエッジの端に向かい合う点。
+fn facing(bench: &Bench, l: End) -> P3 {
+    let band = &bench.bands[&l.edge];
+    band.contacts[l.side].point(band.end(l.side, l.end))
 }
 
 /// 面取りの角: 帯どうしが、面の角から出る線でぶつかり、全部が 1 点で出会う。1 本ずつ順に面取りした形と同じになる。

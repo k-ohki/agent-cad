@@ -83,47 +83,21 @@ impl Band {
         }
         let convex = bend > 0.0;
         let offset = if convex { -size } else { size };
-        // 断面での、丸みの中心と、両側の面に触れる点
-        let (center, touch) = match kind {
-            Kind::Round => {
-                let start = along(p, add(a, b), offset / (1.0 + dot(a, b)));
-                let level = |q: P3| (dot(sub(q, p), ahead), ahead);
-                let away = |w: Wall<'_>, q: P3| {
-                    let (h, n) = w.near(q);
-                    (h - offset, n)
-                };
-                let center = settle(start, |q| [level(q), away(walls[0], q), away(walls[1], q)])
-                    .filter(|&c| distance(c, p) < 100.0 * size)
-                    .ok_or(Error::Unsupported("半径が大きすぎて、両側の面に触れない形"))?;
-                // 中心が円筒の軸の上にあると、そこでの法線は決まらない。そのときは、エッジでの法線を使う
-                let touch = [0, 1].map(|k| {
-                    let at = |n: P3| along(center, n, -offset);
-                    let q = at(walls[k].near(center).1);
-                    match walls[k].near(q).0.abs() < TOLERANCE * 1e-2 {
-                        true => q,
-                        false => at([a, b][k]),
-                    }
-                });
-                (center, touch)
-            }
-            // エッジを正の向きに使う面は、進む向きの左にある
-            Kind::Chamfer => {
-                let touch = [cross(a, ahead), cross(ahead, b)].map(|d| along(p, d, size));
-                (p, touch)
-            }
+        // 断面の形が変わらない帯は、真ん中の断面 1 つから決まる
+        let fixed = match section(&walls, p, ahead, [a, b], size, offset, kind) {
+            Some(section) => steady(edge, &walls, &section, size, kind)?,
+            None => None,
         };
-        let section = Section { p, center, touch };
-        let (surface, contacts, ranges) = match (steady(edge, &walls, &section, size, kind)?, kind) {
+        let (surface, contacts, ranges) = match (fixed, kind) {
             (Some(strip), _) => strip,
-            (None, Kind::Round) => {
-                let ways = [0, 1].map(|k| if walls[k].flipped { -offset } else { offset });
-                changing(edge, &walls, ways, &section, size)?
-            }
+            (None, Kind::Round) => changing(edge, &walls, offset, p)?,
             (None, Kind::Chamfer) => {
                 return Err(Error::Unsupported("断面の形が途中で変わるエッジの面取り"));
             }
         };
-        let flipped = dot(surface.normal(touch[0]), add(a, b)) < 0.0;
+        // 触れる所では、帯も面と同じ側を向く
+        let touch = contacts[0].point((ranges[0].0 + ranges[0].1) / 2.0);
+        let flipped = dot(surface.normal(touch), walls[0].near(touch).1) < 0.0;
         Ok(Band {
             surface,
             flipped,
@@ -134,6 +108,42 @@ impl Band {
             size,
         })
     }
+}
+
+/// エッジの点 p で、エッジに直角な断面。丸みの円が置けなければ `None`。`normals` は p での外向きの法線。
+fn section(
+    walls: &[Wall; 2],
+    p: P3,
+    ahead: P3,
+    normals: [P3; 2],
+    size: f64,
+    offset: f64,
+    kind: Kind,
+) -> Option<Section> {
+    let [a, b] = normals;
+    if kind == Kind::Chamfer {
+        // エッジを正の向きに使う面は、進む向きの左にある
+        let touch = [cross(a, ahead), cross(ahead, b)].map(|d| along(p, d, size));
+        return Some(Section { p, center: p, touch });
+    }
+    let start = along(p, add(a, b), offset / (1.0 + dot(a, b)));
+    let level = |q: P3| (dot(sub(q, p), ahead), ahead);
+    let away = |w: Wall<'_>, q: P3| {
+        let (h, n) = w.near(q);
+        (h - offset, n)
+    };
+    let center = settle(start, |q| [level(q), away(walls[0], q), away(walls[1], q)])
+        .filter(|&c| distance(c, p) < 100.0 * size)?;
+    // 中心が円筒の軸の上にあると、そこでの法線は決まらない。そのときは、エッジでの法線を使う
+    let touch = [0, 1].map(|k| {
+        let at = |n: P3| along(center, n, -offset);
+        let q = at(walls[k].near(center).1);
+        match walls[k].near(q).0.abs() < TOLERANCE * 1e-2 {
+            true => q,
+            false => at(normals[k]),
+        }
+    });
+    Some(Section { p, center, touch })
 }
 
 /// 帯の曲面・触れる線・そのパラメータ（[`Band`] の同じ名前のもの）。
@@ -227,40 +237,106 @@ fn steady(edge: &Edge, walls: &[Wall; 2], section: &Section, size: f64, kind: Ki
     Ok((0..=6).all(is_on).then_some(strip))
 }
 
-/// 断面の形がエッジに沿って変わる丸み。`ways` は、それぞれの面から円の中心までの高さ（曲面の法線の側が正）。
+/// 断面の形がエッジに沿って変わる丸み。`offset` は面の外へ測った、円の中心の高さ。`p` は、エッジの真ん中の点。
 ///
-/// 円の中心は、両側の面をずらした面どうしの交線を通る。
-fn changing(edge: &Edge, walls: &[Wall; 2], ways: [f64; 2], section: &Section, size: f64) -> Result<Strip> {
+/// 円の中心は、両側の面をずらした面どうしの交線を通る。エッジの点に向かい合うのは、その線の上でいちばん近い点とする。エッジに直角な
+/// 断面で決めると、面が傾いて跡が小さいとき、断面が跡に当たらないことがある。
+fn changing(edge: &Edge, walls: &[Wall; 2], offset: f64, p: P3) -> Result<Strip> {
     const LARGE: Error = Error::Unsupported("半径が、面の曲がり方より大きい形");
-    if edge.ends[0] != edge.ends[1] {
-        return Err(Error::Unsupported("断面の形が途中で変わる、端のあるエッジの丸み"));
-    }
+    let size = offset.abs();
+    // 曲面の法線の側から測った高さ
+    let ways = walls.map(|w| if w.flipped { -offset } else { offset });
     let mut bounds = Bounds::EMPTY;
-    (0..32).for_each(|k| bounds.include(edge.point(f64::from(k) / 32.0)));
+    (0..=32).for_each(|k| bounds.include(edge.point(f64::from(k) / 32.0)));
     let near = Near {
         center: scale(add(bounds.lo, bounds.hi), 0.5),
-        reach: distance(bounds.lo, bounds.hi) / 2.0 + 4.0 * size,
+        reach: distance(bounds.lo, bounds.hi) / 2.0 + 2.0 * MARGIN * size,
     };
     let shifted = |k: usize| walls[k].surface.shifted(ways[k])?.ok_or(LARGE);
     let Meet::Along(curves) = meet(&shifted(0)?, &shifted(1)?, near)? else {
         return Err(LARGE);
     };
-    let is_own = |c: &Curve| distance(c.point(c.parameter(section.center)), section.center) < TOLERANCE;
-    let path = curves.into_iter().find(is_own).ok_or(LARGE)?;
-    if !path.is_periodic() {
-        // エッジは 1 周するのに、跡が途切れる
-        return Err(LARGE);
-    }
-    // エッジと同じ向きに 1 周する。1 周する線の始まりは、どこでもよい
-    let middle = path.parameter(section.center);
+    let found = curves
+        .into_iter()
+        .filter_map(|c| nearest(&c, p).map(|(t, far)| (c, t, far)));
+    let own = found.min_by(|a, b| a.2.total_cmp(&b.2));
+    let (path, middle, _) = own.filter(|own| own.2 < 100.0 * size).ok_or(LARGE)?;
+    // 跡のパラメータが、エッジの進む向きに増えるなら 1、減るなら −1
     let halfway = (edge.range.0 + edge.range.1) / 2.0;
     let ahead = scale(edge.curve.velocity(halfway), edge.range.1 - edge.range.0);
-    let turn = dot(path.velocity(middle), ahead).signum() * TAU;
-    let range = (middle - turn / 2.0, middle + turn / 2.0);
-    let track = Track::new(path, [0, 1].map(|k| (walls[k].surface.clone(), ways[k])))?;
+    let sign = dot(path.velocity(middle), ahead).signum();
+    let beside = [0, 1].map(|k| (walls[k].surface.clone(), ways[k]));
+    let (track, range) = if edge.ends[0] == edge.ends[1] {
+        if !path.is_periodic() {
+            // エッジは 1 周するのに、跡が途切れる
+            return Err(LARGE);
+        }
+        // 1 周する線の始まりは、どこでもよい
+        let half = sign * TAU / 2.0;
+        (Track::new(path, beside)?, (middle - half, middle + half))
+    } else {
+        // エッジの両端に向かい合う所
+        let facing = |end: usize| {
+            let (t, _) = nearest(&path, edge.point(end as f64)).ok_or(LARGE)?;
+            let gone = (t - middle) * sign;
+            let back = [-1.0, 1.0][end];
+            // 真ん中から、始点は後ろへ、終点は先へ進んだ所
+            let gone = match path.is_periodic() {
+                true => back * (gone * back).rem_euclid(TAU),
+                false => gone,
+            };
+            match gone * back > 0.0 {
+                true => Ok(middle + sign * gone),
+                false => Err(LARGE),
+            }
+        };
+        let range = (facing(0)?, facing(1)?);
+        (reaching(path, beside, range, size)?, range)
+    };
     let canal = Canal::new(Arc::new(track), size)?;
     let contacts = [0, 1].map(|side| Curve::Rail(Box::new(Rail::contact(canal.track(), side))));
     Ok((canal.into(), contacts, [range; 2]))
+}
+
+/// 曲線の上で p にいちばん近い点の、パラメータと離れ。
+fn nearest(curve: &Curve, p: P3) -> Option<(f64, f64)> {
+    let turns = match curve {
+        Curve::Line { .. } => vec![curve.parameter(p)],
+        _ => curve.roots(|t| dot(sub(curve.point(t), p), unit(curve.velocity(t)))),
+    };
+    let all = turns.into_iter().map(|t| (t, distance(curve.point(t), p)));
+    all.min_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+/// 帯を、エッジの端の先へ延ばしておく長さ（半径の何倍か）。折れた角や斜めの行き止まりでは、帯は端より先で終わる。
+const MARGIN: f64 = 4.0;
+
+/// エッジの端に向かい合う `range` より、両側へ少し延ばした跡。延ばした先で管が裏返るなら、その手前までにする。
+fn reaching(path: Curve, walls: [(Surface, f64); 2], range: (f64, f64), size: f64) -> Result<Track> {
+    let (lo, hi) = (range.0.min(range.1), range.0.max(range.1));
+    let stops = path.stops();
+    let limits = match (path.is_periodic(), &stops[..]) {
+        (true, _) => {
+            let left = 0.45 * (TAU - (hi - lo));
+            [lo - left, hi + left]
+        }
+        (false, [first, .., last]) => [first.min(lo), last.max(hi)],
+        _ => [f64::NEG_INFINITY, f64::INFINITY],
+    };
+    let extended = |from: f64, limit: f64| {
+        let most = MARGIN * size / norm(path.velocity(from));
+        let most = (limit - from).clamp(-most, most);
+        let fits = |to: &f64| {
+            let part = (from.min(*to), from.max(*to));
+            let track = Track::between(path.clone(), walls.clone(), part);
+            track.is_ok_and(|t| Canal::new(Arc::new(t), size).is_ok())
+        };
+        let shares = [1.0, 0.5, 0.25, 0.125].into_iter();
+        let longer = shares.map(|s| from + most * s).filter(|&to| to != from);
+        longer.into_iter().find(fits).unwrap_or(from)
+    };
+    let window = (extended(lo, limits[0]), extended(hi, limits[1]));
+    Track::between(path, walls, window)
 }
 
 /// スプラインのエッジの帯。片側がスプラインの平面、もう片側がそこにまっすぐ立つ壁のときは、円の中心も、

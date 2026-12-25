@@ -605,3 +605,24 @@ def test_fillet_along_a_general_rim(tmp_path):
     out = tmp_path / "tee.step"
     call("doc.export", path=str(out))
     assert "B_SPLINE_SURFACE" in out.read_text(encoding="utf-8")
+
+
+def test_fillet_along_a_rim_with_ends():
+    """真ん中で切った T 字の配管。付け根の縁は切り口で行き止まりになり、丸みの体積は、切る前のちょうど半分。"""
+    api = App("brep")
+    d = api.call("doc.new", {"name": "HalfTee"})["doc"]
+    call = lambda m, **p: api.call(m, {"doc": d, **p})
+    sides = []
+    for k, (plane, radius) in enumerate([("Front", 6), ("Right", 2.5)], 1):
+        call("sketch.new", plane={"plane": plane})
+        circle = call("sketch.add", kind="circle", points=[[0, 0], [radius, 0]])["created"][0]
+        call("feature.add", type="extrude", sketch=f"Sketch{k}", distance=[20, 12][k - 1], end=["mid", "blind"][k - 1])
+        sides.append(f"Extrude{k}/side/{circle}")
+    call("sketch.new", plane={"plane": "Front"})
+    call("sketch.add", kind="rect", points=[[-20, -20], [20, 20]])
+    plain = call("feature.add", type="extrude", sketch="Sketch3", distance=30, op="cut")["volume"]
+    st = call("feature.add", type="fillet", edges=[f"E[{sides[0]}|{sides[1]}]"], radius=0.8)
+    for radius in (0.8, 1.5):
+        st = call("feature.edit", id="Fillet1", key="radius", value=radius)
+        assert states(st)["Fillet1"] == "ok"
+        assert st["volume"] - plain == pytest.approx(rolled_fillet(6, 2.5, radius) / 2, rel=5e-3)

@@ -13,6 +13,8 @@ use crate::math::*;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Track {
     curve: Curve,
+    /// 使う範囲。無ければ、曲線の全部
+    window: Option<(f64, f64)>,
     walls: [Surface; 2],
     /// 壁から跡までの高さ（壁の法線の側が正）
     heights: [f64; 2],
@@ -84,14 +86,41 @@ const STEP: f64 = 0.25;
 impl Track {
     /// `curve` は、それぞれの壁から、組になった高さだけ離れた線（壁をずらした面どうしの交線）。
     pub fn new(curve: Curve, walls: [(Surface, f64); 2]) -> Result<Track> {
-        const DEPTH: u32 = 8;
         let ts = curve.stops();
         if ts.is_empty() {
-            return Err(Error::Unsupported("まっすぐな跡の管")); // 円筒になる
+            return Err(Error::Unsupported("終わりのない跡の管"));
         }
+        Track::through(curve, walls, None, ts)
+    }
+
+    /// 曲線の `lo` から `hi` までだけを使う、開いた跡。使わない所がどう曲がっていても構わない。1 周する曲線では、
+    /// 範囲は始まりをまたいでもよいが、1 周より短い。
+    pub fn between(curve: Curve, walls: [(Surface, f64); 2], (lo, hi): (f64, f64)) -> Result<Track> {
+        const PARTS: u32 = 8;
+        let inside = curve.pieces((lo, hi)).into_iter().map(|piece| piece.0);
+        let mut ts: Vec<f64> = match curve {
+            // まっすぐでも、壁の側の曲がり方は変わっていく
+            Curve::Line { .. } => {
+                let at = |k: u32| lo + (hi - lo) * f64::from(k) / f64::from(PARTS);
+                (0..PARTS).map(at).collect()
+            }
+            _ => inside.collect(),
+        };
+        ts.push(hi);
+        Track::through(curve, walls, Some((lo, hi)), ts)
+    }
+
+    fn through(
+        curve: Curve,
+        walls: [(Surface, f64); 2],
+        window: Option<(f64, f64)>,
+        ts: Vec<f64>,
+    ) -> Result<Track> {
+        const DEPTH: u32 = 8;
         let heights = [walls[0].1, walls[1].1];
         let mut out = Track {
             curve,
+            window,
             walls: walls.map(|w| w.0),
             heights,
             sign: 1.0,
@@ -159,7 +188,7 @@ impl Track {
     }
 
     pub fn is_closed(&self) -> bool {
-        self.curve.is_periodic()
+        self.window.is_none() && self.curve.is_periodic()
     }
 
     pub fn seams(&self) -> &[f64] {
@@ -318,7 +347,11 @@ impl Track {
 
     /// 跡の上の点のパラメータ。
     pub fn parameter(&self, center: P3) -> f64 {
-        self.curve.parameter(center)
+        let t = self.curve.parameter(center);
+        match self.window {
+            Some((lo, hi)) if self.curve.is_periodic() => t + (((lo + hi) / 2.0 - t) / TAU).round() * TAU,
+            _ => t,
+        }
     }
 
     /// 開いた跡の端から、先へ出た長さ（始まりの側は負。端までなら 0）。

@@ -159,19 +159,22 @@ fn gauss_in(parts: u32, (from, to): (f64, f64), f: impl Fn(f64) -> f64) -> f64 {
     (0..parts).map(|k| gauss((at(k), at(k + 1)), &f)).sum()
 }
 
-/// `base` の面と、棒の側面が出会う縁。
+/// `base` の面と、棒の側面が出会う縁。1 周する 1 本。
 fn rim(body: &Body, base: Base, rho: f64, aside: f64) -> EdgeId {
+    let found = rims(body, base, rho, aside);
+    assert_eq!(found.len(), 1, "{base:?}");
+    found[0]
+}
+
+fn rims(body: &Body, base: Base, rho: f64, aside: f64) -> Vec<EdgeId> {
     let is_rim = |e: &agentcad_brep::topo::Edge| {
         [0.1, 0.4, 0.8].into_iter().all(|s| {
             let [x, y, z] = e.point(s);
             ((y - aside).hypot(z) - rho).abs() < 1e-6 && (x - base.height([y, z], 0.0)).abs() < 1e-6
         })
     };
-    let found: Vec<usize> = (0..body.edges().len())
-        .filter(|&i| is_rim(&body.edges()[i]))
-        .collect();
-    assert_eq!(found.len(), 1, "{base:?}");
-    EdgeId(found[0] as u32)
+    let all = (0..body.edges().len()).filter(|&i| is_rim(&body.edges()[i]));
+    all.map(|i| EdgeId(i as u32)).collect()
 }
 
 /// ボスを付けた形と、穴をあけた形（縁の番号、付け根なら 1・口なら −1）。
@@ -333,6 +336,39 @@ fn a_rounded_boss_can_be_cut_in_half() {
                 &cut,
                 (volume(&body) + side * rolled(base, rho, 0.0, r, side)) / 2.0,
             );
+        }
+    }
+}
+
+/// 縁が途中で切れていると、丸みはその面で行き止まりになる。先に丸めてから切った形と同じになる。
+#[test]
+fn a_rim_runs_out_at_a_cut() {
+    for (base, rho, aside, r) in [
+        (Base::Post(6.0), 2.5, 0.5, 0.8),
+        (Base::Ball(7.0), 2.0, 1.2, 0.7),
+        (Base::Spire(6.0, 0.2), 2.0, 0.5, 0.7),
+    ] {
+        for (body, edge, side) in joined(base, rho, aside) {
+            let (whole, _) = blend(&body, &[edge], r, Kind::Round).unwrap();
+            // 真ん中を通る平面と、脇を斜めに通る平面
+            for (normal, far) in [
+                ([0.0, 0.0, 1.0], 0.0),
+                ([0.3, 0.5, 1.0], 0.9),
+                ([0.5, -1.0, 0.2], 3.0),
+            ] {
+                let n = unit(normal);
+                let x = sideways(n);
+                let plane = Frame::new(scale(n, far), x, cross(n, x));
+                let half = extrude(&plane, &[solid(rect([-30.0, -30.0], [60.0, 60.0]))], 0.0, 40.0);
+                let half = half.unwrap().0;
+                let (part, _) = boolean(Operation::Common, &[&body, &half]).unwrap();
+                let (cut, _) = boolean(Operation::Common, &[&whole, &half]).unwrap();
+                let rims = rims(&part, base, rho, aside);
+                assert!(!rims.is_empty());
+                let (out, _) = blend(&part, &rims, r, Kind::Round)
+                    .unwrap_or_else(|e| panic!("{base:?} {side} {normal:?}: {e}"));
+                assert_sound(&out, volume(&cut));
+            }
         }
     }
 }
