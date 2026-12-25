@@ -305,19 +305,23 @@ impl<'a> Bench<'a> {
         };
         let before = sides.map(|f| &self.body.faces()[f.index()].surface);
         let was_smooth = fold(before, old.point(0.5)) < 1e-6;
-        let goes = |p: P3| match was_smooth {
-            // どちらの面の上も、法線に沿って動く。面に沿って滑ると、つなぎ目から外れる
-            true => straight_to(p, before[0].normal(p), walls[0]),
+        let is_off = |p: P3| walls.iter().any(|w| w.height(p).abs() > TOLERANCE);
+        // なめらかな縁は、どちらの面の上も、法線に沿って動く。面に沿って滑ると、つなぎ目から外れる
+        let slides = |p: P3| straight_to(p, before[0].normal(p), walls[0]);
+        // なめらかだった縁でも、面を取り替えたあとは折れて交わることがある（丸みを平面に替えたときなど）
+        let stays_smooth = was_smooth && !is_off(slides(old.point(0.5)));
+        let goes = |p: P3| match stays_smooth {
+            true => slides(p),
             false => common_point(p, &walls),
         };
         let moved = |s: f64| goes(old.point(s));
         let middle = moved(0.5);
-        // 接していた面の片方だけを動かすと、もう出会わない
-        if walls.iter().any(|w| w.height(middle).abs() > TOLERANCE) {
+        // 接していた面の片方だけを離すと、もう出会わない
+        if is_off(middle) {
             return Err(Error::Unsupported("なめらかにつながる面の片方だけの動かし方"));
         }
         // 写し取った面の法線は 1e-6 ほどしか合わないので、もともとなめらかな縁では、ゆるく見る
-        let limit = if was_smooth { 1e-4 } else { 1e-6 };
+        let limit = if stays_smooth { 1e-4 } else { 1e-6 };
         let curve = match fold(walls, middle) < limit {
             true => {
                 let marks = [0.1, 0.45, 0.8];

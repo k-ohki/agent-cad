@@ -390,6 +390,12 @@ pub struct Tally {
 
 /// 種を手分けして試し、おかしなものが無く、作れる形も断る形も十分に試したことを確かめる。
 pub fn try_all(seeds: u64, trial: impl Fn(u64, &mut Tally) + Sync) {
+    let [made, refused] = try_each(seeds, trial);
+    assert!(made > 100 && refused > 0, "どちらも試す");
+}
+
+/// 種を手分けして試し、おかしなものが無いことを確かめる。作れた数と断った数を返す。
+pub fn try_each(seeds: u64, trial: impl Fn(u64, &mut Tally) + Sync) -> [u32; 2] {
     const HANDS: u64 = 8;
     let tallies: Vec<Tally> = std::thread::scope(|scope| {
         let hands = (0..HANDS).map(|hand| {
@@ -410,7 +416,7 @@ pub fn try_all(seeds: u64, trial: impl Fn(u64, &mut Tally) + Sync) {
     let wrong: Vec<String> = tallies.into_iter().flat_map(|t| t.wrong).collect();
     println!("作れた {made}・断った {refused}");
     assert!(wrong.is_empty(), "{} 組\n{}", wrong.len(), wrong.join("\n"));
-    assert!(made > 100 && refused > 0, "どちらも試す");
+    [made, refused]
 }
 
 pub const SIDE: usize = 3;

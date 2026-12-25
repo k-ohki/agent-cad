@@ -155,9 +155,13 @@ fn a_tapered_round_corner_becomes_a_cone() {
     let region = [solid(rounded([20.0, 12.0], 3.0))];
     let (body, _) = extrude_tapered(&tilted(), &region, HEIGHT, k.atan()).unwrap();
     assert_sound(&body, gauss((0.0, HEIGHT), |z| area(k * z)));
-    // 丸みを使い切ると、角の作り方が変わる。まだできない
-    let too_much = extrude_tapered(&tilted(), &region, HEIGHT, 0.35f64.atan());
-    assert!(matches!(too_much, Err(Error::Unsupported(_))), "{too_much:?}");
+    // 途中で使い切ると、円すいの頂点から先は角になる
+    let k = 0.35f64;
+    let (body, _) = extrude_tapered(&tilted(), &region, HEIGHT, k.atan()).unwrap();
+    let sharp = |i: f64| (20.0 - 2.0 * i) * (12.0 - 2.0 * i);
+    let used_up = 3.0 / k;
+    let below = gauss((0.0, used_up), |z| area(k * z));
+    assert_sound(&body, below + gauss((used_up, HEIGHT), |z| sharp(k * z)));
 }
 
 /// スプラインの壁は、向かい合う点どうしを結んだ面になる。高さ z の切り口は、断面の輪郭を z tanθ だけ縮めた形。

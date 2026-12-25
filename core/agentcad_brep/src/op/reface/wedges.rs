@@ -19,17 +19,21 @@
 //! 1 枚のくさびでは済まない所は、中立面に平行に切り、別々に倒して合わせ直す。
 //! - 立体が中立面をまたぐとき: 中立面で切る（材料の増える側と減る側が分かれる）
 //! - 1 本の縦の縁が、段を境に出っ張りからへこみに変わるとき: その高さで切る（横の壁が、上と下で違う）
+//! - 丸みの半径を使い切る高さ（倒した円すいの頂点）があるとき: その高さで切る。頂点から先の段では、丸みを平らに戻してから倒す（[`blunt`]）
 //! - 面が段の所で内へ折れているとき: その高さで切る（へこんだ縁へ延びたくさびが、棚の幅を使い切ることがある）
 
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, TAU};
+
 use super::clash::HIT;
-use super::common_point;
 use super::slab::{Layer, Slab};
+use super::{common_point, replaced, Spent, Surfaces};
 use crate::error::{Error, Result};
 use crate::geom::section::{Region, Segment};
 use crate::geom::{Plane, Surface};
 use crate::math::*;
 use crate::op::boolean::{boolean, Operation};
 use crate::op::extrude::extrude;
+use crate::query::unroll::difference;
 use crate::topo::{Body, Coedge, FaceId};
 
 /// これより小さい折れは、なめらかな縁とみなす。
@@ -38,6 +42,90 @@ const SMOOTH: f64 = 1e-6;
 /// 中立面 `neutral` のまわりに倒した立体と、面ごとの元の面。`surfaces` は面ごとの、倒した曲面（動かない面では元のまま）。
 pub fn wedged(body: &Body, surfaces: &[Surface], neutral: &Frame) -> Result<(Body, Vec<FaceId>)> {
     leaned(body, surfaces, neutral)?.ok_or(HIT)
+}
+
+/// 中立面から離れていくと半径の減る面が、使い切られる高さ（円すいの頂点）。
+fn spent_at(surface: &Surface, neutral: &Frame) -> Option<f64> {
+    match surface {
+        Surface::Cone(cone) => Some(neutral.local(cone.frame.origin)[2]),
+        _ => None,
+    }
+}
+
+/// 使い切られた丸みの代わりに置く、丸みに接する平面と、それを倒した平面。両隣を延ばした角へ戻せばよいときと、穴をふさぐときは `None`。
+///
+/// 角は、曲がりが大きいほど丸みから離れ、半周で無くなる。だから 90° を超える丸みは、角の先を落とした形に戻す。戻して増えた所は、どちらの
+/// 形でも、くさびが必ず取り除く（倒した平面は、どれも円すいの頂点を通る）。
+fn blunt(body: &Body, f: FaceId, leaned: &Surface) -> Result<Option<[Surface; 2]>> {
+    let face = &body.faces()[f.index()];
+    if face.loops.iter().all(|around| around.len() == 1) {
+        return Ok(None);
+    }
+    let Surface::Cone(cone) = leaned else {
+        return Err(HIT);
+    };
+    // 軸のまわりの角度で、丸みの両端を探す。始まりの点から測ると、どちら回りか決まらないので、両端からいちばん遠い点から測る
+    let edges = face.loops.iter().flatten();
+    let angles: Vec<f64> = edges
+        .flat_map(|&c| [0.0, 0.25, 0.5, 0.75, 1.0].map(|s| body.run(c).point(s)))
+        .map(|p| {
+            let [x, y, _] = cone.frame.local(p);
+            y.atan2(x)
+        })
+        .collect();
+    let reach = |from: f64| {
+        let around = angles.iter().map(|&a| difference(a, from, Some(TAU)));
+        around.fold([0.0; 2], |[lo, hi]: [f64; 2], d| [lo.min(d), hi.max(d)])
+    };
+    let widest = |from: f64| reach(from).into_iter().map(f64::abs).fold(0.0, f64::max);
+    let inner = angles
+        .iter()
+        .copied()
+        .min_by(|&a, &b| widest(a).total_cmp(&widest(b)));
+    let inner = inner.ok_or(HIT)?;
+    let [lo, hi] = reach(inner);
+    let half = (hi - lo) / 2.0;
+    if half < FRAC_PI_4 + SMOOTH {
+        return Ok(None);
+    }
+    if half > FRAC_PI_2 + SMOOTH {
+        return Err(Error::Unsupported("半周を超える丸みを使い切る抜き勾配"));
+    }
+    let middle = inner + (lo + hi) / 2.0;
+    let [x, y, z] = cone.frame.local(body.point_on(f));
+    let r = x.hypot(y);
+    let touch = cone.frame.point([r * middle.cos(), r * middle.sin()], z);
+    let flat = |surface: &Surface, on: P3, at: P3| {
+        let across = surface.rightward(on);
+        let frame = Frame::new(at, across, cross(surface.normal(on), across));
+        Surface::Plane(Plane(frame))
+    };
+    let on_cone = leaned.point([middle, 1.0]);
+    Ok(Some([
+        flat(&face.surface, touch, touch),
+        flat(leaned, on_cone, cone.frame.origin),
+    ]))
+}
+
+/// 使い切られた丸み `gone` を平らに（穴は、ふさいだ形に）戻してから、倒す。
+fn sharpened(
+    body: &Body,
+    surfaces: &[Surface],
+    neutral: &Frame,
+    gone: &[bool],
+) -> Result<Option<(Body, Vec<FaceId>)>> {
+    let pairs = (0..surfaces.len()).map(|i| match gone[i] {
+        true => blunt(body, FaceId(i as u32), &surfaces[i]),
+        false => Ok(Some([body.faces()[i].surface.clone(), surfaces[i].clone()])),
+    });
+    let pairs = pairs.collect::<Result<Vec<_>>>()?;
+    let left: Surfaces = pairs.iter().map(|p| p.as_ref().map(|p| p[0].clone())).collect();
+    let sharp = replaced(body, &left, &Spent::default())?;
+    let own = sharp.faces.iter().filter_map(|f| pairs[f.index()].as_ref());
+    let own: Vec<Surface> = own.map(|p| p[1].clone()).collect();
+    let made = leaned(&sharp.body, &own, neutral)?;
+    let named = |f: FaceId| sharp.faces[f.index()];
+    Ok(made.map(|(body, from)| (body, from.into_iter().map(named).collect())))
 }
 
 /// 倒した立体。何も残らなければ `None`。
@@ -59,8 +147,25 @@ fn leaned(body: &Body, surfaces: &[Surface], neutral: &Frame) -> Result<Option<(
                 let all = (0..surfaces.len() as u32).map(FaceId);
                 return Ok(Some((body.clone(), all.collect())));
             };
-            let forks = tilt.forks(adds)?.into_iter();
-            let mut at: Vec<f64> = forks.map(|p| neutral.local(p)[2]).filter(is_inside).collect();
+            // 立体は中立面の片側だけにある。中立面と立体の間に頂点のある円すいは、もう使い切られている
+            let spent: Vec<Option<f64>> = (0..surfaces.len())
+                .map(|i| spent_at(&surfaces[i], neutral).filter(|_| tilt.moves(FaceId(i as u32))))
+                .collect();
+            let is_above = low > -TOLERANCE;
+            let is_gone = |at: &Option<f64>| match (*at, is_above) {
+                (Some(at), true) => 0.0 < at && at < low + TOLERANCE,
+                (Some(at), false) => high - TOLERANCE < at && at < 0.0,
+                (None, _) => false,
+            };
+            let gone: Vec<bool> = spent.iter().map(is_gone).collect();
+            if gone.contains(&true) {
+                return sharpened(body, surfaces, neutral, &gone);
+            }
+            let forks = tilt.forks(adds)?.into_iter().map(|p| neutral.local(p)[2]);
+            let mut at: Vec<f64> = forks
+                .chain(spent.into_iter().flatten())
+                .filter(is_inside)
+                .collect();
             if at.is_empty() {
                 return tilt.carved(adds);
             }

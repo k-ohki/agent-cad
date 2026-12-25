@@ -37,6 +37,8 @@ pub struct Slab<'a> {
 #[derive(Clone, Copy)]
 struct Post {
     ends: [VertexId; 2],
+    /// 行き先が、動かした円すいの頂点か
+    is_tip: bool,
     edge: Option<EdgeId>,
 }
 
@@ -74,15 +76,20 @@ impl Slab<'_> {
                     far_loop.push(forward(near));
                     continue;
                 }
-                let line = self.far_line(c, &wall)?;
                 let ends = [up, down].map(|p| p.ends[1]);
-                let range = line
-                    .between(ends.map(|v| draft.vertices[v.index()]), n == 1)?
-                    .ok_or(HIT)?;
-                let far = draft.edge(line.curve, range, ends);
-                far_loop.push(forward(far));
+                // 丸みが、ちょうど円すいの頂点で終わる: 行き先の縁は 1 点に縮む
+                let is_point = up.is_tip && down.is_tip;
+                let far = match is_point {
+                    true => None,
+                    false => Some(self.far_edge(&mut draft, c, &wall, ends, n == 1)?),
+                };
+                far_loop.extend(far.map(forward));
                 // 立体の外の側にある縁を逆に、中の側の縁をそのまま使う
-                let (outer, inner) = if self.adds { (far, near) } else { (near, far) };
+                let (outer, inner) = if self.adds {
+                    (far, Some(near))
+                } else {
+                    (Some(near), far)
+                };
                 // 柱は、面の側から離した側へ向かう
                 let post = |p: Post, inward: bool| {
                     p.edge.map(|edge| Coedge {
@@ -91,12 +98,16 @@ impl Slab<'_> {
                     })
                 };
                 let loops = match n {
-                    1 => vec![vec![backward(outer)], vec![forward(inner)]],
+                    1 => [outer.map(backward), inner.map(forward)]
+                        .into_iter()
+                        .flatten()
+                        .map(|c| vec![c])
+                        .collect(),
                     _ => {
                         let steps = [
-                            Some(backward(outer)),
+                            outer.map(backward),
                             post(up, true),
-                            Some(forward(inner)),
+                            inner.map(forward),
                             post(down, false),
                         ];
                         vec![steps.into_iter().flatten().collect()]
@@ -111,7 +122,9 @@ impl Slab<'_> {
                 sides.push((wall, flipped, loops, own));
             }
             near_loops.push(near_loop);
-            far_loops.push(far_loop);
+            if !far_loop.is_empty() {
+                far_loops.push(far_loop);
+            }
         }
         let turned = |loops: Vec<Vec<Coedge>>| -> Vec<Vec<Coedge>> {
             let back = |l: Vec<Coedge>| l.into_iter().rev().map(|c| backward(c.edge)).collect();
@@ -137,15 +150,27 @@ impl Slab<'_> {
         self.far.height(p).abs() < TOLERANCE
     }
 
+    /// 動かした面が円すいなら、その頂点。
+    fn tip(&self) -> Option<P3> {
+        match self.far {
+            Surface::Cone(cone) => Some(cone.frame.origin),
+            _ => None,
+        }
+    }
+
     fn post(&self, draft: &mut Draft, p: P3, walls: [&Surface; 2]) -> Result<Post> {
         let near = draft.vertex(p);
         if self.is_still(p) {
             return Ok(Post {
                 ends: [near; 2],
+                is_tip: false,
                 edge: None,
             });
         }
-        let q = (self.corner)(p, walls);
+        // 円すいの頂点では、面の向きが決まらず、方程式では解けない。横の壁がどれも頂点を通るなら、行き先は頂点
+        let tip = self.tip();
+        let tip = tip.filter(|&tip| walls.iter().all(|w| w.height(tip).abs() < TOLERANCE));
+        let q = tip.unwrap_or_else(|| (self.corner)(p, walls));
         let length = distance(p, q);
         let direction = scale(sub(q, p), 1.0 / length);
         let is_on = |s: &Surface| {
@@ -156,13 +181,36 @@ impl Slab<'_> {
         if !walls.into_iter().all(is_on) || !self.is_still(q) {
             return Err(Error::Unsupported("角のまわりの曲がった面へ食い込む動かし方"));
         }
-        let ends = [near, draft.vertex(q)];
+        // 頂点には、いくつもの角が集まる
+        let met = tip.and_then(|tip| draft.vertices.iter().position(|&v| distance(v, tip) < TOLERANCE));
+        let far = met.map_or_else(|| draft.vertex(q), |v| VertexId(v as u32));
+        let ends = [near, far];
         let is_ring = std::ptr::eq(walls[0], walls[1]);
         let edge = (!is_ring).then(|| draft.edge(Curve::Line { origin: p, direction }, (0.0, length), ends));
-        Ok(Post { ends, edge })
+        Ok(Post {
+            ends,
+            is_tip: tip.is_some(),
+            edge,
+        })
     }
 
-    /// 動かした面の縁。
+    /// 動かした面の縁を足す。
+    fn far_edge(
+        &self,
+        draft: &mut Draft,
+        c: Coedge,
+        wall: &Surface,
+        ends: [VertexId; 2],
+        is_ring: bool,
+    ) -> Result<EdgeId> {
+        let line = self.far_line(c, wall)?;
+        let range = line
+            .between(ends.map(|v| draft.vertices[v.index()]), is_ring)?
+            .ok_or(HIT)?;
+        Ok(draft.edge(line.curve, range, ends))
+    }
+
+    /// 動かした面の縁の曲線。
     fn far_line(&self, c: Coedge, wall: &Surface) -> Result<Line> {
         let run = self.body.run(c);
         let at = |s: f64| (self.along)(run.point(s), wall);
