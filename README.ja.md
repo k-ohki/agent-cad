@@ -243,11 +243,11 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 <table>
 <tr>
 <td valign="top" width="50%"><a href="docs/images/features/car_paint.webp"><img src="docs/images/thumbs/car_paint.webp" width="400" loading="lazy" alt="一色に塗り替える: 屋根と車体を青にして、アセンブリに反映したところ。ミラーは別の部品なので、まだ赤い"></a><br><b>一色に塗り替える</b>: 屋根と車体を青にして、アセンブリに反映したところ。ミラーは別の部品なので、まだ赤い</td>
-<td valign="top" width="50%"><a href="docs/images/features/car_shijukara_face.webp"><img src="docs/images/thumbs/car_shijukara_face.webp" width="400" loading="lazy" alt="面ごとに塗り分ける: 面を右クリックして「この面の色」"></a><br><b>面ごとに塗り分ける</b>: 面を右クリックして「この面の色」</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_paint_face.webp"><img src="docs/images/thumbs/car_paint_face.webp" width="400" loading="lazy" alt="面ごとに塗り分ける: 面を右クリックして「この面の色」"></a><br><b>面ごとに塗り分ける</b>: 面を右クリックして「この面の色」</td>
 </tr>
 <tr>
-<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s1_shijukara.jpg"><img src="docs/images/thumbs/sportscar_s1_shijukara.webp" width="400" loading="lazy" alt="シジュウカラ: 黒い頭、白い頬、黄緑の背、青灰の翼と白い帯、白い腹"></a><br><b>シジュウカラ</b>: 黒い頭、白い頬、黄緑の背、青灰の翼と白い帯、白い腹</td>
-<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s2_shijukara_rear.jpg"><img src="docs/images/thumbs/sportscar_s2_shijukara_rear.webp" width="400" loading="lazy" alt="シジュウカラの後ろ姿: 背中の黄緑が、屋根から後ろへ続く"></a><br><b>シジュウカラの後ろ姿</b>: 背中の黄緑が、屋根から後ろへ続く</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s1_multicolor.jpg"><img src="docs/images/thumbs/sportscar_s1_multicolor.webp" width="400" loading="lazy" alt="4 色の塗り分け: 黒いボンネット、白いフェンダー、黄緑の屋根、青灰のドアと白い帯"></a><br><b>4 色の塗り分け</b>: 黒いボンネット、白いフェンダー、黄緑の屋根、青灰のドアと白い帯</td>
+<td valign="top" width="50%"><a href="Data/SportsCar/screenshots/s2_multicolor_rear.jpg"><img src="docs/images/thumbs/sportscar_s2_multicolor_rear.webp" width="400" loading="lazy" alt="塗り分けた車の後ろ: 黄緑が、屋根から後ろへ続く"></a><br><b>塗り分けた車の後ろ</b>: 黄緑が、屋根から後ろへ続く</td>
 </tr>
 </table>
 
@@ -262,15 +262,15 @@ AI アシスタント（Claude / OpenAI 互換の API で、自然な言葉で�
 `rim`（ホイール）・`caliper`（ブレーキ）・`leather`（内装）も同じ。Blender の絵のつやは色ごとに決めているので、
 [render_pictures.py](Data/SportsCar/render_pictures.py) の `LOOK` にも新しい色を足す。
 
-**塗り分ける（シジュウカラ）**: 完成品は `Car_shijukara.usda`。作り方は [build_shijukara.py](Data/SportsCar/build_shijukara.py)。
+**4 色に塗り分ける**: 完成品は `Car_multicolor.usda`。作り方は [build_multicolor.py](Data/SportsCar/build_multicolor.py)。
 色は面ごとにしか付かないので、色の変わる所に幅 2 mm の溝を切って面を分けてから、面ごとに塗っている。
-線の位置（`CHEEK`・`BACK`・`BAR`）と 4 つの色を変えれば、ほかの鳥にもなる。
+線の位置（`BACK`・`DOOR`・`BAR` など）と 4 つの色を変えれば、別の塗り分けになる。
 
-> **できないこと**: 絵や模様を貼ること、色のぼかし。溝は塗装の線でなく本物のすき間で、溝を足した分だけ開くのも遅い（開発に使っている PC で、元の車が約 20 秒、シジュウカラが約 40 秒）。
+> **できないこと**: 絵や模様を貼ること、色のぼかし。溝は塗装の線でなく本物のすき間で、溝を足した分だけ開くのも遅い（開発に使っている PC で、元の車が約 20 秒、塗り分けた車が約 40 秒）。
 
 写真のような絵は、アプリから書き出した GLB を Blender（Cycles）で描いたものです。ほかの向きの絵と図面は、各作例の `screenshots` フォルダにあります。
 
-ちなみに、ここの作例は設計も色選びも全部 AI の仕事です。人間は「シジュウカラっぽくして」と言って、お茶を飲んでいただけです。
+ちなみに、ここの作例は設計も色選びも全部 AI の仕事です。人間は注文だけして、お茶を飲んでいました。
 
 ※ 作例はすべて AI エージェントがこのアプリの API を使って生成したもので、**設計として実用レベルではありません**
 （寸法・構造・部品の構成は見た目のための仮のもので、強度・可動範囲・施工などは検討していません）。

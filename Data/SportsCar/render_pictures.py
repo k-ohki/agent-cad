@@ -24,7 +24,7 @@ LOOK = {
     "#8a4b2a": [0, 0.5],
     "#1f2024": [0, 0.6],
     "#6f7680": [1, 0.4],
-    # シジュウカラの配色（build_shijukara.py）
+    # 4 色の塗り分け（build_multicolor.py）
     "#15171b": [0, 0.3, {"coat": 1}],
     "#f1f2ee": [0, 0.3, {"coat": 1}],
     "#a3ad3f": [0.15, 0.3, {"coat": 1}],
@@ -83,13 +83,13 @@ if __name__ == "__main__":
                 dict(yaw=218, pitch=24, target=[0, 380, -100], dist=8800, hide=SKINS, **{**DARK, "light": 1.5}),
             ),
             (
-                "s1_shijukara",
-                "Car_shijukara",
+                "s1_multicolor",
+                "Car_multicolor",
                 dict(yaw=52, pitch=16, target=[0, 430, 0], dist=9600, lens=75, size=[1800, 1000], **DARK),
             ),
             (
-                "s2_shijukara_rear",
-                "Car_shijukara",
+                "s2_multicolor_rear",
+                "Car_multicolor",
                 dict(yaw=140, pitch=30, target=[0, 440, -60], dist=10400, lens=75, size=[1800, 1000], **DARK),
             ),
         ],

@@ -1,35 +1,33 @@
-"""スポーツカーの色を変える例: シジュウカラの配色。
+"""スポーツカーの色を変える例: 車体を 4 色に塗り分ける。
 
-    python Data/SportsCar/build_shijukara.py     （先に build_car.py。色の変わらない部品はその文書をそのまま使う）
+    python Data/SportsCar/build_multicolor.py     （先に build_car.py。色の変わらない部品はその文書をそのまま使う）
 
-車の前を頭に見立てる: 黒い頭（ボンネット）・白い頬（前のフェンダー）・黄緑の背（屋根と後ろの中央）・青灰の翼と白い帯（ドアと後ろのフェンダー）・
-白い腹（ドアの下）。色は面ごとに付くので、色の変わる所に幅 2 mm の溝を切って面を分け、面のある場所（zone）で色を決める。
+黒 = ボンネット、白 = 前のフェンダー・はな・ドアの下、黄緑 = 屋根と後ろの中央、青灰 = ドアと後ろのフェンダー（白い帯が入る）。
+色は面ごとに付くので、色の変わる所に幅 2 mm の溝を切って面を分け、面のある場所（zone）で色を決める。元からあるパネルの継ぎ目も境に使う。
 """
 
 import build_car as car
 from build_car import *
 
 BLACK, WHITE, GREEN, BLUE = "#15171b", "#f1f2ee", "#a3ad3f", "#71869b"
-COLORS["paint"] = BLACK  # 面ごとに塗らない所（ミラーなど）は、頭の色
+COLORS["paint"] = WHITE  # 面ごとに塗らない所（ミラーなど）
 LINE = 2.0  # 溝の幅
-BELLY = 400.0  # 腹と翼の境の高さ
-COLLAR = 500.0  # 頭と体の境（Z）
-# 上から見た線（左側。X, Z）: 頬の内側、背と翼の境
-CHEEK = [(1100, 690), (860, 715), (725, 830), (668, 1050), (664, 1300), (720, 1480), (860, 1545), (1100, 1570)]
+BELLY = 400.0  # 青灰と、ドアの下の白との境の高さ
+# 上から見た線（X, Z）: ボンネットの縁（build_car.py の「ボンネットの線」の右半分）と後ろの端、黄緑と青灰の境（左側）
+HOOD_EDGE, HOOD_END = [(640, 930), (585, 1240), (470, 1650), (250, 1960), (0, 2030)], 930
 BACK = [(745, -560), (690, -900), (610, -1400), (560, -1800), (530, -2200)]
-# 横から見た、翼の白い帯の上の縁と下の縁（高さ, Z）
+# 横から見た線（高さ, Z）: ドアの前の線の続き、後ろのフェンダーの白い帯の上の縁と下の縁
+DOOR = [(684, 641), (760, 622), (840, 600)]
 BAR = [(752, -560), (806, -900), (826, -1320), (800, -1750)], [(768, -1700), (786, -1320), (766, -900)]
 
 
 def zone(x, y, z):
     """車体の表面の点の色。"""
     x = abs(x)
-    inner, zs = zip(*CHEEK)
-    if zs[0] < z < zs[-1] and x > np.interp(z, zs, inner):
-        return WHITE
-    if z > COLLAR:
+    edge, zs = zip(*HOOD_EDGE)
+    if z > HOOD_END and x < np.interp(z, zs, edge, right=0):
         return BLACK
-    if y < BELLY:
+    if z > DOOR[0][1] or y < BELLY:
         return WHITE
     edge, zs = zip(*BACK[::-1])
     if z < BACK[0][1] and x < np.interp(z, zs, edge):
@@ -40,16 +38,15 @@ def zone(x, y, z):
 
 def body(api):
     p = car.body(api)
-    p.name = "BodyShijukara"
+    p.name = "BodyMulticolor"
     ring = [*BAR[0], *BAR[1]]
+    p.cut("y", 560, 1000, "ボンネットの後ろの線", rect(-642, HOOD_END, 642, HOOD_END + LINE), color="black")
     for s, side in ((1, "左"), (-1, "右")):
         outer = lambda x, s=s: sorted((s * x, s * 1100))
-        line = lambda pts, s=s: band(LINE, *[(s * x, z) for x, z in pts])
-        p.cut("y", 0, 1000, f"頬の線（{side}）", line(CHEEK), color="black")
-        p.cut("y", 560, 1000, f"背の線（{side}）", line(BACK), color="black")
-        p.cut("x", *outer(700), f"腹の線（{side}）", rect(BELLY, -1000, BELLY + LINE, 705), color="black")
-        p.cut("x", *outer(620), f"襟の線（{side}）", rect(BELLY - 300, COLLAR, 830, COLLAR + LINE), color="black")
-        p.cut("x", *outer(560), f"翼の帯の線（{side}）", spline(*ring), spline(*inset(ring, LINE)), color="black")
+        p.cut("y", 560, 1000, f"背の線（{side}）", band(LINE, *[(s * x, z) for x, z in BACK]), color="black")
+        p.cut("x", *outer(620), f"ドアの前の線の続き（{side}）", band(LINE, *DOOR), color="black")
+        p.cut("x", *outer(700), f"ドアの下の色の境（{side}）", rect(BELLY, -1000, BELLY + LINE, 660), color="black")
+        p.cut("x", *outer(560), f"白い帯の線（{side}）", spline(*ring), spline(*inset(ring, LINE)), color="black")
     paint(p)
     return p
 
@@ -76,7 +73,7 @@ def paint(p):
 def mirrors(api):
     pair = car.mirrors(api)
     for p in pair:
-        p.name += "Shijukara"
+        p.name += "Multicolor"
     return pair
 
 
@@ -84,5 +81,5 @@ if __name__ == "__main__":
     api = new_api()
     P = make_parts(api, HERE, [body, mirrors])
     for name in ("Body", "MirrorL", "MirrorR"):
-        P[name] = P[name + "Shijukara"]
-    assemble(api, P, "Car_shijukara")
+        P[name] = P[name + "Multicolor"]
+    assemble(api, P, "Car_multicolor")

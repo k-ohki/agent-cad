@@ -278,14 +278,9 @@ def car_paint(s):
     palette("車体")
 
 
-@scene("SportsCar", ["Car_shijukara"])
-def car_shijukara(s):
-    s.at("Car_shijukara").view(52, 22, 1.15)
-
-
-@scene("SportsCar", ["BodyShijukara"])
-def car_shijukara_face(s):
-    s.at("BodyShijukara").view(75, 20, 1.15)
+@scene("SportsCar", ["BodyMulticolor"])
+def car_paint_face(s):
+    s.at("BodyMulticolor").view(75, 20, 1.15)
     s.click((900, 560, 60), button="right")
     s.ui.locator("#ctx-menu button", has_text="この面の色").click()
 
