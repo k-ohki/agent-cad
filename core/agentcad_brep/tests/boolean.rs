@@ -135,6 +135,28 @@ fn a_jaw_leaves_a_thin_strip_of_the_rod() {
     assert_sound(&body, 80.0 * PI + 600.0 - inside);
 }
 
+/// 円すいの頂点のまわりだけを、軸を通る 2 枚の平面で 4 分の 1 に切る。面のどこも、頂点のすぐそばにある。
+#[test]
+fn a_quarter_of_a_tiny_tip() {
+    let slope = 0.5;
+    let outline = polygon(&[[0.0, 0.0], [4.0 * slope, 4.0], [0.0, 4.0]]);
+    let cone = revolve(&flat(), &[solid(outline)], [[0.0, 0.0], [0.0, 1.0]], TAU)
+        .unwrap()
+        .0;
+    for height in [1.0, 1e-2, 1e-3, 1e-4] {
+        // 断面は x-y 平面で、軸は y。x と z が正の側を残す
+        let corner = block([0.0, -1.0, 0.0], [5.0, 1.0 + height, 5.0]);
+        let (body, _) = both(Common, &cone, &corner).unwrap();
+        let expected = PI * (slope * height).powi(2) * height / 12.0;
+        let made = volume(&body);
+        assert!(
+            (made - expected).abs() < 1e-3 * expected,
+            "{height}: {made} != {expected}"
+        );
+        assert_eq!(counts(&body), [4, 6, 4, 1]);
+    }
+}
+
 /// 斜めの平面が円筒を楕円に切る。
 #[test]
 fn a_slanted_cut_makes_an_ellipse() {

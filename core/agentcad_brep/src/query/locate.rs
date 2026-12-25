@@ -97,11 +97,13 @@ impl<'a> Span<'a> {
             let ((a, p), (b, q)) = (w[0], w[1]);
             let middle = (a + b) / 2.0;
             let clear = |from: f64, pole: P3| {
-                let off = |k: f64| distance(self.point(from + (middle - from) * k), pole) - GAP;
-                match is_pole(pole) && off(1.0) > 0.0 {
-                    true => from + (middle - from) * bisect(off, 0.0, 1.0, true),
-                    false => from,
+                if !is_pole(pole) {
+                    return from;
                 }
+                let far = |k: f64| distance(self.point(from + (middle - from) * k), pole);
+                // 短い縁は、全部が `GAP` より近くにあることもある
+                let gap = GAP.min(far(1.0) / 2.0);
+                from + (middle - from) * bisect(|k| far(k) - gap, 0.0, 1.0, true)
             };
             Span::new(self.curve, (t(clear(a, p)), t(clear(b, q))), [p, q])
         };
