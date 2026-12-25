@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-26（D1〜D162 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-26（D1〜D163 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -26,6 +26,9 @@
   ruff・`cargo fmt`・ui_smoke（画像は主な 6 枚を見た）・殻のビルド。`bench_regen.py` は車の作成 0.017 秒・再生成 0.017 秒・板 0.001 秒。314 文書の結果は D157 の版と同じ。
   種を増やした検査（`draft` 3000・`blend_round` 600・`boolean` 40）は、下の目安と、Windows の結果のとおり。デスクトップ版の起動は、この版では試していない
 - **Windows で確認済み**（Windows 11、Rust の MSVC、Python 3.12、Edge。2026-12-25）:
+  - D163（小窓）まで: core・brep・app の `cargo test`・`core/tests`（208 件）・`-m slow`（24 件）・AI のテスト（19 件）・clippy（1.101.0。警告なし）・ruff・`cargo fmt`・
+    ui_smoke（画像も見た。小窓と AI の確認は WebKit でも）・殻のビルド。デスクトップ版（開発用のビルド）を起動し、WebView2 の中で小窓を 3 つ並べた。`bench_regen.py` は
+    車の作成 0.030 秒・再生成 0.023 秒・板 0.002 秒（ui_smoke と同時に測った値）。**本物の内蔵 GPU、Mac の実機、`pnpm release` は未確認**
   - D162（部品の配置）まで: core と app の `cargo test`（175 件。カーネルは変えていない）・`core/tests`（208 件）・`-m slow`（23 件）・AI のテスト（19 件）・clippy（1.101.0。警告なし）・
     ruff・`cargo fmt`・ui_smoke（画像も見た）・殻のビルド。4LDK（`Data/Unit/Layout_asm.usda`）に家具 11 個をマウスで置き、位置とすき間を寸法と比べた。
     **本物の内蔵 GPU と Mac（WebKit）、デスクトップ版の画面では未確認**
@@ -76,7 +79,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D162 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D163 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -135,7 +138,8 @@ core/tests         本体を起動して HTTP の API で確かめるテスト�
 plugins/ai         AI アシスタント（D67）: agent/（設定・接続先・道具・会話、modeling.py: 形を Python で書く道具。作例と共用。D103）、web/（画面のパネル）、tests/
 app/package.json   tauri-cli（pnpm tauri dev / build）
 app/src-tauri      Tauri 2 の殻（src/main.rs: ウィンドウ、本体は同じプロセスの中で動く。D100、src/close.rs: 閉じる前の確認（D86）、起動画面 dist/index.html、icons。gen/ は生成物で無視）
-app/web            UI（外部ライブラリなし）。部品: viewer.js（自作 WebGL2。断面表示とハンドルも）、scene.js（描く形の置き場所と、部品をまとめて描くしくみ。D160）、render_mode.js・occlusion.js（描画モード・隠れた部品の省略。D161）、sketch.js・asm.js（編集器）、place.js（部品の配置。D162）、
+app/web            UI（外部ライブラリなし）。部品: desk.html・desk.js（起動すると開く、小窓を並べる外側の画面。D163）、inner.js（小窓側のつなぎ）、gpu.js（WebGL の口と形の置き場所。小窓で分け合う）、
+                   viewer.js（自作 WebGL2。断面表示とハンドルも）、scene.js（描く形の置き場所と、部品をまとめて描くしくみ。D160）、render_mode.js・occlusion.js（描画モード・隠れた部品の省略。D161）、sketch.js・asm.js（編集器）、place.js（部品の配置。D162）、
                    sketch_dims.js・sketch_tools.js・sketch_curves.js・vec2.js（スケッチの寸法の形・ツールの表・要素の折れ線・平面の計算。状態なし）、
                    shortcuts.js（S のバー・Enter・スペース。D101）、tree_order.js（ツリーの入れ子とドラッグ。D102）、
                    dim_label.js（寸法の描画と値の入力欄。スケッチと 3D の寸法で共用）、feature_dims.js（フィーチャーの寸法を 3D に出す。D88）、
@@ -185,5 +189,6 @@ run.bat            利用者用の起動（cargo run --release --）
 - 保存形式: `docs/SPEC.md` 8 章（`.usda`。定義は `agentcad:definition` の JSON 文字列。旧 `.ucpart/.ucasm` は開くだけ）
 - API の一覧: `docs/SPEC.md` 9 章、実装は `core/agentcad_app/src/api/`、引数の説明は `api/help.txt`
 - API を画面の外（スクリプト・curl）から呼ぶときは `Content-Type: application/json` を付ける（無いと 403。D75）
-- 画面のデバッグ用フック: `window.__agentcad = { viewer, sketch, asm, drawing, app, refresh, ... }`
+- 画面: 起動すると `/desk.html`（小窓）。`/?doc=<ID>` は文書 1 つの画面で、ui_smoke と作例の撮影はこちらを使う（小窓の確認は `scenario_desk`）
+- 画面のデバッグ用フック（文書の画面ごと。小窓では iframe の中）: `window.__agentcad = { viewer, sketch, asm, drawing, app, refresh, ... }`
 - ツールバー（D53）: 画面の自動操作でタブ内のボタンを押すときは `scripts/ui_smoke.py` の `cmd()` を使う

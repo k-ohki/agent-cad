@@ -342,7 +342,7 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 ## 9. Workspace・API・UI（E1 で実装）
 ### 9.1 起動
 `run.bat [--demo [car]] [--kernel auto|brep|prism] [--port 8710] [--no-browser] [--exit-with-stdin]`
-（= `cargo run --release -- …`）。localhost の HTTP サーバが UI（`app/web`）と API を提供し、ブラウザが開く。
+（= `cargo run --release -- …`）。localhost の HTTP サーバが UI（`app/web`）と API を提供し、ブラウザが `desk.html`（小窓を並べる画面。D163）を開く。`/?doc=<ID>` は文書 1 つだけの画面。
 `--exit-with-stdin` は、標準入力が閉じたら終わる（スクリプト・テストから起動するとき。`scripts/agentcad.py`）。
 場所の解決: リポジトリのルートは 環境変数 `AGENTCAD_ROOT` → 実行ファイルから上へ → 作業フォルダから上へ（`app/web/index.html` がある所）。
 POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost の自分のポート・Origin（あれば）が自分のときだけ受ける（ほかは 403。D75）。
@@ -358,7 +358,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `doc.faces {doc}` | パートの面の形（平面の原点と法線、円筒の軸と半径。カーネルの正確な値） |
 | `ui.settings {show_volume?}` | 表示の設定を変えて全部を返す。show_volume = 状態に体積を載せるか（既定 false。D66） |
 | `agent.settings {provider?, api_key?, model?, base_url?, effort?, web_search?, max_steps?}` | AI の設定を変えて返す（キーは末尾だけ。D67）。`agent.*` はプラグインが受け持つ（9.5 節） |
-| `agent.chat {text, images?, doc?}` / `agent.poll {since, wait?}` / `agent.stop` / `agent.reset` | AI に依頼（裏で動く）/ 経過のイベント（ロックの外で最大 wait 秒待つ）/ 止める / 新しい会話（D67） |
+| `agent.chat {text, images?, doc?}` / `agent.poll {since, wait?, talk?}` / `agent.stop` / `agent.reset` | AI に依頼（裏で動く）/ 経過のイベント（ロックの外で最大 wait 秒待つ。`talk` は会話の番号で、替わっていたら最初から返す）/ 止める / 新しい会話（D67） |
 | `doc.demo {kind?}` | デモ部品を作る。kind = plate（板・ボス・穴・フィレット。既定）/ car（車。D63） |
 | `doc.open {path}` | `.usda`（旧形式も可）を開く。アセンブリなら部品のパートも開く。`.stl / .3mf / .obj` は取り込んだパートにする（D71）。`.step / .stp` はパートかアセンブリにする（D89）。`warnings` = 読めなかったもの |
 | `doc.export {doc, path, quality?}` | パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式。quality = coarse / standard / fine）。戻り値 `{path, files, objects, triangles}`（D71） |
@@ -442,10 +442,11 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
   `mates`（種類, 参照, 値, 式 `expr` と `error`, 状態: ok / conflict / redundant / flipped / suppressed）, `solve`（状態・自由度）, `variables`, `parts`（部品の元の文書のメッシュ）,
   `part_docs`（部品にできるパートとアセンブリ）。状態を返すたびに解き直すので、パートを編集すると部品が追従する
 - 保存: `.usda`（8 章）。パートを reference し、未保存・変更ありのパートも一緒に保存する
-- `doc.list` は `kind`（part / assembly）を返す
+- `doc.list` は `kind`（part / assembly / drawing）と `uses`（直接使っている文書）を返す
+- `doc.close {doc, keep}`: keep（画面に出したままの文書）を付けると、doc だけが使っていた部品も閉じ、ほかの文書が使っている間は doc も閉じない（D163）。`doc.unsaved` の keep も同じ
 
-- ウィンドウ（D50）: RPC の params の `_client` はウィンドウの ID（サーバが取り除く）。`ws.rev {since, me}` → `{rev, others}`
-  （since より後に自分以外が文書を変えたか）。`ui.open_window {doc}` → `{opened}`（殻が開いたか。false ならブラウザが開く）。
+- ウィンドウ（D50）: RPC の params の `_client` はウィンドウの ID（サーバが取り除く）。`ws.rev {since, me, doc}` → `{rev, others, own, parts}`
+  （since より後に自分以外が文書を変えたか。own = 画面の文書 doc そのもの、parts = doc が中で使っている部品。D163）。`ui.open_window {doc}` → `{opened}`（殻が開いたか。false ならブラウザが開く）。
 - どのメソッドにも `_mesh: false` を付けられる: 返す状態のメッシュ（図面では各ビューの items・snaps・edges）を省く（続けて何度も呼ぶスクリプト用）
 
 ### 9.3.2 図面の API（api/drawing.rs、D60）
@@ -481,8 +482,11 @@ draft（origin = 原点の用紙の位置、k = 縮尺、items = 描く要素、
 モジュール（D59）: core.js（土台）← evaluate.js・sketch_ui.js・props.js・windows.js ← asm_ui.js ← app.js。
 import は下の層へだけ。上の層の関数は core.js の `ui` 表を通して呼ぶ（render・updateButtons・showPick など。app.js が登録）。
 操作は一般的な 3D CAD に合わせる（D42・D46）。
+- 小窓（D163）: 起動すると開く `desk.html` / `desk.js` が、文書ごとの小窓（`index.html?doc=<ID>` の iframe）を並べる。タブ・重ねて表示・上下 / 左右に並べて表示・最大化・最小化・
+  別のウィンドウに出す。小窓側のつなぎは `inner.js`、描画の共有は `gpu.js`。並びは sessionStorage に覚え、読み直すと戻る
+- アセンブリの更新（D163）: 部品がほかの小窓で変わったら `app.stale`。戻ったとき（`windows.js` の `arrive`）に聞くか、設定 `asm_update`（ask / always / never）に従う
 - ツールバーは `overflow` を付けない（付けるとドロップダウンのメニューが切れる。WebView2 で起きた）
-- ツールバー（D53。`toolbar.js` が組み立てる）: 標準ツールバー（新規 ▾・開く・保存・元に戻す・やり直し・文書・別ウィンドウ。アイコンだけ）、
+- ツールバー（D53。`toolbar.js` が組み立てる）: 標準ツールバー（新規 ▾・開く・保存・元に戻す・やり直し・再構築・文書・別ウィンドウ。アイコンだけ）、
   CommandManager（タブ: フィーチャー = 押し出し・回転・カット・スイープ・ロフト・穴ウィザード・フィレット / 面取り・シェル / リブ・抜き勾配・直線パターン / 円形パターン・ミラー・参照平面、
   スケッチ = スケッチ（中は終了）・スマート寸法・作図ツール・スケッチのフィレット / 面取り・エンティティ変換・オフセット・トリム・延長・ミラー・直線 / 円形スケッチパターン（D61）、
   アセンブリ = 部品の挿入・合致）。スケッチを始める / 終えるとタブが切り替わる。表示はヘッドアップ ツールバー
@@ -559,7 +563,7 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
 - 確認: `scripts/ui_smoke.py`（ヘッドレス Chrome で操作して画面を撮る。開発用）
 
 ### 9.4 デスクトップ用の殻（app/src-tauri、T）
-Tauri 2。本体（`agentcad_app`）のサーバを同じプロセスの中で動かし、ウィンドウに `http://127.0.0.1:<空いているポート>/` を出す。
+Tauri 2。本体（`agentcad_app`）のサーバを同じプロセスの中で動かし、ウィンドウに `http://127.0.0.1:<空いているポート>/desk.html` を出す。
 UI と本体の間には入らない（IPC・Tauri のプラグイン・capability を使わない。D41・D100）。
 - 起動: 引数（`--demo` など）はブラウザ版と同じ。本体を始められなければ、起動画面（`dist/index.html`、実行ファイルに埋め込み）に理由を出す
 - 終了: ウィンドウをすべて閉じると、本体もプラグインも終わる
@@ -567,7 +571,7 @@ UI と本体の間には入らない（IPC・Tauri のプラグイン・capabili
 - 開発・ビルド: `app/package.json` の tauri-cli（`pnpm tauri dev` / `pnpm tauri build`）。`build.devUrl` は無く、
   起動画面は `frontendDist`（`./dist`）。アイコン `icons/icon.ico`（BMP 形式の ico。Windows のリソースに必要）。インストーラは作らない（`bundle.active: false`）
 - ファイルダイアログ（api/dialogs.rs）: 本体が OS のダイアログを出す（D40）。ブラウザでも同じに動く
-- 文書ごとのウィンドウ（D50）: `ui.open_window` で `http://127.0.0.1:<p>/?doc=<ID>` のウィンドウ（ラベル `doc-<ID>`）を作る。あれば前に出す
+- 文書を別のウィンドウに出す（D50・D163）: `ui.open_window` で `http://127.0.0.1:<p>/?doc=<ID>` のウィンドウ（ラベル `doc-<ID>`）を作る。あれば前に出す
 
 ### 9.5 プラグイン（plugins/、D98）
 本体に機能を足す、別のプロセスのプログラム。`plugins/<ID>/plugin.json` に `name`・`command`（`{python}` は使う Python）・

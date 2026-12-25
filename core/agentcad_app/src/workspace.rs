@@ -281,7 +281,7 @@ impl Workspace {
     }
 
     /// 文書が直接使っている文書（アセンブリの部品、図面のモデル）。
-    fn sources(&self, id: &str) -> IndexSet<String> {
+    pub fn sources(&self, id: &str) -> IndexSet<String> {
         match self.docs.get(id).map(|e| &e.doc) {
             Some(Document::Assembly(a)) => a
                 .definition
@@ -534,6 +534,18 @@ impl Workspace {
     /// モデルの無い、用紙に直接描く図面（D115）。
     pub fn new_blank_drawing(&mut self) -> String {
         self.insert(Document::Drawing(Box::new(Drawing::new(""))), "図面", None)
+    }
+
+    /// `id` のウィンドウを閉じるとき、一緒に閉じる文書: それ自身と、そのために開いていた部品。
+    /// 画面に出したままの文書（`keep`）と、残る文書が使っているものは閉じない（`id` が使われていれば、何も閉じない）。
+    pub fn closed_with(&self, id: &str, keep: &[String]) -> Vec<String> {
+        let stays = |doc: &String| !self.uses(id, doc) || (doc != id && keep.contains(doc));
+        let (stay, go): (Vec<_>, Vec<_>) = self.docs.keys().partition(|&doc| stays(doc));
+        let needed = |doc: &String| stay.iter().any(|s| self.uses(s, doc));
+        if go.iter().any(|&doc| doc == id && needed(doc)) {
+            return vec![];
+        }
+        go.into_iter().filter(|&doc| !needed(doc)).cloned().collect()
     }
 
     pub fn close(&mut self, id: &str) {
@@ -1046,6 +1058,24 @@ mod tests {
 
     fn face(comp: &str, name: &str) -> (String, String) {
         (comp.into(), name.into())
+    }
+
+    #[test]
+    fn closing_a_document_takes_its_own_parts_along() {
+        let mut ws = Workspace::new(Kernel::by_name("prism").unwrap());
+        let [own, shared, shown] = ["own", "shared", "shown"].map(|n| ws.new_part(n));
+        let [first, second] = ["first", "second"].map(|n| ws.new_assembly(n));
+        for (asm, parts) in [(&first, vec![&own, &shared, &shown]), (&second, vec![&shared])] {
+            for part in parts {
+                let asm = ws.assembly(asm).unwrap();
+                asm.add(part, part, [0.0; 3], quat::IDENTITY, None);
+            }
+        }
+        let keep = [second.clone(), shown.clone()];
+        assert_eq!(ws.closed_with(&first, &keep), [own.clone(), first.clone()]);
+        // 使っているアセンブリが残る間は、部品を閉じない
+        assert!(ws.closed_with(&own, std::slice::from_ref(&first)).is_empty());
+        assert_eq!(ws.closed_with(&second, &[]), [second]);
     }
 
     /// 台（10）の上に、小さい箱（4）を載せたアセンブリ。

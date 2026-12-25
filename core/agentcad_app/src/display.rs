@@ -1,5 +1,6 @@
 //! 表示用のメッシュ: 画面への送信、USD の写し、図面で使う。
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use crate::assembly::Component;
@@ -9,8 +10,13 @@ use crate::kernel::Detail;
 use crate::naming::TopoNames;
 use crate::part::Body;
 
+/// 次に作るメッシュの番号。
+static NEXT: AtomicU64 = AtomicU64::new(1);
+
 #[derive(Clone, Debug, Default)]
 pub struct DisplayMesh {
+    /// 作るたびに変わる番号。画面は、番号が同じなら 1 つの形を使い回す（D163）。
+    pub id: u64,
     pub positions: Vec<P3>,
     pub indices: Vec<[u32; 3]>,
     /// 三角形ごとの、面の番号。
@@ -44,6 +50,7 @@ impl DisplayMesh {
 
     fn made_of(body: &Body, faces: &[FaceMesh], edges: &[TopoEdge]) -> DisplayMesh {
         let mut out = DisplayMesh {
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
             closed: body.shape.is_editable(),
             ..DisplayMesh::default()
         };
@@ -71,6 +78,7 @@ impl DisplayMesh {
         parts: impl IntoIterator<Item = (&'a Component, &'a DisplayMesh)>,
     ) -> DisplayMesh {
         let mut out = DisplayMesh {
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
             closed: true,
             ..DisplayMesh::default()
         };

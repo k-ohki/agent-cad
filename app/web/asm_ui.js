@@ -5,7 +5,7 @@ import { MATES, STATE_LABEL } from "./asm.js";
 import { Placer } from "./place.js";
 import { $, act, app, askText, asm, el, fill, iconEl, rpc, pickPath, sketch, toast, ui, viewer, withProgress } from "./core.js";
 import { measureEnd } from "./evaluate.js";
-import { docTitle, openDocWindow } from "./windows.js";
+import { docTitle, openDocWindow, setStale } from "./windows.js";
 
 asm.onHover = (ref) => { $("#status-pick").textContent = ref ? `${ref[0]} / ${ref[1]}` : ""; };
 
@@ -42,6 +42,7 @@ export function renderAssembly(st, switching) {
   $("#kernel").textContent = `カーネル: ${st.kernel}`;
   if (switching) { placeEnd(); asm.mateMode = false; asm.pendingMate = null; asm.editing = null; asm.patternMode = null; app.interf = null; }
   if (asm.pendingMate && !st.mates.some((m) => m.id === asm.pendingMate)) asm.pendingMate = null;   // Undo などで消えた
+  if (st.parts) setStale(false);                                   // 今の部品の形が届いた
   asm.set(st, { first: switching });
   $("#btn-asm-motion").classList.remove("on");                     // 新しい状態で「動かしてみる」は終わる
   if (asm.pendingMate) showMatePopup(); else hideMatePopup();
@@ -51,7 +52,7 @@ export function renderAssembly(st, switching) {
     el("span", { class: "name", title: `元の${c.kind === "assembly" ? "アセンブリ" : "パート"}: ${c.part_name}` }, c.id),
     el("span", { class: "tag", title: "残りの自由度" }, c.fixed ? "固定" : `自由度 ${c.dof ?? "?"}`),
     el("span", { class: "acts" },
-      el("button", { class: "ib", "data-act": "open", title: "開く: 別のウィンドウで開いて編集（一般的な 3D CAD の「部品を開く」）", onclick: () => openDocWindow(c.source) }, "↗"),
+      el("button", { class: "ib", "data-act": "open", title: "開く: 部品を別の窓で開いて編集（一般的な 3D CAD の「部品を開く」）", onclick: () => openDocWindow(c.source) }, "↗"),
       el("button", { class: "ib", "data-act": "hide", title: c.hidden ? "表示する" : "隠す（3D でカーソルを合わせて Tab でも。Shift+Tab ですべて出す）", onclick: () => hide([c.id], !c.hidden) }, c.hidden ? "◌" : "👁"),
       el("button", { class: "ib", "data-act": "copy", title: "複製: 同じパートをもう 1 つ置く", onclick: () => act("asm.copy", { comp: c.id }) }, "⧉"),
       el("button", { class: "ib", "data-act": "fix", title: c.fixed ? "固定を外す" : "固定する", onclick: () => act("asm.fix", { comp: c.id, value: !c.fixed }) }, c.fixed ? "🔓" : "📌"),
@@ -235,7 +236,7 @@ export function renderAsmProps() {
     asm.sel.length ? el("div", { class: "selfaces" }, asm.sel.map((x) => el("div", {}, `${x.comp} / ${x.face}`))) : null,
     el("div", { class: "hint" }, "「合致」を押して面を 2 つクリックすると合致が付きます（先に 2 面選んでから押しても同じ）。"
       + " 部品の面を左ドラッグするとその部品を動かせます（合致で許される方向にだけ動きます）。"
-      + " 何もない所の左ドラッグで回転、右ドラッグで移動。部品の「開く」で別ウィンドウで編集すると、ここにも反映されます。"
+      + " 何もない所の左ドラッグで回転、右ドラッグで移動。部品は「開く」で別の窓に出して編集できます。ここへ戻ったときに反映します。"
       + " カーソルを合わせて Tab で部品を隠し、Shift+Tab ですべて出します。"),
   );
 }

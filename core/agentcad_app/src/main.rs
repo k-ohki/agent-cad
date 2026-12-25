@@ -21,7 +21,7 @@ fn open_browser(url: &str) {
 
 fn serve(options: &Options) -> Result<()> {
     let server = options.start(None)?;
-    let url = server.url();
+    let url = format!("{}desk.html", server.url());
     println!("agentcad: {url}  （終了は Ctrl+C）");
     if options.exit_with_stdin {
         std::thread::spawn(|| {

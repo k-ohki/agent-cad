@@ -11,6 +11,7 @@
 //   ドラッグの量を onSectionGizmo({ move } / { rotate: 軸, angle, about }) で知らせる（平面を変えるのは呼び出し側）
 // 座標系は Y 上（一般的な 3D CAD と同じ。正面 = XY 平面を +Z から見る）。
 
+import { Gpu } from "./gpu.js";
 import { Occlusion } from "./occlusion.js";
 import { MODES, Pace, PLANS } from "./render_mode.js";
 import { ATTR, Scene } from "./scene.js";
@@ -133,17 +134,17 @@ export const VIEWS = {
 };
 
 export class Viewer {
-  constructor(canvas, { onPick = () => {}, onHover = () => {}, onContext = () => {} } = {}) {
-    this.canvas = canvas;
+  /** gpu: ほかの画面と分け合うとき（D163）。無ければ、この canvas に直接描く。 */
+  constructor(canvas, { onPick = () => {}, onHover = () => {}, onContext = () => {}, gpu = null } = {}) {
+    this.canvas = canvas; this.gpu = gpu || new Gpu(canvas);
+    this.paused = false;      // 見えていない間は描かない（見えたら描く）
     this.onPick = onPick; this.onHover = onHover; this.onContext = onContext;
     this.ortho = true; this.style = "shaded_edges"; this.animMs = 200;
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, stencil: true });
-    if (!gl) throw new Error("WebGL2 が使えません");
-    this.gl = gl;
+    const gl = this.gl = this.gpu.gl;
     this.prog = this._programs(VS, FS);
     this.pickProg = this._programs(VS, PICK_FS);
     this.lineProg = this._programs(LINE_VS, LINE_FS);
-    this.scene = new Scene(gl, BASE_BYTES);
+    this.scene = new Scene(this.gpu, BASE_BYTES);
     this.mesh = null;         // 今描いている形のまとめ（{ count: 三角形の頂点の数 }）。何も無ければ null
     this.axes = null;
     this.pace = new Pace(gl); this._seen = null;
@@ -161,8 +162,17 @@ export class Viewer {
     this._dirty = true;
     this._bindInput();
     new ResizeObserver(() => this.redraw()).observe(canvas);
-    const loop = () => { this._settleHidden(); if (this._dirty) { this._dirty = false; this._frame(); } requestAnimationFrame(loop); };
+    const loop = () => { if (this._gone) return; this._settleHidden(); if (this._dirty && !this.paused) { this._dirty = false; this._frame(); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
+  }
+
+  /** 使っていた GPU のメモリを返す。このあとは描かない。 */
+  dispose() {
+    const gl = this.gl;
+    this._gone = this.paused = true; clearTimeout(this._settle); clearTimeout(this._wanting);
+    this._show([], null, false); this.scene.free(); this.occlusion.free();
+    if (this._cap) { gl.deleteVertexArray(this._cap.vao); this._cap.bufs.forEach((b) => gl.deleteBuffer(b)); }
+    this._dropPickFbo();
   }
 
   // ------------------------------------------------------------ データ
@@ -218,6 +228,7 @@ export class Viewer {
     cancelAnimationFrame(this._anim);
     const from = { yaw: this.yaw, pitch: this.pitch, dist: this.dist, target: this.target.slice() };
     const to = { ...from, ...goal };
+    this._path = [from, to];
     to.yaw = from.yaw + (((to.yaw - from.yaw) % 360 + 540) % 360 - 180);         // 近い方へ回る
     const set = (u) => {
       const e = u * u * (3 - 2 * u), L = (a, b) => a + (b - a) * e;
@@ -235,6 +246,9 @@ export class Viewer {
     };
     step();
   }
+
+  /** 見える広さを k 倍にする（動いている途中なら、行き先も）。 */
+  widen(k) { this.dist *= k; for (const v of this._path || []) v.dist *= k; this.redraw(); }
 
   setStyle(s) { this.style = s; this.redraw(); }
 
@@ -545,7 +559,7 @@ export class Viewer {
     const { fine, edges } = plan;
     const gl = this.gl, cam = this._camera(), c = this.canvas;
     const w = Math.max(1, Math.round(cam.w * fine)), h = Math.max(1, Math.round(cam.h * fine));
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    this.gpu.begin(c, w, h);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
@@ -575,6 +589,7 @@ export class Viewer {
     if (hide) { this._use(this.lineProg, cam.mvp, false); this.occlusion.test(this.scene.seen, hide.view, cam, hide.moving); }
     if (this.section && this.sectionGizmo) this._drawGizmo(cam);
     gl.bindVertexArray(null);
+    this.gpu.end(c, w, h);
     this.afterDraw?.(this);
   }
 
@@ -695,23 +710,7 @@ export class Viewer {
   /** [断面なし, 断面あり] のプログラム。 */
   _programs(vs, fs) {
     const clipped = (src) => src.replace("\n", "\n#define CLIPPED\n");           // 1 行目は #version でないといけない
-    return [this._program(vs, fs), this._program(vs, clipped(fs))];
-  }
-
-  _program(vs, fs) {
-    const gl = this.gl, p = gl.createProgram();
-    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    }
-    // 属性の番号を固定する（面とピックのプログラムが同じ VAO を使うので、使わない属性が最適化で消えても番号がずれないように）
-    for (const [n, i] of Object.entries(ATTR)) gl.bindAttribLocation(p, i, n);
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    p._u = {};
-    return p;
+    return [this.gpu.program(vs, fs), this.gpu.program(vs, clipped(fs))];
   }
 
   _u(p, name) { return p._u[name] ?? (p._u[name] = this.gl.getUniformLocation(p, name)); }
@@ -732,9 +731,15 @@ export class Viewer {
     return o;
   }
 
+  _dropPickFbo() {
+    const gl = this.gl, o = this._pickFbo;
+    if (o) { gl.deleteFramebuffer(o.fbo); gl.deleteTexture(o.tex); gl.deleteRenderbuffer(o.rb); }
+    this._pickFbo = null;
+  }
+
   _makePickFbo(w, h) {
     const gl = this.gl;
-    if (this._pickFbo) { gl.deleteFramebuffer(this._pickFbo.fbo); gl.deleteTexture(this._pickFbo.tex); gl.deleteRenderbuffer(this._pickFbo.rb); }
+    this._dropPickFbo();
     const fbo = gl.createFramebuffer(), tex = gl.createTexture(), rb = gl.createRenderbuffer();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);

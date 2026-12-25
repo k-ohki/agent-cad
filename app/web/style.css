@@ -339,3 +339,25 @@ body.drafting #overlay { z-index: 6; }
 .prog-bar.busy .prog-fill { width: 30% !important; animation: prog-busy 1.1s linear infinite; }
 @keyframes prog-busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
+
+/* 小窓の中の画面（D163）: 画面いっぱいに広がり、見える所だけ切り抜かれる（desk.js）。文書の画面は、小窓の場所へ寄せる（inner.js） */
+html:has(body.inner), body.inner { background: none; }
+body.inner main { position: fixed; background: var(--bg); }
+body.inner #toast { left: var(--middle); bottom: calc(var(--below) + 34px); }
+main.narrow { grid-template-columns: 200px 1fr; grid-template-rows: 1fr 1fr; }           /* 狭い小窓: プロパティはツリーの下 */
+main.narrow #left { grid-area: 1 / 1; border-bottom: 1px solid var(--line); }
+main.narrow #viewport { grid-area: 1 / 2 / 3 / 3; }
+main.narrow #right { grid-area: 2 / 1; border-left: 0; border-right: 1px solid var(--line); }
+main.narrow #asm-add { flex-wrap: wrap; }
+main.narrow #asm-add select { flex-basis: 100%; }
+main.narrow #asm-comps .acts { display: none; }                                             /* 部品のボタンは、指した行だけ（名前を読めるように） */
+main.narrow #asm-comps li:hover .acts { display: flex; }
+main.narrow #asm-comps li:hover .tag { display: none; }
+main.narrow #asm-comps .tag { white-space: nowrap; }
+body.inner.home main { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+body.inner.home main > :not([data-plugin]) { display: none; }
+body.inner.home #cm-tabs, body.inner.home #cmd { visibility: hidden; }
+#toolbar button.tb.on { background: #d4e4fc; border-color: #7aa6ea; }
+#btn-rebuild.warn { background: #fff0c2 !important; border-color: #e0a92e !important; }
+#btn-rebuild.warn .ic { color: #b26a00; }
+.modal-check { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 2px 0 8px; }

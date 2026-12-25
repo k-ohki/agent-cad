@@ -51,7 +51,7 @@ fn main() {
             let (page, script) = match started {
                 Ok(server) => {
                     let home = server.url();
-                    let page = WebviewUrl::External(home.parse()?);
+                    let page = WebviewUrl::External(format!("{home}desk.html").parse()?);
                     app.manage(Home(home));
                     std::thread::spawn(move || server.run());
                     (page, String::new())

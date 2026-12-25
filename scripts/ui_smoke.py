@@ -26,6 +26,8 @@ os.environ["AGENTCAD_NO_DIALOG"] = "1"
 os.environ["AGENTCAD_AGENT_CONFIG"] = os.path.join(
     tempfile.mkdtemp(), "agent.json"
 )  # 利用者の AI の設定に触れない      # 実機（tkinter がある）でも本物のダイアログを出さない（パスの入力欄で操作する）
+# AI の確認は偽のモデルだけで行う。接続先を間違えても、本物の API には届かせない
+os.environ["ANTHROPIC_BASE_URL"] = "http://127.0.0.1:9"
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -663,32 +665,13 @@ def scenario_section(pg, api, shot):
     assert pg.evaluate("() => window.__agentcad.viewer.section") is None and cap_pixels() == 0
 
 
-def scenario_agent(pg, api, shot):
-    """D67: AI パネル。台本どおりに答える偽のモデルで、依頼 → 新しいパート → 画像で確認 → 断面の依頼 → 返事 を画面で確かめる。"""
-    tool = lambda n, name, args: {
-        "id": n,
-        "type": "function",
-        "function": {"name": name, "arguments": json.dumps(args)},
-    }
-    corners = [[0, 0], [60, 0], [60, 10], [10, 10], [10, 40], [0, 40]]
-    build = [
-        {"method": "sketch.new", "params": {"plane": {"plane": "Front"}}},
-        {"method": "sketch.add", "params": {"kind": "polyline", "points": corners}},
-        {"method": "sketch.end"},
-        {"method": "feature.add", "params": {"type": "extrude", "sketch": "Sketch1", "distance": 30}},
-    ]
-    turns = [
-        ("L 字の台を作ります。", [tool("1", "cad_call", {"method": "doc.new", "params": {"name": "AIPart"}})]),
-        (None, [tool("2", "cad_batch", {"calls": build})]),
-        (
-            None,
-            [
-                tool("3", "render_view", {"view": "iso", "width": 360, "height": 260}),
-                tool("4", "ui_action", {"action": "section", "args": {"plane": "Front", "offset": 15}}),
-            ],
-        ),
-        ("**60×40×30** の L 字の台を作り、中央で断面を表示しました。", []),
-    ]
+def tool_call(n, name, args):
+    """偽のモデルの、道具の呼び出し 1 つ。"""
+    return {"id": n, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+
+
+def fake_model(api, turns):
+    """台本（[(言葉, 道具の呼び出し), …]）どおりに答える、OpenAI 互換の偽の API を立て、AI の接続先にする。"""
 
     class Model(BaseHTTPRequestHandler):
         """台本どおりに答える、OpenAI 互換の偽の API。"""
@@ -708,8 +691,33 @@ def scenario_agent(pg, api, shot):
 
     model = HTTPServer(("127.0.0.1", 0), Model)
     threading.Thread(target=model.serve_forever, daemon=True).start()
-    base_url = f"http://127.0.0.1:{model.server_address[1]}"
-    api.call("agent.settings", {"provider": "openai", "base_url": base_url})
+    api.call("agent.settings", {"provider": "openai", "base_url": f"http://127.0.0.1:{model.server_address[1]}"})
+    return model
+
+
+def scenario_agent(pg, api, shot):
+    """D67: AI パネル。台本どおりに答える偽のモデルで、依頼 → 新しいパート → 画像で確認 → 断面の依頼 → 返事 を画面で確かめる。"""
+    corners = [[0, 0], [60, 0], [60, 10], [10, 10], [10, 40], [0, 40]]
+    build = [
+        {"method": "sketch.new", "params": {"plane": {"plane": "Front"}}},
+        {"method": "sketch.add", "params": {"kind": "polyline", "points": corners}},
+        {"method": "sketch.end"},
+        {"method": "feature.add", "params": {"type": "extrude", "sketch": "Sketch1", "distance": 30}},
+    ]
+    turns = [
+        ("L 字の台を作ります。", [tool_call("1", "cad_call", {"method": "doc.new", "params": {"name": "AIPart"}})]),
+        (None, [tool_call("2", "cad_batch", {"calls": build})]),
+        (
+            None,
+            [
+                tool_call("3", "render_view", {"view": "iso", "width": 360, "height": 260}),
+                tool_call("4", "ui_action", {"action": "section", "args": {"plane": "Front", "offset": 15}}),
+            ],
+        ),
+        ("**60×40×30** の L 字の台を作り、中央で断面を表示しました。", []),
+    ]
+
+    model = fake_model(api, turns)
     cmd(pg, "#btn-ai")
     time.sleep(0.3)
     assert pg.is_visible("#ai") and pg.evaluate("() => document.body.classList.contains('ai-open')")
@@ -3139,6 +3147,257 @@ def scenario_subassembly(pg, api, shot):
     assert place() == m0 and st()["components"] == before
 
 
+def scenario_desk(pg, api, shot):
+    """D163: 1 つのウィンドウの中の小窓。タブ・並べる・共通のメニュー・アセンブリの更新・閉じる・AI のパネル・読み直し。"""
+    for d in api.call("doc.list"):
+        api.call("doc.dont_ask", {"docs": [d["doc"]]})
+    box = api.call("doc.demo")["doc"]
+    api.call("variable.set", {"doc": box, "name": "width", "expr": "100"})
+    lone = api.call("doc.new", {"name": "Lone"})["doc"]
+    hidden = api.call("doc.demo")["doc"]  # 窓に出さない部品
+    asm = api.call("asm.new", {"name": "Desk"})["doc"]
+    for part, x in ((box, 0), (box, 200), (hidden, 400)):
+        api.call("asm.add", {"doc": asm, "part": part, "position": [x, 0, 0]})
+    pg = pg.context.new_page()
+    errors = []
+    pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(f"{api.url}desk.html")
+    pg.wait_for_selector("body[data-ready='1']", timeout=15000)
+    first = pg.get_attribute(".tab.on", "data-doc")
+    inner = lambda doc: pg.frame_locator(f"iframe[data-doc='{doc}']")
+    frame = lambda doc: next(f for f in pg.frames if f.url.endswith(f"?doc={doc}"))
+    front = lambda: pg.get_attribute(".tab.on", "data-doc")
+    tabs = lambda: pg.eval_on_selector_all(".tab", "ts => ts.map(t => t.dataset.doc)")
+    pg.evaluate("([a, b]) => agentcadDesk.open(a).then(() => agentcadDesk.open(b))", [lone, asm])
+    if first not in (lone, asm):  # 初めに出た文書は片付ける
+        pg.click(f".tab[data-doc='{first}'] button")
+        pg.wait_for_function("d => !document.querySelector(`.tab[data-doc='${d}']`)", arg=first)
+    assert front() == asm and tabs() == [lone, asm]
+
+    # 部品の「開く」は、同じウィンドウの新しい小窓。タブはアセンブリの隣で、同じ色
+    inner(asm).locator("#asm-comps li:nth-child(1) [data-act=open]").click()
+    pg.wait_for_function("d => document.querySelector('.tab.on')?.dataset.doc === d", arg=box)
+    assert tabs() == [lone, asm, box] and len(pg.context.pages) == 2
+    color = lambda doc: pg.eval_on_selector(f".tab[data-doc='{doc}']", "t => t.style.getPropertyValue('--group')")
+    assert color(asm) == color(box) != "" == color(lone)
+    assert inner(box).locator("#cmd [data-panel=features]").is_visible()
+
+    # 同じ部品の形は、GPU にもメモリにも 1 つだけ
+    assert pg.evaluate(
+        "() => [agentcadDesk.gpu.parts.size, [...agentcadDesk.gpu.parts.values()].map(p => p.users)]"
+    ) == [2, [2, 1]]
+
+    # 左右に並べる → 手前でない小窓を押すと、メニューがその文書に替わる
+    pg.click("#arrange [data-do=columns]")
+    pg.wait_for_timeout(500)
+    rects = pg.eval_on_selector_all(
+        ".win", "ws => ws.map(w => { const r = w.getBoundingClientRect(); return [r.left, r.right, r.top]; })"
+    )
+    assert len({r[2] for r in rects}) == 1 and sorted(r[0] for r in rects)[1:] == sorted(r[1] for r in rects)[:-1], (
+        rects
+    )
+    shot("ui_desk", pg)
+    at = inner(lone).locator("#view").bounding_box()
+    pg.mouse.click(at["x"] + at["width"] / 2, at["y"] + at["height"] / 2)
+    assert front() == lone
+    assert inner(lone).locator("#btn-new-menu").is_visible()
+    pg.mouse.click(30, 16)
+    # 上のメニューは手前の文書のもの。小窓からはみ出しても切れず、隠れない
+    inner(lone).locator("#btn-new-menu").click()
+    assert_menu_visible(frame(lone), "#new-menu")
+    pg.wait_for_timeout(100)
+    hit = inner(lone).locator("#btn-newblank").bounding_box()
+    assert pg.evaluate("([x, y]) => document.elementFromPoint(x, y).dataset.doc", [hit["x"] + 9, hit["y"] + 9]) == lone
+    shot("ui_desk_menu", pg)
+    pg.keyboard.press("Escape")
+    pg.mouse.click(700, 60)
+    pg.wait_for_timeout(100)
+
+    # 部品を変えても、アセンブリはすぐには変えない。戻ったときに聞く
+    size = lambda: frame(asm).evaluate(
+        "() => { const b = window.__agentcad.viewer.scene.items[0].box; return b[1][0] - b[0][0]; }"
+    )
+    count = lambda: inner(asm).locator("#btn-rebuild.warn").count()
+    title = lambda doc: pg.click(f".win[data-doc='{doc}'] .title .name")
+    was = size()
+
+    def widen(value):
+        title(box)
+        assert front() == box
+        cell = inner(box).locator("#vars input").first
+        cell.fill(value)
+        cell.press("Enter")
+        pg.wait_for_timeout(300)
+
+    widen("130")
+    pg.wait_for_timeout(1300)
+    assert size() == was and count() == 1  # 印だけ付く
+    title(asm)
+    ask = inner(asm).locator(".modal")
+    ask.wait_for()
+    assert "部品が変わっています" in ask.inner_text()
+    shot("ui_desk_update", pg)
+    ask.locator("[data-answer=never]").click()
+    pg.wait_for_timeout(1300)
+    assert size() == was and count() == 1
+    inner(asm).locator("#btn-rebuild").click()
+    pg.wait_for_timeout(400)
+    assert abs(size() - was - 30) < 1e-3 and count() == 0, (size(), was)
+    widen("140")
+    title(asm)
+    ask.wait_for()
+    ask.locator("#choose-again").check()
+    ask.locator("[data-answer=always]").click()  # 次からは聞かずに更新
+    pg.wait_for_timeout(400)
+    assert abs(size() - was - 40) < 1e-3
+    widen("150")
+    title(asm)
+    pg.wait_for_timeout(600)
+    assert abs(size() - was - 50) < 1e-3 and ask.count() == 0 and count() == 0
+    # 「更新しない」のままアセンブリを操作すると、先に反映してから動く
+    inner(asm).locator("#btn-rebuild-menu").click()
+    inner(asm).locator("#rebuild-menu [data-how=never]").click()
+    widen("160")
+    title(asm)
+    pg.wait_for_timeout(600)
+    assert abs(size() - was - 50) < 1e-3 and count() == 1
+    inner(asm).locator("#asm-comps li:nth-child(2)").hover()
+    inner(asm).locator("#asm-comps li:nth-child(2) [data-act=hide]").click()
+    pg.wait_for_timeout(500)
+    assert abs(size() - was - 60) < 1e-3 and count() == 0
+    widen("170")
+    title(asm)
+    pg.wait_for_timeout(600)
+    assert count() == 1
+    x, y = frame(asm).evaluate("""() => { const v = window.__agentcad.viewer, r = v.canvas.getBoundingClientRect();
+        const b = v.scene.items.at(-1).box, p = v.project([0, 1, 2].map(k => (b[0][k] + b[1][k]) / 2)); return [r.left + p[0], r.top + p[1]]; }""")
+    place = lambda: next(
+        c for c in api.call("doc.state", {"doc": asm, "mesh": False})["components"] if c["source"] == hidden
+    )
+    before = place()["position"]
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move(x + 40, y + 20, steps=8)
+    pg.mouse.up()
+    pg.wait_for_timeout(600)
+    assert math.dist(before, place()["position"]) > 5 and count() == 0
+    assert abs(size() - was - 70) < 1e-3
+    # 目の前のアセンブリの部品を AI などが変えたら、すぐに反映する
+    api.call("variable.set", {"doc": box, "name": "width", "expr": "100"})
+    pg.wait_for_timeout(1500)
+    assert abs(size() - was) < 1e-3 and count() == 0
+    inner(asm).locator("#btn-rebuild-menu").click()
+    inner(asm).locator("#rebuild-menu [data-how=ask]").click()
+
+    # 枠: 動かす・大きさを変える・最大化・最小化
+    rect = lambda doc: pg.locator(f".win[data-doc='{doc}']").bounding_box()
+    r = rect(asm)
+    pg.mouse.move(r["x"] + 100, r["y"] + 14)
+    pg.mouse.down()
+    pg.mouse.move(r["x"] + 60, r["y"] + 74, steps=4)
+    pg.mouse.up()
+    q = rect(asm)
+    assert (q["x"] - r["x"], q["y"] - r["y"]) == (-40, 60)
+    pg.mouse.move(q["x"] + q["width"] - 3, q["y"] + 200)
+    pg.mouse.down()
+    pg.mouse.move(q["x"] + q["width"] + 47, q["y"] + 200, steps=4)
+    pg.mouse.up()
+    assert rect(asm)["width"] == q["width"] + 50
+    main = inner(asm).locator("main").bounding_box()
+    assert abs(main["x"] - q["x"] - 4) <= 1 and abs(main["width"] - q["width"] - 42) <= 1
+    pg.dblclick(f".win[data-doc='{asm}'] .title .name")
+    assert not pg.locator(".win:visible").count() and front() == asm
+    pg.keyboard.press("Control+F6")
+    assert front() == box
+    pg.keyboard.press("Control+Shift+F6")
+    assert front() == asm
+    pg.click("#arrange [data-do=min]")
+    assert front() != asm and pg.locator(f".tab.min[data-doc='{asm}']").count() == 1
+    pg.click(f".tab[data-doc='{asm}'] .name")
+    assert front() == asm
+
+    # 接続先は、パネルを開く前に決める（設定の欄は、開いたときの値で保存される）
+    section = {"action": "section", "args": {"plane": "Front", "offset": 5}}
+    turns = [
+        ("作ります。", [tool_call("1", "cad_call", {"method": "doc.demo", "params": {}})]),
+        (None, [tool_call("2", "ui_action", section)]),
+        ("作りました。", []),
+    ]
+    model = fake_model(api, turns)
+    # AI のパネルは、小窓ごとでなく 1 つ
+    inner(asm).locator("#btn-ai").click()
+    ai = pg.frame_locator("#home")
+    ai.locator("#ai").wait_for()
+    pg.wait_for_timeout(200)
+    dock = ai.locator("#ai").bounding_box()
+    view = inner(asm).locator("main").bounding_box()
+    assert view["x"] + view["width"] == dock["x"] and dock["x"] + dock["width"] == 1400, (view, dock)
+    ai.locator("#ai-input").click()
+    assert front() == asm
+    # AI に頼むと、作った部品が新しい小窓に出て、断面もその小窓に効く
+    if ai.locator("#ai-settings").is_visible():
+        ai.locator("#ai-settings [name=api_key]").fill("sk-test-0000")
+        ai.locator("#ai-settings button.primary").click()
+        pg.wait_for_timeout(400)
+    ai.locator("#ai-input").fill("板を作って、断面を見せて")
+    ai.locator("#ai-input").press("Enter")
+    ai.locator("#ai .ai-msg.assistant", has_text="作りました。").wait_for(timeout=20000)
+    model.shutdown()
+    model.server_close()
+    made = front()
+    assert made not in (lone, asm, box) and len(tabs()) == 4
+    assert frame(made).evaluate("() => window.__agentcad.viewer.section?.offset") == 5
+    api.call("doc.dont_ask", {"docs": [made]})
+    pg.click(f".tab[data-doc='{made}'] button")
+    pg.wait_for_function("() => document.querySelectorAll('.tab').length === 3")
+    pg.click(f".tab[data-doc='{asm}'] .name")
+    shot("ui_desk_ai", pg)
+    ai.locator("#ai .ai-head button[title=閉じる]").click()
+    pg.wait_for_timeout(200)
+    assert inner(asm).locator("main").bounding_box()["width"] == 1400
+
+    # 読み直しても、同じ並びに戻る
+    pg.reload()
+    pg.wait_for_selector("body[data-ready='1']", timeout=15000)
+    assert front() == asm and tabs() == [lone, asm, box]
+
+    # 部品の小窓を閉じても、アセンブリが使っているので文書は残る。アセンブリを閉じると、部品も閉じる
+    listed = lambda: {d["doc"] for d in api.call("doc.list")}
+    pg.click(f".tab[data-doc='{box}'] button")
+    pg.wait_for_function("() => document.querySelectorAll('.tab').length === 2")
+    assert {box, hidden, asm} <= listed()
+    pg.click(f".tab[data-doc='{asm}'] button")
+    ask = inner(asm).locator(".modal")
+    ask.wait_for()  # 保存していない部品も、一緒に閉じるので聞く
+    assert ask.locator("li").count() >= 2, ask.inner_text()
+    ask.locator("[data-answer=cancel]").click()
+    pg.wait_for_timeout(200)
+    assert front() == asm
+    pg.click(f".tab[data-doc='{asm}'] button")
+    ask.locator("[data-answer=discard]").click()
+    pg.wait_for_function("() => document.querySelectorAll('.tab').length === 1")
+    pg.wait_for_timeout(300)
+    assert not {box, hidden, asm} & listed() and lone in listed()
+    assert pg.evaluate("() => agentcadDesk.gpu.parts.size") == 0  # GPU のメモリも返す
+
+    # 別のウィンドウに出す → 小窓は無くなり、上のメニューだけが残る → 新規で始められる
+    with pg.expect_popup() as pop:
+        inner(lone).locator("#btn-window").click()
+    pop.value.wait_for_selector("body[data-ready='1']", timeout=15000)
+    assert pop.value.evaluate("() => window.__agentcad.app.doc") == lone and tabs() == [] and lone in listed()
+    pop.value.close()
+    pg.frame_locator("#home").locator("#btn-new-menu").click()
+    shot("ui_desk_empty", pg)
+    pg.frame_locator("#home").locator("#btn-newdoc").click()
+    pg.wait_for_function("() => document.querySelectorAll('.tab.on').length === 1")
+    new = front()
+    api.call("doc.close", {"doc": new})  # ほかで閉じられたら、小窓も無くなる
+    pg.wait_for_function("() => !document.querySelector('.tab')")
+    pg.close()
+    assert not errors, errors
+
+
 def main():
     api = AppServer()
     url = api.url
@@ -3158,7 +3417,7 @@ def main():
             pg = b.new_context(viewport={"width": 1400, "height": 820}).new_page()
             pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             pg.on("pageerror", lambda e: errors.append(str(e) + str(e.stack)[:300]))
-            shot = lambda name: pg.screenshot(path=os.path.join(OUT, name + ".png"))
+            shot = lambda name, page=None: (page or pg).screenshot(path=os.path.join(OUT, name + ".png"))
             pg.goto(url)
             pg.wait_for_selector("body[data-ready='1']", timeout=15000)
             scenario_features(pg, shot)
@@ -3195,6 +3454,7 @@ def main():
             scenario_keys(pg, api, shot)
             scenario_subassembly(pg, api, shot)
             scenario_place(pg, api, shot)
+            scenario_desk(pg, api, shot)
             b.close()
     finally:
         api.close()

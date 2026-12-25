@@ -5,6 +5,11 @@ import { Viewer } from "./viewer.js";
 import { SketchEditor } from "./sketch.js";
 import { AsmEditor } from "./asm.js";
 
+// ---------------------------------------------------------------- 小窓（D163）
+/** この画面を小窓の 1 つとして並べている外側の画面（desk.js）と、自分の iframe。単独で開いていれば null。 */
+export const frame = window.frameElement;
+export const desk = (frame && window.parent.agentcadDesk) || null;
+
 export const $ = (s) => document.querySelector(s);
 export const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -34,7 +39,18 @@ export async function rpcRaw(method, params = {}) {
   if (j.error) throw new Error(j.error.message);
   return j.result;
 }
-export const rpc = (method, params = {}) => rpcRaw(method, { doc: app.doc, ...params });
+/** この画面の文書のメソッド。部品の変更をまだ反映していないアセンブリは、先に反映する（古い形を見たまま、新しい形に操作しないように）。 */
+export async function rpc(method, params = {}) {
+  if (app.stale && /^(asm\.|variable\.|edit\.|doc\.export)/.test(method)) await ui.rebuild();
+  return rpcRaw(method, { doc: app.doc, ...params });
+}
+
+// ---------------------------------------------------------------- 表示の設定（ブラウザに覚えておく）
+const SETTINGS_KEY = "agentcad.settings";
+export function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch { return {}; } }
+export function saveSettings(change) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...loadSettings(), ...change })); } catch { /* 覚えられなくても動く */ } }
+/** ほかの小窓・ウィンドウで設定が変わったら知らせる。 */
+export const onSettings = (run) => window.addEventListener("storage", (e) => { if (e.key === SETTINGS_KEY) run(loadSettings()); });
 
 export function toast(msg, error = false) {
   const t = $("#toast");
@@ -52,19 +68,8 @@ export async function act(method, params) {
   } catch (e) { toast(e.message, true); return null; }
 }
 
-// ---------------------------------------------------------------- メッシュの復元
-function b64(s, Type) {
-  const bin = atob(s), u8 = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  return new Type(u8.buffer);
-}
-export function decodeMesh(m) {
-  if (!m) return null;
-  return { positions: b64(m.positions, Float32Array), indices: b64(m.indices, Uint32Array),
-    faceOfTriangle: b64(m.face_of_triangle, Uint32Array), edges: b64(m.edges, Float32Array),
-    faceNames: m.face_names, bbox: m.bbox, closed: m.closed, edgeOfSegment: b64(m.edge_of_segment, Uint32Array),
-    edgeNames: m.edge_names, edgeFaces: m.edge_faces, faceColors: m.face_colors, partColor: m.part_color };
-}
+/** 本体から届いた形を、描ける形にする（gpu.js）。 */
+export const decodeMesh = (m) => viewer.gpu.decode(m);
 
 // ---------------------------------------------------------------- 状態
 export const app = { doc: null, state: null, selected: null, mesh: null, firstMesh: true, pickedName: null,
@@ -76,7 +81,8 @@ export const app = { doc: null, state: null, selected: null, mesh: null, firstMe
   pickFor: null,       // 3D で面・エッジを選んでフィーチャーの設定に入れる途中（{id, key, want: ["face", "edge"], multi, auto}）
   command: null,       // ボタンを先に押して、対象を選ぶのを待っている（{label, text, want, go}。D87）
   afterSketch: null,   // スケッチを終えたら作るフィーチャー（{sketch, type, params}。D57・D87）
-  section: null };     // 断面表示（D62）: { plane, origin, normal, offset, flip }
+  section: null,       // 断面表示（D62）: { plane, origin, normal, offset, flip }
+  stale: false };      // 部品が変わったのに、まだ反映していないアセンブリか（D163）
 export const ICON = { sketch: "✎", extrude: "▰", revolve: "⟳", fillet: "◜", plane: "▱", lpattern: "⋯", cpattern: "◌", mirror: "⇋",
   chamfer: "◢", shell: "▢", hole: "◎", sweep: "∿", loft: "⏢", rib: "◺", draft: "◿", import: "△" };
 export const sameRef = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
@@ -226,7 +232,7 @@ export async function pickPath(mode, hint, message, ext = "usda", doc = app.doc)
 export const ui = {};
 
 // ---------------------------------------------------------------- 3D ビューと編集器（入力の配線は app.js / sketch_ui.js / asm_ui.js）
-export const viewer = new Viewer($("#view"));
+export const viewer = new Viewer($("#view"), { gpu: desk?.gpu });
 viewer.loadDetail = async (doc, detail) => decodeMesh(await rpcRaw("doc.mesh", { doc, detail }));
 export const sketch = new SketchEditor(viewer, $("#overlay"), {
   rpc, toast, onState: (st) => ui.render(st), onSelection: () => ui.renderSketchProps(), ask: (m, v) => askText(m, v),

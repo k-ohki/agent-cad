@@ -21,9 +21,10 @@ const PAR = 1e-5;
 export const fmt = (v, d = 3) => (Math.abs(v) < 5e-10 ? "0" : String(+v.toFixed(d)));
 
 /** エッジの形とスナップ先。edges[i] は app.mesh.edgeNames[i] に対応（形が取れないエッジは null）。メッシュごとに 1 回。 */
+const GEOMETRY = new WeakMap();      // 形 → 計算した答え（形はほかの小窓と分け合うので、形には書き込まない）
 export function modelGeometry(m) {
   if (!m || !m.edgeNames?.length) return null;
-  if (m._geo) return m._geo;
+  if (GEOMETRY.has(m)) return GEOMETRY.get(m);
   const E = m.edges, segs = m.edgeNames.map(() => []);
   for (let k = 0; k < m.edgeOfSegment.length; k++)
     segs[m.edgeOfSegment[k]].push([[E[6 * k], E[6 * k + 1], E[6 * k + 2]], [E[6 * k + 3], E[6 * k + 4], E[6 * k + 5]]]);
@@ -57,7 +58,9 @@ export function modelGeometry(m) {
     const r = P.map((p) => len(sub(p, c))), rm = r.reduce((x, y) => x + y) / r.length;
     if (Math.max(...r) - Math.min(...r) < 1e-3 * rm) { g.circle = { c, r: rm, n: unit(nn) }; addSnap("center", c); }
   });
-  return (m._geo = { edges: edges.filter(Boolean), byIndex: edges, snaps });
+  const geometry = { edges: edges.filter(Boolean), byIndex: edges, snaps };
+  GEOMETRY.set(m, geometry);
+  return geometry;
 }
 
 /** 端点での接線の向き（端から内向きではなく、エッジに沿って外へ向かう向き）。 */

@@ -68,7 +68,7 @@ class Shape {
 }
 
 /** 部品 1 種類。細かさの違う形を持つ。doc = 細かさを替えた形を本体に頼むときの文書（無ければ普段の形だけ）。 */
-class Part {
+export class Part {
   constructor(gl, mesh, doc, base) {
     this.gl = gl; this.mesh = mesh; this.doc = doc; this.base = base;
     this.shapes = { standard: new Shape(gl, mesh, base) };           // null = 作れなかった
@@ -106,8 +106,9 @@ class Part {
 
 export class Scene {
   /** base: 色の決まっていない部品の色（0〜255）。 */
-  constructor(gl, base) {
-    this.gl = gl; this.base = base; this.parts = new Map(); this.runs = [];
+  constructor(gpu, base) {
+    const gl = gpu.gl;
+    this.gpu = gpu; this.gl = gl; this.base = base; this.parts = new Map(); this.runs = [];
     this.items = [];             // occ = 隠れているかの覚え（occlusion.js。view = 最後に調べた視点）
     this.version = 0;            // 形か配置が変わるたびに増える
     this.looks = 0;              // どれかの部品の細かさが変わるたびに増える
@@ -122,7 +123,7 @@ export class Scene {
   set(items) {
     const before = this.items;
     this.items = items.filter((x) => x.mesh.indices.length).map(({ mesh, doc, matrix, firstFace = 0 }, i) => {
-      if (!this.parts.has(mesh)) this.parts.set(mesh, new Part(this.gl, mesh, doc, this.base));
+      if (!this.parts.has(mesh)) this.parts.set(mesh, this.gpu.acquire(mesh, doc, this.base));
       const part = this.parts.get(mesh), M = Array.from(matrix || IDENTITY).slice(0, 12), old = before[i];
       const kept = old?.part === part, same = kept && M.every((v, k) => v === old.M[k]);       // 動いていない部品の範囲は計算し直さない
       const mirrored = M[0] * (M[5] * M[10] - M[6] * M[9]) - M[1] * (M[4] * M[10] - M[6] * M[8]) + M[2] * (M[4] * M[9] - M[5] * M[8]) < 0;
@@ -130,9 +131,12 @@ export class Scene {
       return { part, ...state, margin: LEVELS.standard * part.size, M, firstFace, closed: mesh.closed && !mirrored, box: same ? old.box : part.bounds(M) };
     });
     const used = new Set(this.items.map((x) => x.part));
-    for (const [mesh, part] of this.parts) if (!used.has(part)) { part.free(); this.parts.delete(mesh); }
+    for (const [mesh, part] of this.parts) if (!used.has(part)) { this.gpu.release(part); this.parts.delete(mesh); }
     this.version++;
   }
+
+  /** 使っていた GPU のメモリを返す（小窓を閉じるとき）。 */
+  free() { this.set([]); this.gl.deleteBuffer(this.instances); }
 
   /** 全体の範囲 [最小, 最大]。 */
   bounds() {

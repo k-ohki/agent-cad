@@ -1,10 +1,11 @@
 //! 文書（作る・開く・保存・書き出す）、元に戻す、変数、ウィンドウと表示の設定。
 
+use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::state::{Mesh, Reply};
-use super::{dialogs, Api, Doc, Done, Nothing, Settings};
+use super::{dialogs, Api, Change, Doc, Done, Nothing, Settings};
 use crate::error::{fail, Error, Result};
 use crate::exchange::Exported;
 use crate::expr::{is_identifier, references, Variables};
@@ -105,6 +106,21 @@ pub(super) struct StateOf {
 #[serde(deny_unknown_fields)]
 pub(super) struct Unsaved {
     doc: Option<String>,
+    /// 画面に出したままの文書。あれば、`doc` と一緒に閉じる文書（[`Closing`]）も調べる。
+    keep: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Closing {
+    doc: String,
+    /// 画面に出したままの文書。あれば、`doc` だけが使っていた部品も一緒に閉じ、ほかの文書が使っている間は `doc` も閉じない。
+    keep: Option<Vec<String>>,
+}
+
+#[derive(Serialize)]
+pub(super) struct Closed {
+    closed: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -133,6 +149,8 @@ pub(super) struct SettingsChange {
 pub(super) struct Since {
     since: Option<u64>,
     me: Option<String>,
+    /// 画面に出している文書
+    doc: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -160,12 +178,19 @@ pub(super) struct Listed<'a> {
     path: Option<&'a str>,
     kind: &'static str,
     modified: bool,
+    /// 直接使っている文書（アセンブリの部品、図面のモデル）
+    uses: IndexSet<String>,
 }
 
 #[derive(Serialize)]
 pub(super) struct Revision {
     rev: u64,
+    /// 自分以外が何か変えた
     others: bool,
+    /// そのうち、画面に出している文書そのもの（かもしれない）
+    own: bool,
+    /// そのうち、画面に出している文書が中で使っている文書
+    parts: bool,
 }
 
 #[derive(Serialize)]
@@ -200,6 +225,7 @@ impl Api {
                 path: e.path.as_deref(),
                 kind: e.doc.kind(),
                 modified: e.is_modified(),
+                uses: self.ws.sources(doc),
             };
             (row, e.is_unsaved())
         })
@@ -214,7 +240,12 @@ impl Api {
         if let Some(doc) = &p.doc {
             self.ws.entry(doc)?;
         }
-        let wanted = |row: &Listed| p.doc.as_deref().is_none_or(|doc| doc == row.doc);
+        let closing = match (&p.doc, &p.keep) {
+            (Some(doc), Some(keep)) => Some(self.ws.closed_with(doc, keep)),
+            (Some(doc), None) => Some(vec![doc.clone()]),
+            (None, _) => None,
+        };
+        let wanted = |row: &Listed| closing.as_ref().is_none_or(|c| c.iter().any(|d| d == row.doc));
         let asked = self.listed().filter(|(row, unsaved)| *unsaved && wanted(row));
         let mut rows: Vec<Listed> = asked.map(|(row, _)| row).collect();
         rows.sort_by_key(|row| {
@@ -338,13 +369,19 @@ impl Api {
         self.ws.export(&p.doc, &p.path, quality)
     }
 
-    pub(super) fn doc_close(&mut self, p: Doc) -> Result<Done> {
-        self.sessions.remove(&p.doc);
-        self.drags.remove(&p.doc);
-        self.pending_mates.remove(&p.doc);
-        self.dragged.remove(&p.doc);
-        self.ws.close(&p.doc);
-        Ok(Done {})
+    pub(super) fn doc_close(&mut self, p: Closing) -> Result<Closed> {
+        let closed = match &p.keep {
+            Some(keep) => self.ws.closed_with(&p.doc, keep),
+            None => vec![p.doc],
+        };
+        for doc in &closed {
+            self.sessions.remove(doc);
+            self.drags.remove(doc);
+            self.pending_mates.remove(doc);
+            self.dragged.remove(doc);
+            self.ws.close(doc);
+        }
+        Ok(Closed { closed })
     }
 
     pub(super) fn undo(&mut self, p: Doc) -> Result<Reply<'_>> {
@@ -413,11 +450,24 @@ impl Api {
     }
 
     pub(super) fn ws_rev(&mut self, p: Since) -> Result<Revision> {
+        let since = p.since.unwrap_or(0);
+        let rev = self.revisions.last;
+        let Some(changed) = self.revisions.changed_by_others(since, p.me.as_deref()) else {
+            return Ok(Revision {
+                rev,
+                others: true,
+                own: true,
+                parts: true,
+            });
+        };
+        let shown = p.doc.as_deref().unwrap_or_default();
+        let own = |c: &&Change| c.doc == shown || (c.saved && self.ws.uses(&c.doc, shown));
+        let parts = |c: &&Change| c.doc != shown && self.ws.uses(shown, &c.doc);
         Ok(Revision {
-            rev: self.revisions.last,
-            others: self
-                .revisions
-                .changed_by_others(p.since.unwrap_or(0), p.me.as_deref()),
+            rev,
+            others: !changed.is_empty(),
+            own: changed.iter().any(own),
+            parts: changed.iter().any(parts),
         })
     }
 

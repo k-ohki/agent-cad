@@ -3,13 +3,14 @@
 import { ICONS, setTab, currentTab } from "./toolbar.js";
 import { TOOLS } from "./sketch_tools.js";
 import { modelGeometry, edgeLoop, faceEdges, tangentChain, facesUnder, fmt } from "./select.js";
-import { $, act, app, asm, decodeMesh, edgeAt, edgeLength, el, faceArea, featureOfFace,
-  fmtLen, ICON, pickPath, rpc, rpcRaw, sameRef, showMenu, showPalette, withProgress, sketch, STATE_BADGE, toast, ui, viewer } from "./core.js";
+import { $, act, app, asm, decodeMesh, desk, edgeAt, edgeLength, el, faceArea, featureOfFace,
+  fmtLen, frame, ICON, loadSettings, onSettings, pickPath, rpc, rpcRaw, sameRef, saveSettings, showMenu, showPalette, withProgress, sketch, STATE_BADGE, toast, ui, viewer } from "./core.js";
 import { drawMeasure, measureEnd, measurePick, renderMeasure, vertexAt } from "./evaluate.js";
 import { renderSketchProps, renderSketchTools, sketchStatus } from "./sketch_ui.js";
 import { clearProps, confirmPending, endPick, finishPick, loadProps, pickList } from "./props.js";
 import { offerRecovery, saveDoc } from "./save.js";
-import { docTitle, presentDoc, refreshDocs } from "./windows.js";
+import { docTitle, presentDoc, refreshDocs, setStale } from "./windows.js";
+import { connect, isHome, mirrorPlugins, watchPanels } from "./inner.js";
 import { dimLabels, dimsAt, dimsShown, drawDims, editDimsAt, hideDims, hoverDims, refreshDims, showDims } from "./feature_dims.js";
 import { drawing, drawingKey, renderDrawing, setDrafting } from "./drawing_ui.js";
 import { confirmPanel, barShown, hideBar, repeatCommand, toggleBar, viewMenu } from "./shortcuts.js";
@@ -196,7 +197,7 @@ function showPick(i, sticky) {
 function render(st) {
   if (st.doc !== app.doc) return;      // この窓が描くのは app.doc だけ。待つ間に文書を切り替えたら、前の文書の返事は捨てる
   const switching = app.state?.doc !== st.doc;
-  if (switching) { app.selPlane = null; app.pending = null; app.pickFor = null; }
+  if (switching) { setStale(false); app.selPlane = null; app.pending = null; app.pickFor = null; }
   if (switching || st.sketch) { app.command = app.pickFor = null; hideDims(); }
   app.state = st;
   refreshDocs();
@@ -687,7 +688,7 @@ $("#btn-fit").onclick = () => viewer.fit();
 document.querySelectorAll("#cm-tabs [data-tab]").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
 $("#btn-insert").onclick = () => { const s = $("#asm-add select"); s.focus(); s.classList.add("flash"); setTimeout(() => s.classList.remove("flash"), 900); };
 /** ツールバーのドロップダウン（新規・スケッチの平面・表示方向・表示スタイル）。開くのは 1 つだけ。 */
-const MENUS = ["#new-menu", "#save-menu", "#sketch-menu", "#views-menu", "#style-menu", "#filter-menu"];
+const MENUS = ["#new-menu", "#save-menu", "#sketch-menu", "#views-menu", "#style-menu", "#filter-menu", "#rebuild-menu"];
 function toggleMenu(id, e) {
   e.stopPropagation();
   const open = $(id).hidden;
@@ -703,7 +704,7 @@ document.querySelectorAll("#style-menu [data-style]").forEach((b) => (b.onclick 
   $("#btn-style .ic").innerHTML = b.querySelector(".ic").innerHTML;
 }));
 $("#style-menu [data-style=shaded_edges]").classList.add("on");
-document.querySelectorAll("#style-menu [data-mode]").forEach((b) => (b.onclick = () => { setRenderMode(b.dataset.mode); saveSettings({ ...loadSettings(), render_mode: b.dataset.mode }); }));
+document.querySelectorAll("#style-menu [data-mode]").forEach((b) => (b.onclick = () => { setRenderMode(b.dataset.mode); saveSettings({ render_mode: b.dataset.mode }); }));
 /** 描画モード（D161）。PC の性能で変わるので、文書でなくブラウザに覚えておく。 */
 function setRenderMode(mode) {
   viewer.setMode(mode);
@@ -713,6 +714,7 @@ $("#btn-persp").onclick = () => { const p = !$("#btn-persp").classList.contains(
 document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => viewer.setView(b.dataset.view)));
 $("#btn-save").onclick = (e) => save(e.shiftKey);
 $("#btn-save-menu").onclick = (e) => toggleMenu("#save-menu", e);
+$("#btn-rebuild-menu").onclick = (e) => toggleMenu("#rebuild-menu", e);
 $("#menu-saveas").onclick = () => save(true);
 document.querySelectorAll("#save-menu [data-export]").forEach((b) => (b.onclick = () => exportMesh(b.dataset.export)));
 /** 書き出しの細かさ（D71）。前に選んだものを覚えておく */
@@ -726,8 +728,8 @@ function setQuality(q) {
 document.querySelectorAll("#save-menu [data-quality]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); setQuality(b.dataset.quality); }));
 setQuality(exportQuality);
 $("#btn-new").onclick = async () => presentDoc(await rpcRaw("doc.demo"));
-$("#btn-new-car").onclick = async () => { await presentDoc(await rpcRaw("doc.demo", { kind: "car" })); viewer.setView("iso"); };
-$("#btn-newdoc").onclick = async () => { await presentDoc(await rpcRaw("doc.new")); if (app.state?.kind === "part" && !app.mesh) viewer.setView("iso"); };
+$("#btn-new-car").onclick = async () => { if (await presentDoc(await rpcRaw("doc.demo", { kind: "car" }))) viewer.setView("iso"); };
+$("#btn-newdoc").onclick = async () => { if (await presentDoc(await rpcRaw("doc.new")) && !app.mesh) viewer.setView("iso"); };
 // スケッチ: 平面か面を選んであればそこに描く（一般的な 3D CAD と同じ）。選んでいなければ平面を選ぶメニュー
 $("#btn-sketch").onclick = (e) => {
   e.stopPropagation();
@@ -883,6 +885,7 @@ $("#btn-cpattern").onclick = () => addPattern("cpattern");
 $("#btn-mirror-f").onclick = () => addPattern("mirror");
 
 async function save(saveAs = false) {
+  if (!app.state) return;
   try {
     const r = await saveDoc(app.state, saveAs);
     if (!r) return;
@@ -962,7 +965,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !mod) e.preventDefault();                 // フォーカスの残ったボタンが押されないように
   if (mod && key === "z" && !e.shiftKey) { e.preventDefault(); if (app.state?.undo) act("edit.undo"); return; }
   if (mod && (key === "y" || (key === "z" && e.shiftKey))) { e.preventDefault(); if (app.state?.redo) act("edit.redo"); return; }
-  if (mod && key === "b") { e.preventDefault(); act("doc.state"); return; }                           // 再構築（表示の更新）
+  if (mod && key === "b") { e.preventDefault(); $("#btn-rebuild").click(); return; }                 // 再構築
   if (app.state?.kind === "drawing") { if (drawingKey(e)) e.preventDefault(); return; }
   if (asm.active && asm.mateMode && !typing) {
     if (e.key === "Escape") { if (asm.pendingMate) mateCancel(); else if (asm.sel.length) { asm.clearSelection(); renderAsmProps(); } else mateExit(false); return; }
@@ -1007,24 +1010,27 @@ Object.assign(ui, { render, renderVars, updateButtons, deleteFeature, showPick, 
 
 // ---------------------------------------------------------------- 表示の設定（D66）
 // 一般的な 3D CAD が普段は出さないもの（体積）は既定で非表示（サーバも計算しない）。切り替えはブラウザに覚えておく
-const SETTINGS_KEY = "agentcad.settings";
-function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch { return {}; } }
-function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* 覚えられなくても動く */ } }
-$("#show-volume").onchange = async (e) => {
-  const s = { ...loadSettings(), show_volume: e.target.checked };
-  saveSettings(s);
-  await rpcRaw("ui.settings", { show_volume: s.show_volume });
+async function showVolume(on) {
+  $("#show-volume").checked = on;
+  await rpcRaw("ui.settings", { show_volume: on });
   if (app.state?.kind === "part") render(await rpc("doc.state", { mesh: false }));
-};
+}
+$("#show-volume").onchange = (e) => { saveSettings({ show_volume: e.target.checked }); showVolume(e.target.checked); };
+onSettings((s) => {
+  if ((s.render_mode || "auto") !== viewer.mode) setRenderMode(s.render_mode);
+  if (!!s.show_volume !== $("#show-volume").checked) showVolume(!!s.show_volume).catch(() => {});
+});
 
 // ---------------------------------------------------------------- プラグイン（D98）
 // 画面を持つプラグイン（plugins.list の panel）のモジュールを読み、init(host) を呼ぶ。プラグインは host の口からボタンと
 // パネルを足し、文書の切り替え・画面だけの操作（断面・視点・表示スタイル）を頼む。部品の関数は "/core.js" から読める
 async function showDoc(doc) {
-  if (!doc || doc === app.doc) return;
+  if (!doc || (doc === app.doc && app.state)) return;
+  if (desk) { await desk.open(doc); return; }
   try { await presentDoc(await rpcRaw("doc.state", { doc }), true); refreshDocs(); } catch (e) { toast(e.message, true); }
 }
 async function uiAction(action, a) {
+  if (isHome) return desk.uiAction(action, a);
   if (action === "show_document") return showDoc(a.doc);
   if (action === "set_view") return viewer.setView(a.view || "iso");
   if (action === "fit") return viewer.fit();
@@ -1041,7 +1047,7 @@ async function uiAction(action, a) {
   }
 }
 function pluginButton(parent, { id, title, icon, label, onclick }) {
-  const b = el("button", { id, title, onclick });
+  const b = el("button", { id, title, onclick, "data-plugin": "" });
   b.innerHTML = `<span class="ic">${icon}</span>`;
   b.append(label);
   $(parent).append(b);
@@ -1052,9 +1058,10 @@ const pluginHost = {
   uiAction,
   addButton: (b) => pluginButton("#plugin-buttons", b),     // 標準ツールバー
   addNewItem: (b) => pluginButton("#new-menu", b),          // 新規 ▾ のメニュー
-  addPanel: (id) => { const p = el("aside", { id, hidden: true }); $("main").append(p); return p; },  // 右端の列
+  addPanel: (id) => { const p = el("aside", { id, hidden: true, "data-plugin": "" }); $("main").append(p); return p; },  // 右端の列
 };
 async function loadPlugins() {
+  if (desk && !isHome) return mirrorPlugins();
   for (const p of (await rpcRaw("plugins.list")).filter((p) => p.panel)) {
     try { (await import(p.panel)).init({ ...pluginHost, running: p.running }); }
     catch (e) { toast(`「${p.name}」の画面を読めません: ${e.message}`, true); }
@@ -1064,6 +1071,16 @@ async function loadPlugins() {
 // ---------------------------------------------------------------- 起動
 (async () => {
   try {
+    if (isHome) {                                                     // 文書の無い画面（inner.js）
+      for (const id of ["#btn-save", "#btn-save-menu", "#btn-undo", "#btn-redo", "#btn-rebuild", "#doc-select", "#btn-window", "#btn-newdrw"]) $(id).disabled = true;
+      setTab("none");
+      connect(uiAction);
+      await loadPlugins(); watchPanels();
+      desk.ready(frame);
+      document.body.dataset.ready = "1";
+      return;
+    }
+    if (desk) connect(uiAction);
     app.shellWindows = !!(await rpcRaw("kernel.info")).shell_windows;
     const saved = loadSettings();
     $("#show-volume").checked = !!saved.show_volume;
@@ -1071,15 +1088,19 @@ async function loadPlugins() {
     await rpcRaw("ui.settings", { show_volume: !!saved.show_volume });
     const docs = await rpcRaw("doc.list");
     const want = new URLSearchParams(location.search).get("doc");      // ?doc=…: その文書のウィンドウ
+    if (desk && !docs.some((d) => d.doc === want)) { desk.gone(frame); return; }      // 開く間に閉じられた
     const first = docs.find((d) => d.doc === want) || docs[0];
+    app.rev = (await rpcRaw("ws.rev")).rev;                          // これより前の変更は、次に受け取る状態に入っている
     const st = first ? await rpcRaw("doc.state", { doc: first.doc }) : await rpcRaw("doc.demo");
     app.doc = st.doc;
     render(st);
     await loadPlugins();
+    desk?.ready(frame);
     document.body.dataset.ready = "1";
     if (!want) await showDoc(await offerRecovery());
   } catch (e) {
     toast(`起動に失敗しました: ${e.message}`, true);
+    desk?.ready(frame);
     document.body.dataset.ready = "error";
   }
 })();

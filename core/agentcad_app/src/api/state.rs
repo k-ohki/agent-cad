@@ -188,6 +188,8 @@ struct ShownCurve<'a> {
 
 #[derive(Serialize)]
 pub(super) struct Mesh<'a> {
+    /// 形の番号。同じ番号なら、形も名前も同じ（色は別）
+    id: u64,
     positions: String,
     indices: String,
     face_of_triangle: String,
@@ -221,6 +223,7 @@ impl<'a> Mesh<'a> {
             false => mesh.bounds(),
         };
         Mesh {
+            id: mesh.id,
             positions: floats(mesh.positions.iter().flatten()),
             indices: integers(mesh.indices.iter().flatten()),
             face_of_triangle: integers(&mesh.face_of_triangle),

@@ -1,0 +1,45 @@
+/* 小窓を並べる外側の画面（D163）。上から: 共通のメニュー（手前の小窓の iframe が描く）・文書のタブ・小窓の置き場所 */
+:root { --line: #d3d7de; --text: #1d2330; --muted: #6b7380; --accent: #2f6fde; --accent-soft: #dce8fb;
+  font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; font-size: 13px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; color: var(--text); background: #fff; }
+button { font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+button:hover { background: #e3edfb; border-color: #b9cff0; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+
+#strip { position: fixed; left: 0; right: 0; z-index: 1; display: flex; align-items: end; padding: 3px 6px 0; background: #e6eaf0; border-bottom: 1px solid var(--line); }
+#tabs { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.tab { flex: 0 1 200px; min-width: 70px; height: 26px; display: flex; align-items: center; gap: 5px; padding: 0 4px 0 8px; user-select: none; cursor: default;
+  background: #f3f5f8; border: 1px solid var(--line); border-bottom: 0; border-top: 3px solid var(--group, #c3cad5); border-radius: 5px 5px 0 0; }
+.tab.on { background: #fff; font-weight: 600; box-shadow: 0 1px 0 #fff; }
+.tab.min { opacity: .55; }
+.tab.first:not(:first-child) { margin-left: 10px; }
+.tab .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .ico, .title .ico { color: #4a6fa5; }
+.tab button { padding: 0 4px; line-height: 16px; color: var(--muted); }
+#arrange { display: flex; gap: 1px; padding: 0 0 2px 8px; }
+#arrange button, .title button { display: flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; }
+#arrange svg, .title svg { width: 16px; height: 16px; fill: none; stroke: #3b4658; stroke-width: 1.3; }
+#arrange .sep { width: 1px; margin: 3px 4px; background: #c3cad5; }
+
+#area { position: fixed; left: 0; background: #b9c1cc; }
+#empty { height: 100%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; }
+#empty[hidden] { display: none; }
+
+/* 小窓の枠。中身は、同じ場所を切り抜いた iframe */
+.win { position: fixed; background: #dfe4eb; border: 1px solid #9aa5b5; border-radius: 6px 6px 3px 3px; box-shadow: 0 4px 14px rgba(20, 40, 80, .25); }
+.win.on { background: #c9dbf8; border-color: #6d9cf0; box-shadow: 0 6px 20px rgba(20, 40, 80, .35); }
+.win[hidden] { display: none; }
+.title { height: 26px; display: flex; align-items: center; gap: 5px; padding: 0 3px 0 8px; user-select: none; touch-action: none; border-top: 3px solid var(--group, transparent);
+  border-radius: 6px 6px 0 0; }
+.title .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win.on .title .name { font-weight: 600; }
+.grip { position: absolute; touch-action: none; }
+.grip[data-dir=n] { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.grip[data-dir=s] { bottom: -3px; left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+.grip[data-dir=w] { left: -3px; top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.grip[data-dir=e] { right: -3px; top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.grip[data-dir=nw] { left: -3px; top: -3px; width: 11px; height: 11px; cursor: nwse-resize; }
+.grip[data-dir=se] { right: -3px; bottom: -3px; width: 12px; height: 12px; cursor: nwse-resize; }
+.grip[data-dir=ne] { right: -3px; top: -3px; width: 11px; height: 11px; cursor: nesw-resize; }
+.grip[data-dir=sw] { left: -3px; bottom: -3px; width: 12px; height: 12px; cursor: nesw-resize; }

@@ -424,7 +424,8 @@ Regeneration benchmark: `cargo build --release`, then `python scripts\bench_rege
 | Hole Wizard | Select a face → 「穴ウィザード」 → place points for the holes → finish the sketch → choose the type (counterbore, countersink, drill, tap drill) and size (M2–M20) in the right panel → ✓ |
 | Other sketches | Unused sketches are shown; a sketch selected in the tree is always shown. Right-click to show / hide. While sketching you can snap to their points and lines (the reference follows) |
 | Mates | In an assembly, 「📎 合致」 → click two faces → the component moves → choose type, value and alignment in the popup → ✓ (continue with the next) / ✗. Click ✓ on the right when done. A distance or angle can be an equation such as `=gap * 2`, using the global variables of the assembly |
-| Windows | 「開く」 on a component opens the part in another window. 「⧉」 opens another document in another window. In the desktop version, new and open also use separate windows |
+| Document windows and tabs | Every open document gets its own window inside the main window (also 「開く」 on a component). The menu at the top is shared and follows the document in front. Switch with the tabs; the buttons at the right end cascade, tile (stacked / side by side) or restore the windows. Ctrl+Tab (Ctrl+F6 in a browser) goes to the next one. Right-click a tab, or press 「⧉」, to move the document to a separate window |
+| Updating an assembly | When you change a part and come back to the assembly, it asks whether to update. Answer 「いいえ」 (No) to keep the old shape until you press Rebuild (Ctrl+B). The ▾ next to Rebuild lets you always update without asking |
 | Reorder features | Drag a feature in the tree (the sketches it uses move along). Open ▸ on a feature to see its sketches |
 | Menus | Right-click in the tree or the 3D view (edit, rename, suppress, delete, sketch on this face, …) |
 | Rename / delete | F2 / Del |

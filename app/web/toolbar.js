@@ -27,6 +27,7 @@ export const ICONS = {
   redo: S(`<path ${N} stroke-width="2" d="M15 7l5 5-5 5"/><path ${N} stroke-width="2" d="M20 12H10a6 6 0 0 0 0 12"/>`),
   window: S(`<rect ${F} x="3" y="5" width="12" height="10" rx="1"/><rect ${F} x="9" y="9" width="12" height="10" rx="1"/><path ${N} d="M9 12h12"/>`),
   // スケッチ
+  rebuild: S(`<path ${N} stroke-width="2" d="M19 12a7 7 0 1 1-2.2-5.1"/><path fill="currentColor" d="M20 3v6h-6z"/>`),
   sketch: S(`<rect ${N} x="3" y="9" width="12" height="11"/><path ${Y} d="M14 14l7-7-2-2-7 7-1 3z"/>`),
   sketchExit: S(`<rect ${N} x="3" y="9" width="12" height="11"/><path stroke="#1e8e3e" stroke-width="2.5" fill="none" d="M11 8l3 3 7-7"/>`),
   hatch: S(`<rect ${F} x="4" y="4" width="16" height="16"/><path ${N} d="M4 11l7-7M4 18L18 4M7 20L20 7M14 20l6-6"/>`),
@@ -316,9 +317,19 @@ const STANDARD = `
   <div class="group">
     <button id="btn-undo" class="tb" title="元に戻す (Ctrl+Z)">${icon("undo")}</button>
     <button id="btn-redo" class="tb" title="やり直し (Ctrl+Y)">${icon("redo")}</button>
+    <button id="btn-rebuild" class="tb" title="再構築: 部品の変更を反映して計算し直す (Ctrl+B)">${icon("rebuild")}</button>
+    <div class="menu-wrap asm-only">
+      <button id="btn-rebuild-menu" class="tb" title="部品を変えてアセンブリに戻ったときの動き"><span class="caret">▾</span></button>
+      <div id="rebuild-menu" class="menu" hidden>
+        <div class="menu-title">部品を変えて、このアセンブリに戻ったとき</div>
+        <button data-how="ask">更新するかを聞く</button>
+        <button data-how="always">聞かずに更新する</button>
+        <button data-how="never">更新しない（再構築を押すまで）</button>
+      </div>
+    </div>
   </div>
   <div class="group">
-    <select id="doc-select" title="開いている文書（このウィンドウで切り替え）"></select>
+    <select id="doc-select" title="開いている文書（選ぶとその文書を出す）"></select>
     <button id="btn-window" class="tb" title="文書を別のウィンドウで開く">${icon("window")}</button>
   </div>
   <div class="group" id="plugin-buttons"></div>

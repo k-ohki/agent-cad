@@ -54,30 +54,39 @@ struct Settings {
     show_volume: bool,
 }
 
-/// 変更の通し番号と、だれ（どのウィンドウ）が変えたか。ほかのウィンドウは、これを見て表示を新しくする。
+/// 変更の通し番号と、だれ（どのウィンドウ）がどの文書を変えたか。ほかのウィンドウは、これを見て表示を新しくする。
 #[derive(Default)]
 struct Revisions {
     last: u64,
-    /// 最近の変更をしたウィンドウ（最後が `last`）。
-    clients: VecDeque<Option<String>>,
+    /// 最近の変更（最後が `last`）。
+    recent: VecDeque<Change>,
+}
+
+struct Change {
+    client: Option<String>,
+    /// 変えた文書。新しく作る・開くだけなら空（今ある文書は変わらない）。
+    doc: String,
+    /// 保存したか。中で使っている部品も保存されて、「変更あり」の印が変わる。
+    saved: bool,
 }
 
 impl Revisions {
     const KEPT: usize = 256;
 
-    fn add(&mut self, client: Option<String>) {
+    fn add(&mut self, change: Change) {
         self.last += 1;
-        self.clients.push_back(client);
-        if self.clients.len() > Self::KEPT {
-            self.clients.pop_front();
+        self.recent.push_back(change);
+        if self.recent.len() > Self::KEPT {
+            self.recent.pop_front();
         }
     }
 
-    /// `since` より後に、`me` 以外が何か変えたか。記録より古ければ、念のため変えたことにする。
-    fn changed_by_others(&self, since: u64, me: Option<&str>) -> bool {
+    /// `since` より後の、`me` 以外の変更。記録より古くて分からなければ `None`。
+    fn changed_by_others(&self, since: u64, me: Option<&str>) -> Option<Vec<&Change>> {
         let newer = self.last.saturating_sub(since) as usize;
-        let recent = self.clients.iter().rev().take(newer);
-        newer > self.clients.len() || recent.into_iter().any(|c| c.as_deref() != me)
+        let recent = self.recent.iter().rev().take(newer);
+        let others = recent.filter(|c| c.client.as_deref() != me);
+        (newer <= self.recent.len()).then(|| others.collect())
     }
 }
 
@@ -136,7 +145,11 @@ impl<'a> Call<'a> {
         self,
         run: impl FnOnce(&'a mut Api, P) -> Result<R>,
     ) -> Result<String> {
-        self.api.revisions.add(self.client.clone());
+        self.api.revisions.add(Change {
+            client: self.client.clone(),
+            doc: self.params["doc"].as_str().unwrap_or_default().into(),
+            saved: self.method == "doc.save",
+        });
         self.read(run)
     }
 }
@@ -338,13 +351,49 @@ mod tests {
     #[test]
     fn a_window_hears_about_the_changes_of_others() {
         let mut r = Revisions::default();
-        r.add(Some("a".into()));
-        r.add(Some("b".into()));
-        assert!(r.changed_by_others(0, Some("a")));
-        assert!(!r.changed_by_others(1, Some("b")));
-        assert!(!r.changed_by_others(2, None));
-        (0..Revisions::KEPT).for_each(|_| r.add(Some("a".into())));
-        assert!(!r.changed_by_others(2, Some("a")));
-        assert!(r.changed_by_others(1, Some("a"))); // もう記録が無い
+        let change = |client: &str, doc: &str| Change {
+            client: Some(client.into()),
+            doc: doc.into(),
+            saved: false,
+        };
+        let docs = |r: &Revisions, since, me| -> Option<Vec<String>> {
+            let changed = r.changed_by_others(since, me)?;
+            Some(changed.iter().map(|c| c.doc.clone()).collect())
+        };
+        r.add(change("a", "part"));
+        r.add(change("b", "asm"));
+        assert_eq!(docs(&r, 0, Some("a")).unwrap(), ["asm"]);
+        assert_eq!(docs(&r, 0, Some("b")).unwrap(), ["part"]);
+        assert!(docs(&r, 1, Some("b")).unwrap().is_empty());
+        assert!(docs(&r, 2, None).unwrap().is_empty());
+        (0..Revisions::KEPT).for_each(|_| r.add(change("a", "part")));
+        assert!(docs(&r, 2, Some("a")).unwrap().is_empty());
+        assert!(docs(&r, 1, Some("a")).is_none()); // もう記録が無い
+    }
+
+    #[test]
+    fn a_window_learns_whether_its_document_or_its_parts_changed() {
+        let mut api = Api::new(Workspace::new(Kernel::by_name("prism").unwrap()));
+        let part = call(&mut api, "doc.demo", json!({}))["doc"].clone();
+        let other = call(&mut api, "doc.new", json!({}))["doc"].clone();
+        let asm = call(&mut api, "asm.new", json!({}))["doc"].clone();
+        call(&mut api, "asm.add", json!({ "doc": asm, "part": part }));
+        let mut heard = |method: &str, params: Value, shown: &Value| {
+            let since = call(&mut api, "ws.rev", json!({}))["rev"].clone();
+            call(&mut api, method, params);
+            let r = call(
+                &mut api,
+                "ws.rev",
+                json!({ "since": since, "me": "me", "doc": shown }),
+            );
+            assert_eq!(r["others"], true);
+            (r["own"] == true, r["parts"] == true)
+        };
+        let set = |doc: &Value| json!({ "doc": doc, "name": "w", "expr": "1" });
+        assert_eq!(heard("variable.set", set(&part), &asm), (false, true));
+        assert_eq!(heard("variable.set", set(&part), &part), (true, false));
+        assert_eq!(heard("variable.set", set(&other), &asm), (false, false));
+        assert_eq!(heard("variable.set", set(&asm), &part), (false, false));
+        assert_eq!(heard("doc.new", json!({}), &asm), (false, false));
     }
 }

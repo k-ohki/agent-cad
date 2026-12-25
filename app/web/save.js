@@ -1,5 +1,5 @@
 // 保存と、閉じる前の確認（D86）。どの文書を聞くかはサーバが決める（doc.unsaved。作っただけの文書は聞かない）。
-import { app, el, pickPath, rpcRaw, toast, ui, withProgress } from "./core.js";
+import { app, desk, el, pickPath, rpcRaw, toast, ui, withProgress } from "./core.js";
 
 /** 文書 { doc, name, path, kind } を保存する。パスが無ければ聞く。戻り値は doc.save の結果、取り消しは null（失敗は例外）。 */
 export async function saveDoc(d, saveAs = false) {
@@ -14,10 +14,11 @@ export async function saveDoc(d, saveAs = false) {
   return rpcRaw("doc.save", { doc: d.doc, path });
 }
 
-/** 選択肢のあるダイアログ。answers = [[答え, ボタンの文字], …]（最後が Enter で押される主なボタン）。Esc は esc の答え。 */
-function choose({ message, list = [], note, answers, esc }) {
+/** 選択肢のあるダイアログ。check（チェック欄の文字）を付けると、戻り値は { answer, again }。answers = [[答え, ボタンの文字], …]（最後が Enter で押される主なボタン）。Esc は esc の答え。 */
+export function choose({ message, list = [], note, answers, esc, check = null }) {
   return new Promise((resolve) => {
-    const done = (v) => { document.removeEventListener("keydown", key, true); back.remove(); resolve(v); };
+    const box = check ? el("input", { type: "checkbox", id: "choose-again" }) : null;
+    const done = (v) => { document.removeEventListener("keydown", key, true); back.remove(); resolve(check ? { answer: v, again: box.checked } : v); };
     const key = (e) => {
       if (e.key !== "Escape") return;
       e.preventDefault(); e.stopPropagation(); done(esc);
@@ -28,6 +29,7 @@ function choose({ message, list = [], note, answers, esc }) {
       el("div", { class: "modal-msg" }, message),
       list.length ? el("ul", { class: "modal-list" }, ...list.map((text) => el("li", {}, text))) : null,
       el("div", { class: "modal-note" }, note),
+      check ? el("label", { class: "modal-check" }, box, check) : null,
       el("div", { class: "btns" }, ...buttons)));
     document.addEventListener("keydown", key, true);
     document.body.append(back);
@@ -56,9 +58,10 @@ export async function offerRecovery() {
   return docs.at(-1) ?? null;                             // 部品 → アセンブリの順なので、最後がいちばん外側
 }
 
-/** 閉じてよいか。未保存の変更があれば聞く。all = 開いている文書全部（最後のウィンドウ・アプリの終了）、そうでなければこの画面の文書。 */
-export async function confirmClose(all) {
-  const pending = () => rpcRaw("doc.unsaved", all ? {} : { doc: app.doc });
+/** 閉じてよいか。未保存の変更があれば聞く。scope: {}（開いている文書全部。最後のウィンドウ・アプリの終了）/ { doc } / { doc, keep }（doc.close と同じ。小窓）。
+ *  except: 聞かない文書。 */
+export async function confirmClose({ except = [], ...scope }) {
+  const pending = async () => (await rpcRaw("doc.unsaved", scope)).filter((d) => !except.includes(d.doc));
   let docs = await pending();
   if (!docs.length) return true;
   const answer = await askSave(docs);
@@ -75,19 +78,20 @@ export async function confirmClose(all) {
 // ---------------------------------------------------------------- 閉じるとき
 /** デスクトップ版: 殻が閉じる前に呼ぶ（app/src-tauri/src/close.rs）。答えは reply = "wait"（聞いている）/ "close" / "cancel"。 */
 let asking = false;
-window.agentcadRequestClose = async (last, reply) => {
+window.agentcadRequestClose = (last, reply) => requestClose(last ? {} : { doc: app.doc }, reply);
+export async function requestClose(scope, reply) {
   reply("wait");
   if (asking) return;                                     // もう聞いている
   asking = true;
   try {
-    const ok = await confirmClose(last);
-    if (!ok && app.doc) ui.render(await rpcRaw("doc.state", { doc: app.doc }));
+    const ok = await confirmClose(scope);
+    if (!ok && app.state) ui.render(await rpcRaw("doc.state", { doc: app.doc }));
     reply(ok ? "close" : "cancel");
   } catch { reply("close"); }                             // サーバが止まっている: 保存のしようがない
   finally { asking = false; }
-};
+}
 
-/** ブラウザ: タブを閉じる・読み直すときは、ブラウザの標準の確認しか出せない。 */
+/** ブラウザ: タブを閉じる・読み直すときは、ブラウザの標準の確認しか出せない（小窓の分は、外側の desk.js がまとめて 1 回出す）。 */
 window.addEventListener("beforeunload", (e) => {
-  if (!app.shellWindows && app.state?.unsaved) { e.preventDefault(); e.returnValue = ""; }
+  if (!desk && !app.shellWindows && app.state?.unsaved) { e.preventDefault(); e.returnValue = ""; }
 });

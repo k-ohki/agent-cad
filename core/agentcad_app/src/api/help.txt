@@ -9,7 +9,7 @@ api.help(method: str = null)
     メソッドの引数と説明 [{method, params, text}]。method を省くと全部、書くとその名前で始まるもの。
 
 doc.list()
-    開いている文書の一覧 [{doc, name, path, modified, kind}]。kind: part / assembly / drawing。
+    開いている文書の一覧 [{doc, name, path, modified, kind, uses}]。kind: part / assembly / drawing。uses: 直接使っている文書（部品・図面のモデル）。
 
 doc.new(name: str = "Part")
     新しいパートを作る。
@@ -23,8 +23,9 @@ doc.open(path: str)
 doc.save(doc: str, path: str = null)
     USD（.usda）で保存。戻り値 {path, saved（書いたファイル。アセンブリは部品も）}。
 
-doc.close(doc: str)
-    文書を閉じる（保存していない変更は失われる）。
+doc.close(doc: str, keep: list[str] = null)
+    文書を閉じる（保存していない変更は失われる）。戻り値 {closed（閉じた文書）}。
+    keep（画面に出したままの文書）を付けると、doc だけが使っていた部品も一緒に閉じ、ほかの文書が使っている間は doc も閉じない。
 
 doc.export(doc: str, path: str, quality: str = "standard")
     パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式を決める）。
@@ -48,8 +49,8 @@ doc.faces(doc: str)
 doc.clear(doc: str)
     中身を空にする（スクリプトで作り直すとき）。ID・名前と、図面のモデル・用紙は残る。元に戻せる。
 
-doc.unsaved(doc: str = null)
-    閉じる前に保存を聞く文書（doc を省くと開いている全部）。部品も一緒に保存するアセンブリ・図面を先に並べる。
+doc.unsaved(doc: str = null, keep: list[str] = null)
+    閉じる前に保存を聞く文書（doc を省くと開いている全部。keep は doc.close と同じで、一緒に閉じる文書も調べる）。部品も一緒に保存するアセンブリ・図面を先に並べる。
 
 doc.dont_ask(docs: list[str])
     「保存しない」と答えた文書。このあと変えなければ、閉じるときにもう聞かない。
@@ -82,8 +83,9 @@ edit.redo(doc: str)
 edit.group(doc: str, label: str = null)
     ここから先の操作を、元に戻すときの 1 回分（名前は label）にまとめる。label を省くと、まとめるのを終える。
 
-ws.rev(since: int = 0, me: str = null)
+ws.rev(since: int = 0, me: str = null, doc: str = null)
     変更の通し番号。others = since より後に、自分（me）以外のウィンドウが何か変えたか。
+    own = そのうち画面に出している文書（doc）が変わったか、parts = doc が中で使っている部品が変わったか。
 
 ui.open_window(doc: str)
     文書を新しいウィンドウで開く（一般的な 3D CAD のように部品・アセンブリごとのウィンドウ）。
