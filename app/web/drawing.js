@@ -85,13 +85,16 @@ export class DrawingEditor {
     if (this.cv.width !== Math.round(r.width * d) || this.cv.height !== Math.round(r.height * d)) {
       this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d);
     }
+    const resized = this.w !== r.width || this.hgt !== r.height;
     this.w = r.width; this.hgt = r.height; this.dpr = d;
+    if (resized && this.whole?.every((v, i) => v === [this.scale, this.ox, this.oy][i])) this.fit();  // 全体を見せていたら、新しい大きさでも全体を見せる
   }
   fit() {
     if (!this.st || !this.w) return;
     const { width, height } = this.st.sheet;
     this.scale = Math.min((this.w - 40) / width, (this.hgt - 40) / height);
     this.ox = (this.w - width * this.scale) / 2; this.oy = (this.hgt + height * this.scale) / 2;
+    this.whole = [this.scale, this.ox, this.oy];
     this.draw();
   }
   /** 用紙 → 画面 */

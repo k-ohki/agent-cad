@@ -2234,6 +2234,24 @@ def scenario_drawing(pg, api, shot):
     assert st["kind"] == "drawing" and [v["label"] for v in st["views"]] == ["正面図", "平面図", "右側面図"]
     assert pg.locator("#sheet").is_visible() and pg.locator("#cm-tabs [data-tab=drawing]").is_visible()
     assert not pg.locator("#hud").is_visible() and "シート" in pg.inner_text("#drw-tree")
+    # 全体を見せている間は、画面の大きさが変わっても用紙の全体が入る。拡大していたら、その拡大率のまま
+    scale = lambda: pg.evaluate("() => window.__agentcad.drawing.scale")
+    size, whole = pg.viewport_size, scale()
+    pg.set_viewport_size({"width": 1000, "height": size["height"]})
+    pg.wait_for_function("(k) => window.__agentcad.drawing.scale < k", arg=whole)
+    left, right = pg.evaluate(
+        "() => { const d = window.__agentcad.drawing; return [d.S(0, 0)[0], d.w - d.S(d.st.sheet.width, 0)[0]]; }"
+    )
+    assert left >= 0 and right >= 0, (left, right)
+    pg.locator("#sheet").hover()
+    pg.mouse.wheel(0, -300)
+    time.sleep(0.2)
+    zoomed = scale()
+    pg.set_viewport_size(size)
+    time.sleep(0.4)
+    assert scale() == zoomed
+    pg.click("#btn-drw-fit")
+    assert scale() == whole
     vb = pg.locator("#sheet").bounding_box()
 
     def scr(x, y):
