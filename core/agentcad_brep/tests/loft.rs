@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::f64::consts::TAU;
+
 use agentcad_brep::error::Error;
 use agentcad_brep::geom::meet::{meet, Meet, Near};
 use agentcad_brep::geom::section::{area, Loop, Segment, View};
@@ -69,8 +71,8 @@ fn a_tapered_box_and_a_cone_have_plain_faces() {
     );
     let round = made(
         vec![
-            (0.0, circle([1.0, 2.0], 3.0, std::f64::consts::TAU)),
-            (4.0, circle([1.0, 2.0], 1.0, std::f64::consts::TAU)),
+            (0.0, circle([1.0, 2.0], 3.0, TAU)),
+            (4.0, circle([1.0, 2.0], 1.0, TAU)),
         ],
         true,
     );
@@ -241,7 +243,7 @@ fn block(outer: Loop, from: f64, to: f64) -> Body {
 }
 
 fn assert_all_add_up(own: &Body) {
-    let round = || circle([0.2, 4.3], 0.7, std::f64::consts::TAU);
+    let round = || circle([0.2, 4.3], 0.7, TAU);
     for (what, tool) in [
         ("slab", block(rect([-9.0, 3.1], [18.0, 2.2]), -9.0, 9.0)),
         ("quarter", block(rect([-0.3, 2.1], [18.0, 3.3]), -9.0, 9.0)),
@@ -500,9 +502,20 @@ fn assert_hollows(body: &Body, thickness: f64) {
 
 #[test]
 fn a_seamless_loft_can_be_hollowed() {
+    // 傾いた円すいの断面は、途中に区切りの無い円
+    let cone = standing(
+        vec![
+            (0.0, circle([0.0; 2], 3.0, TAU)),
+            (4.0, circle([1.0, 0.0], 1.5, TAU)),
+        ],
+        true,
+    );
+    let bodies = [tube(), cone];
     std::thread::scope(|scope| {
-        for thickness in [-0.2, 0.2] {
-            scope.spawn(move || assert_hollows(&tube(), thickness));
+        for body in &bodies {
+            for thickness in [-0.2, 0.2] {
+                scope.spawn(move || assert_hollows(body, thickness));
+            }
         }
     });
 }

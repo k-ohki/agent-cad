@@ -203,13 +203,16 @@ impl Lofted {
         xs.sort_by(f64::total_cmp);
         xs.dedup_by(|b, a| *b - *a < 1e-9);
         let whole = |x: f64, by: f64| if by > 1.0 { x - 1.0 } else { x };
-        let corner = |[at, x]: P2, [inside, beside]: P2| {
-            let span = starts
-                .partition_point(|&a| a <= inside)
-                .clamp(1, starts.len() - 1)
-                - 1;
+        // `inside` の側の区間の式で見た、s = `at` の高さ
+        let level = |at: f64, inside: f64| {
+            let next = starts.partition_point(|&a| a <= inside);
+            let span = next.clamp(1, starts.len() - 1) - 1;
             let width = starts[span + 1] - starts[span];
             let (z, level) = inner.across.within(span, (at - starts[span]) / width);
+            (z, level, width)
+        };
+        let corner = |[at, x]: P2, [inside, beside]: P2| {
+            let (z, level, width) = level(at, inside);
             let shares = inner.across.shares(&level);
             let (x, beside) = (whole(x, beside), whole(beside, beside));
             let own = inner.jets(x, &Cut::Mixed(level, shares.clone()));
@@ -223,7 +226,9 @@ impl Lofted {
                 scale(inner.lifted(beside.twist), pace),
             ]
         };
-        fit::grid(starts.clone(), xs, corner, |_, p| self.height(p))
+        // 面からの離れでは足りない。1 周する断面が 1 点につぶれた写しも、面の上にはある
+        let off = |[s, t]: P2, p: P3| distance(self.on(whole(t, t), level(s, s).0), p);
+        fit::grid(starts.clone(), xs, corner, off)
     }
 
     /// 点の (x, z)。

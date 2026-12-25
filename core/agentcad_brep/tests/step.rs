@@ -130,6 +130,37 @@ fn free_forms_come_back_the_same() {
     );
 }
 
+/// 円から、中心のずれた円へのロフト。体積は、傾けても真っすぐな円すい台と同じ。
+#[test]
+fn a_leaning_cone_comes_back_the_same() {
+    let frame = tilted();
+    let round = |start: f64, x: f64, radius: f64| {
+        vec![Segment::Arc {
+            center: [x, 0.0],
+            radius,
+            start,
+            sweep: TAU,
+        }]
+    };
+    for (turn, r) in [(0.0, 1.5), (0.0, 3.0), (0.4, 1.5)] {
+        let sections = [
+            (frame, round(0.0, 0.0, 3.0)),
+            (frame.moved_to(frame.point([0.0; 2], 4.0)), round(turn, 1.0, r)),
+        ];
+        let body = loft(&sections, true).unwrap().0;
+        let again = assert_round_trip(&body);
+        if turn == 0.0 {
+            let v = PI * 4.0 * (9.0 + 3.0 * r + r * r) / 3.0;
+            assert!((volume(&again) - v).abs() < 1e-7 * v, "{} != {v}", volume(&again));
+        }
+        // 途中で切った口の線も、1 周して途中に区切りが無い
+        let slab = extrude(&frame, &[solid(rect([-9.0; 2], [18.0; 2]))], 1.0, 9.0)
+            .unwrap()
+            .0;
+        assert_round_trip(&boolean(Operation::Cut, &[&body, &slab]).unwrap().0);
+    }
+}
+
 #[test]
 fn rounded_edges_come_back_the_same() {
     let body = drilled();
