@@ -4,7 +4,7 @@
 
 mod common;
 
-use std::f64::consts::TAU;
+use std::f64::consts::{PI, TAU};
 
 use agentcad_brep::error::Error;
 use agentcad_brep::geom::section::{area, Loop, Region};
@@ -12,6 +12,7 @@ use agentcad_brep::math::*;
 use agentcad_brep::op::blend::{blend, Kind};
 use agentcad_brep::op::boolean::{boolean, Operation};
 use agentcad_brep::op::extrude::extrude;
+use agentcad_brep::op::revolve::revolve;
 use agentcad_brep::query::mass::volume;
 use agentcad_brep::query::mesh::mesh;
 use agentcad_brep::topo::{Body, EdgeId};
@@ -188,6 +189,36 @@ fn a_wall_may_be_used_up_only_in_part() {
         let mold = combined(&around, &body, Operation::Cut);
         let (out, _) = blend(&mold, &level_edges(&mold, 0.0, front), size, kind).unwrap();
         assert_sound(&out, volume(&around) - area(&wedge) * long + cut);
+    }
+}
+
+/// 傾いた壁（円すい台）を使い切る。上の面が半径 8、壁は 1 下がるごとに `slope` 広がる。
+#[test]
+fn a_leaning_wall_is_used_up() {
+    for slope in [0.4, -0.3] {
+        let (height, size, top) = (1.5, 3.0, 8.0);
+        let side = |z: f64| top + slope * z;
+        // 上の面から 3 下がった所にある中心。壁からも 3 離れている
+        let center = side(size) - size * f64::hypot(1.0, slope);
+        let touch = size + size * slope / f64::hypot(1.0, slope);
+        assert!(touch > height, "壁を使い切る");
+        let r = |z: f64| center + (size * size - (size - z).powi(2)).sqrt();
+        // z = w² と置いて、始まりの平方根を消す
+        let end = height.sqrt();
+        let part = |k: i32| {
+            let at = |k: i32| end * f64::from(k) / 16.0;
+            gauss((at(k), at(k + 1)), |w| PI * r(w * w).powi(2) * 2.0 * w)
+        };
+        let wanted: f64 = (0..16).map(part).sum();
+
+        let axis = tilted();
+        let upright = Frame::new(axis.origin, axis.x, axis.z);
+        let half = polygon(&[[0.0, 0.0], [side(height), 0.0], [top, height], [0.0, height]]);
+        let body = revolve(&upright, &[solid(half)], [[0.0, 0.0], [0.0, 1.0]], TAU)
+            .unwrap()
+            .0;
+        let (out, _) = blend(&body, &level_edges(&body, height, |_| true), size, Kind::Round).unwrap();
+        assert_sound(&out, wanted);
     }
 }
 

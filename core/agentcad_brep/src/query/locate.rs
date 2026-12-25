@@ -583,8 +583,14 @@ pub fn is_nested(body: &Body, id: FaceId) -> bool {
     if is_flat && areas.iter().filter(|a| a.is_some_and(|a| a > 0.0)).count() != 1 {
         return false;
     }
-    // 極があれば、輪 1 つでも面になるので、広さは輪だけでは決まらない
-    let is_belt = surface.period().is_some() && surface.lap().is_none() && poles(surface).is_empty();
+    // 広さが輪だけで決まるのは、極を含まない面。極があっても、1 周する縁が上下にそろい、極に触れていなければ、極は外にある
+    let ends = poles(surface);
+    let is_between = || {
+        let mut runs = face.loops.iter().flatten().map(|&c| body.run(c));
+        let around = areas.iter().filter(|a| a.is_none()).count();
+        around == 2 && runs.all(|s| !ends.iter().any(|&pole| s.touches(pole)))
+    };
+    let is_belt = surface.period().is_some() && surface.lap().is_none() && (ends.is_empty() || is_between());
     if is_belt && spread(body, id) <= 0.0 {
         return false;
     }
