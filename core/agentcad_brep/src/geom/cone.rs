@@ -95,6 +95,11 @@ impl Form for Cone {
         if (0..3).all(|i| self.height(curve.point(f64::from(i) * 7.0 + 3.0 - z * dz)).abs() < TOLERANCE) {
             return Crossings::Within;
         }
+        // 頂点を通る直線は、頂点でだけ交わる。式では重なった根になり、丸めの誤差で、頂点の両脇の 2 点に分かれる
+        let apex = -(x * dx + y * dy + z * dz);
+        if distance(curve.point(apex), self.frame.origin) < TOLERANCE {
+            return Crossings::At(vec![apex]);
+        }
         let height = |t: f64| self.height(curve.point(t));
         let far = 1e3 + 10.0 * (norm([x, y, z]) + 1.0) / c[2].abs().max(1e-6);
         let found = roots(&c, far, &|t| height(t).abs() < TOLERANCE);

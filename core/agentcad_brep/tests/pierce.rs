@@ -1,5 +1,5 @@
 //! 直線がロフトの面・B スプラインの面を貫く所。正解は面の作り方から分かる: 面の上の 2 点を結ぶ線は、その 2 点を通り、断面の点を
-//! まっすぐ結んだ線は、面に沿って走る。
+//! まっすぐ結んだ線は、面に沿って走る。円すいの頂点を通る線は、頂点だけで交わる。
 
 mod common;
 
@@ -7,7 +7,7 @@ use std::f64::consts::TAU;
 use std::sync::Arc;
 
 use agentcad_brep::geom::section::Segment;
-use agentcad_brep::geom::{Across, Chain, Crossings, Curve, Form, Lofted, Nurbs};
+use agentcad_brep::geom::{Across, Chain, Cone, Crossings, Curve, Form, Lofted, Nurbs, Surface};
 use agentcad_brep::math::*;
 use common::*;
 
@@ -215,5 +215,32 @@ fn slices_meet_the_straight_lines_of_the_surface() {
                 assert!(found.iter().any(|&q| distance(p, q) < TOLERANCE), "{what}");
             }
         }
+    }
+}
+
+/// 頂点を通る線は、傾きが母線にどれだけ近くても、頂点の 1 点だけで交わる。式では重なった根なので、丸めの誤差で 2 点に分かれやすい。
+#[test]
+fn a_line_through_the_tip_of_a_cone_meets_it_once() {
+    let mut random = Random(192837465);
+    for _ in 0..2000 {
+        let slope = random.between(0.05, 2.0);
+        let tip = [0; 3].map(|_| random.between(-50.0, 50.0));
+        let frame = tilted().moved_to(tip);
+        let cone = Surface::Cone(Cone { frame, slope });
+        // 円すいの外を通る向き: 軸からの開きが、母線より大きい
+        let open = slope * (1.0 + random.between(1e-6, 1.0));
+        let turn = random.between(0.0, TAU);
+        let way = sub(frame.point([open * turn.cos(), open * turn.sin()], 1.0), tip);
+        let from = along(tip, way, random.between(-30.0, 30.0));
+        let Crossings::At(at) = cone.crossings(&line(from, add(from, way))) else {
+            panic!("面に沿う線ではない: {slope} {open}");
+        };
+        assert_eq!(at.len(), 1, "{slope} {open}: {at:?}");
+        let found = line(from, add(from, way)).point(at[0]);
+        assert!(
+            distance(found, tip) < 1e-6,
+            "{slope} {open}: {}",
+            distance(found, tip)
+        );
     }
 }
