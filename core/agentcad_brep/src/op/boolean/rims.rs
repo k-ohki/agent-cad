@@ -50,17 +50,34 @@ pub fn split(board: &mut Board, solids: [&Body; 2]) {
     }
 }
 
+/// 線の端 `end` がもう相手に乗っていて（`off` は相手までの距離）、そこから交点 `p` までずっと相手に沿っているか。
+///
+/// 浅い角度で交わると、式で求めた交点は、端から何 µm も離れることがある（ずれは、丸めを角度で割った大きさ）。それでも出会いは 1 つなので、
+/// 端のほうを使う。両方を点にすると、その間に、どの面のものとも決まらない短い線ができる。
+fn is_one_meeting(span: &Span, [end, p]: [P3; 2], off: impl Fn(P3) -> f64) -> bool {
+    let [a, b] = [end, p].map(|p| span.curve.ahead(span.range, span.curve.parameter(p)));
+    let way = (span.range.1 - span.range.0).signum();
+    let at = |s: f64| span.curve.point(span.range.0 + way * (a + (b - a) * s));
+    [0.0, 0.25, 0.5, 0.75]
+        .iter()
+        .all(|&s| off(at(s)).abs() < TOLERANCE)
+}
+
 /// エッジどうしの出会う点。重なるエッジでは、相手の端が自分の途中に来る。
 fn touch_edges(board: &mut Board, [ours, theirs]: &mut [Vec<Rim>; 2]) {
     for a in ours {
         for b in theirs.iter_mut().filter(|b| b.bounds.touches(&a.bounds)) {
+            let is_shared = |&p: &P3| a.span.touches(p) && b.span.touches(p);
             let ends = a.span.ends.into_iter().chain(b.span.ends);
-            for p in ends.chain(a.span.curve.meets(b.span.curve)) {
-                if a.span.touches(p) && b.span.touches(p) {
-                    let n = board.lines.node(p);
-                    a.stops.push(n);
-                    b.stops.push(n);
-                }
+            let ends: Vec<P3> = ends.filter(is_shared).collect();
+            let off = |p: P3| distance(b.span.curve.point(b.span.curve.parameter(p)), p);
+            let meets = a.span.curve.meets(b.span.curve).into_iter().filter(is_shared);
+            let meets = meets.filter(|&p| !ends.iter().any(|&end| is_one_meeting(&a.span, [end, p], off)));
+            let stops: Vec<P3> = ends.iter().copied().chain(meets).collect();
+            for p in stops {
+                let n = board.lines.node(p);
+                a.stops.push(n);
+                b.stops.push(n);
             }
         }
     }
@@ -76,9 +93,11 @@ fn pierce_faces(board: &mut Board, rims: &mut [Vec<Rim>; 2], solids: [&Body; 2])
                     continue;
                 }
                 // 面に沿って走るエッジも、端は面に乗る
+                let mut ends = Vec::new();
                 for (p, n) in rims[solid][i].span.ends.into_iter().zip(rims[solid][i].ends) {
                     if patch.surface.height(p).abs() < TOLERANCE && patch.locate(p) != Place::Out {
                         board.sheets[other][number].nodes.push(n);
+                        ends.push(p);
                     }
                 }
                 let Crossings::At(at) = patch.surface.crossings(rims[solid][i].span.curve) else {
@@ -86,7 +105,9 @@ fn pierce_faces(board: &mut Board, rims: &mut [Vec<Rim>; 2], solids: [&Body; 2])
                 };
                 for t in at {
                     let p = rims[solid][i].span.curve.point(t);
-                    if !rims[solid][i].span.touches(p) {
+                    let span = &rims[solid][i].span;
+                    let height = |p: P3| patch.surface.height(p);
+                    if !span.touches(p) || ends.iter().any(|&end| is_one_meeting(span, [end, p], height)) {
                         continue;
                     }
                     let place = patch.locate(p);
