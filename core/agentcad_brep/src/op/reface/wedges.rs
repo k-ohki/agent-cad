@@ -6,15 +6,15 @@
 //! ```text
 //!   上から見た、ある高さの切り口（▒ がくさび）
 //!
-//!   ┏━━━━━━━━┓          出っ張った縁: 面に直角に切る（両隣のくさびが重なる）
-//!   ┃▒▒▒▒▒▒▒▒▒▒┃          へこんだ縁: 倒した 2 面の出会う線まで延ばす（┼）
+//!   ┏━━━━━━━━┓          どの縁も: 倒した 2 面の出会う線まで（両隣が 1 枚の壁を共有する）
+//!   ┃▒▒▒▒▒▒▒▒▒▒┃          短い面の、出っ張った縁: 面に直角に切る（両隣が重なる）
 //!   ┃▒┌────┐▒┃          動かない面との縁: その面まで
 //!   ┃▒│    ┼▒┗━━━
 //!   ┃▒│     ▒▒▒▒▒
 //! ```
 //!
-//! へこんだ縁では、元の縁・倒した 2 面の出会う線・中立面が 1 点に集まるので、間の壁は 1 枚の平面になる。へこみは初めから埋まるので、シェルの
-//! 棒や六面体は要らない。
+//! 元の縁・倒した 2 面の出会う線・中立面が 1 点に集まるので、間の壁は 1 枚の平面になる。へこんだ縁の間も初めから埋まるので、シェルの
+//! 棒や六面体は要らない。短い面を分ける理由は [`Tilt::wedges`]。
 //!
 //! 1 枚のくさびでは済まない所は、中立面に平行に切り、別々に倒して合わせ直す。
 //! - 立体が中立面をまたぐとき: 中立面で切る（材料の増える側と減る側が分かれる）
@@ -22,7 +22,7 @@
 //! - 丸みの半径を使い切る高さ（倒した円すいの頂点）があるとき: その高さで切る。頂点から先の段では、丸みを平らに戻してから倒す（[`blunt`]）
 //! - 面が段の所で内へ折れているとき: その高さで切る（へこんだ縁へ延びたくさびが、棚の幅を使い切ることがある）
 
-use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, TAU};
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_3, TAU};
 
 use super::clash::HIT;
 use super::slab::{Layer, Slab};
@@ -54,7 +54,7 @@ fn spent_at(surface: &Surface, neutral: &Frame) -> Option<f64> {
 
 /// 使い切られた丸みの代わりに置く、丸みに接する平面と、それを倒した平面。両隣を延ばした角へ戻せばよいときと、穴をふさぐときは `None`。
 ///
-/// 角は、曲がりが大きいほど丸みから離れ、半周で無くなる。だから 90° を超える丸みは、角の先を落とした形に戻す。戻して増えた所は、どちらの
+/// 角は、曲がりが大きいほど丸みから離れ、半周で無くなる。だから 120° を超える丸みは、角の先を落とした形に戻す。戻して増えた所は、どちらの
 /// 形でも、くさびが必ず取り除く（倒した平面は、どれも円すいの頂点を通る）。
 fn blunt(body: &Body, f: FaceId, leaned: &Surface) -> Result<Option<[Surface; 2]>> {
     let face = &body.faces()[f.index()];
@@ -85,7 +85,7 @@ fn blunt(body: &Body, f: FaceId, leaned: &Surface) -> Result<Option<[Surface; 2]
     let inner = inner.ok_or(HIT)?;
     let [lo, hi] = reach(inner);
     let half = (hi - lo) / 2.0;
-    if half < FRAC_PI_4 + SMOOTH {
+    if half < FRAC_PI_3 + SMOOTH {
         return Ok(None);
     }
     if half > FRAC_PI_2 + SMOOTH {
@@ -284,8 +284,9 @@ impl Tilt<'_> {
                         }
                         continue;
                     }
-                    let [m, n] =
-                        [self.wall(f, pair[0], adds)?, self.wall(f, c, adds)?].map(|w| w.0.normal(p));
+                    let upright = vec![true; self.surfaces.len()];
+                    let [m, n] = [pair[0], c].map(|c| self.wall(f, c, adds, &upright));
+                    let [m, n] = [m?, n?].map(|w| w.0.normal(p));
                     if norm(cross(m, n)) > SMOOTH {
                         out.push(p);
                     }
@@ -297,7 +298,7 @@ impl Tilt<'_> {
 
     /// 倒す面ごとのくさびを引いた（足した）立体と、面ごとの元の面。何も残らなければ `None`。
     fn carved(&self, adds: bool) -> Result<Option<(Body, Vec<FaceId>)>> {
-        let layers: Vec<Layer> = self.moved().map(|f| self.wedge(f, adds)).collect::<Result<_>>()?;
+        let layers = self.wedges(adds)?;
         let all = (0..self.surfaces.len() as u32).map(FaceId);
         let mut origins: Vec<Option<FaceId>> = all.map(|f| (!self.moves(f)).then_some(f)).collect();
         origins.extend(layers.iter().flat_map(|l| &l.1));
@@ -334,7 +335,33 @@ impl Tilt<'_> {
         }
     }
 
-    fn wedge(&self, f: FaceId, adds: bool) -> Result<Layer> {
+    /// 倒す面ごとのくさび。
+    ///
+    /// 出っ張った縁では、横の壁を両隣で共有する（倒した 2 面の出会う線まで）。短い面では、両端の壁が途中で交差して、共有できない。その面の
+    /// 縁だけは、面に直角な壁にして、両隣を重ねる。初めから全部を直角にすると、まっすぐや直角に近い角で、隣の面とわずかに向きの違う
+    /// 壁になり、間に幅が µm の切れ端が残る。
+    fn wedges(&self, adds: bool) -> Result<Vec<Layer>> {
+        let mut is_short = vec![false; self.surfaces.len()];
+        let mut layers = Vec::new();
+        for f in self.moved() {
+            let made = self.wedge(f, adds, &is_short);
+            layers.push((f, made));
+        }
+        for (f, made) in &layers {
+            is_short[f.index()] = matches!(made, Err(Error::Unsupported(_)));
+        }
+        let touches_short = |f: FaceId| {
+            let mut edges = self.body.faces()[f.index()].loops.iter().flatten();
+            edges.any(|c| self.sides[c.edge.index()].iter().any(|s| is_short[s.index()]))
+        };
+        let settle = |(f, made): (FaceId, Result<Layer>)| match touches_short(f) {
+            true => self.wedge(f, adds, &is_short),
+            false => made,
+        };
+        layers.into_iter().map(settle).collect()
+    }
+
+    fn wedge(&self, f: FaceId, adds: bool, is_short: &[bool]) -> Result<Layer> {
         let far = &self.surfaces[f.index()];
         let on_far = |p: P3| along(p, far.normal(p), -far.height(p));
         let slab = Slab {
@@ -342,7 +369,7 @@ impl Tilt<'_> {
             face: f,
             far,
             adds,
-            wall: &|c| self.wall(f, c, adds),
+            wall: &|c| self.wall(f, c, adds, is_short),
             corner: &|p, [a, b]| common_point(on_far(p), &[far, a, b]),
             along: &|p, wall| common_point(on_far(p), &[far, wall]),
         };
@@ -350,7 +377,7 @@ impl Tilt<'_> {
     }
 
     /// 縁に沿って立つ、くさびの横の壁と、それが動かない面の続きなら、その面。
-    fn wall(&self, f: FaceId, c: Coedge, adds: bool) -> Result<(Surface, Option<FaceId>)> {
+    fn wall(&self, f: FaceId, c: Coedge, adds: bool, is_short: &[bool]) -> Result<(Surface, Option<FaceId>)> {
         let [a, b] = self.sides[c.edge.index()];
         let other = if a == f { b } else { a };
         if !self.moves(other) {
@@ -367,8 +394,9 @@ impl Tilt<'_> {
         // 輪は、材料を左に見て回る。正なら出っ張り
         let bend = dot(cross(normals[0], normals[1]), ahead);
         let walls = [f, other].map(|f| &self.surfaces[f.index()]);
-        let is_open = bend.abs() > SMOOTH && (bend > 0.0) == adds;
-        let toward = |p: P3| match is_open {
+        let is_shared = bend.abs() > SMOOTH
+            && ((bend > 0.0) == adds || !(is_short[f.index()] || is_short[other.index()]));
+        let toward = |p: P3| match is_shared {
             true => sub(common_point(p, &walls), p),
             false => self.outward(f, p),
         };

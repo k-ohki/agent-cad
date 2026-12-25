@@ -389,12 +389,49 @@ fn crosses([a, b]: [P2; 2], [c, d]: [P2; 2]) -> bool {
     side(a, b, c) != side(a, b, d) && side(c, d, a) != side(c, d, b)
 }
 
+/// 丸みのどれかを途中で使い切る倒し方を、中立面が下にあるときと途中（`split`）にあるとき、内へと外へで試す。作れるはずの形だけを選ぶので、
+/// どれも作れて、体積が合わなければならない。
+fn use_up(seed: u64, shape: &Rounded, rate: f64, split: f64, tally: &mut Tally) {
+    const HEIGHT: f64 = 12.0;
+    let n = shape.corners.len();
+    for (below, slope) in [(0.0, rate), (0.0, -rate), (split, rate), (split, -rate)] {
+        // 下の端・上の端での、動く長さ
+        let ends = [-below * slope, (HEIGHT - below) * slope];
+        let steps = (0..=24).map(|k| ends[0] + (ends[1] - ends[0]) * f64::from(k) / 24.0);
+        let is_used = |i: usize| shape.radii[i] > 0.0 && ends.iter().any(|&d| shape.radius(i, d) == 0.0);
+        if !holds(&shape.corners, [0.0; 2], 0.1)
+            || !steps.into_iter().all(|d| shape.is_plain(d))
+            || !(0..n).any(is_used)
+        {
+            continue;
+        }
+        let outline = shape.outline();
+        let count = outline.len() as u32;
+        let body = extrude(&tilted(), &[solid(outline)], 0.0, HEIGHT).unwrap().0;
+        let sides: Vec<FaceId> = (0..count).map(FaceId).collect();
+        let wanted = integral(&|h| shape.area(h * slope), HEIGHT - below)
+            + integral(&|h| shape.area(-h * slope), below);
+        let turns: Vec<f64> = (0..n).map(|i| shape.turn(i)).collect();
+        let name = format!(
+            "種 {seed} 傾き {slope} 中立面 {below} 丸み {:?} 曲がり {turns:?}",
+            shape.radii
+        );
+        match taper(&body, &sides, &level(below), f64::atan(slope)) {
+            Ok((out, _)) => {
+                tally.made += 1;
+                if (volume(&out) - wanted).abs() > 1e-7 * wanted {
+                    tally.wrong.push(format!("{name}: {} != {wanted}", volume(&out)));
+                }
+            }
+            Err(e) => tally.wrong.push(format!("{name}: {e:?} != {wanted}")),
+        }
+    }
+}
+
 /// 角の丸みを途中で使い切る、でたらめな多角形の柱。出っ張った角の丸みは細くなる側で、へこんだ角の丸みは太くなる側で無くなる。
 #[test]
 fn rounds_are_used_up_on_the_way() {
-    const HEIGHT: f64 = 12.0;
     let seeds = std::env::var("AGENTCAD_SEEDS").map_or(300, |s| s.parse().unwrap());
-    // 作れるはずの形だけを選んでいるので、断ってよい組は無い
     let [made, _] = try_each(seeds, |seed, tally| {
         let mut dice = Dice::of(seed);
         let n = dice.roll(3.0, 7.99) as usize;
@@ -407,38 +444,53 @@ fn rounds_are_used_up_on_the_way() {
         let radii = (0..n).map(|_| dice.roll(-0.5, 3.0).max(0.0)).collect();
         let shape = Rounded { corners, radii };
         let rate = dice.roll(0.05, 0.35);
-        let split = dice.roll(0.1, 0.9) * HEIGHT;
-        for (below, slope) in [(0.0, rate), (0.0, -rate), (split, rate), (split, -rate)] {
-            // 下の端・上の端での、動く長さ
-            let ends = [-below * slope, (HEIGHT - below) * slope];
-            let steps = (0..=24).map(|k| ends[0] + (ends[1] - ends[0]) * f64::from(k) / 24.0);
-            let is_used = |i: usize| shape.radii[i] > 0.0 && ends.iter().any(|&d| shape.radius(i, d) == 0.0);
-            if !holds(&shape.corners, [0.0; 2], 0.1)
-                || !steps.into_iter().all(|d| shape.is_plain(d))
-                || !(0..n).any(is_used)
-            {
-                continue;
-            }
-            let outline = shape.outline();
-            let count = outline.len() as u32;
-            let body = extrude(&tilted(), &[solid(outline)], 0.0, HEIGHT).unwrap().0;
-            let sides: Vec<FaceId> = (0..count).map(FaceId).collect();
-            let wanted = integral(&|h| shape.area(h * slope), HEIGHT - below)
-                + integral(&|h| shape.area(-h * slope), below);
-            let name = format!(
-                "種 {seed} 角 {n} 傾き {slope} 中立面 {below} 丸み {:?}",
-                shape.radii
-            );
-            match taper(&body, &sides, &level(below), f64::atan(slope)) {
-                Ok((out, _)) => {
-                    tally.made += 1;
-                    if (volume(&out) - wanted).abs() > 1e-7 * wanted {
-                        tally.wrong.push(format!("{name}: {} != {wanted}", volume(&out)));
-                    }
-                }
-                Err(e) => tally.wrong.push(format!("{name}: {e:?} != {wanted}")),
+        let split = dice.roll(1.2, 10.8);
+        use_up(seed, &shape, rate, split, tally);
+    });
+    assert!(made > 100, "{made}");
+}
+
+/// 上と同じことを、ほとんど接する面のある形でする: まっすぐに近い角・直角に近い角・ごく短い弧。
+#[test]
+fn nearly_flat_corners_and_tiny_rounds_are_used_up() {
+    /// 曲がり（rad）と弧の長さ（mm）は、これより小さくしない。下回ると、断る組が 3 % ほど出る（`docs/PLAN.md` 7.1 章）
+    const LEAST: f64 = 1e-3;
+    let seeds = std::env::var("AGENTCAD_SEEDS").map_or(300, |s| s.parse().unwrap());
+    let [made, _] = try_each(seeds, |seed, tally| {
+        let mut dice = Dice::of(seed);
+        let mut slight = |least: f64, most: f64| {
+            let sign = if dice.roll(0.0, 1.0) < 0.5 { -1.0 } else { 1.0 };
+            sign * 10f64.powf(dice.roll(least.log10(), most.log10()))
+        };
+        // 角が直角からわずかにずれた四角。辺の途中に、ほとんどまっすぐな角を足す
+        let (w, h) = (16.0, 12.0);
+        let square = [
+            [-w, -h],
+            [0.0, -h],
+            [w, -h],
+            [w, 0.0],
+            [w, h],
+            [0.0, h],
+            [-w, h],
+            [-w, 0.0],
+        ];
+        let corners: Vec<P2> = square
+            .into_iter()
+            .map(|p| p.map(|v| v + slight(1e-3, 0.3)))
+            .collect();
+        let radii = corners.iter().map(|_| slight(1e-3, 3.0).max(0.0)).collect();
+        let mut shape = Rounded { corners, radii };
+        let turns: Vec<f64> = (0..shape.radii.len()).map(|i| shape.turn(i).abs()).collect();
+        if turns.iter().any(|&turn| turn < LEAST) {
+            return;
+        }
+        for (r, turn) in shape.radii.iter_mut().zip(turns) {
+            if *r * turn < LEAST {
+                *r = 0.0;
             }
         }
+        let (rate, split) = (dice.roll(0.05, 0.35), dice.roll(1.2, 10.8));
+        use_up(seed, &shape, rate, split, tally);
     });
     assert!(made > 100, "{made}");
 }
