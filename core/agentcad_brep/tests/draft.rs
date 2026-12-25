@@ -71,7 +71,7 @@ fn concave_posts_are_drafted_exactly() {
             let wanted = integral(&area(grows), above) + integral(&area(!grows), below);
             // 口の残らない側があるか
             let least = if grows { below } else { above };
-            let mouth = moved_area(&corners, least * rate, false);
+            let mouth = moved_area(corners, least * rate, false);
             let name = format!("種 {seed} 角 {n} 傾き {angle} 中立面 {below}");
             match taper(&body, &sides, &level(below), angle.atan()) {
                 Ok((out, _)) if mouth > 0.0 => {

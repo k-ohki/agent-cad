@@ -44,7 +44,7 @@ fn lengthened(grid: &Grid, closed: bool, length: f64) -> Result<Grid> {
         let over = |s: f64| {
             let (slowest, fastest) =
                 speeds(s).fold((f64::INFINITY, 0.0f64), |(a, b), v| (a.min(v), b.max(v)));
-            (slowest > 1e-6 * fastest).then(|| length / slowest)
+            (slowest > 1e-6 * fastest).then_some(length / slowest)
         };
         // 1 点につぶれた縁には、法線が無い
         let collapsed = Error::Unsupported("1 点につぶれた縁のある B スプラインの面のシェル");

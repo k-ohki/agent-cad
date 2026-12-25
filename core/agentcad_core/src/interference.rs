@@ -48,7 +48,7 @@ impl Triangle {
         let (e1, e2) = (sub(b, a), sub(c, a));
         let p = cross(RAY, e2);
         let det = dot(e1, p);
-        (det.abs() > 1e-14).then(|| Self {
+        (det.abs() > 1e-14).then_some(Self {
             a,
             e1,
             e2,

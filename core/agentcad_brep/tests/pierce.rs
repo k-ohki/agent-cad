@@ -186,8 +186,8 @@ fn straight_lines_on_the_surface_run_along_it() {
         let [low, high] = wall.own.ends();
         for _ in 0..200 {
             let [x, z] = wall.inside(&mut random);
-            let rail = wall.is_ruled.then(|| [[x, low], [x, high]]);
-            let slice = wall.is_level.then(|| [[0.0, z], [1.0, z]]);
+            let rail = wall.is_ruled.then_some([[x, low], [x, high]]);
+            let slice = wall.is_level.then_some([[0.0, z], [1.0, z]]);
             for [a, b] in rail.into_iter().chain(slice) {
                 let ends = [a, b].map(|[x, z]| wall.own.on(x, z));
                 for surface in wall.surfaces() {

@@ -47,7 +47,7 @@ fn slope(points: &[P2], t: f64) -> P2 {
 pub fn tangent_at(points: &[P2], t: f64) -> P2 {
     let unit = |[x, y]: P2| {
         let size = x.hypot(y);
-        (size > 1e-12).then(|| [x / size, y / size])
+        (size > 1e-12).then_some([x / size, y / size])
     };
     // 制御点が重なって微分が 0 の所は、すぐ内側の向き
     let inside = t + if t < 0.5 { 1e-4 } else { -1e-4 };
