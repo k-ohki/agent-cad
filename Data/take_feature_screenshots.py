@@ -47,7 +47,9 @@ class Screen(Desk):
         return self.inner(self.name)
 
     def js(self, code, arg=None):
-        return self.ui.locator("body").evaluate(f"(_, arg) => {{ const cad = window.__agentcad, v = cad.viewer; {code} }}", arg)
+        return self.ui.locator("body").evaluate(
+            f"(_, arg) => {{ const cad = window.__agentcad, v = cad.viewer; {code} }}", arg
+        )
 
     def cmd(self, selector):
         """ツールバーのボタン（隠れていれば、先にそのタブを開く）。"""
@@ -91,7 +93,10 @@ class Screen(Desk):
 
     def uv(self, u, v):
         """スケッチの点 → 画面の位置。"""
-        return self.js("const r = v.canvas.getBoundingClientRect(), q = cad.sketch.s(...arg); return [r.left + q[0], r.top + q[1]];", [u, v])
+        return self.js(
+            "const r = v.canvas.getBoundingClientRect(), q = cad.sketch.s(...arg); return [r.left + q[0], r.top + q[1]];",
+            [u, v],
+        )
 
     def tap(self, x, y):
         self.page.mouse.move(x - 2, y - 2)
@@ -102,7 +107,10 @@ class Screen(Desk):
 
     def xy(self, p):
         """形の上の点 → 画面の位置。"""
-        x, y = self.js("const r = v.canvas.getBoundingClientRect(), q = v.project(arg); return [r.left + q[0], r.top + q[1]];", list(p))
+        x, y = self.js(
+            "const r = v.canvas.getBoundingClientRect(), q = v.project(arg); return [r.left + q[0], r.top + q[1]];",
+            list(p),
+        )
         return x, y
 
     def click(self, p, **kw):
@@ -273,7 +281,10 @@ def piano_mate(s):
     s.ui.locator("#asm-mates .name", has_text="角度").first.click()
 
 
-@scene("GrandPiano", {"GrandPiano_asm": [0, 0, 0.5, 1], "Action_asm": [0.5, 0, 0.5, 0.5], "Keyboard_asm": [0.5, 0.5, 0.5, 0.5]})
+@scene(
+    "GrandPiano",
+    {"GrandPiano_asm": [0, 0, 0.5, 1], "Action_asm": [0.5, 0, 0.5, 0.5], "Keyboard_asm": [0.5, 0.5, 0.5, 0.5]},
+)
 def piano_subassembly(s):
     s.at("GrandPiano_asm").view(-30, 24)
     s.at("Action_asm").view(-40, 25)
