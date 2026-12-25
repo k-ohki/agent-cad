@@ -2,8 +2,6 @@
 // 同じ部品の形は GPU に 1 つだけ置き、姿勢（行列）を並べてまとめて描く。部品を動かしても、形は送り直さない。
 // 見えない所の部品は描かず、手前の部品から描く（隠れる面の色を計算しないで済む）。内蔵 GPU のような、メモリと塗る速さの限られた環境のため。
 
-import { ordered } from "./vertex_order.js";
-
 /** 頂点の属性の番号（どのプログラムでも同じ）。ROW0〜2 = 姿勢の行、FIRST = その部品の最初の面の番号。 */
 export const ATTR = { aPos: 0, aNor: 1, aFace: 2, aCol: 3, aRow0: 4, aRow1: 5, aRow2: 6, aFirst: 7 };
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
@@ -32,13 +30,9 @@ class Shape {
     }
     // 面の色（外観。D69）: faceColors（面ごとの "#rrggbb"）が無ければ部品の既定の色
     const own = m.partColor ? bytes(m.partColor) : base, colors = (m.faceColors || []).map((c) => (c ? bytes(c) : own));
-    // 頂点は、使う順に並べる（続けて読むので速い）
-    const T = ordered(I, nv), place = new Uint32Array(nv).fill(nv); let n = 0;
-    for (let i = 0; i < T.length; i++) { const v = T[i]; if (place[v] === nv) place[v] = n++; T[i] = place[v]; }
-    const data = new ArrayBuffer(n * VERTEX), f32 = new Float32Array(data), i32 = new Int32Array(data), u8 = new Uint8Array(data);
+    const data = new ArrayBuffer(nv * VERTEX), f32 = new Float32Array(data), i32 = new Int32Array(data), u8 = new Uint8Array(data);
     for (let v = 0; v < nv; v++) {
-      if (place[v] === nv) continue;
-      const x = N[3 * v], y = N[3 * v + 1], z = N[3 * v + 2], s = 511 / (Math.hypot(x, y, z) || 1), at = place[v] * VERTEX / 4;
+      const x = N[3 * v], y = N[3 * v + 1], z = N[3 * v + 2], s = 511 / (Math.hypot(x, y, z) || 1), at = v * VERTEX / 4;
       f32[at] = P[3 * v]; f32[at + 1] = P[3 * v + 1]; f32[at + 2] = P[3 * v + 2];
       i32[at + 3] = (Math.round(x * s) & 1023) | (Math.round(y * s) & 1023) << 10 | (Math.round(z * s) & 1023) << 20;
       u8.set(colors[face[v]] || own, 4 * at + 16); f32[at + 5] = face[v];
@@ -51,9 +45,9 @@ class Shape {
       gl.vertexAttribPointer(ATTR.aFace, 1, gl.FLOAT, false, VERTEX, 20);
       for (const k of [ATTR.aPos, ATTR.aNor, ATTR.aCol, ATTR.aFace]) gl.enableVertexAttribArray(k);
       const ib = gl.createBuffer(); this.bufs.push(ib);
-      this.indexType = n < 65536 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
+      this.indexType = nv < 65536 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, n < 65536 ? new Uint16Array(T) : T, gl.STATIC_DRAW);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, nv < 65536 ? new Uint16Array(I) : I, gl.STATIC_DRAW);
     });
     this.points = m.edges ? m.edges.length / 3 : 0;
     this.edges = this.points ? this._vao(m.edges, () => {

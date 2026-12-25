@@ -1345,7 +1345,7 @@ def scenario_light_drawing(pg, api, shot):
 
 
 def scenario_render_modes(pg, api, shot):
-    """描画モード（D161）: 切り替えと覚え、隠れた部品を省いても絵が同じこと、画面での大きさに合わせた細かさ、三角形の並べ替え。"""
+    """描画モード（D161）: 切り替えと覚え、隠れた部品を省いても絵が同じこと、画面での大きさに合わせた細かさ。"""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     path = os.path.join(root, "Data", "Gearbox", "Gearbox_asm.usda")
     did, url = api.call("doc.open", {"path": path})["doc"], api.url
@@ -1398,15 +1398,6 @@ def scenario_render_modes(pg, api, shot):
     )
     auto = choose("auto")
     assert auto["hidden"] > 0, auto
-    # 並べ替え: 三角形と向きは変わらず、頂点の計算（覚えている 16 個に無いもの）は減る
-    counts = pg.evaluate("""async () => { const { ordered } = await import('./vertex_order.js'), out = [0, 0];
-        const work = (I) => { const q = []; let n = 0; for (const v of I) if (!q.includes(v)) { n++; q.push(v); if (q.length > 16) q.shift(); } return n; };
-        const key = (I) => { const t = []; for (let i = 0; i < I.length; i += 3) { const a = [I[i], I[i + 1], I[i + 2]], k = a.indexOf(Math.min(...a));
-            t.push([a[k], a[(k + 1) % 3], a[(k + 2) % 3]].join()); } return t.sort().join(' '); };
-        for (const m of window.__agentcad.viewer.scene.parts.keys()) { const T = ordered(m.indices, m.positions.length / 3);
-            if (key(T) !== key(m.indices)) return null; out[0] += work(m.indices); out[1] += work(T); }
-        return out; }""")
-    assert counts and counts[1] < 0.9 * counts[0], counts
     assert not bad, bad
     pg.evaluate("() => localStorage.removeItem('agentcad.settings.render_mode')")
     pg.close()
