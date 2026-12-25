@@ -2451,6 +2451,17 @@ def scenario_close(pg, api, shot):
     assert os.path.isfile(path)
 
 
+def wait_still(page):
+    """視点の動きが終わるのを待つ（途中で撮ると、部品の大きさが毎回変わる）。"""
+    page.evaluate("window.__still = { view: '', since: performance.now() }")
+    page.wait_for_function("""() => {
+        const { yaw, pitch, dist, target } = window.__agentcad.viewer, still = window.__still;
+        const view = JSON.stringify([yaw, pitch, dist, target]), now = performance.now();
+        if (view !== still.view) Object.assign(still, { view, since: now });
+        return now - still.since > 150;
+    }""")
+
+
 def scenario_recovery(pg, api, shot):
     """自動の回復用の保存（D114）: 本体が落ちたあと、次の起動で戻すか聞く。"""
     import tempfile
@@ -2471,6 +2482,7 @@ def scenario_recovery(pg, api, shot):
         page.goto(second.url)
         page.wait_for_selector("[data-answer=restore]")
         assert "Lost（未保存" in page.inner_text(".modal-list")
+        wait_still(page)
         page.screenshot(path=os.path.join(OUT, "ui_recovery.png"))
         page.keyboard.press("Enter")
         page.wait_for_function("() => window.__agentcad.app.state?.name === 'Lost'")
