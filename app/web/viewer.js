@@ -11,10 +11,11 @@
 //   ドラッグの量を onSectionGizmo({ move } / { rotate: 軸, angle, about }) で知らせる（平面を変えるのは呼び出し側）
 // 座標系は Y 上（一般的な 3D CAD と同じ。正面 = XY 平面を +Z から見る）。
 
+// vN の centroid: 縁のなめらか処理では、画素の中心が三角形の外でも塗る。細い三角形では、外へ延ばした法線が逆を向くので、中の点で補間する
 const VS = `#version 300 es
 in vec3 aPos; in vec3 aNor; in float aFace; in vec3 aCol;
 uniform mat4 uMVP; uniform mat4 uView;
-out vec3 vN; out float vFace; out vec3 vW; out vec3 vCol;
+centroid out vec3 vN; out float vFace; out vec3 vW; out vec3 vCol;
 void main() { vN = mat3(uView) * aNor; vFace = aFace; vW = aPos; vCol = aCol; gl_Position = uMVP * vec4(aPos, 1.0); }`;
 
 // 断面: uClip = (法線, 距離)。dot(法線, 位置) > 距離 の側を消す
@@ -23,7 +24,7 @@ bool clipped(vec3 p) { return uClipOn > 0.5 && dot(uClip.xyz, p) > uClip.w; }`;
 
 const FS = `#version 300 es
 precision highp float;
-in vec3 vN; in float vFace; in vec3 vW; in vec3 vCol;
+centroid in vec3 vN; in float vFace; in vec3 vW; in vec3 vCol;
 uniform float uHover; uniform float uSel; uniform float uSel2; uniform float uFlat;
 ${CLIP}
 out vec4 o;
@@ -44,7 +45,7 @@ void main() {
 
 const PICK_FS = `#version 300 es
 precision highp float;
-in vec3 vN; in float vFace; in vec3 vW;
+centroid in vec3 vN; in float vFace; in vec3 vW;
 ${CLIP}
 out vec4 o;
 void main() {

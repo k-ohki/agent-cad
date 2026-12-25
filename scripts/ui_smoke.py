@@ -1869,6 +1869,37 @@ def scenario_shapes(pg, api, shot):
     time.sleep(0.4)
 
 
+def scenario_thin_triangles(pg, api, shot):
+    """平らな面は、細い三角形に分かれていても一様な色になる（三角形の外へ延ばした法線で、暗く塗らない）。"""
+    pg.click("#btn-new-menu")
+    pg.click("#btn-newdoc")
+    time.sleep(0.4)
+    did = pg.evaluate("() => window.__agentcad.app.doc")
+    outline = [[1, 2], [14.99, 0.9], [15.01, 0.9], [29, 2], [28, 19], [2, 19]]  # 下に 0.02 mm の短い辺
+    api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+    api.call("sketch.add", {"doc": did, "kind": "polyline", "points": outline, "closed": True})
+    api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": 12})
+    pg.evaluate("() => window.__agentcad.refresh()")
+    time.sleep(0.3)
+    view(pg, "iso")
+    time.sleep(0.4)
+    for ortho in (True, False):
+        colors = pg.evaluate(
+            """(ortho) => { const v = window.__agentcad.viewer, gl = v.gl, before = v.ortho;
+            v.ortho = ortho; v._draw();
+            const seen = new Set(), px = new Uint8Array(4), dpr = window.devicePixelRatio || 1;
+            for (let x = 4; x <= 26; x += 0.05) for (let y = 4; y <= 17; y += 0.5) {      // 前の面（z = 12）の内側
+                const [sx, sy] = v.project([x, y, 12]);
+                gl.readPixels(Math.round(sx * dpr), Math.round(v.cam.h - sy * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                seen.add(px.join());
+            }
+            v.ortho = before; v.redraw(); return [...seen]; }""",
+            ortho,
+        )
+        assert len(colors) == 1, (ortho, colors)
+    shot("ui_thin_triangles")
+
+
 def scenario_sweep(pg, api, shot):
     """スイープ（D58）: 断面のスケッチを選んで「スイープ」→ 経路は自動で選ばれ、右のパネルで断面・経路・操作を選べる。"""
     pg.click("#btn-new-menu")
@@ -2871,6 +2902,7 @@ def main():
             scenario_hole(pg, api, shot)
             scenario_sweep(pg, api, shot)
             scenario_shapes(pg, api, shot)
+            scenario_thin_triangles(pg, api, shot)
             scenario_drawing(pg, api, shot)
             scenario_drafting(pg, api, shot)
             scenario_exchange(pg, api, shot)
