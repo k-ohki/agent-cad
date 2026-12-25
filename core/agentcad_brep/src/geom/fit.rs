@@ -11,14 +11,25 @@ use crate::math::*;
 /// 写しと元の離れの上限。カーネルの「同じ点」より細かくして、読み戻したときに同じ形とみなせるようにする。
 const SLACK: f64 = 0.1 * TOLERANCE;
 
+/// 区切り `at` での、`other` の側から見た値。式が切り替わる所や向きの折れる所もあるので、少し内側の 2 点から区切りまで延ばす
+/// （1 点で済ませると、離れた分だけ曲がって、写しが区切りで折れる）。
+fn from_inside(at: f64, other: f64, f: impl Fn(f64) -> P3) -> P3 {
+    let [near, far] = asides(at, other).map(f);
+    sub(scale(near, 2.0), far)
+}
+
+/// 区切り `at` のすぐ内側の 2 点。
+fn asides(at: f64, other: f64) -> [f64; 2] {
+    [1e-7, 2e-7].map(|by| at + by * (other - at))
+}
+
 /// 曲線の `range` の部分。写しは `range.0` から `range.1` へ進む。
 pub fn strip(curve: &Curve, range: (f64, f64)) -> Result<Strip> {
     const DEPTH: u32 = 14;
     let sign = (range.1 - range.0).signum();
     // 節の所で速さの大きさが跳ぶ曲線もあるので、向きだけを使い、弦の長さで進む
-    // 向きが折れる所もあるので、向きは区間の内側から見る
     let node = |t: f64, other: f64| {
-        let (_, d) = curve.passing(t + 1e-7 * (other - t));
+        let d = from_inside(t, other, |t| curve.passing(t).1);
         (curve.point(t), scale(d, sign / norm(d)))
     };
     let mut points = vec![curve.point(range.0)];
@@ -58,8 +69,7 @@ pub fn trace(stops: &[f64], on: impl Fn(f64) -> (P3, P3)) -> Result<Strip> {
     for w in stops.windows(2) {
         let mut left = vec![(w[0], w[1], 0)];
         while let Some((a, b, depth)) = left.pop() {
-            // 速さは、区切りの内側から見る
-            let inside = |t: f64, other: f64| (on(t).0, on(t + 1e-7 * (other - t)).1);
+            let inside = |t: f64, other: f64| (on(t).0, from_inside(t, other, |t| on(t).1));
             let ((p, v), (q, w)) = (inside(a, b), inside(b, a));
             let third = (b - a) / 3.0;
             let (c, d) = (along(p, v, third), along(q, w, -third));
@@ -96,7 +106,9 @@ pub fn grid(
     for _ in 0..ROUNDS {
         let made = Grid::patched(&ss, &ts, |i, j, [a, b]| {
             let (at, away) = ([ss[i + a], ts[j + b]], [ss[i + 1 - a], ts[j + 1 - b]]);
-            corner(at, [0, 1].map(|k| at[k] + 1e-7 * (away[k] - at[k])))
+            let [s, t] = [0, 1].map(|k| asides(at[k], away[k]));
+            let [near, far] = [0, 1].map(|k| corner(at, [s[k], t[k]]));
+            std::array::from_fn(|k| sub(scale(near[k], 2.0), far[k]))
         });
         // 片方の向きの区切りの上で、もう片方の向きの離れだけを見る
         let bad = |s: f64, t: f64| off([s, t], made.at(s, t).at).abs() > SLACK;
