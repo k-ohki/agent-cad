@@ -387,7 +387,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 - 状態: `modified`（保存後に変更あり）, `unsaved`（閉じる前に聞くか。D86）, `tree`（id, name, type, state, message）, `rollback`, `variables`, `undo`/`redo`（次に戻す操作名）,
   `volume`, `mesh`
 - `mesh`: `positions`(float32), `indices`(uint32), `face_of_triangle`(uint32), `face_names`（永続名）,
-  `edges`(float32 の線分), `edge_of_segment`, `edge_names`, `edge_faces`（隣接 2 面の番号）, `bbox`。配列は base64（リトルエンディアン）
+  `edges`(float32 の線分), `edge_of_segment`, `edge_names`, `edge_faces`（隣接 2 面の番号）, `bbox`, `closed`（隙間の無い立体で、三角形が外を向いているか。取り込んだメッシュは false）。配列は base64（リトルエンディアン）
 - 失敗は `error.message`（日本語）。フィーチャーの失敗は例外ではなくツリーの状態（error）として返る
 
 ### 9.3.1 スケッチ編集と作成の API（api/sketch.rs、E2）

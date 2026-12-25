@@ -56,6 +56,7 @@ def test_open_mesh_as_part_sketch_and_save(api, tmp_path):
     assert st["name"] == "blk" and st["path"] is None and st["modified"]
     assert [(t["id"], t["type"], t["state"]) for t in st["tree"]] == [("Import1", "import", "ok")]
     assert st["volume"] == pytest.approx(8000) and len(st["mesh"]["face_names"]) == 6
+    assert not st["mesh"]["closed"]  # 開いた形かもしれないので、裏の面も描く
     top = next(n for n in st["mesh"]["face_names"] if n.startswith("Import1/F"))
     # 面にスケッチは描けるが、形を変える演算はエラー（ツリーは壊れない）
     api.call("sketch.new", {"doc": d, "plane": {"face": top}})

@@ -11,16 +11,30 @@
 //   ドラッグの量を onSectionGizmo({ move } / { rotate: 軸, angle, about }) で知らせる（平面を変えるのは呼び出し側）
 // 座標系は Y 上（一般的な 3D CAD と同じ。正面 = XY 平面を +Z から見る）。
 
+import { ATTR, Scene } from "./scene.js";
+
 // vN の centroid: 縁のなめらか処理では、画素の中心が三角形の外でも塗る。細い三角形では、外へ延ばした法線が逆を向くので、中の点で補間する
 const VS = `#version 300 es
 in vec3 aPos; in vec3 aNor; in float aFace; in vec3 aCol;
+in vec4 aRow0; in vec4 aRow1; in vec4 aRow2; in float aFirst;          // 部品の姿勢と、最初の面の番号（scene.js）
 uniform mat4 uMVP; uniform mat4 uView;
 centroid out vec3 vN; out float vFace; out vec3 vW; out vec3 vCol;
-void main() { vN = mat3(uView) * aNor; vFace = aFace; vW = aPos; vCol = aCol; gl_Position = uMVP * vec4(aPos, 1.0); }`;
+void main() {
+  vec4 p = vec4(aPos, 1.0);
+  vN = mat3(uView) * vec3(dot(aRow0.xyz, aNor), dot(aRow1.xyz, aNor), dot(aRow2.xyz, aNor));
+  vFace = aFirst + aFace; vCol = aCol; vW = vec3(dot(aRow0, p), dot(aRow1, p), dot(aRow2, p));
+  gl_Position = uMVP * vec4(vW, 1.0);
+}`;
 
 // 断面: uClip = (法線, 距離)。dot(法線, 位置) > 距離 の側を消す
-const CLIP = `uniform vec4 uClip; uniform float uClipOn;
-bool clipped(vec3 p) { return uClipOn > 0.5 && dot(uClip.xyz, p) > uClip.w; }`;
+// 断面を使わないときは、discard の無いプログラムで描く（あると、GPU が隠れる所の計算を先に省けない）
+const CLIP = `
+#ifdef CLIPPED
+uniform vec4 uClip;
+#define CLIP(p) if (dot(uClip.xyz, p) > uClip.w) discard;
+#else
+#define CLIP(p)
+#endif`;
 
 const FS = `#version 300 es
 precision highp float;
@@ -29,7 +43,7 @@ uniform float uHover; uniform float uSel; uniform float uSel2; uniform float uFl
 ${CLIP}
 out vec4 o;
 void main() {
-  if (clipped(vW)) discard;
+  CLIP(vW)
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
   vec3 L1 = normalize(vec3(0.2, 0.4, 1.0)), L2 = normalize(vec3(-0.6, -0.3, 0.4));
@@ -49,22 +63,26 @@ centroid in vec3 vN; in float vFace; in vec3 vW;
 ${CLIP}
 out vec4 o;
 void main() {
-  if (clipped(vW)) discard;
+  CLIP(vW)
   float id = floor(vFace + 0.5) + 1.0;
   o = vec4(mod(id, 256.0), mod(floor(id / 256.0), 256.0), floor(id / 65536.0), 255.0) / 255.0;
 }`;
 
 const LINE_VS = `#version 300 es
-in vec3 aPos; in vec3 aCol;
+in vec3 aPos; in vec3 aCol; in vec4 aRow0; in vec4 aRow1; in vec4 aRow2;
 uniform mat4 uMVP;
 out vec3 vCol; out vec3 vW;
-void main() { vCol = aCol; vW = aPos; gl_Position = uMVP * vec4(aPos, 1.0); }`;
+void main() {
+  vec4 p = vec4(aPos, 1.0);
+  vCol = aCol; vW = vec3(dot(aRow0, p), dot(aRow1, p), dot(aRow2, p));
+  gl_Position = uMVP * vec4(vW, 1.0);
+}`;
 
 const LINE_FS = `#version 300 es
 precision highp float;
 in vec3 vCol; in vec3 vW; out vec4 o;
 ${CLIP}
-void main() { if (clipped(vW)) discard; o = vec4(vCol, 1.0); }`;
+void main() { CLIP(vW) o = vec4(vCol, 1.0); }`;
 
 // ---------------------------------------------------------------- 行列（列優先）
 const M = {
@@ -95,7 +113,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 /** 部品の色（面の地の色）。断面の切り口もこの色で塗る（一般的な 3D CAD と同じ。D62） */
-const BASE = [0.72, 0.76, 0.83];
+const BASE_BYTES = [184, 194, 212], BASE = BASE_BYTES.map((v) => v / 255);
 /** "#rrggbb" → [r, g, b]（0〜1） */
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -112,76 +130,120 @@ export const VIEWS = {
   iso: [45, 35.264], front: [0, 0], back: [180, 0], right: [90, 0], left: [-90, 0], top: [0, 89.999], bottom: [0, -89.999],
 };
 
+/** 動いている間の描き方。fine = 画面の細かさに対する割合。遅いときは、上から順に試す。 */
+const PLANS = [{ fine: 1, edges: true }, { fine: 0.5, edges: true }, { fine: 0.5, edges: false }, { fine: 1, edges: false }];
+
+/** 1 コマにかかった GPU の時間を測り、動いている間の描き方を選ぶ（内蔵 GPU で大きな形を回すとき）。塗る量と形の量のどちらが重いかは
+ *  文書と GPU で違うので、試して速かったものにする。時間を測れない環境（EXT_disjoint_timer_query_webgl2 が無い）では、いつも普通に描く。 */
+class Pace {
+  constructor(gl) {
+    this.gl = gl; this.ext = gl.getExtension("EXT_disjoint_timer_query_webgl2"); this.wait = null;
+    this.reset();
+  }
+
+  /** 別の形を表示したら、測り直す。 */
+  reset() { this.plan = 0; this.ms = []; this.slow = 0; this.trying = this.settled = false; }
+
+  /** 1 コマ描く。draw には描き方を渡す。普通に描いたら true。 */
+  frame(moving, draw) {
+    const gl = this.gl, E = this.ext;
+    this._read();
+    const plan = moving ? this.plan : 0;
+    if (!E || this.wait || !moving) draw(PLANS[plan]);
+    else {
+      const query = gl.createQuery();
+      gl.beginQuery(E.TIME_ELAPSED_EXT, query); draw(PLANS[plan]); gl.endQuery(E.TIME_ELAPSED_EXT);
+      this.wait = { query, plan };
+    }
+    return plan === 0;
+  }
+
+  _read() {
+    const gl = this.gl, w = this.wait;
+    if (!w || !gl.getQueryParameter(w.query, gl.QUERY_RESULT_AVAILABLE)) return;
+    const ms = gl.getQueryParameter(w.query, gl.QUERY_RESULT) / 1e6, broken = gl.getParameter(this.ext.GPU_DISJOINT_EXT);
+    gl.deleteQuery(w.query); this.wait = null;
+    if (!broken && w.plan === this.plan) this.learn(ms);
+  }
+
+  /** 今の描き方でかかった時間（ミリ秒）から、次の描き方を決める。 */
+  learn(ms) {
+    this.ms[this.plan] = ms;
+    if (this.plan === 0) {
+      this.slow = ms > 25 ? this.slow + 1 : 0;                      // 1 回だけの遅れでは変えない
+      if (this.slow >= 2 && !this.settled) { this.plan = 1; this.trying = true; }
+    } else if (this.trying) {
+      if (ms <= 25) this.trying = false;
+      else if (this.plan < PLANS.length - 1) this.plan++;
+      else {                                                         // どれも間に合わない: いちばん速いもの。大して変わらなければ普通に描く
+        const best = this.ms.indexOf(Math.min(...this.ms));
+        this.plan = this.ms[best] < 0.8 * this.ms[0] ? best : 0;
+        this.trying = false; this.settled = true;
+      }
+    } else if (ms < 5) this.reset();                                 // 拡大して軽くなったなど
+  }
+}
+
 export class Viewer {
   constructor(canvas, { onPick = () => {}, onHover = () => {}, onContext = () => {} } = {}) {
     this.canvas = canvas;
     this.onPick = onPick; this.onHover = onHover; this.onContext = onContext;
     this.ortho = true; this.style = "shaded_edges"; this.animMs = 200;
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true });
+    const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, stencil: true });
     if (!gl) throw new Error("WebGL2 が使えません");
     this.gl = gl;
-    this.prog = this._program(VS, FS);
-    this.pickProg = this._program(VS, PICK_FS);
-    this.lineProg = this._program(LINE_VS, LINE_FS);
-    this.mesh = null; this.lines = null; this.axes = null;
+    this.prog = this._programs(VS, FS);
+    this.pickProg = this._programs(VS, PICK_FS);
+    this.lineProg = this._programs(LINE_VS, LINE_FS);
+    this.scene = new Scene(gl, BASE_BYTES);
+    this.mesh = null;         // 今描いている形のまとめ（{ count: 三角形の頂点の数 }）。何も無ければ null
+    this.axes = null;
+    this.pace = new Pace(gl); this._seen = null;
     this.yaw = 45; this.pitch = 35.264; this.dist = 100; this.target = [0, 0, 0]; this.radius = 50;
     this.hover = -1; this.sel = -1;
     this.section = null; this._cap = null;
     this.capColor = null;     // 切り口の色。null なら部品の色に面と同じ光を当てた色（_capShade） this.sectionGizmo = false; this.onSectionGizmo = null;
     this._gHover = null; this._gDrag = null;
     this.fovy = 30 * Math.PI / 180;
-    this._pickFbo = null;
+    this._pickFbo = null; this._picked = null;
     this._dirty = true;
     this._bindInput();
     new ResizeObserver(() => this.redraw()).observe(canvas);
-    const loop = () => { if (this._dirty) { this._dirty = false; this._draw(); } requestAnimationFrame(loop); };
+    const loop = () => { if (this._dirty) { this._dirty = false; this._frame(); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 
   // ------------------------------------------------------------ データ
+  /** 1 つの形を表示する（パート）。 */
   setMesh(m, { keepView = false } = {}) {
+    this.partColor = m?.partColor ? hexRgb(m.partColor) : BASE;
+    this._show(m ? [{ mesh: m }] : [], m?.bbox, keepView);
+  }
+
+  /** 部品を並べて表示する（アセンブリ）。items: [{ mesh, matrix, firstFace }]（scene.js）。同じ mesh を渡せば、形は GPU に送り直さない。 */
+  setItems(items, { keepView = false } = {}) {
+    this.partColor = BASE;
+    this._show(items, null, keepView);
+  }
+
+  _show(items, bbox, keepView) {
     const gl = this.gl;
-    this._free();
-    if (!m || !m.indices.length) { this.mesh = null; this.redraw(); return; }
-    const { positions: P, indices: I, faceOfTriangle: F } = m;
-    this._tri = { P, I }; this._cutKey = null;
-    // 頂点ごとの面番号と法線（面の中で平均。面ごとに頂点が分かれているので境目は折れる）
-    const nv = P.length / 3, face = new Float32Array(nv), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
-    // 面の色（外観。D69）: faceColors（面ごとの "#rrggbb"）が無ければ部品の既定の色
-    this.partColor = m.partColor ? hexRgb(m.partColor) : BASE;
-    const fc = (m.faceColors || []).map((c) => (c ? hexRgb(c) : this.partColor));
-    for (let t = 0; t < I.length / 3; t++) {
-      const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2];
-      const pa = [P[3 * a], P[3 * a + 1], P[3 * a + 2]], pb = [P[3 * b], P[3 * b + 1], P[3 * b + 2]],
-        pc = [P[3 * c], P[3 * c + 1], P[3 * c + 2]];
-      const n = cross(sub(pb, pa), sub(pc, pa));
-      const k = fc[F[t]] || this.partColor;
-      for (const v of [a, b, c]) {
-        nor[3 * v] += n[0]; nor[3 * v + 1] += n[1]; nor[3 * v + 2] += n[2]; face[v] = F[t];
-        col[3 * v] = k[0]; col[3 * v + 1] = k[1]; col[3 * v + 2] = k[2];
-      }
-    }
-    this.mesh = { vao: gl.createVertexArray(), count: I.length, bufs: [] };
-    gl.bindVertexArray(this.mesh.vao);
-    this._attr(this.prog, "aPos", P, 3); this._attr(this.prog, "aNor", nor, 3); this._attr(this.prog, "aFace", face, 1);
-    this._attr(this.prog, "aCol", col, 3);
-    const ib = gl.createBuffer(); this.mesh.bufs.push(ib);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
-    gl.bindVertexArray(null);
-    // エッジ
-    const E = m.edges;
-    if (E && E.length) this.lines = this._lineVao(E, [0.12, 0.13, 0.16]);
-    // 原点の軸
-    const [lo, hi] = m.bbox;
-    this.bbox = [lo, hi]; this._capKey = null;
+    for (const o of [this.axes, this._cut]) if (o) { gl.deleteVertexArray(o.vao); o.bufs.forEach((b) => gl.deleteBuffer(b)); }
+    this.axes = this._cut = this._cutKey = this._capKey = null;
+    this.scene.set(items);
+    this.redraw();
+    const count = this.scene.items.reduce((s, x) => s + x.shape.count, 0);
+    this.mesh = count ? { count } : null;
+    if (!count) return;
+    const [lo, hi] = this.bbox = bbox || this.scene.bounds();
+    if (!keepView) this.pace.reset();
     if (!(keepView && this.center)) {           // ドラッグ中の更新では範囲（クリップ面の基準）を変えない
       this.radius = Math.max(1e-6, 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
       this.center = scale(add(lo, hi), 0.5);
     }
-    const L = this.radius * 0.25;
+    const L = this.radius * 0.25;               // 原点の軸
     this.axes = this._lineVao(new Float32Array([0, 0, 0, L, 0, 0, 0, 0, 0, 0, L, 0, 0, 0, 0, 0, 0, L]),
       null, new Float32Array([0.85, 0.2, 0.2, 0.85, 0.2, 0.2, 0.2, 0.7, 0.25, 0.2, 0.7, 0.25, 0.2, 0.35, 0.9, 0.2, 0.35, 0.9]));
-    this.redraw();
   }
 
   /** 全体が入る距離と注視点。 */
@@ -296,8 +358,7 @@ export class Viewer {
     if (!pos.length) return;
     const o = this._lineVao(new Float32Array(pos), null, new Float32Array(col));
     gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(this.lineProg); this._setClip(this.lineProg, false);
-    gl.uniformMatrix4fv(this._u(this.lineProg, "uMVP"), false, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+    this._use(this.lineProg, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), false);
     gl.bindVertexArray(o.vao); gl.drawArrays(gl.TRIANGLES, 0, o.count);
     gl.enable(gl.DEPTH_TEST);
     gl.deleteVertexArray(o.vao); o.bufs.forEach((b) => gl.deleteBuffer(b));
@@ -344,10 +405,13 @@ export class Viewer {
     this.onSectionGizmo?.({ rotate: D.axis, angle: dot(D.axis, fwd) >= 0 ? da : -da, about: D.about });
   }
 
-  _setClip(prog, on) {
-    const gl = this.gl, s = this.section;
-    gl.uniform1f(this._u(prog, "uClipOn"), on && s ? 1 : 0);
-    if (s) gl.uniform4f(this._u(prog, "uClip"), s.normal[0], s.normal[1], s.normal[2], s.offset);
+  /** プログラムを使い始める。pair = [断面なし, 断面あり]。clip = 断面で切るもの。 */
+  _use(pair, mvp, clip = true) {
+    const gl = this.gl, s = clip ? this.section : null, p = pair[s ? 1 : 0];
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(this._u(p, "uMVP"), false, mvp);
+    if (s) gl.uniform4f(this._u(p, "uClip"), s.normal[0], s.normal[1], s.normal[2], s.offset);
+    return p;
   }
 
   /** 切り口の板（断面の平面上の、モデルより大きい四角）。 */
@@ -382,25 +446,15 @@ export class Viewer {
 
   /** 切り口の輪郭線: 三角形と断面の平面の交線（平面をまたぐ三角形ごとに 1 本）。平面かメッシュが変わったときだけ作り直す。 */
   _cutLines() {
-    const s = this.section, T = this._tri;
-    if (!s || !T) return null;
+    const s = this.section;
+    if (!s) return null;
     const key = `${s.normal}|${s.offset}`;
     if (this._cut && this._cutKey === key) return this._cut;
     if (this._cut) { this.gl.deleteVertexArray(this._cut.vao); this._cut.bufs.forEach((b) => this.gl.deleteBuffer(b)); this._cut = null; }
     this._cutKey = key;
-    const { P, I } = T, [nx, ny, nz] = s.normal, off = s.offset, out = [];
-    const dist = (v) => nx * P[3 * v] + ny * P[3 * v + 1] + nz * P[3 * v + 2] - off;
-    const at = (a, b, da, db) => { const t = da / (da - db); return [0, 1, 2].map((i) => P[3 * a + i] + t * (P[3 * b + i] - P[3 * a + i])); };
-    for (let t = 0; t < I.length; t += 3) {
-      const v = [I[t], I[t + 1], I[t + 2]], d = v.map(dist), pts = [];
-      for (let i = 0; i < 3; i++) {
-        const j = (i + 1) % 3;
-        if ((d[i] > 0) !== (d[j] > 0)) pts.push(at(v[i], v[j], d[i], d[j]));      // 0 は「消さない側」に数える
-      }
-      if (pts.length === 2) out.push(...pts[0], ...pts[1]);
-    }
+    const out = this.scene.cut(s.normal, s.offset);
     if (!out.length) return null;
-    this._cut = this._lineVao(new Float32Array(out), [0.1, 0.11, 0.14]);
+    this._cut = this._lineVao(out, [0.1, 0.11, 0.14]);
     return this._cut;
   }
 
@@ -410,13 +464,11 @@ export class Viewer {
     gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT);
     gl.colorMask(false, false, false, false); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
     gl.stencilFunc(gl.ALWAYS, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
-    gl.useProgram(this.prog); this._setClip(this.prog, true);
-    gl.bindVertexArray(this.mesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0);
+    this._use(this.prog, cam.mvp);
+    this.scene.drawFaces();
     gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
     gl.stencilFunc(gl.NOTEQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-    gl.useProgram(this.lineProg); this._setClip(this.lineProg, false);
-    gl.uniformMatrix4fv(this._u(this.lineProg, "uMVP"), false, cam.mvp);
+    this._use(this.lineProg, cam.mvp, false);
     const cap = this._capVao();
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);          // 輪郭線が板に埋もれないように板を少し奥へ
     gl.bindVertexArray(cap.vao); gl.drawArrays(gl.TRIANGLES, 0, cap.count);
@@ -432,10 +484,8 @@ export class Viewer {
 
   // ------------------------------------------------------------ 描画
   _camera() {
-    const gl = this.gl, c = this.canvas, dpr = window.devicePixelRatio || 1;
+    const c = this.canvas, dpr = window.devicePixelRatio || 1;
     const w = Math.max(1, Math.round(c.clientWidth * dpr)), h = Math.max(1, Math.round(c.clientHeight * dpr));
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    gl.viewport(0, 0, w, h);
     const y = this.yaw * Math.PI / 180, p = this.pitch * Math.PI / 180;
     const dir = [Math.cos(p) * Math.sin(y), Math.sin(p), Math.cos(p) * Math.cos(y)];
     const R = this.radius, ctr = this.center || [0, 0, 0];
@@ -482,56 +532,66 @@ export class Viewer {
   /** 1 ピクセルが画面中央の奥行きで何 mm か（スナップの距離などに使う）。 */
   pixelSize() { return 2 * this.dist * Math.tan(this.fovy / 2) / (this.cam?.ch || this.canvas.clientHeight || 1); }
 
-  _draw() {
-    const gl = this.gl, cam = this._camera();
+  /** 描き直しの 1 コマ。GPU が遅いときは、視点や部品が動いている間だけ軽く描き、止まったら元の描き方に戻す。 */
+  _frame() {
+    const now = [...this._camera().mvp, this.scene.version].join(), moving = this._seen !== null && this._seen !== now;
+    this._seen = now;
+    clearTimeout(this._settle);
+    if (!this.pace.frame(moving, (plan) => this._draw(plan))) this._settle = setTimeout(() => this.redraw(), 150);
+  }
+
+  /** 描く（PLANS）。 */
+  _draw({ fine, edges } = PLANS[0]) {
+    const gl = this.gl, cam = this._camera(), c = this.canvas;
+    const w = Math.max(1, Math.round(cam.w * fine)), h = Math.max(1, Math.round(cam.h * fine));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     const st = this.style;
+    if (this.mesh) this.scene.prepare(cam, this.section);
     if (this.mesh && st !== "wire") {
-      gl.useProgram(this.prog);
-      gl.uniform1f(this._u(this.prog, "uFlat"), st === "hlr" ? 1 : 0);
-      gl.uniformMatrix4fv(this._u(this.prog, "uMVP"), false, cam.mvp);
-      gl.uniformMatrix4fv(this._u(this.prog, "uView"), false, cam.view);
-      gl.uniform1f(this._u(this.prog, "uHover"), this.hover);
-      gl.uniform1f(this._u(this.prog, "uSel"), this.sel);
-      gl.uniform1f(this._u(this.prog, "uSel2"), this.sel2 ?? -1);
-      this._setClip(this.prog, true);
+      const p = this._use(this.prog, cam.mvp);
+      gl.uniform1f(this._u(p, "uFlat"), st === "hlr" ? 1 : 0);
+      gl.uniformMatrix4fv(this._u(p, "uView"), false, cam.view);
+      gl.uniform1f(this._u(p, "uHover"), this.hover);
+      gl.uniform1f(this._u(p, "uSel"), this.sel);
+      gl.uniform1f(this._u(p, "uSel2"), this.sel2 ?? -1);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
-      gl.bindVertexArray(this.mesh.vao);
-      gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0);
+      this.scene.drawFaces();
       gl.disable(gl.POLYGON_OFFSET_FILL);
       if (this.section) this._drawCaps(cam);
     }
-    gl.useProgram(this.lineProg);
-    gl.uniformMatrix4fv(this._u(this.lineProg, "uMVP"), false, cam.mvp);
-    for (const l of [st === "shaded" ? null : this.lines, this.axes]) {
-      if (!l) continue;
-      this._setClip(this.lineProg, l === this.lines);
-      gl.bindVertexArray(l.vao); gl.drawArrays(gl.LINES, 0, l.count);
+    if (this.mesh && st !== "shaded" && (edges || st !== "shaded_edges")) { this._use(this.lineProg, cam.mvp); this.scene.drawEdges([0.12, 0.13, 0.16]); }
+    if (this.axes) {
+      this._use(this.lineProg, cam.mvp, false);
+      gl.bindVertexArray(this.axes.vao); gl.drawArrays(gl.LINES, 0, this.axes.count);
     }
     if (this.section && this.sectionGizmo) this._drawGizmo(cam);
     gl.bindVertexArray(null);
     this.afterDraw?.(this);
   }
 
+  /** 画面の点にある面の番号（無ければ -1）。面を番号の色で塗った絵を作って読む。絵は、視点・形・断面が変わるまで使い回す。 */
   pick(x, y) {
     if (!this.mesh) return -1;
-    const gl = this.gl, cam = this._camera();
-    if (!this._pickFbo || this._pickFbo.w !== cam.w || this._pickFbo.h !== cam.h) this._makePickFbo(cam.w, cam.h);
+    const gl = this.gl, cam = this._camera(), w = Math.max(1, cam.cw), h = Math.max(1, cam.ch), s = this.section;
+    const key = [w, h, this.scene.version, ...cam.mvp, ...(s ? [...s.normal, s.offset] : [])].join();
+    if (!this._pickFbo || this._pickFbo.w !== w || this._pickFbo.h !== h) { this._makePickFbo(w, h); this._picked = null; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this._pickFbo.fbo);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(this.pickProg);
-    this._setClip(this.pickProg, true);
-    gl.uniformMatrix4fv(this._u(this.pickProg, "uMVP"), false, cam.mvp);
-    gl.uniformMatrix4fv(this._u(this.pickProg, "uView"), false, cam.view);
-    gl.bindVertexArray(this.mesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0);
-    const dpr = window.devicePixelRatio || 1, px = new Uint8Array(4);
-    gl.readPixels(Math.round(x * dpr), Math.round(cam.h - y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    if (this._picked !== key) {
+      this._picked = key;
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      this.scene.prepare(cam, s);
+      this._use(this.pickProg, cam.mvp);
+      this.scene.drawFaces();
+      gl.bindVertexArray(null);
+    }
+    const px = new Uint8Array(4);
+    gl.readPixels(Math.floor(x), h - 1 - Math.floor(y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.bindVertexArray(null);
-    this.redraw();
     return px[0] + px[1] * 256 + px[2] * 65536 - 1;
   }
 
@@ -626,6 +686,12 @@ export class Viewer {
   }
 
   // ------------------------------------------------------------ GL の下回り
+  /** [断面なし, 断面あり] のプログラム。 */
+  _programs(vs, fs) {
+    const clipped = (src) => src.replace("\n", "\n#define CLIPPED\n");           // 1 行目は #version でないといけない
+    return [this._program(vs, fs), this._program(vs, clipped(fs))];
+  }
+
   _program(vs, fs) {
     const gl = this.gl, p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -635,7 +701,7 @@ export class Viewer {
       gl.attachShader(p, s);
     }
     // 属性の番号を固定する（面とピックのプログラムが同じ VAO を使うので、使わない属性が最適化で消えても番号がずれないように）
-    ["aPos", "aNor", "aFace", "aCol"].forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    for (const [n, i] of Object.entries(ATTR)) gl.bindAttribLocation(p, i, n);
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     p._u = {};
@@ -644,11 +710,10 @@ export class Viewer {
 
   _u(p, name) { return p._u[name] ?? (p._u[name] = this.gl.getUniformLocation(p, name)); }
 
-  _attr(prog, name, data, size, owner = this.mesh) {
-    const gl = this.gl, loc = gl.getAttribLocation(prog, name);
+  _attr(loc, data, size, owner) {
+    const gl = this.gl;
     const b = gl.createBuffer(); owner.bufs.push(b);
     gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    if (loc < 0) return;
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
   }
 
@@ -656,7 +721,7 @@ export class Viewer {
     const gl = this.gl, n = pos.length / 3, o = { vao: gl.createVertexArray(), count: n, bufs: [] };
     if (!colors) { colors = new Float32Array(n * 3); for (let i = 0; i < n; i++) colors.set(color, 3 * i); }
     gl.bindVertexArray(o.vao);
-    this._attr(this.lineProg, "aPos", pos, 3, o); this._attr(this.lineProg, "aCol", colors, 3, o);
+    this._attr(ATTR.aPos, pos, 3, o); this._attr(ATTR.aCol, colors, 3, o);
     gl.bindVertexArray(null);
     return o;
   }
@@ -674,14 +739,5 @@ export class Viewer {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this._pickFbo = { fbo, tex, rb, w, h };
-  }
-
-  _free() {
-    const gl = this.gl;
-    for (const o of [this.mesh, this.lines, this.axes, this._cut]) {
-      if (!o) continue;
-      gl.deleteVertexArray(o.vao); o.bufs.forEach((b) => gl.deleteBuffer(b));
-    }
-    this.mesh = this.lines = this.axes = this._cut = null;
   }
 }

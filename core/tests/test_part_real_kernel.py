@@ -436,6 +436,7 @@ def test_appearance_colors_and_save(tmp_path):
     m = st["mesh"]
     col = dict(zip(m["face_names"], m["face_colors"]))
     assert m["part_color"] == "#336699" and col["Extrude1/start"] == "#00aa00"
+    assert m["closed"]
     assert col["Extrude1/side/" + next(n.split("/")[-1] for n in col if n.startswith("Extrude1/side/"))] == "#336699"
     assert all(c == "#cc0000" for n, c in col.items() if n.startswith(("Extrude2/", "LPattern1~")))
     assert any(n.startswith("LPattern1~") for n in col)

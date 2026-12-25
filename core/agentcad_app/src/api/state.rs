@@ -197,6 +197,8 @@ pub(super) struct Mesh<'a> {
     edge_names: Vec<String>,
     edge_faces: Vec<[u32; 2]>,
     bbox: [P3; 2],
+    /// 隙間の無い立体か（画面は、裏を向いた面を描かないで済ませる）
+    closed: bool,
     /// 外観（D69）
     part_color: &'a str,
     face_colors: Vec<String>,
@@ -227,6 +229,7 @@ impl<'a> Mesh<'a> {
             edge_names: mesh.edge_names.clone(),
             edge_faces: mesh.edge_faces.clone(),
             bbox: [low, high],
+            closed: mesh.closed,
             part_color,
             face_colors,
             face_names: mesh.face_names.clone(),

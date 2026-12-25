@@ -1,4 +1,4 @@
-// アセンブリ画面: 部品の表示（部品ごとの変換をかけて 1 つのメッシュにまとめる）、面の選択、合致の作成、部品のドラッグ。
+// アセンブリ画面: 部品の表示（形は部品の種類ごとに 1 つ、姿勢だけを部品ごとに渡す。scene.js）、面の選択、合致の作成、部品のドラッグ。
 // 合致の計算はすべて本体の側。ここは操作を送り、返ってきた状態を描く。
 
 export const MATES = [
@@ -6,12 +6,6 @@ export const MATES = [
   ["angle", "角度"], ["concentric", "同心"], ["tangent", "正接"], ["lock", "ロック"],
 ];
 const STATE_LABEL = { ok: "", conflict: "矛盾", redundant: "冗長", flipped: "向きが逆", suppressed: "抑制" };
-
-/** 行優先 4×4（numpy の ravel）で点を変換する。 */
-function xf(m, x, y, z, w = 1) {
-  return [m[0] * x + m[1] * y + m[2] * z + m[3] * w, m[4] * x + m[5] * y + m[6] * z + m[7] * w,
-    m[8] * x + m[9] * y + m[10] * z + m[11] * w];
-}
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -87,30 +81,18 @@ export class AsmEditor {
     this.onSelection?.();
   }
 
-  /** 部品ごとのメッシュに変換をかけて 1 つにまとめる。面番号 → [部品, 面の永続名] の表も作る。 */
+  /** 見えている部品を並べて描く。面番号 → [部品, 面の永続名] の表も作る。 */
   rebuild({ keepView = true } = {}) {
-    const P = [], I = [], F = [], E = [], refs = [], C = [];
-    let off = 0, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    const items = [], refs = [];
     for (const c of this.st.components) {
-      const m = this.parts[c.source]; if (!m) continue;
-      if (c.hidden) continue;
-      const M = c.matrix, base = refs.length;
-      for (let i = 0; i < m.positions.length; i += 3) {
-        const p = xf(M, m.positions[i], m.positions[i + 1], m.positions[i + 2]);
-        P.push(...p);
-        for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
-      }
-      for (const i of m.indices) I.push(i + off);
-      for (const f of m.faceOfTriangle) F.push(f + base);
-      for (let i = 0; i < m.edges.length; i += 3) E.push(...xf(M, m.edges[i], m.edges[i + 1], m.edges[i + 2]));
-      m.faceNames.forEach((n, i) => { refs.push([c.id, n]); C.push(m.faceColors?.[i] || m.partColor || null); });
-      off += m.positions.length / 3;
+      const m = this.parts[c.source];
+      if (!m || c.hidden) continue;
+      items.push({ mesh: m, matrix: c.matrix, firstFace: refs.length });
+      for (const n of m.faceNames) refs.push([c.id, n]);
     }
     this.faceRef = refs;
-    if (!refs.length) { this.v.setMesh(null); return; }
-    this.v.setMesh({ positions: new Float32Array(P), indices: new Uint32Array(I), faceOfTriangle: new Uint32Array(F),
-      edges: new Float32Array(E), bbox: [lo, hi], faceColors: C }, { keepView });
-    this._highlight();
+    this.v.setItems(items, { keepView });
+    if (refs.length) this._highlight();
   }
 
   _highlight() {

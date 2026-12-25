@@ -23,13 +23,18 @@ pub struct DisplayMesh {
     /// アセンブリなら、部品の ID と、面ごとの部品の番号（断面図で、部品ごとに切り口を分ける。D92）。
     pub components: Vec<String>,
     pub component_of_face: Vec<u32>,
+    /// 隙間の無い立体で、三角形が外を向いているか（取り込んだメッシュは分からないので false）。
+    pub closed: bool,
     /// パートごとの名前: 頭に付く部品の ID（`<部品>/`。パートだけなら空）、エッジの番号の始まり、名前。
     names: Vec<(String, usize, Arc<TopoNames>)>,
 }
 
 impl DisplayMesh {
     pub fn of_body(body: &Body) -> DisplayMesh {
-        let mut out = DisplayMesh::default();
+        let mut out = DisplayMesh {
+            closed: body.shape.is_editable(),
+            ..DisplayMesh::default()
+        };
         for (i, face) in body.shape.faces().iter().enumerate() {
             let first = out.positions.len();
             out.positions.extend(&face.pos);
@@ -53,8 +58,12 @@ impl DisplayMesh {
     pub fn of_components<'a>(
         parts: impl IntoIterator<Item = (&'a Component, &'a DisplayMesh)>,
     ) -> DisplayMesh {
-        let mut out = DisplayMesh::default();
+        let mut out = DisplayMesh {
+            closed: true,
+            ..DisplayMesh::default()
+        };
         for (c, m) in parts {
+            out.closed &= m.closed;
             let vertex = out.positions.len() as u32;
             let face = out.face_names.len() as u32;
             let edge = out.edge_names.len() as u32;

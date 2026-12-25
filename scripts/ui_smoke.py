@@ -1311,6 +1311,38 @@ def scenario_assembly(pg, api, shot):
     shot("ui_asm_tools")
 
 
+def scenario_light_drawing(pg, api, shot):
+    """弱い GPU のための描き方（D160）: 部品を動かしても形を送り直さない、カーソルの下の面の絵を使い回す、遅いときだけ軽く描く。"""
+    found = pg.evaluate("""() => { const { viewer: v, asm } = window.__agentcad, gl = v.gl, out = {};
+        let sent = 0, drawn = 0; const send = gl.bufferData, draw = gl.drawElementsInstanced;
+        gl.bufferData = function (t, d, u) { sent += d.byteLength ?? d; return send.call(this, t, d, u); };
+        gl.drawElementsInstanced = function (...a) { drawn++; return draw.apply(this, a); };
+        const moved = asm.st.components.at(-1), home = moved.matrix;
+        moved.matrix = home.map((x, i) => (i === 3 ? x + 1 : x)); asm.rebuild(); v._draw(); out.sent = sent;
+        moved.matrix = home; asm.rebuild(); v._draw();
+        const w = v.canvas.clientWidth, h = v.canvas.clientHeight;
+        v.pick(w / 2, h / 2); drawn = 0; for (let x = 10; x < w; x += 50) v.pick(x, h / 2); out.reused = drawn;
+        v.yaw += 1; v.pick(w / 2, h / 2); out.turned = drawn; v.yaw -= 1;
+        out.shapes = v.scene.shapes.size; out.parts = v.scene.items.length;
+        delete gl.bufferData; delete gl.drawElementsInstanced; v.redraw(); return out; }""")
+    assert found["sent"] < 4000, found  # 姿勢と軸だけ（部品 1 つの形より小さい）
+    assert found["reused"] == 0 and found["turned"] > 0, found  # 視点が変わったときだけ描き直す
+    assert found["shapes"] == 2 and found["parts"] > 2, found  # 形は部品の種類ごとに 1 つ
+    # 描き方の選び方: 遅いコマの時間を渡して、何を選ぶかを見る
+    chosen = pg.evaluate("""() => { const P = window.__agentcad.viewer.pace.constructor, gl = window.__agentcad.viewer.gl;
+        return [[10, 30, 10, 30], [40, 40, 12], [100, 100, 95, 20], [100, 100, 90, 70, 40], [100, 100, 90, 95, 99], [40, 40, 12, 3]].map((times) => {
+            const p = new P(gl); for (const ms of times) p.learn(ms); return p.plan; }); }""")
+    assert chosen == [0, 1, 2, 3, 0, 0], chosen
+    # 軽く描いている間は画素が減り、止まると元に戻る（時間を測らず、描き方だけを決めておく）
+    widths = pg.evaluate("""async () => { const v = window.__agentcad.viewer, pace = v.pace, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        await wait(300); const full = v.canvas.width, yaw = v.yaw; let least = full;
+        pace._read = () => {}; pace.wait = {}; pace.plan = 1;
+        for (let i = 0; i < 6; i++) { v.yaw += 2; v.redraw(); await wait(40); least = Math.min(least, v.canvas.width); }
+        await wait(400); const after = v.canvas.width;
+        delete pace._read; pace.wait = null; pace.reset(); v.yaw = yaw; v.redraw(); return [full, least, after]; }""")
+    assert widths[1] == round(widths[0] / 2) and widths[2] == widths[0], widths
+
+
 def scenario_sketch_ext(pg, api, shot):
     """ほかのスケッチの表示（使っていないスケッチ・選んだスケッチ）、3D でのクリック選択、点・線へのスナップ。"""
     pg.click("#btn-new-menu")
@@ -2908,6 +2940,7 @@ def main():
             scenario_exchange(pg, api, shot)
             scenario_windows(pg, api, shot, url)
             scenario_assembly(pg, api, shot)
+            scenario_light_drawing(pg, api, shot)
             scenario_save_open(pg, api, shot)
             scenario_close(pg, api, shot)
             scenario_recovery(pg, api, shot)

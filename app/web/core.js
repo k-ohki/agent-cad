@@ -62,7 +62,7 @@ export function decodeMesh(m) {
   if (!m) return null;
   return { positions: b64(m.positions, Float32Array), indices: b64(m.indices, Uint32Array),
     faceOfTriangle: b64(m.face_of_triangle, Uint32Array), edges: b64(m.edges, Float32Array),
-    faceNames: m.face_names, bbox: m.bbox, edgeOfSegment: b64(m.edge_of_segment, Uint32Array),
+    faceNames: m.face_names, bbox: m.bbox, closed: m.closed, edgeOfSegment: b64(m.edge_of_segment, Uint32Array),
     edgeNames: m.edge_names, edgeFaces: m.edge_faces, faceColors: m.face_colors, partColor: m.part_color };
 }
 
