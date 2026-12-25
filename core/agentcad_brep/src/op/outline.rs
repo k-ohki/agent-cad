@@ -34,6 +34,15 @@ pub enum Role {
     Hole,
 }
 
+impl Role {
+    fn other(self) -> Role {
+        match self {
+            Role::Material => Role::Hole,
+            Role::Hole => Role::Material,
+        }
+    }
+}
+
 /// 断面を立体にする。`raise` は、輪が互いに離れている断面から立体を作る。
 ///
 /// 輪が触れ合う・重なる・自分と交わる断面は、触れ合わない輪に分けて 1 つずつ立体にし、外形どうしを合わせて穴を引く。
@@ -67,15 +76,22 @@ pub fn solid_from(regions: &[Region], raise: impl Fn(&[Region], Role) -> Result<
                 0 => (segments.clone(), Role::Material),
                 _ => (reversed(segments), Role::Hole),
             };
-            let mut pieces = Vec::new();
-            for (outer, from) in untangled(&around) {
-                // 交差の先で裏返った輪と、行って戻るだけの輪は、材料を囲んでいない
-                if area(&outer) > TOLERANCE {
-                    let (body, own) = raise(&[Region { outer, holes: vec![] }], role)?;
+            let (mut pieces, mut inverted) = (Vec::new(), Vec::new());
+            for (piece, from) in untangled(&around) {
+                // 行って戻るだけの輪は、何も囲んでいない
+                let size = area(&piece);
+                if size > TOLERANCE {
+                    let (body, own) = raise(&[Region::plain(piece)], role)?;
                     pieces.push((body, own.into_iter().map(|o| named(o, &from)).collect()));
+                } else if size < -TOLERANCE {
+                    let back: Vec<usize> = from.into_iter().rev().collect();
+                    let (body, own) = raise(&[Region::plain(reversed(&piece))], role.other())?;
+                    inverted.push((body, own.into_iter().map(|o| named(o, &back)).collect()));
                 }
             }
-            joined(Operation::Union, pieces)
+            let whole = joined(Operation::Union, pieces)?;
+            // 裏返った輪は、材料を囲んでいない。輪が 1 点で自分に触れて中に入れば穴、交差の先で外に出たのなら、引いても変わらない
+            joined(Operation::Cut, std::iter::once(whole).chain(inverted).collect())
         };
         let loops = shape.loops().enumerate().map(raise_loop).collect::<Result<_>>()?;
         parts.push(joined(Operation::Cut, loops)?);

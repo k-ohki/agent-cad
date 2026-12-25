@@ -226,3 +226,21 @@ fn flat_faces_have_no_needles() {
     }
     assert!(checked > 100, "{checked}");
 }
+
+/// 輪が 1 点で自分に触れて、内側に穴を作る断面。1 続きの線で描いても、穴は穴になる。
+#[test]
+fn a_hole_touching_its_outline_at_a_corner_stays_open() {
+    let outline = polygon(&[
+        [0.0, 0.0],
+        [2.0, 3.0],
+        [5.0, 5.0],
+        [3.0, 2.0],
+        [0.0, 0.0],
+        [10.0, 0.0],
+        [10.0, 8.0],
+        [0.0, 8.0],
+    ]);
+    let hole = 5.0; // 内側のひし形の面積
+    let (body, _) = extrude(&tilted(), &[solid(outline)], 0.0, 3.0).unwrap();
+    assert_sound(&body, (80.0 - hole) * 3.0);
+}

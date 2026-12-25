@@ -295,6 +295,11 @@ pub struct Region {
 }
 
 impl Region {
+    /// 穴の無い領域。
+    pub fn plain(outer: Loop) -> Region {
+        Region { outer, holes: vec![] }
+    }
+
     pub fn loops(&self) -> impl Iterator<Item = &Loop> {
         std::iter::once(&self.outer).chain(&self.holes)
     }
