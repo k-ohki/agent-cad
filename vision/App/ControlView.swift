@@ -3,11 +3,13 @@ import MotionScene
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// ファイルを開く・部屋に出す・置き場所を決める窓。手の届かない所も、ここから動かせる。
+/// ファイルを開き、部屋に出す窓。部屋に出している間は閉じ、代わりに `RoomPanel` を部屋の中に出す。
 struct ControlView: View {
+    static let id = "controls"
+
     @Environment(AppModel.self) private var model
     @Environment(\.openImmersiveSpace) private var openRoom
-    @Environment(\.dismissImmersiveSpace) private var closeRoom
+    @Environment(\.dismissWindow) private var dismissWindow
     @State private var isChoosing = false
 
     var body: some View {
@@ -34,13 +36,13 @@ struct ControlView: View {
                     Button("開く…", systemImage: "folder") { isChoosing = true }.disabled(model.isLoading)
                 }
                 ToolbarItem(placement: .bottomOrnament) {
-                    Button(model.isInRoom ? "片付ける" : "部屋に置く") {
-                        Task { if model.isInRoom { await closeRoom() } else { await enterRoom() } }
-                    }
+                    Button("部屋に置く") { Task { await enterRoom() } }
                     .disabled(model.scene == nil || model.isLoading)
                 }
             }
         }
+        .onAppear { model.hasWindow = true }
+        .onDisappear { model.hasWindow = false }
         .task { if model.scene == nil, !model.isLoading { await model.open(.fridge) } }
         .onOpenURL(perform: show)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.cadScene]) { result in
@@ -57,15 +59,24 @@ struct ControlView: View {
 
     /// ファイルを選んだ・AirDrop などで受け取ったときは、そのまま部屋に出す。
     private func show(_ url: URL) {
-        Task { if await model.open(url), !model.isInRoom { await enterRoom() } }
+        Task { if await model.open(url) { await enterRoom() } }
     }
 
     private func enterRoom() async {
-        if case .error = await openRoom(id: RoomView.id) { model.error = "部屋に出せませんでした" }
+        if !model.isInRoom {
+            switch await openRoom(id: RoomView.id) {
+            case .opened: break
+            case .userCancelled: return
+            default:
+                model.error = "部屋に出せませんでした"
+                return
+            }
+        }
+        dismissWindow(id: Self.id)
     }
 }
 
-private struct MachineControls: View {
+struct MachineControls: View {
     @Bindable var model: AppModel
     @Bindable var scene: MachineScene
 

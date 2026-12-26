@@ -134,21 +134,27 @@ struct FingerTests {
         #expect(try play.value("左の扉") == left)
     }
 
-    /// 頭の向きによらず、床の上に、手前の端が 1 m 先になるように、こちらを向けて置く。
-    @Test func thingsStandInFrontOfThePerson() {
-        for (yaw, pitch, front) in [(0, 0, 0.3), (1.2, 0.5, 0.64), (-2.5, -0.6, 4), (3, -.pi / 2, 0), (0.4, .pi / 2, 1)] as [(Float, Float, Float)] {
-            let look = simd_quatf(angle: yaw, axis: [0, 1, 0]), eye = SIMD3<Float>(2, 1.6, -3), feet = SIMD3<Float>(2, 0.12, -3)
-            let head = Transform(rotation: look * simd_quatf(angle: pitch, axis: [1, 0, 0]), translation: eye).matrix
+    /// 頭の向きによらず、床の上に、手前の面の真ん中が真正面の 1 m 先になるように、こちらを向けて置く。原点が端にあるものでも同じ。
+    @Test func thingsStandRightInFrontOfThePerson() {
+        let looks: [(yaw: Float, pitch: Float)] = [(0, 0), (1.2, 0.5), (-2.5, -0.6), (3, -.pi / 2), (0.4, .pi / 2)]
+        let fronts: [SIMD3<Float>] = [[0, 1, 0.3], [0, 1, 0.64], [2, 1, 4], [-0.5, 1, 0], [0, 1, -1]]
+        for (look, front) in zip(looks, fronts) {
+            let turn = simd_quatf(angle: look.yaw, axis: [0, 1, 0]), eye = SIMD3<Float>(2, 1.6, -3)
+            let head = Transform(rotation: turn * simd_quatf(angle: look.pitch, axis: [1, 0, 0]), translation: eye).matrix
             let place = Placement.inFront(of: head, floor: 0.12, front: front)
-            // 置いたものから見ると、人は、手前の端のまっすぐ 1 m 先にいる
-            let person = place.rotation.inverse.act(feet - place.translation)
-            #expect(simd_distance(person, SIMD3<Float>(0, 0, front + 1)) < 1e-4, "\(person)")
-            #expect(simd_dot(simd_normalize(place.translation - feet), look.act(SIMD3<Float>(0, 0, -1))) > 0.7)
+            let middle = place.translation + place.rotation.act([front.x, 0, front.z])
+            #expect(simd_distance(middle, [2, 0.12, -3] + turn.act([0, 0, -1])) < 1e-4, "\(middle)")
+            #expect(simd_distance(place.rotation.act([0, 0, 1]), turn.act([0, 0, 1])) < 1e-4)
+            // パネルは左の 45°、目の高さの少し下で、こちらを向く
+            let panel = Placement.panel(of: head), seen = turn.inverse.act(panel.translation - eye), side = Float(0.9 * 0.5.squareRoot())
+            #expect(simd_distance(seen, [-side, -0.25, -side]) < 1e-4, "\(seen)")
+            #expect(simd_distance(panel.rotation.act([0, 0, 1]), turn.act([side, 0, side] / 0.9)) < 1e-4)
         }
     }
 
-    /// 作例の手前の端は、寸法どおり（操作台の先。build_crane.py の deck）。
+    /// 手前の面は、寸法どおり（操作台の先。build_crane.py の deck）。
     @Test func theFrontIsMeasured() async throws {
-        #expect(try await abs(MachineScene(file: CraneTests.file).front - 0.64) < 0.03)
+        let front = try await MachineScene(file: CraneTests.file).front
+        #expect(abs(front.z - 0.64) < 0.03 && abs(front.x) < 0.01, "\(front)")
     }
 }

@@ -17,8 +17,8 @@ public final class MachineScene {
     /// 部屋に置く物体。位置と向きは、置き場所を表す
     @ObservationIgnored public let root = Entity()
     public private(set) var machine: Machine
-    /// 原点から手前の端まで（m）
-    @ObservationIgnored public let front: Float
+    /// 手前の面の真ん中（原点から、m）
+    @ObservationIgnored public let front: SIMD3<Float>
     /// true の間は、つまむと全体が床の上を動く
     public var isPlacing = false
 
@@ -63,7 +63,8 @@ public final class MachineScene {
         let file = try MotionFile.read(scene.motion, parts: Set(entities.map(\.name)))
         self.machine = Machine(file)
         self.model = model
-        front = max(0, loaded.visualBounds(relativeTo: nil).max.z)
+        let bounds = loaded.visualBounds(relativeTo: nil)
+        front = [bounds.center.x, bounds.center.y, bounds.max.z]
         let lights = Set(file.lights.map(\.part))
         for entity in entities {
             let materials = entity.models.map { (ObjectIdentifier($0), $0.components[ModelComponent.self]!.materials) }
@@ -258,6 +259,13 @@ public final class MachineScene {
             }
         }
         return nil
+    }
+
+    /// 置いたものの一部か。
+    public func contains(_ entity: Entity) -> Bool {
+        var next: Entity? = entity
+        while let e = next, e !== root { next = e.parent }
+        return next != nil
     }
 
     /// 指で押すボタンか。

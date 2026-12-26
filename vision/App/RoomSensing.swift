@@ -50,9 +50,11 @@ final class RoomSensing {
         if floor.map({ abs($0 - found) > 0.005 }) ?? true { floor = found }  // 測り直しの揺れでは動かさない
     }
 
-    /// 頭の位置と向き（部屋の座標、m）。まだ分からなければ nil。
+    /// 頭の位置と向き（部屋の座標、m）。まだ分からなければ nil。動き出した直後は、測れていないのに原点の値が返ることがあるので、それも除く。
     var head: simd_float4x4? {
-        guard world.state == .running, let device = world.queryDeviceAnchor(atTimestamp: CACurrentMediaTime()), device.isTracked else {
+        guard world.state == .running, let device = world.queryDeviceAnchor(atTimestamp: CACurrentMediaTime()), device.trackingState == .tracked,
+            device.originFromAnchorTransform != matrix_identity_float4x4
+        else {
             return nil
         }
         return device.originFromAnchorTransform
