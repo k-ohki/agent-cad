@@ -16,11 +16,12 @@ use crate::geom::meet::{same, Near};
 use crate::math::*;
 use crate::topo::{Body, Coedge, Draft, EdgeId, VertexId};
 
+pub const NOTHING: Error =
+    Error::Invalid("演算の結果、何も残りません（共通部分なら、形どうしが重なっていません）");
+
 pub fn sew(mut board: Board, kept: Vec<Kept>) -> Result<(Body, Vec<Vec<SheetId>>)> {
     if kept.is_empty() {
-        return Err(Error::Invalid(
-            "演算の結果、何も残りません（共通部分なら、形どうしが重なっていません）",
-        ));
+        return Err(NOTHING);
     }
     let rims = separate(&mut board, &kept)?;
     let (group, seams) = merge(&board, &kept, &rims);

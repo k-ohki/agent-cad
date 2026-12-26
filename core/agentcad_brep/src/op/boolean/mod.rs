@@ -10,6 +10,8 @@
 //! | 4 | [`choose`] | セルが相手の中か外かを調べ、演算の表で残すものを選ぶ |
 //! | 5 | [`sew`] | 残ったセルを縫い合わせて立体にする |
 //!
+//! 触れ合う固まりの集まり（[`crate::topo::Body::gathered`]）は、[`touching`] が固まりごとに分けてから渡す。
+//!
 //! 座標から「同じ点か」「同じ線か」を決めるのは、点と線を盤に置くとき（[`board::Lines`]）の 1 回だけ。
 //! そのあとの段は番号で比べるので、答えが食い違わない。
 
@@ -19,6 +21,7 @@ mod choose;
 mod cuts;
 mod rims;
 mod sew;
+mod touching;
 
 use board::SheetId;
 
@@ -78,10 +81,19 @@ fn joined(operation: Operation, a: &(Body, Sources), b: &(Body, Sources)) -> Res
 
 /// 2 つ目の値は、面ごとの由来。
 fn pair(operation: Operation, a: &Body, b: &Body) -> Result<(Body, Vec<Vec<SheetId>>)> {
+    if let Some(made) = touching::by_lump(operation, a, b)? {
+        return Ok(made);
+    }
+    let (board, cells) = laid(a, b)?;
+    let kept = choose::keep(&board, operation, cells)?;
+    sew::sew(board, kept)
+}
+
+/// 盤に載せて、セルに分ける所まで（段 1〜3）。
+fn laid<'a>(a: &'a Body, b: &'a Body) -> Result<(board::Board<'a>, Vec<board::Cell>)> {
     let mut board = board::Board::new([a, b]);
     rims::split(&mut board, [a, b]);
     cuts::mark(&mut board)?;
     let cells = cells::cut(&board)?;
-    let kept = choose::keep(&board, operation, cells)?;
-    sew::sew(board, kept)
+    Ok((board, cells))
 }

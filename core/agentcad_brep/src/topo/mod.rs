@@ -183,6 +183,25 @@ impl Body {
             .collect()
     }
 
+    /// いくつかの立体を、合わせずに 1 つに集める。面は渡した順に並ぶ。どれも検査を通った立体で、互いに食い込んでいないこと
+    /// （触れていてもよい。触れた所は、面が 2 枚重なったままになる）。
+    pub fn gathered<'a>(bodies: impl IntoIterator<Item = &'a Body>) -> Body {
+        let mut all = Draft::default();
+        for body in bodies {
+            let (vertices, edges) = (all.vertices.len() as u32, all.edges.len() as u32);
+            all.vertices.extend(&body.vertices);
+            all.edges.extend(body.edges.iter().cloned().map(|mut e| {
+                e.ends = e.ends.map(|v| VertexId(v.0 + vertices));
+                e
+            }));
+            all.faces.extend(body.faces.iter().cloned().map(|mut f| {
+                f.loops.iter_mut().flatten().for_each(|c| c.edge.0 += edges);
+                f
+            }));
+        }
+        Body::unchecked(all)
+    }
+
     /// この立体のエッジを使う面だけを集めた、作りかけの立体と、エッジごとの元のエッジ。
     pub fn draft_of(&self, faces: Vec<Face>) -> (Draft, Vec<EdgeId>) {
         let (mut draft, mut edges, mut vertices) = (Draft::default(), HashMap::new(), HashMap::new());

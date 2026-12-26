@@ -66,6 +66,16 @@ pub fn keep(board: &Board, operation: Operation, cells: Vec<Cell>) -> Result<Vec
     Ok(out)
 }
 
+/// 背中合わせに重なるセルがあるか。
+pub fn is_back_to_back(board: &Board, cells: &[Cell]) -> Result<bool> {
+    for cell in cells {
+        if side(board, cell)? == Side::Opposite {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 fn side(board: &Board, cell: &Cell) -> Result<Side> {
     let other = &board.scenes[1 - cell.sheet.0];
     let Some(under) = other.under(cell.inside) else {
