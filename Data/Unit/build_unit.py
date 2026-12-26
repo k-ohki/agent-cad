@@ -205,6 +205,16 @@ def finish(api, flip):
     return p
 
 
+def pendants(p, x, spots):
+    """食卓のペンダント。浅くて広い白の傘で、食卓のまわりまで柔らかく照らす。"""
+    outer = [(0, 1885), (60, 1880), (115, 1863), (160, 1838), (190, 1808), (200, 1780)]
+    shade = [*outer, (196, 1780), (186, 1805), (157, 1833), (113, 1857), (59, 1874), (0, 1879)]
+    for i, q in enumerate(spots):
+        p.box(f"コード {i + 1}", "black", 1870, CEIL + 5, C(x, q, 4))
+        p.lathe(f"ペンダント {i + 1}", "white", x, q, shade)
+        p.revolve("y", None, f"電球 {i + 1}", "lamp", center=(X(x), -q), ball=(1790, 42))
+
+
 def ceiling(api, flip):
     """天井と照明。室内を見せる絵では外す。"""
     p = new_part(api, "Ceiling", flip)
@@ -218,16 +228,7 @@ def ceiling(api, flip):
     ]  # fmt: skip
     p.box("ダウンライトの枠", "white", CEIL - 6, CEIL + 10, *[C(x, q, 62) for x, q in spots])
     p.box("ダウンライト", "lamp", CEIL - 9, CEIL + 5, *[C(x, q, 45) for x, q in spots])
-    for i, q in enumerate((2750, 3500)):  # 食卓のペンダント
-        p.box(f"コード {i + 1}", "black", 1870, CEIL + 5, C(5425, q, 4))
-        p.lathe(
-            f"ペンダント {i + 1}",
-            "black",
-            5425,
-            q,
-            [(0, 1900), (30, 1900), (150, 1740), (150, 1720), (140, 1720), (24, 1880), (0, 1880)],
-        )
-        p.revolve("y", None, f"電球 {i + 1}", "lamp", center=(X(5425), -q), ball=(1800, 42))
+    pendants(p, 5425, (2750, 3500))
     p.box("間接照明の箱", "ceiling", CEIL - 90, CEIL + 10, R(W - 330, 400, W - 100, 2300))
     return p
 

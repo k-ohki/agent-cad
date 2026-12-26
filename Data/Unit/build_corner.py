@@ -15,7 +15,26 @@ sys.path.insert(0, HERE)
 from sample_kit import *
 
 import build_unit as U
-from build_unit import BAL, CEIL, FL, HEAD, SLAB, STORY, TATAMI, WALL_H, C, L, R, X, bed, chair, lever, outline, sash
+from build_unit import (
+    BAL,
+    CEIL,
+    FL,
+    HEAD,
+    SLAB,
+    STORY,
+    TATAMI,
+    WALL_H,
+    C,
+    L,
+    R,
+    X,
+    bed,
+    chair,
+    lever,
+    outline,
+    pendants,
+    sash,
+)
 
 W, D = 7600, 14700  # 横の外面から戸境の芯まで・奥行き
 SIDE = 850  # 横のバルコニーの出（張り出しのない所の外壁の位置）
@@ -137,11 +156,7 @@ def ceiling(api, flip):
     ]  # fmt: skip
     p.box("ダウンライトの枠", "white", CEIL - 6, CEIL + 10, *[C(x, q, 62) for x, q in spots])
     p.box("ダウンライト", "lamp", CEIL - 9, CEIL + 5, *[C(x, q, 45) for x, q in spots])
-    for i, q in enumerate((1330, 2030)):  # 食卓のペンダント
-        p.box(f"コード {i + 1}", "black", 1870, CEIL + 5, C(2775, q, 4))
-        shade = [(0, 1900), (30, 1900), (150, 1740), (150, 1720), (140, 1720), (24, 1880), (0, 1880)]
-        p.lathe(f"ペンダント {i + 1}", "black", 2775, q, shade)
-        p.revolve("y", None, f"電球 {i + 1}", "lamp", center=(X(2775), -q), ball=(1800, 42))
+    pendants(p, 2775, (1330, 2030))
     return p
 
 
