@@ -12,6 +12,7 @@
 //! - [`naming`] … 面・エッジの永続名
 //! - [`part`] … パート（フィーチャーツリーと再生成）
 //! - [`assembly`] … アセンブリと合致
+//! - [`wire`]・[`frame`] … 3D スケッチと、それに沿って組むフレーム（計算は別のクレート `agentcad_frame`）
 //! - [`tape`] … プーリーに掛けたテープ（計算は別のクレート `agentcad_tape`）
 //! - [`quat`] … 回転
 //! - [`sketch`] … スケッチ（要素・拘束・作図と編集の操作）
@@ -29,6 +30,7 @@ pub mod drawing;
 pub mod error;
 pub mod exchange;
 pub mod expr;
+pub mod frame;
 pub mod geom;
 pub mod history;
 pub mod kernel;
@@ -45,6 +47,7 @@ pub mod server;
 pub mod sketch;
 pub mod tape;
 pub mod usd;
+pub mod wire;
 pub mod workspace;
 
 /// 形状の演算は小さな確保と解放が多いので、メモリの確保を速いものに替える（D83）。

@@ -35,7 +35,7 @@
 **制限**：単位は mm のみ。矛盾した拘束は表示のみで、自動修正なし。エッジの変換は直線・円・円弧のみ。文字の形は PC のフォントに依存。
 
 ### フィーチャー
-押し出し・カット・回転・スイープ・ロフト・穴ウィザード・フィレット・面取り・シェル・リブ・抜き勾配・共通部分・参照平面・直線 / 円形パターン・ミラー。
+押し出し・カット・回転・スイープ・ロフト・穴ウィザード・フィレット・面取り・シェル・リブ・抜き勾配・共通部分・参照平面・直線 / 円形パターン・ミラー・3D スケッチ・フレーム。
 
 <table>
 <tr>
@@ -56,7 +56,31 @@
 </tr>
 </table>
 
-**制限**：可変半径フィレット、ガイドカーブ、らせん、ねじ山、板金、溶接、サーフェスは非対応。パターンとミラーの対象は押し出し・カット・回転のみ。複雑な角の丸みなど、一部の形状は作成不可（[一覧](docs/PLAN.md#71-自前のカーネルの弱い所宿題)）。
+**制限**：可変半径フィレット、ガイドカーブ、らせん、ねじ山、板金、溶接ビード、サーフェスは非対応。パターンとミラーの対象は押し出し・カット・回転のみ。複雑な角の丸みなど、一部の形状は作成不可（[一覧](docs/PLAN.md#71-自前のカーネルの弱い所宿題)）。
+
+### アルミフレーム
+箱の 12 本の辺、または 3D スケッチの線に断面を当てはめ、接続部ごとに切り方を選ぶフィーチャー。L 形の金具と、切断リストの CSV 書き出し付き。
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/frame_box.webp"><img src="docs/images/thumbs/frame_box.webp" width="400" loading="lazy" alt="1. 箱：「フレーム」のボタンで、12 本の辺に材。幅・高さ・奥行は寸法で変更"></a><br><b>1. 箱</b><br>「フレーム」のボタンで、12 本の辺に材。幅・高さ・奥行は寸法で変更</td>
+<td valign="top" width="50%"><a href="docs/images/features/frame_lines.webp"><img src="docs/images/thumbs/frame_lines.webp" width="400" loading="lazy" alt="2. 線の追加：箱にない材を 3D スケッチに描画。支柱の途中から引く筋交い"></a><br><b>2. 線の追加</b><br>箱にない材を 3D スケッチに描画。支柱の途中から引く筋交い</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/frame_joint.webp"><img src="docs/images/thumbs/frame_joint.webp" width="400" loading="lazy" alt="3. 接続部の選択：橙は通す材、青の矢印は突き当てる材と向き"></a><br><b>3. 接続部の選択</b><br>橙は通す材、青の矢印は突き当てる材と向き</td>
+<td valign="top" width="50%"><a href="docs/images/features/frame_miter.webp"><img src="docs/images/thumbs/frame_miter.webp" width="400" loading="lazy" alt="45° の留め：右上・右下・左下は留め、左上は突き当て"></a><br><b>45° の留め</b><br>右上・右下・左下は留め、左上は突き当て</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/frame_swap.webp"><img src="docs/images/thumbs/frame_swap.webp" width="400" loading="lazy" alt="断面の差し替え：同じ線に 30×30・40×80・角パイプ 50×50"></a><br><b>断面の差し替え</b><br>同じ線に 30×30・40×80・角パイプ 50×50</td>
+</tr>
+</table>
+
+- **線**：箱への線の追加・削除と、斜めの線に対応。寸法には式と変数を使用可。平面のスケッチの直線も使用可
+- **接続部**：角の丸印のクリックで、先に通す材、突き当て、45° の留めを選択。斜めの材の端は相手の面に沿って切断
+- **標準の断面**：溝付きアルミ 30×30・30×60（溝 8）、20×20・20×40（溝 6）、40×40・40×80（溝 10）、角パイプ 30×30・50×50、角棒 30×30。ほかに同じパートのスケッチ
+- **差し替え**：全体または 1 本ごと。長さと切り口は自動で更新、取り付けた部品の合致は維持
+
+**制限**：線は材の中心で、外形は断面の分だけ外側。曲がった材、パネル、扉、ボルト、アジャスタ、キャスター、溶接ビードは非対応。金具は直角の接続部に付く L 形の 1 種類。既にある立体の辺への当てはめは不可。たわみ・強度の計算なし。断面と金具は特定メーカーの製品ではない一般的な寸法で、発注前に実際の材の図面との照合が必要。
 
 ### 編集
 寸法・式・グローバル変数による形状変更、履歴の並べ替え、抑制、ロールバック、元に戻す / やり直し。
@@ -390,6 +414,8 @@ pnpm release        :: ビルドと dist\ へのコピー
 | ロフト | 離れた参照平面上の断面スケッチ → 右パネルで順序を指定 |
 | リブ | 壁の間の開いた線 → 厚さ |
 | 抜き勾配 | 面と中立面を指定。押し出しの「勾配」でも設定可 |
+| アルミフレーム | 「フレーム」→ 幅・高さ・奥行の寸法をダブルクリック。「線を足す・直す」→ 線を描く。角の丸印をクリック → 通す材・留め |
+| 3D スケッチ | 「3D スケッチ」→ 続けてクリック。数字の入力で長さ、Tab で描く平面の切り替え |
 | パターン・ミラー | 元のフィーチャーを選択 → 向き・軸・平面を指定 |
 | 寸法の変更 | フィーチャーまたは面をダブルクリック → 寸法をダブルクリック |
 | 順序の変更 | ツリーでドラッグ |
@@ -447,7 +473,7 @@ pip install -r plugins\ai\requirements.txt
 
 ### テスト
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-walk
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-tape -p agentcad-frame -p agentcad-walk
 cargo build
 cargo build -p agentcad-walk --example unpack
 pip install numpy pytest ruff

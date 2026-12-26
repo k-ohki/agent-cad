@@ -19,8 +19,9 @@ use crate::expr::{Values, Variables};
 use crate::geom::{Plane, P3, STANDARD_PLANES};
 use crate::part::appearance::Appearance;
 use crate::part::document::Row;
-use crate::part::{Data, PartDocument, PlaneRef};
+use crate::part::{Data, Kind, PartDocument, PlaneRef};
 use crate::sketch::{Entity, Sketch};
+use crate::wire::WireFeature;
 use crate::workspace::Entry;
 
 /// 編集するメソッドの返事: CAD データの状態と、作ったもの・注意。
@@ -166,7 +167,9 @@ struct ShownSketch<'a> {
     visible: Option<bool>,
     /// 表示するか。決めていなければ、使われていないものだけ表示する（一般的な 3D CAD と同じ）。
     shown: bool,
-    plane: Axes,
+    /// 3D スケッチには無い。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plane: Option<Axes>,
     points: Vec<ShownPoint<'a>>,
     curves: Vec<ShownCurve<'a>>,
 }
@@ -274,7 +277,7 @@ fn joined(curves: &[Curve]) -> Vec<P2> {
     points
 }
 
-fn sketch_rows(d: &PartDocument) -> Vec<ShownSketch<'_>> {
+fn sketch_rows<'a>(d: &'a PartDocument) -> Vec<ShownSketch<'a>> {
     // ほかのスケッチからの参照（外部参照・平面）は「使われた」に入れない
     let users = d.features().iter().filter(|f| f.sketch().is_none());
     let used: HashSet<&str> = users.flat_map(|f| f.deps()).collect();
@@ -287,46 +290,73 @@ fn sketch_rows(d: &PartDocument) -> Vec<ShownSketch<'_>> {
         .iter()
         .enumerate()
         .filter_map(|pair| Some((pair.1, row(pair)?)));
-    placed
-        .filter_map(|(f, (index, plane))| {
-            let feature = f.sketch()?;
-            let sketch = &feature.sketch;
-            let used = used.contains(f.id.as_str());
-            let (points, curves): (Vec<_>, Vec<_>) = sketch.entities.iter().partition(|(_, e)| e.is_point());
-            Some(ShownSketch {
-                id: &f.id,
-                name: &f.name,
-                index,
-                used,
-                visible: feature.visible,
-                shown: feature.visible.unwrap_or(!used),
-                plane: (&plane).into(),
-                points: points
-                    .into_iter()
-                    .map(|(id, _)| ShownPoint {
-                        id,
-                        p: plane.to_world(sketch.xy(id)),
-                    })
-                    .collect(),
-                curves: curves
-                    .into_iter()
-                    .flat_map(|(id, e)| {
-                        // 文字は、輪郭の輪ごとに 1 本
-                        let lines = match matches!(e, Entity::Text { .. }) {
-                            true => sketch.outlines(id),
-                            false => vec![sketch.curves(id)],
-                        };
-                        lines.into_iter().map(move |curves| ShownCurve {
-                            id,
-                            kind: e.type_name(),
-                            construction: e.construction(),
-                            pts: joined(&curves).into_iter().map(|p| plane.to_world(p)).collect(),
-                        })
-                    })
-                    .collect(),
-            })
+    // 3D スケッチも、同じ一覧で見せる
+    let wires = d.features().iter().enumerate().filter_map(|(index, f)| {
+        let Kind::Wire(WireFeature { wire }) = &f.kind else {
+            return None;
+        };
+        d.results.get(&f.id)?;
+        let used = used.contains(f.id.as_str());
+        let points = wire.points.iter().map(|(id, p)| ShownPoint { id, p: p.at });
+        let line = |(id, ends): (&'a String, &'a [String; 2])| ShownCurve {
+            id,
+            kind: "line",
+            construction: false,
+            pts: ends.iter().map(|p| wire.points[p].at).collect(),
+        };
+        Some(ShownSketch {
+            id: &f.id,
+            name: &f.name,
+            index,
+            used,
+            visible: None,
+            shown: !used,
+            plane: None,
+            points: points.collect(),
+            curves: wire.lines.iter().map(line).collect(),
         })
-        .collect()
+    });
+    let drawn = placed.filter_map(|(f, (index, plane))| {
+        let feature = f.sketch()?;
+        let sketch = &feature.sketch;
+        let used = used.contains(f.id.as_str());
+        let (points, curves): (Vec<_>, Vec<_>) = sketch.entities.iter().partition(|(_, e)| e.is_point());
+        Some(ShownSketch {
+            id: &f.id,
+            name: &f.name,
+            index,
+            used,
+            visible: feature.visible,
+            shown: feature.visible.unwrap_or(!used),
+            plane: Some((&plane).into()),
+            points: points
+                .into_iter()
+                .map(|(id, _)| ShownPoint {
+                    id,
+                    p: plane.to_world(sketch.xy(id)),
+                })
+                .collect(),
+            curves: curves
+                .into_iter()
+                .flat_map(|(id, e)| {
+                    // 文字は、輪郭の輪ごとに 1 本
+                    let lines = match matches!(e, Entity::Text { .. }) {
+                        true => sketch.outlines(id),
+                        false => vec![sketch.curves(id)],
+                    };
+                    lines.into_iter().map(move |curves| ShownCurve {
+                        id,
+                        kind: e.type_name(),
+                        construction: e.construction(),
+                        pts: joined(&curves).into_iter().map(|p| plane.to_world(p)).collect(),
+                    })
+                })
+                .collect(),
+        })
+    });
+    let mut rows: Vec<ShownSketch> = drawn.chain(wires).collect();
+    rows.sort_by_key(|s| s.index);
+    rows
 }
 
 /// 要素の一覧。`shapes` なら、点から形の決まらない要素（スプライン・楕円・文字）の曲線も付ける。

@@ -209,19 +209,28 @@ export class Viewer {
       null, new Float32Array([0.85, 0.2, 0.2, 0.85, 0.2, 0.2, 0.2, 0.7, 0.25, 0.2, 0.7, 0.25, 0.2, 0.35, 0.9, 0.2, 0.35, 0.9]));
   }
 
-  /** 全体が入る距離と注視点。 */
-  _fitGoal() {
-    const c = this.canvas, aspect = (c.clientWidth || 1) / (c.clientHeight || 1);
-    let dist = this.radius * 1.15 / (this.ortho ? Math.tan(this.fovy / 2) : Math.sin(this.fovy / 2));
-    if (aspect < 1) dist /= aspect;
-    return { target: this.center.slice(), dist };
+  /** 見えているものの中心と半径。形が無ければ extent（見えているスケッチの範囲）で決め、それも無ければ null。 */
+  span() {
+    if (this.mesh) return { radius: this.radius, center: this.center };
+    const seen = this.extent?.();
+    return seen && { radius: Math.max(1, 0.6 * Math.hypot(...sub(seen[1], seen[0]))), center: scale(add(...seen), 0.5) };
   }
 
-  fit() { if (this.mesh) this.animateTo(this._fitGoal()); }
+  /** 全体が入る距離と注視点。何も見えていなければ、何も変えない。 */
+  _fitGoal() {
+    const seen = this.span(); if (!seen) return {};
+    const { radius, center } = seen;
+    const c = this.canvas, aspect = (c.clientWidth || 1) / (c.clientHeight || 1);
+    let dist = radius * 1.15 / (this.ortho ? Math.tan(this.fovy / 2) : Math.sin(this.fovy / 2));
+    if (aspect < 1) dist /= aspect;
+    return { target: center.slice(), dist };
+  }
+
+  fit() { this.animateTo(this._fitGoal()); }
 
   setView(name) {
     const [yaw, pitch] = VIEWS[name];
-    this.animateTo({ yaw, pitch, ...(this.mesh ? this._fitGoal() : {}) });
+    this.animateTo({ yaw, pitch, ...this._fitGoal() });
   }
 
   /** 視点をなめらかに動かす。goal は { yaw, pitch, dist, target } のうち変えたいものだけ。 */

@@ -14,8 +14,8 @@ const STEP: [&str; 2] = ["step", "stp"];
 const MESH: [&str; 3] = ["stl", "3mf", "obj"];
 /// ウォークスルーの配置（`walk/`）。
 const LAYOUT: [&str; 1] = ["layout"];
-const WRITABLE: [&str; 11] = [
-    "usda", "pdf", "dxf", "step", "stl", "3mf", "obj", "glb", "exe", "png", "layout",
+const WRITABLE: [&str; 12] = [
+    "usda", "pdf", "dxf", "step", "stl", "3mf", "obj", "glb", "exe", "png", "layout", "csv",
 ];
 
 /// ダイアログの中身。

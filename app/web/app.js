@@ -17,6 +17,8 @@ import { confirmPanel, barShown, hideBar, repeatCommand, toggleBar, viewMenu } f
 import { groupStart, startRowDrag, treeGroups } from "./tree_order.js";
 import { drawInterference, hideMatePopup, hoverHide, mateCancel, mateConfirm, mateEnter, mateExit, placeKey, drawPlacer, renderAsmProps, renderAssembly } from "./asm_ui.js";
 import "./tape.js";
+import "./wire.js";
+import "./frame.js";
 
 Object.assign(viewer, {
   onHover: (i, pos) => {
@@ -47,7 +49,7 @@ Object.assign(viewer, {
     if (id && app.state.tree.some((t) => t.id === id)) showDims(id);
   },
   onPick: (i, pos, ev) => {
-    if (dimsAt(pos)) return;
+    if (dimsAt(pos) || ui.pick(pos)) return;
     if (dimsShown() && !(i >= 0 && app.mesh && featureOfFace(app.mesh.faceNames[i]) === dimsShown())) hideDims();
     if (app.command) {                                       // ボタンを先に押した: スケッチ → 面の順に探す
       const s = sketchAt(pos), face = i >= 0 && app.mesh ? app.mesh.faceNames[i] : null;
@@ -95,7 +97,12 @@ function drawEdgeHighlights() {
     ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
   }
 }
-viewer.afterDraw = () => { sketch.draw(); if (sketch.flat) return; drawSketches(); drawPlane(); drawEdgeHighlights(); drawMeasure(); drawDims(); drawInterference(); drawPlacer(); asm.tool?.draw(); drawTriad(); };
+/** 形の無いパートの全体表示は、見えているスケッチの範囲で決める。 */
+viewer.extent = () => {
+  const P = visibleSketches().flatMap((s) => s.curves.flatMap((c) => c.pts));
+  return P.length ? [Math.min, Math.max].map((f) => [0, 1, 2].map((k) => P.reduce((v, p) => f(v, p[k]), P[0][k]))) : null;
+};
+viewer.afterDraw = () => { sketch.draw(); if (sketch.flat) return; drawSketches(); drawPlane(); drawEdgeHighlights(); drawMeasure(); drawDims(); drawInterference(); drawPlacer(); asm.tool?.draw(); ui.overlay(); ui.tool?.draw(); drawTriad(); };
 
 /** 3D に描くスケッチ: 表示にしたもの（使われていないスケッチは既定で表示）と、ツリーで選んだもの（必ず表示・青）。
  *  スケッチ編集中は SketchEditor がほかのスケッチを描く（スナップ先）。 */
@@ -107,7 +114,7 @@ function visibleSketches() {
 
 function drawSketches() {
   const ctx = $("#overlay").getContext("2d");
-  for (const s of visibleSketches()) {
+  for (const s of visibleSketches().filter((x) => x.id !== ui.tool?.id)) {      // 編集中の 3D スケッチは wire.js が描く
     const sel = s.id === app.selected, hov = s.id === app.hoverSketch;
     ctx.strokeStyle = sel ? "#1e6fff" : hov ? "#18a058" : "#4a5b70";
     for (const c of s.curves) {
@@ -247,7 +254,7 @@ function render(st) {
   if (switching) { app.afterSketch = null; $("#float-panel").hidden = true; }
   if (wasSketch !== !!st.sketch) { app.selEdges.clear(); app.hoverEdge = null; }
   if (st.sketch && app.selPlane) { app.selPlane = null; markPlaneRows(); }
-  sketch.ext = st.sketch ? (st.sketches || []).filter((s) => s.id !== st.sketch.id && s.shown) : [];
+  sketch.ext = st.sketch ? (st.sketches || []).filter((s) => s.plane && s.id !== st.sketch.id && s.shown) : [];
   sketch.modelGeoFn = () => (app.state?.sketch ? modelGeometry(app.mesh) : null);
   sketch.set(st.sketch);
   $("#confirm-corner").hidden = !st.sketch;
@@ -294,7 +301,7 @@ function updateButtons() {
   $("#menu-face").disabled = !app.pickedName;
   $("#menu-face").textContent = app.pickedName ? `選択した面（${app.pickedName}）` : "選択した面（3D で面をクリック）";
   for (const id of ["#btn-lpattern", "#btn-cpattern", "#btn-mirror-f"]) $(id).disabled = !!st.sketch || !st.tree.some(isSeed);
-  $("#btn-plane").disabled = !!st.sketch;
+  $("#btn-plane").disabled = $("#btn-frame").disabled = $("#btn-wire").disabled = !!st.sketch;
   $("#btn-hole").disabled = !!st.sketch || !app.mesh;
 }
 
@@ -348,9 +355,9 @@ function renderTree(st) {
       class: `item ${state}${app.selected === t.id ? " selected" : ""}${parent ? " child" : ""}`, "data-id": t.id,
       "data-index": start, "data-child": parent || null,
       onpointerdown: (e) => { if (!parent && !sketch.active) startRowDrag(e, t.id, (ids, before) => act("feature.reorder", { ids, before })); },
-      title: `${t.type_label}${t.message ? "\n" + t.message : ""}\n${t.type === "sketch" ? "ダブルクリックで編集。" : "ダブルクリックで寸法を 3D に表示。"}右クリックでメニュー、F2 で名前の変更`,
+      title: `${t.type_label}${t.message ? "\n" + t.message : ""}\n${["sketch", "wire"].includes(t.type) ? "ダブルクリックで編集。" : "ダブルクリックで寸法を 3D に表示。"}右クリックでメニュー、F2 で名前の変更`,
       onclick: () => selectFeature(t.id, true),
-      ondblclick: () => { if (t.type === "sketch") act("sketch.begin", { id: t.id }); else if (!sketch.active && t.state !== "rolled_back") showDims(t.id); },
+      ondblclick: () => { if (["sketch", "wire"].includes(t.type)) editSketch(t.id); else if (!sketch.active && t.state !== "rolled_back") showDims(t.id); },
       oncontextmenu: (e) => { e.preventDefault(); featureMenu(e, t); },
     }, kids ? el("span", { class: "fold", title: open ? "閉じる" : "使っているスケッチを出す", onclick: (e) => {
       e.stopPropagation();
@@ -397,12 +404,12 @@ function featureMenu(e, t) {
   cancelCommand();
   selectFeature(t.id, true);
   showMenu(e.clientX, e.clientY, [
-    t.type === "sketch" ? { label: "スケッチを編集", onclick: () => act("sketch.begin", { id: t.id }) } : null,
+    ["sketch", "wire"].includes(t.type) ? { label: "スケッチを編集", onclick: () => editSketch(t.id) } : null,
     t.type === "sketch" ? sketchShowItem(t.id) : null,
     t.type === "plane" ? { label: "この平面にスケッチ", onclick: () => act("sketch.new", { plane: { feature: t.id } }) } : null,
     { label: "フィーチャーを編集（プロパティ）", onclick: () => selectFeature(t.id, true) },
     { label: "名前を変更", key: "F2", onclick: () => renameFeature(t.id) },
-    !["sketch", "plane"].includes(t.type) ? appearanceItem(e.clientX, e.clientY, "feature", t.id, `${t.name} の色`) : null,
+    !["sketch", "wire", "plane"].includes(t.type) ? appearanceItem(e.clientX, e.clientY, "feature", t.id, `${t.name} の色`) : null,
     "-",
     { label: t.state === "suppressed" ? "抑制を解除" : "抑制", onclick: () => go("feature.suppress", { id: t.id, value: t.state !== "suppressed" }) },
     { label: "ここまでロールバック", onclick: () => go("rollback.set", { index: idx + 1 }) },
@@ -423,10 +430,15 @@ function appearanceItem(x, y, kind, target, title) {
   return { label: `外観: ${title}…`, onclick: () => showPalette(x, y, title, cur || null, (color) => act("appearance.set", { ...params, color })) };
 }
 
-/** スケッチの「表示 / 非表示」（一般的な 3D CAD の目のアイコン）。 */
+/** スケッチ（平面・3D）の編集を始める。 */
+function editSketch(id) {
+  return app.state.tree.find((t) => t.id === id)?.type === "wire" ? ui.editWire(id) : act("sketch.begin", { id });
+}
+
+/** スケッチの「表示 / 非表示」（一般的な 3D CAD の目のアイコン）。3D スケッチには無い。 */
 function sketchShowItem(id) {
   const s = (app.state.sketches || []).find((x) => x.id === id);
-  if (!s) return null;
+  if (!s?.plane) return null;
   return { label: s.shown ? "スケッチを非表示" : "スケッチを表示", onclick: () => act("sketch.visible", { feature: id, visible: !s.shown }) };
 }
 
@@ -435,6 +447,7 @@ function viewContextMenu(pos, ev) {
   const st = app.state; if (!st) return;
   const x = ev.clientX, y = ev.clientY;
   if (st.kind !== "part") { showMenu(x, y, viewItems()); return; }
+  if (ui.tool) { ui.tool.menu(x, y, viewItems()); return; }
   cancelCommand();
   if (sketch.active) {
     const n = sketch.sel.size;
@@ -459,7 +472,7 @@ function viewContextMenu(pos, ev) {
   const fid = face ? featureOfFace(face) : null, ft = fid && st.tree.find((t) => t.id === fid);
   const skAt = e === null ? sketchAt(pos) : null;
   if (skAt) { selectFeature(skAt, false); showMenu(x, y, [
-    { label: "スケッチを編集", onclick: () => act("sketch.begin", { id: skAt }) }, sketchShowItem(skAt), "-", ...viewItems()]); return; }
+    { label: "スケッチを編集", onclick: () => editSketch(skAt) }, sketchShowItem(skAt), "-", ...viewItems()]); return; }
   const selectEdges = (list) => { app.selEdges = new Set(list.map((k) => app.mesh.edgeNames[k])); updateButtons(); showPick(-1, false); viewer.redraw(); };
   const others = f >= 0 || e !== null ? facesUnder(app.mesh, viewer.ray(...pos)) : [];
   showMenu(x, y, [
@@ -1027,6 +1040,7 @@ document.addEventListener("keydown", (e) => {
   if (asm.active && asm.patternMode && e.key === "Enter") { confirmPanel(); return; }
   if (asm.active && e.key === "Tab" && hoverHide(e.shiftKey)) { e.preventDefault(); return; }
   if (asm.active && e.key === "Escape") { asm.clearSelection(); return; }
+  if (ui.tool?.key(e)) { e.preventDefault(); return; }
   if (sketch.active) {
     if (mod && key === "enter") { act("sketch.end"); return; }
     if (ui.sketchKey(e)) return;
@@ -1056,7 +1070,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------------------------------------------------------------- 下の層（core.js・props.js など）から呼ばれる関数
-Object.assign(ui, { render, renderVars, updateButtons, deleteFeature, showPick, sketchShowItem, renderSketchProps, renderAsmProps });
+Object.assign(ui, { addFeature, editSketch, selectFeature, startCommand, render, renderVars, updateButtons, deleteFeature, showPick, sketchShowItem, renderSketchProps, renderAsmProps });
 
 // ---------------------------------------------------------------- 表示の設定（D66）
 // 一般的な 3D CAD が普段は出さないもの（体積）は既定で非表示（サーバも計算しない）。切り替えはブラウザに覚えておく

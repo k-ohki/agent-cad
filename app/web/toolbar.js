@@ -73,6 +73,8 @@ export const ICONS = {
   cpattern: S(`<circle ${N} stroke-dasharray="2 2" cx="12" cy="12" r="7"/><circle ${F} cx="12" cy="5" r="2.4"/><circle ${F} cx="19" cy="12" r="2.4"/><circle ${F} cx="12" cy="19" r="2.4"/><circle ${F} cx="5" cy="12" r="2.4"/>`),
   mirror: S(`<path stroke="#b7791f" stroke-dasharray="3 2" d="M12 2v20"/><path ${F} d="M3 7h6v10H3z"/><path fill="#e8eef7" stroke="currentColor" stroke-dasharray="2 1.5" d="M15 7h6v10h-6z"/>`),
   // アセンブリ
+  wire: S(`<path ${N} stroke-width="1.6" d="M4 8h11v12H4zM9 4h11v12h-5M4 8l5-4M15 8l5-4M15 20l5-4"/><g fill="#1e6fff"><circle cx="4" cy="8" r="1.7"/><circle cx="15" cy="8" r="1.7"/><circle cx="20" cy="4" r="1.7"/><circle cx="15" cy="20" r="1.7"/></g>`),
+  frame: S(`<path ${F} d="M3 7h3v14H3zM15 7h3v14h-3zM6 7h9v3H6zM6 16h9v3H6z"/><path ${N} d="M6 7l3-4h12l-3 4M21 3v13l-3 5"/>`),
   tape: S(`<circle cx="6.5" cy="15" r="4.5" ${F}/><circle cx="18" cy="7" r="3" ${F}/><path stroke="#e0701a" stroke-width="2" fill="none" d="M3.5 10.5L16 3.2A4.3 4.3 0 0 1 22.3 7V21"/>`),
   place: S(`<path ${F} d="M7 13l5-2.5 5 2.5v5l-5 2.5L7 18z"/><path stroke="#26a243" stroke-width="2" fill="none" d="M12 13V3M9.5 5.5L12 3l2.5 2.5"/><path stroke="#d93636" stroke-width="2" fill="none" d="M12 13l9 4"/><path stroke="#2f62e6" stroke-width="2" fill="none" d="M12 13l-9 4"/>`),
   mate: S(`<path ${N} stroke-width="1.8" d="M9 15l6-6"/><path ${N} stroke-width="1.8" d="M8 11l-3 3a3.5 3.5 0 0 0 5 5l3-3M16 13l3-3a3.5 3.5 0 0 0-5-5l-3 3"/>`),
@@ -154,6 +156,8 @@ const FEATURES = [
     small("btn-mirror-f", "mirror", "ミラー", "ミラー: ツリーで選んだ押し出し・カット・回転を平面について鏡映する")),
   sep,
   big("btn-plane", "plane", "参照<br>平面", "参照平面: 選んだ面・平面からオフセットした平面を作る"),
+  big("btn-wire", "wire", "3D<br>スケッチ", "3D スケッチ: 空間に線を描く（フレームの骨組みなど）"),
+  big("btn-frame", "frame", "フレーム", "フレーム: 箱の 12 本の辺か、3D スケッチの線に、アルミの押出材などの断面を当てはめる。接続部ごとの通す材・45° の留めと、切断リストは右のパネル"),
 ].join("");
 
 const SKETCH = [

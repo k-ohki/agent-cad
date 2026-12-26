@@ -37,7 +37,7 @@ Lines, circles, arcs, rectangles, polygons, slots, splines, ellipses and text. G
 **Limitations**: Millimetres only. Conflicting constraints are shown but not repaired. Edge conversion for lines, circles and arcs only. Text shapes depend on the fonts of the PC.
 
 ### Part features
-Extrude, cut, revolve, sweep, loft, Hole Wizard, fillet, chamfer, shell, rib, draft, intersection, reference planes, linear and circular patterns, mirror.
+Extrude, cut, revolve, sweep, loft, Hole Wizard, fillet, chamfer, shell, rib, draft, intersection, reference planes, linear and circular patterns, mirror, 3D sketches, frames.
 
 <table>
 <tr>
@@ -58,7 +58,31 @@ Extrude, cut, revolve, sweep, loft, Hole Wizard, fillet, chamfer, shell, rib, dr
 </tr>
 </table>
 
-**Limitations**: No variable-radius fillets, guide curves, helices, screw threads, sheet metal, weldments or surfaces. Patterns and mirrors for extrudes, cuts and revolves only. Some shapes, such as fillets at complex corners, cannot be created ([list](docs/PLAN.md#71-自前のカーネルの弱い所宿題), in Japanese).
+**Limitations**: No variable-radius fillets, guide curves, helices, screw threads, sheet metal, weld beads or surfaces. Patterns and mirrors for extrudes, cuts and revolves only. Some shapes, such as fillets at complex corners, cannot be created ([list](docs/PLAN.md#71-自前のカーネルの弱い所宿題), in Japanese).
+
+### Aluminium frames
+A section fitted to the 12 edges of a box, or to the lines of a 3D sketch, with the cut chosen joint by joint. L-shaped brackets and a CSV cut list included.
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/frame_box.webp"><img src="docs/images/thumbs/frame_box.webp" width="400" loading="lazy" alt="1. Box: Members on the 12 edges at the press of a button. Width, height and depth set by dimensions"></a><br><b>1. Box</b><br>Members on the 12 edges at the press of a button. Width, height and depth set by dimensions</td>
+<td valign="top" width="50%"><a href="docs/images/features/frame_lines.webp"><img src="docs/images/thumbs/frame_lines.webp" width="400" loading="lazy" alt="2. Adding lines: Members the box lacks, drawn in the 3D sketch. A brace from partway up a post"></a><br><b>2. Adding lines</b><br>Members the box lacks, drawn in the 3D sketch. A brace from partway up a post</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/frame_joint.webp"><img src="docs/images/thumbs/frame_joint.webp" width="400" loading="lazy" alt="3. Choosing a joint: Orange runs through; blue arrows show the members that butt against it"></a><br><b>3. Choosing a joint</b><br>Orange runs through; blue arrows show the members that butt against it</td>
+<td valign="top" width="50%"><a href="docs/images/features/frame_miter.webp"><img src="docs/images/thumbs/frame_miter.webp" width="400" loading="lazy" alt="45° miter: Mitered at three corners, butted at the top left"></a><br><b>45° miter</b><br>Mitered at three corners, butted at the top left</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/frame_swap.webp"><img src="docs/images/thumbs/frame_swap.webp" width="400" loading="lazy" alt="Swapping the section: The same lines with 30×30, 40×80 and 50×50 square tube"></a><br><b>Swapping the section</b><br>The same lines with 30×30, 40×80 and 50×50 square tube</td>
+</tr>
+</table>
+
+- **Lines**: Added to or removed from the box, sloping lines included. Dimensions take expressions and variables. Straight lines of a flat sketch also work
+- **Joints**: Click the circle at a corner to choose the member that runs through, a butt joint or a 45° miter. Sloping members are cut to the face they meet
+- **Standard sections**: Slotted aluminium 30×30 and 30×60 (slot 8), 20×20 and 20×40 (slot 6), 40×40 and 40×80 (slot 10), square tube 30×30 and 50×50, square bar 30×30; or a sketch in the same part
+- **Swapping**: For the whole frame or one member. Lengths and cuts update, and mates to the frame are kept
+
+**Limitations**: Lines are the centres of the members, so the outside is larger by the section. No curved members, panels, doors, bolts, levelling feet, casters or weld beads. One bracket type, an L shape for square joints. Edges of an existing solid cannot be used as lines. No deflection or strength calculation. Sections and brackets have common dimensions, not those of a particular maker; check them against the real drawings before ordering.
 
 ### Editing
 Changes through dimensions, expressions and global variables; reordering, suppression, rollback, undo and redo.
@@ -390,6 +414,8 @@ In a browser, Ctrl+1–8 may be taken by tab switching.
 | Hole Wizard | Select a face → place points → finish the sketch → type and size |
 | Sweep | A path sketch and a profile sketch perpendicular to its start |
 | Loft | Profile sketches on separate planes → order in the right panel |
+| Aluminium frame | 「フレーム」 (Frame) → double-click the width, height or depth. 「線を足す・直す」 (Edit lines) → draw lines. Click the circle at a corner → through member or miter |
+| 3D sketch | 「3D スケッチ」 (3D Sketch) → keep clicking. Type a number for the length, Tab to switch the plane |
 | Rib | An open line between walls → thickness |
 | Draft | Faces and a neutral plane; also 「勾配」 in an extrude |
 | Pattern, mirror | Select the feature → direction, axis or plane |
@@ -449,7 +475,7 @@ pip install -r plugins\ai\requirements.txt
 
 ### Tests
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-walk
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-tape -p agentcad-frame -p agentcad-walk
 cargo build
 cargo build -p agentcad-walk --example unpack
 pip install numpy pytest ruff

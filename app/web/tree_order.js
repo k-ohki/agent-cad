@@ -5,9 +5,9 @@ import { app, toast } from "./core.js";
  *  間にロールバックバーがあるとき（スケッチだけが生きている）は、入れ子にしない。 */
 export function treeGroups(st) {
   const owner = {}, children = {}, rb = st.rollback ?? st.tree.length;
-  const sketches = new Map(st.tree.filter((t) => t.type === "sketch").map((t) => [t.id, t]));
+  const sketches = new Map(st.tree.filter((t) => ["sketch", "wire"].includes(t.type)).map((t) => [t.id, t]));
   for (const t of st.tree) {
-    if (t.type === "sketch" || t.type === "plane") continue;
+    if (["sketch", "wire", "plane"].includes(t.type)) continue;
     for (const id of t.uses) {
       const s = sketches.get(id);
       if (!s || owner[id] || (s.index < rb) !== (t.index < rb)) continue;

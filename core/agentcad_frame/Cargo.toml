@@ -1,0 +1,12 @@
+[package]
+name = "agentcad-frame"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+publish = false
+description = "3D スケッチと、それに沿って組むフレームの計算（本体に依存しない）"
+
+[dependencies]
+agentcad-core = { path = "../agentcad_core" }
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }

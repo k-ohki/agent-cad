@@ -32,7 +32,7 @@ export class SketchEditor {
     const entering = !this.sk || this.sk.id !== sk?.id;
     this.sk = sk;
     if (!sk || entering) this.patternMode = null;
-    if (!sk) { this.v.interceptor = null; this.pending = []; this.sel.clear(); this.v.redraw(); return; }
+    if (!sk) { if (this.v.interceptor === this) this.v.interceptor = null; this.pending = []; this.sel.clear(); this.v.redraw(); return; }
     this.v.interceptor = this;
     this.E = Object.fromEntries(sk.entities.map((e) => [e.id, e]));
     // 原点: スケッチにまだ原点の固定点が無ければ、選択・寸法の相手にできる仮の点（"ORIGIN"）を置く。

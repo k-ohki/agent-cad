@@ -414,6 +414,25 @@ impl Kernel {
         Ok(carried(shape, &sources, shapes))
     }
 
+    /// いくつかの形を、合わせずに 1 つに集める（フレームの材。D170）。互いに食い込んでいないこと。由来は、渡した順に並ぶ。
+    pub fn gathered(self, parts: &[Made]) -> Result<Made> {
+        let shapes: Vec<&Shape> = parts.iter().map(|p| &*p.shape).collect();
+        let mut shape = match self {
+            Kernel::Brep => brep::gathered(&shapes)?,
+            Kernel::Prism => Shape::of_faces(shapes.iter().flat_map(|s| s.faces.iter().cloned()).collect()),
+        };
+        let mut first = 0;
+        for s in shapes {
+            let own = s.cylinders.iter().map(|(f, c)| (first + f, *c));
+            shape.cylinders.extend(own);
+            first += s.faces.len();
+        }
+        Ok(Made::new(
+            shape,
+            parts.iter().flat_map(|p| p.history.iter().cloned()).collect(),
+        ))
+    }
+
     pub fn fillet(self, shape: &Shape, edges: &[usize], radius: f64) -> Result<Made> {
         self.blend(shape, edges, radius, false)
     }

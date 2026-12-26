@@ -9,10 +9,12 @@ pub mod dialogs;
 mod documents;
 mod drawing;
 mod features;
+mod frame;
 mod help;
 mod sketch;
 mod state;
 mod tape;
+mod wire;
 
 use std::collections::{HashMap, VecDeque};
 
@@ -261,6 +263,20 @@ impl Api {
             "rollback.set" => call.edit(Api::rollback_set),
             "view.rollback" => call.edit(Api::view_rollback),
             "appearance.set" => call.edit(Api::appearance_set),
+
+            "wire.state" => call.read(Api::wire_state),
+            "wire.draw" => call.edit(Api::wire_draw),
+            "wire.box" => call.edit(Api::wire_box),
+            "wire.measure" => call.edit(Api::wire_measure),
+            "wire.align" => call.edit(Api::wire_align),
+            "wire.try_drag" => call.read(Api::wire_try_drag),
+            "wire.drag" => call.edit(Api::wire_drag),
+            "wire.delete" => call.edit(Api::wire_delete),
+
+            "frame.box" => call.edit(Api::frame_box),
+            "frame.set" => call.edit(Api::frame_set),
+            "frame.state" => call.read(Api::frame_state),
+            "frame.export" => call.read(Api::frame_export),
 
             "sketch.new" => call.edit(Api::sketch_new),
             "sketch.begin" => call.edit(Api::sketch_begin),

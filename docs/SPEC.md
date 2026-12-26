@@ -19,11 +19,13 @@ core/agentcad_app    本体。CAD データと操作のすべて。UI 無しで�
   plugins.rs         プラグイン（9.5 節）
 core/agentcad_core   形状カーネルに依存しない計算（拘束ソルバ・隠線処理・干渉など）。何にも依存しない
 core/agentcad_brep   自前の形状カーネル（`docs/KERNEL.md`）。何にも依存しない
+core/agentcad_tape・agentcad_frame
+                     テープ（依存なし。D168）と、3D スケッチ・フレーム（ソルバだけに依存。D170）の計算
 app/src-tauri        デスクトップ版の殻
 plugins/ai           AI アシスタント（Python のプラグイン）
 ```
 依存の向き: `agentcad_core ← sketch ← part → kernel, naming` / `agentcad_core ← assembly → part`。
-UI・通信は `api` より内側に入れない。4 つのクレートはリポジトリ直下の `Cargo.toml` の 1 つのワークスペースで、ビルド結果は `target/`。
+UI・通信は `api` より内側に入れない。どのクレートもリポジトリ直下の `Cargo.toml` の 1 つのワークスペースにあり、ビルド結果は `target/`。
 
 起動は 2 通り（本体は同じ。UI と本体の間はどちらも HTTP）:
 - ブラウザ: `run.bat`（= `cargo run --release --`）
@@ -149,6 +151,9 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
   カーネル: `Kernel.sweep(profile, path)`（path は始点から順・向きをそろえた線・円弧。"arc_cw" は時計回り）
 - 穴ウィザード `hole`（D57）: sketch（位置のスケッチ）・kind（cbore / csink / clearance / tap / simple）・size（M2〜M20 / custom）・end（blind / through）・
   depth・diameter・cbore_diameter・cbore_depth・csink_diameter・csink_angle・tip_angle・reverse。`feature.add {type: "hole", sketch, kind, size, depth, end}`
+- 3D スケッチ `wire`（D170）: 空間の点と線。線の向き（X・Y・Z に沿う）、線に乗る点、原点への固定、寸法 D1, D2, …（2 点の間。まっすぐか、軸の向き）で決まる。ボディは作らない
+- フレーム `frame`（D170）: sketch（線。3D スケッチか、平面のスケッチの直線）・angle（断面の角度）・through（接続部で先に通す材の向き）・brackets（金具）・plain（溝を省く）と、
+  断面・接続部ごとの決まり（通す順・留め）・材ごとの設定（断面・角度・置かない線）。パートの最初のボディだけ。材と金具は、触れたままの別々の固まりになる。しくみ・面の名前は `core/agentcad_frame/README.md`
 
 - フィーチャー = シリアライズできる定義 + `build(ctx)` + `deps()`
 - 面上スケッチの座標系: 原点 = 部品原点の面への投影、x = 世界 X の面への投影（D22）
@@ -415,6 +420,8 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `feature.set {doc, id, key, value, keep_view?}` | 数値以外の設定（選択肢・bool・参照・seeds・faces・edges）。keep_view = `view.rollback` の表示のまま変える（面・エッジを続けて選ぶとき。D87）。`feature.params` の `option_meta`（key, label, kind, value, choices）に従って UI が描く |
 | `feature.move {doc, id, index}` | ツリーの中で移動 |
 | `feature.reorder {doc, ids, before?}` | まとめて `before` の前（省くと最後）へ移動。並びは今の順のまま（D102） |
+| `wire.state {doc, id}` / `wire.draw {doc, id, from, to, axis?, length?}` / `wire.box {doc, id, size, at?}` / `wire.measure {doc, id, between, axis?, value?, expr?}` / `wire.align {doc, id, line, axis}` / `wire.drag`・`wire.try_drag {doc, id, point, to}` / `wire.delete {doc, id, ids}` | 3D スケッチの点・線・寸法・自由度 / 線を引く / 箱の 12 本と 3 つの寸法 / 寸法を付ける（もう決まっていれば断る）/ 線の向き / 点を動かす（try は読むだけ）/ 消す（D170） |
+| `frame.box {doc, size?}` / `frame.state {doc, id}` / `frame.set {doc, id, path?, section?, joints?, without?, own?}` / `frame.export {doc, id, path}` | 箱の線とフレームを一度に作る / 材・接続部・切断リスト・選べる断面 / 設定（渡したものを丸ごと置き換える。組めない設定は断る）/ 切断リストの CSV（D170） |
 | `feature.add` の追加（面取り・シェル） | `chamfer`（edges, distance）/ `shell`（faces, thickness）。フィレット・面取りの edges は空の一覧でもよい（あとから `feature.set` で入れる。それまでエラーの状態。D87） |
 | `view.rollback {doc, id?}` | 表示だけをフィーチャー id の直前まで巻き戻す（省略で解除）。参照を選び直すときに使う（D44）。保存・Undo の対象外。`feature.set` で自動的に解除 |
 | `doc.state` の追加 | `planes`（標準平面と参照平面: ref, name, origin, x, y, normal）、ツリーの各項目に `op`（押し出し）・`seeds`（パターン） |
@@ -493,7 +500,7 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
 - アセンブリの更新（D163）: 部品がほかの小窓で変わったら `app.stale`。戻ったとき（`windows.js` の `arrive`）に聞くか、設定 `asm_update`（ask / always / never）に従う
 - ツールバーは `overflow` を付けない（付けるとドロップダウンのメニューが切れる。WebView2 で起きた）
 - ツールバー（D53。`toolbar.js` が組み立てる）: 標準ツールバー（新規 ▾・開く・保存・元に戻す・やり直し・再構築・CAD データ・別ウィンドウ。アイコンだけ）、
-  CommandManager（タブ: フィーチャー = 押し出し・回転・カット・スイープ・ロフト・穴ウィザード・フィレット / 面取り・シェル / リブ・抜き勾配・直線パターン / 円形パターン・ミラー・参照平面、
+  CommandManager（タブ: フィーチャー = 押し出し・回転・カット・スイープ・ロフト・穴ウィザード・フィレット / 面取り・シェル / リブ・抜き勾配・直線パターン / 円形パターン・ミラー・参照平面・3D スケッチ・フレーム（D170）、
   スケッチ = スケッチ（中は終了）・スマート寸法・作図ツール・スケッチのフィレット / 面取り・エンティティ変換・オフセット・トリム・延長・ミラー・直線 / 円形スケッチパターン（D61）、
   アセンブリ = 部品の挿入・合致）。スケッチを始める / 終えるとタブが切り替わる。表示はヘッドアップ ツールバー
   （3D ビューの上の中央: 選択フィルタ ▾・全体表示・正対・断面表示（D62）・表示方向 ▾・表示スタイル ▾・透視）。評価のタブ = 計測・質量特性（D55、select.js）

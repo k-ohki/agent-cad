@@ -34,6 +34,7 @@ export async function loadProps(id) {
   if (!p.params.length && !p.option_meta.length) box.append(el("div", {}, "編集できる寸法はありません。"));
   for (const q of p.params) box.append(paramRow(id, q));
   for (const m of p.option_meta.filter((x) => !first(x))) box.append(optionRow(id, m));
+  ui.panels[p.type]?.(id, box);
   const sup = el("input", { type: "checkbox", checked: p.suppressed });
   sup.addEventListener("change", () => act("feature.suppress", { id, value: sup.checked }));
   const idx = app.state.tree.findIndex((t) => t.id === id);
@@ -182,7 +183,7 @@ export async function confirmPending(ok) {
   await act("feature.delete", { id });
 }
 
-function paramRow(id, q) {
+export function paramRow(id, q) {
   const fmt = (v) => (Math.round(v * 1e6) / 1e6).toString();
   const val = el("input", { class: "value" + (q.expr ? " driven" : ""), type: "text", inputmode: "decimal", value: fmt(q.value),
     title: q.expr ? "式で決まっています（数値を入れると式は解除されます）" : "" });

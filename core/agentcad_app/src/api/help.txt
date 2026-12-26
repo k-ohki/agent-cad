@@ -114,6 +114,10 @@ feature.add(doc: str, type: str, **params)
     - fillet: edges, radius、chamfer: edges, distance、shell: faces（取り除く面）, thickness
     - plane: base（平面の参照）, offset, reverse、mirror: seeds, plane（平面の参照）
     - lpattern: seeds, direction, spacing, count、cpattern: seeds, axis, count, angle（seeds はフィーチャーの ID）
+    - wire: 引数なし。空の 3D スケッチ（空間の点と線）。描くのは wire.draw・wire.box
+    - frame: sketch（骨組みの線。3D スケッチか、平面のスケッチの ID）。線に断面を当てはめたフレーム。パートの最初のボディに限る。
+      接続部で先に通す向き through（y = 支柱 / x = 横材 / z = 奥行材）・金具 brackets（"0" / "1" / "2"）・溝を省く plain は feature.set、
+      断面の角度 angle は feature.edit、断面・接続部・材ごとの設定は frame.set
 
 feature.params(doc: str, id: str)
     フィーチャーの寸法と設定（key は feature.edit・feature.set で使う名前）。面・エッジの一覧は、直前の形での今の名前。
@@ -128,6 +132,51 @@ feature.set(doc: str, id: str, key: str, value, keep_view: bool = false)
     数値以外の設定を変える: 押し出しの操作 op・押し出し状態 end・反転、パターンの向き・軸・元のフィーチャー、
     参照平面の基準など（key は feature.params で見られる）。参照は {"plane"|"face"|"feature"|"axis"|"edge": 名前} の形。
     keep_view: view.rollback の表示のまま変える（面・エッジを続けて選ぶとき）。
+
+wire.state(doc: str, id: str)
+    3D スケッチの点 points（id, at, fixed, loose, on）・線 lines（id, ends, axis, length）・寸法 dims（id, between, axis, value, expr）と、
+    残りの自由度 dof（0 = 全部決まっている）。寸法の値と式は feature.edit（key は D1 など）で変える。
+
+wire.draw(doc: str, id: str, from: dict, to: dict, axis: str = null, length: float = null)
+    線を引く。from・to は {"point": 今ある点の ID} か {"at": [x, y, z], "on": 乗せる線の ID（省略可）}。原点に置いた点は動かない。
+    axis: "x" / "y" / "z" に沿わせる（両端がその向きに並ぶときだけ）。length: 長さの寸法も付ける。created は [線, 始めの点, 終わりの点]。
+
+wire.box(doc: str, id: str, size: list, at: list = [0, 0, 0])
+    幅・高さ・奥行 size の箱の 12 本の線と、3 つの寸法。at は座標のいちばん小さい角。Y が上。
+
+wire.measure(doc: str, id: str, between: list, axis: str = null, value: float = null, expr: str = null)
+    2 点の間に寸法を付ける。axis があればその向きに、無ければまっすぐに測る。value を省くと今の長さ。もう決まっている所は断る。
+
+wire.align(doc: str, id: str, line: str, axis: str = null)
+    線を軸に沿わせる。null でやめる。
+
+wire.drag(doc: str, id: str, point: str, to: list)
+    点を動かす。決まりと寸法が許す向きにだけ動く。
+
+wire.try_drag(doc: str, id: str, point: str, to: list)
+    wire.drag の下見。何も変えずに、動かした形（wire.state と同じ形）を返す。
+
+wire.delete(doc: str, id: str, ids: list)
+    線・点・寸法を消す。
+
+frame.box(doc: str, size: list = [600, 800, 400])
+    箱の 12 本の線の 3D スケッチ（幅・高さ・奥行の寸法 D1・D2・D3 付き）と、そのフレームを一度に作る。created は [フレーム, 3D スケッチ]。
+    寸法は 3D スケッチの feature.edit、斜めの材や中間の材は 3D スケッチに線を足す。
+
+frame.state(doc: str, id: str)
+    フレームの様子: 線の寸法 dims（owner = 3D スケッチ）、選べる線 paths・断面 sections、材 members（id = 線の ID, label, length, slants = 両端の切り口の傾き（度）, section, nodes, edges）、
+    接続部 nodes（id = 点の ID, at, passing = 通り抜ける材, members = 端のある材を通す順に, miter, can_miter = 45° の留めにできるか）、
+    切断リスト list、金具 brackets、長さの合計 total、外形 size、今の設定（path, section, joints, without, own）。組めないときは error に理由。
+
+frame.set(doc: str, id: str, path: str = null, section: dict = null, joints: dict = null, without: list = null, own: dict = null)
+    フレームの設定を変える。渡したものだけを、丸ごと置き換える。組めない設定は断り、何も変えない。
+    path: 線のスケッチの ID。section: 断面 {"standard": 名前} か {"sketch": 同じパートのスケッチの ID}（名前は frame.state の sections）。
+    joints: 接続部ごとの決まり {点の ID: {"order": [線の ID, ...], "miter": true}}。order の先の材が通り、あとの材がその側面に突き当たる。
+    miter は 2 本の突き合わせを、角を二等分する切り口（直角なら 45°）にする。
+    without: 材を置かない線。own: 材ごとの断面と角度 {線の ID: {section, angle}}（angle はフレームの角度に足す度）。
+
+frame.export(doc: str, id: str, path: str)
+    切断リスト（品名・長さ・両端の切り口の傾き・本数・材）を CSV に書き出す（BOM 付きの UTF-8）。
 
 feature.suppress(doc: str, id: str, value: bool = true)
     抑制する・解除する（value=false）。

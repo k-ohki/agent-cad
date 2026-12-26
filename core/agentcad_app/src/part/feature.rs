@@ -17,9 +17,11 @@ use super::features::{
 };
 use crate::error::{fail, Error, Result};
 use crate::expr::evaluate;
+use crate::frame::FrameFeature;
 use crate::geom::{Placement, P3};
 use crate::kernel::Made;
 use crate::naming::Topo;
+use crate::wire::WireFeature;
 
 /// 平面の参照（保存する形は `{"plane": "Front"}` など）。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -132,7 +134,7 @@ pub struct Info {
     /// ID・名前の頭（"Extrude" → Extrude1, Extrude2, …）。
     pub default_name: &'static str,
     pub options: &'static [(&'static str, OptionKind)],
-    /// 設定の画面の名前を、この種類だけ変えるとき。
+    /// 設定・寸法の画面の名前を、この種類だけ変えるとき。
     pub option_labels: &'static [(&'static str, &'static str)],
     /// ボディを出力するか。
     pub makes_body: bool,
@@ -198,7 +200,7 @@ pub trait Behavior {
 
     /// 寸法の名前と、3D で測っている 2 点（画面で寸法線にする。D88）。入れないものは文字だけになる。
     /// `ctx` は直前の形、`own` は自分の結果。
-    fn dimension_lines(&self, _ctx: &Context, _own: &Output) -> Result<Vec<(&'static str, [P3; 2])>> {
+    fn dimension_lines(&self, _ctx: &Context, _own: &Output) -> Result<Vec<(&str, [P3; 2])>> {
         Ok(vec![])
     }
 
@@ -233,7 +235,7 @@ macro_rules! dims {
         }
     };
 }
-pub(super) use dims;
+pub(crate) use dims;
 
 macro_rules! kinds {
     ($($name:ident($feature:ident)),+ $(,)?) => {
@@ -278,6 +280,8 @@ kinds! {
     CPattern(CircularPatternFeature),
     Mirror(MirrorFeature),
     Import(ImportFeature),
+    Wire(WireFeature),
+    Frame(FrameFeature),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -336,6 +340,8 @@ impl Feature {
             Kind::CPattern(_) => "cpattern",
             Kind::Mirror(_) => "mirror",
             Kind::Import(_) => "import",
+            Kind::Wire(_) => "wire",
+            Kind::Frame(_) => "frame",
         }
     }
 
@@ -483,6 +489,9 @@ fn kind_from(kind: &str, params: Value) -> Result<Kind> {
     let kind = serde_json::from_value(whole).map_err(|e| Error(format!("{kind} の設定が読めません: {e}")))?;
     if let Kind::Sketch(s) = &kind {
         s.sketch.check()?;
+    }
+    if let Kind::Wire(w) = &kind {
+        w.wire.check().map_err(Error)?;
     }
     Ok(kind)
 }

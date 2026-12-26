@@ -156,6 +156,21 @@ pub static KINDS: &[KindDef] = &[
     kind!("length", 4, 1, 1, |p, c| [length(direction(p, 0)) - c[0]]),
     kind!("param_value", 1, 1, 1, |p, c| [p[0] - c[0]]),
     kind!("param_diff", 2, 1, 1, |p, c| [p[0] - p[1] - c[0]]), // 半径の差（円・円弧のオフセット）
+    // ---- 空間の線（3D スケッチ。D170）
+    kind!("space.distance", 6, 1, 1, |p, c| {
+        let d = sub([p[3], p[4], p[5]], [p[0], p[1], p[2]]);
+        [dot(d, d).sqrt() - c[0]]
+    }),
+    // 点 p[0..3] が、直線 (p[3..6], p[6..9]) の上にある: 線に垂直な 2 方向のずれ
+    kind!("space.on_line", 9, 2, 0, |p, _| {
+        let from = [p[3], p[4], p[5]];
+        let (along, gap) = (sub([p[6], p[7], p[8]], from), sub([p[0], p[1], p[2]], from));
+        let k = (0..3).fold(0, |k, i| if along[i].v.abs() < along[k].v.abs() { i } else { k });
+        let far = std::array::from_fn(|i| Dual::constant(f64::from(i == k)));
+        let across = cross(along, far);
+        let up = cross(along, across);
+        [across, up].map(|n| dot(gap, n) / dot(n, n).sqrt())
+    }),
     // ---- 合致
     kind!("mate.quat_norm", 4, 1, 0, |p, _| {
         [p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + p[3] * p[3] - 1.0]
@@ -262,6 +277,14 @@ type Quat<const N: usize> = [Dual<N>; 4];
 
 fn dot<const N: usize>(a: Vec3<N>, b: Vec3<N>) -> Dual<N> {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn cross<const N: usize>(a: Vec3<N>, b: Vec3<N>) -> Vec3<N> {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
 }
 
 fn add<const N: usize>(a: Vec3<N>, b: Vec3<N>) -> Vec3<N> {

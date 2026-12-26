@@ -12,6 +12,8 @@ const PREFIX = { radius: "R", diameter: "⌀", cbore_diameter: "ザグリ ⌀", 
 let shown = null;      // 出している寸法: feature.dims の戻り値
 let hits = [];         // 描いた文字: { owner, dim, box, center }
 let hover = null;      // カーソルの下の寸法（"持ち主:キー"）
+/** モデルの中心。寸法は、ここから見て外側に出す。 */
+const center = () => viewer.span()?.center || [0, 0, 0];
 const idOf = (h) => `${h.owner}:${h.dim.key}`;
 
 /** 描いた寸法の文字（画面の確認用）。 */
@@ -80,7 +82,7 @@ function drawSketchDims(ctx, s) {
 
 /** フィーチャー自身の寸法: 測る 2 点（a・b）があれば寸法線、無ければフィーチャーのそばに文字だけ。 */
 function drawOwnDims(ctx) {
-  const same = (p) => p, middle = viewer.project(viewer.center) || [0, 0], notes = [];
+  const same = (p) => p, middle = viewer.project(center()) || [0, 0], notes = [];
   let k = 0;
   for (const d of shown.dims) {
     const a = d.a && viewer.project(d.a), b = d.b && viewer.project(d.b);
@@ -89,13 +91,13 @@ function drawOwnDims(ctx) {
     let n = perp2(u); if (dot2(n, sub2(mid, middle)) < 0) n = mul2(n, -1);        // モデルの外側へ
     const off = mul2(n, OUT_PX * ++k), p = add2(a, off), q = add2(b, off), over = mul2(n, 4);
     drawDimensionLines(ctx, { segs: [[a, add2(p, over)], [b, add2(q, over)], [p, q]], arrows: [[p, mul2(u, -1)], [q, u]] }, same, COLOR.own);
-    label(ctx, shown.id, d, text(d), mul2(add2(p, q), 0.5), COLOR.own);
+    label(ctx, d.owner || shown.id, d, text(d), mul2(add2(p, q), 0.5), COLOR.own);
   }
   if (!notes.length) return;
   const at = viewer.project(noteAnchor()); if (!at) return;
   const side = at[0] < middle[0] ? -1 : 1, x = at[0] + side * 110, y = at[1] - 40;
   drawDimensionLines(ctx, { segs: [[at, [x, y]]], arrows: [[at, unit2(sub2(at, [x, y]))]] }, same, COLOR.own);
-  notes.forEach((d, i) => label(ctx, shown.id, d, text(d), [x, y - NOTE_PX * (notes.length - 1 - i)], COLOR.own));
+  notes.forEach((d, i) => label(ctx, d.owner || shown.id, d, text(d), [x, y - NOTE_PX * (notes.length - 1 - i)], COLOR.own));
 }
 
 function text(d) {
@@ -106,7 +108,7 @@ function text(d) {
 
 /** 文字だけの寸法の引き出し先: このフィーチャーが作った面の上の点（形が変わらない限り同じ点）。 */
 function noteAnchor() {
-  const m = app.mesh; if (!m) return viewer.center;
+  const m = app.mesh; if (!m) return center();
   if (shown.anchorOf === m) return shown.anchor;
   const face = m.faceNames.findIndex((n) => featureOfFace(n) === shown.id), P = m.positions, I = m.indices;
   const t = face < 0 ? -1 : m.faceOfTriangle.indexOf(face);
@@ -128,6 +130,8 @@ export function hoverDims(pos) {
   return !!h;
 }
 export const dimsAt = (pos) => !!hitAt(pos);
+/** カーソルの下の寸法のキー。 */
+export const dimAt = (pos) => hitAt(pos)?.dim.key;
 
 /** ダブルクリックした寸法の値を直す。寸法の上でなければ false。 */
 export function editDimsAt(pos) {

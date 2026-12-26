@@ -1656,6 +1656,183 @@ def scenario_tape(pg, api, shot):
     assert pg.evaluate(spun) == still and json.dumps(row(), sort_keys=True) == before
 
 
+def scenario_frame(pg, api, shot):
+    """フレーム（D170）: 箱から始める。3D スケッチで線を描く → 断面を当てはめる → 接続部ごとに通す材と切り方を選ぶ → 断面を差し替える。"""
+    d = api.call("doc.new", {"name": "Stand"})["doc"]
+    pg.goto(f"{api.url}?doc={d}")
+    pg.wait_for_function("() => window.__agentcad?.app.state")
+    wire = lambda: api.call("wire.state", {"doc": d, "id": "Sketch3D1"})
+    look = lambda: api.call("frame.state", {"doc": d, "id": "Frame1"})
+    spans = lambda: [round(x["length"], 3) for x in wire()["lines"]]
+
+    def until(want, what, run=lambda: None):
+        """操作して、本体の値が want になるまで待つ。"""
+        run()
+        end = time.time() + 8
+        while (got := what()) != want:
+            assert time.time() < end, (got, want)
+            time.sleep(0.1)
+        time.sleep(0.3)  # 画面の描き直し
+
+    def aim(x, y, z):
+        vb = pg.locator("#view").bounding_box()
+        u, v = pg.evaluate(f"() => window.__agentcad.viewer.project([{x}, {y}, {z}])")
+        pg.mouse.move(vb["x"] + u, vb["y"] + v)
+        time.sleep(0.15)
+        return vb["x"] + u, vb["y"] + v
+
+    def click(x, y, z):
+        pg.mouse.click(*aim(x, y, z))
+        time.sleep(0.3)
+
+    def type_length(text):
+        pg.keyboard.type(text)
+        pg.keyboard.press("Enter")
+
+    # 何も無ければ、箱から始まる。出ている寸法をダブルクリックして、幅を変える
+    cmd(pg, "#btn-frame")
+    pg.wait_for_selector("#frame-list")
+    pg.wait_for_function("() => window.__agentcad.dims().length === 3")
+    time.sleep(0.6)
+    vb = pg.locator("#view").bounding_box()
+    u, v = pg.evaluate("() => window.__agentcad.dims().find((h) => h.dim.key === 'D1').center")
+    pg.mouse.dblclick(vb["x"] + u, vb["y"] + v)
+    size = lambda: [round(x, 6) for x in look()["size"]]
+    until([930, 830, 430], size, lambda: (pg.fill(".dim-editor", "900"), pg.press(".dim-editor", "Enter")))
+    shot("ui_frame_box")
+    api.call("edit.undo", {"doc": d})
+    api.call("edit.undo", {"doc": d})
+    pg.reload()
+    pg.wait_for_function("() => window.__agentcad?.app.state?.tree.length === 0")
+
+    # 箱でない形は、3D スケッチの線から
+    cmd(pg, "#btn-wire")
+    pg.wait_for_selector("#wire-tools")
+    time.sleep(0.6)
+    click(0, 0, 0)
+    aim(0, 300, 0)
+    until([800], spans, lambda: type_length("800"))
+    time.sleep(0.5)
+    aim(300, 800, 0)
+    until([800, 600], spans, lambda: type_length("600"))
+    time.sleep(0.5)
+    shot("ui_wire_draw")
+    pg.keyboard.press("z")  # 下の角が見えるように縮める
+    time.sleep(0.4)
+    # 始めの点と同じ高さで止まり、そこでクリックすると下の角になる
+    until([800, 600, 800], spans, lambda: click(600, 0, 0))
+    pg.keyboard.press("Escape")
+    s = wire()
+    assert [x["axis"] for x in s["lines"]] == ["y", "x", "y"] and [x["value"] for x in s["dims"]] == [800, 600]
+    assert [p["at"] for p in s["points"]][-1] == [600, 0, 0] and s["dof"] == 1
+    # 残りは箱で足す。重なる線は増えない
+    pg.click("[data-wire=box]")
+    click(0, 0, 0)
+    until(12, lambda: len(spans()), lambda: type_length("600, 800, 400"))
+    assert wire()["dof"] == 0
+    time.sleep(0.6)
+    # 支柱の途中から、奥行の線の途中へ斜めの線
+    pg.click("[data-wire=line]")
+    click(0, 500, 400)
+    click(300, 800, 400)
+    s = wire()
+    brace = s["lines"][-1]
+    foot, top = (next(p for p in s["points"] if p["id"] == e) for e in brace["ends"])
+    assert len(s["lines"]) == 13 and foot["on"] and top["on"] and brace["axis"] is None and s["dof"] == 2
+    # 寸法: 点を 2 つクリックして、値を直す
+    pg.click("[data-wire=dim]")
+    corner = [0, 800, 400]
+    click(*foot["at"])
+    click(*corner)
+    pg.wait_for_selector(".dim-editor")
+    until(1, lambda: wire()["dof"], lambda: (pg.fill(".dim-editor", "300"), pg.press(".dim-editor", "Enter")))
+    # 点のドラッグは、線の上だけを動く
+    pg.keyboard.press("Escape")
+    at = lambda k: next(p["at"] for p in wire()["points"] if p["id"] == k)
+    x, y = aim(*at(top["id"]))
+    x1, y1 = aim(250, 800, 400)
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move((x + x1) / 2, (y + y1) / 2)
+    pg.mouse.move(x1, y1)
+    time.sleep(0.3)
+    pg.mouse.up()
+    time.sleep(0.5)
+    p = at(top["id"])
+    assert abs(p[0] - 250) < 6 and p[1:] == [800, 400] and at(foot["id"])[1] == 500, p
+    shot("ui_wire")
+
+    # 3D スケッチを終えて、フレームのボタンで断面を当てはめる
+    pg.keyboard.press("Control+Enter")
+    pg.click("#btn-wire-frame")
+    pg.wait_for_selector("#frame-list")
+    pg.click("#btn-confirm")
+    assert len(look()["members"]) == 13 and look()["error"] is None
+    pg.wait_for_selector("#frame-section")
+    time.sleep(0.6)
+    # 接続部をクリックして、横材を先に通す
+    rail = next(x["id"] for x in wire()["lines"] if x["axis"] == "x" and at(x["ends"][0]) == corner)
+    node = next(p["id"] for p in wire()["points"] if p["at"] == corner)
+    order = lambda: next(n for n in look()["nodes"] if n["id"] == node)["members"]
+    assert order()[0] != rail
+    click(*corner)
+    pg.wait_for_selector("#frame-node")
+    shot("ui_frame_joint")
+    until(rail, lambda: order()[0], lambda: pg.click(f"[data-through={rail}]"))
+    assert look()["joints"][node]["order"][0] == rail
+    shot("ui_frame_through")
+    # 材をクリックして、1 本だけ断面を替える
+    click(430, 815, 415)
+    pg.wait_for_selector("#frame-own", timeout=8000)
+    section = lambda: next(m["section"] for m in look()["members"] if m["id"] == rail)
+    until("アルミ 30×60 溝 8", section, lambda: pg.select_option("#frame-own", label="アルミ 30×60 溝 8"))
+    until("アルミ 30×30 溝 8", section, lambda: pg.select_option("#frame-own", label="フレームと同じ"))
+    # 置かない・戻す
+    count = lambda: len(look()["members"])
+    until(12, count, lambda: pg.click("#frame-remove"))
+    until(13, count, lambda: pg.locator("#frame-panel button", has_text="戻す").click())
+    # 全体の断面を差し替える。線は動かず、材の長さが変わる
+    whole = lambda: look()["section"]["standard"]
+    until("slot10-40x40", whole, lambda: pg.select_option("#frame-section", label="アルミ 40×40 溝 10"))
+    assert look()["size"] == [640, 840, 440]
+    shot("ui_frame_swap")
+    # CSV（ダイアログの代わりに、パスを打つ）
+    pg.click("#frame-export")
+    out = os.path.join(tempfile.mkdtemp(), "cut.csv")
+    pg.fill(".modal input", out)
+    pg.keyboard.press("Enter")
+    pg.wait_for_function("() => document.querySelector('#toast')?.textContent.includes('cut.csv')")
+    with open(out, encoding="utf-8-sig") as f:
+        assert f.readline().strip() == "品名,長さ (mm),切り口 1 (°),切り口 2 (°),本数,材"
+    # 線に戻って高さを変えると、フレームが付いてくる。編集中は線だけが見える
+    pg.click("#frame-lines")
+    pg.wait_for_selector("#wire-tools")
+    assert pg.evaluate("() => !window.__agentcad.app.mesh")
+    api.call("feature.edit", {"doc": d, "id": "Sketch3D1", "key": "D1", "value": 900})
+    pg.click("#btn-wire-end")
+    pg.wait_for_function("() => window.__agentcad.app.mesh && !document.querySelector('#wire-tools')")
+    assert [round(v, 6) for v in look()["size"]] == [640, 940, 440]
+    assert [t["state"] for t in api.call("doc.state", {"doc": d, "mesh": False})["tree"]] == ["ok", "ok"]
+
+    # 四角の枠の角を、45° の留めにする
+    d2 = api.call("doc.new", {"name": "Rim"})["doc"]
+    api.call("feature.add", {"doc": d2, "type": "wire"})
+    around = [[0, 0, 0], [300, 0, 0], [300, 200, 0], [0, 200, 0]]
+    for i in range(4):
+        ends = {"from": {"at": around[i]}, "to": {"at": around[(i + 1) % 4]}, "axis": "xy"[i % 2]}
+        api.call("wire.draw", {"doc": d2, "id": "Sketch3D1", **ends})
+    pg.goto(f"{api.url}?doc={d2}")
+    pg.wait_for_function("() => window.__agentcad?.app.state")
+    cmd(pg, "#btn-frame")  # 使っていない 3D スケッチを、そのまま使う
+    pg.wait_for_selector("#frame-list")
+    pg.click("#btn-confirm")
+    time.sleep(0.6)
+    click(300, 200, 0)
+    miter = lambda: [n["at"] for n in api.call("frame.state", {"doc": d2, "id": "Frame1"})["nodes"] if n["miter"]]
+    until([[300, 200, 0]], miter, lambda: pg.click("[data-joint=miter]"))
+    shot("ui_frame_miter")
+
+
 def scenario_place(pg, api, shot):
     """配置（D162）: 床・台・壁に沿って置く、隣に付ける、矢印と輪、数値、つながった部品、固定、元に戻す。値は寸法から決まる。"""
 
@@ -3719,6 +3896,7 @@ def main():
             scenario_subassembly(pg, api, shot)
             scenario_place(pg, api, shot)
             scenario_tape(pg, api, shot)
+            scenario_frame(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()
     finally:

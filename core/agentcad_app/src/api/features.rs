@@ -14,6 +14,7 @@ use super::state::{entity_rows, Axes, Reply};
 use super::{one_of, Api, Item};
 use crate::error::{fail, Error, Result};
 use crate::expr::references;
+use crate::frame::FrameFeature;
 use crate::geom::P3;
 use crate::history::Undoable;
 use crate::naming::Topo;
@@ -26,6 +27,7 @@ use crate::part::features::{
 use crate::part::holes::{CUSTOM, SIZES};
 use crate::part::{DirRef, Feature, Kind, Op, OptionKind, PartDocument, PlaneRef};
 use crate::sketch::Entity;
+use crate::wire::WireFeature;
 
 /// 参照の設定で使える参照の形。
 pub(super) const PLANE_KEYS: &[&str] = &["plane", "face", "feature"];
@@ -430,6 +432,11 @@ impl NewFeature {
                     None => PlaneRef::Plane("Right".into()),
                 },
             }),
+            "wire" => Feature::new(WireFeature::default()),
+            "frame" => match &self.sketch {
+                Some(path) => Feature::new(FrameFeature::along(d, path)?),
+                None => fail!("sketch に線のスケッチを指定してください（箱から始めるなら frame.box）"),
+            },
             other => fail!("未知のフィーチャー: {other}"),
         })
     }
@@ -528,6 +535,9 @@ pub(super) struct DimRow {
     value: f64,
     expr: Option<String>,
     unit: &'static str,
+    /// この寸法を持つフィーチャー（使っている 3D スケッチの寸法を、いっしょに出すとき）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owner: Option<String>,
     /// 3D で測っている 2 点（`feature.dims` だけ。無ければ文字だけを出す）。
     #[serde(flatten)]
     line: Option<DimLine>,
@@ -596,12 +606,19 @@ fn dim_rows(f: &Feature) -> Vec<DimRow> {
             }
             None => {
                 let (label, unit) = dim_label(key);
+                let own = f.info().option_labels.iter().find(|(k, _)| *k == key);
+                let label = own.map_or(label, |(_, label)| label);
+                let label = match &f.kind {
+                    Kind::Wire(w) => super::wire::dim_name(&w.wire, key),
+                    _ => label.into(),
+                };
                 return DimRow {
                     key: key.into(),
-                    label: label.into(),
+                    label,
                     value,
                     expr: f.exprs.get(key).cloned(),
                     unit,
+                    owner: None,
                     line: None,
                 };
             }
@@ -612,10 +629,41 @@ fn dim_rows(f: &Feature) -> Vec<DimRow> {
             value,
             expr: expr.clone(),
             unit,
+            owner: None,
             line: None,
         }
     })
     .collect()
+}
+
+/// 寸法と、3D で測っている 2 点。位置が決まらなくても、値は直せるように文字で出す。
+fn placed_dims(d: &PartDocument, f: &Feature) -> Result<Vec<DimRow>> {
+    let mut dims = dim_rows(f);
+    if let Some(own) = d.results.get(&f.id).filter(|r| r.error.is_none()) {
+        let lines = f.dimension_lines(&d.context_before(&f.id)?, own);
+        for (key, [a, b]) in lines.unwrap_or_default() {
+            if let Some(dim) = dims.iter_mut().find(|dim| dim.key == key) {
+                dim.line = Some(DimLine { a, b });
+            }
+        }
+    }
+    Ok(dims)
+}
+
+/// フィーチャー `f` が使っている 3D スケッチの寸法。
+pub(super) fn wire_dims(d: &PartDocument, f: &Feature) -> Result<Vec<DimRow>> {
+    let used = f.deps();
+    let is_used =
+        |x: &&std::sync::Arc<Feature>| matches!(x.kind, Kind::Wire(_)) && used.contains(x.id.as_str());
+    let mut rows = vec![];
+    for wire in d.features().iter().filter(is_used) {
+        let owner = Some(wire.id.clone());
+        rows.extend(placed_dims(d, wire)?.into_iter().map(|row| DimRow {
+            owner: owner.clone(),
+            ..row
+        }));
+    }
+    Ok(rows)
 }
 
 fn option_rows(d: &PartDocument, f: &Feature) -> Result<Vec<OptionRow>> {
@@ -707,19 +755,11 @@ impl Api {
         let d = self.ws.part(&p.doc)?;
         let f = d.get(&p.id)?;
         let is_sketch = f.sketch().is_some();
-        let mut dims = if is_sketch { vec![] } else { dim_rows(f) };
-        dims.retain(|dim| dim.key != "draft" || dim.value != 0.0 || dim.expr.is_some());
-        if let Some(own) = d.results.get(&f.id).filter(|r| r.error.is_none()) {
-            // 位置が決まらなくても、値は直せるように文字で出す
-            let lines = f
-                .dimension_lines(&d.context_before(&f.id)?, own)
-                .unwrap_or_default();
-            for (key, [a, b]) in lines {
-                if let Some(dim) = dims.iter_mut().find(|dim| dim.key == key) {
-                    dim.line = Some(DimLine { a, b });
-                }
-            }
-        }
+        let mut dims = if is_sketch { vec![] } else { placed_dims(d, f)? };
+        // 傾けていない角度は、3D には出さない（右のパネルにはある）
+        let is_tilt = |key: &str| key == "draft" || (key == "angle" && matches!(f.kind, Kind::Frame(_)));
+        dims.retain(|dim| !is_tilt(&dim.key) || dim.value != 0.0 || dim.expr.is_some());
+        dims.extend(wire_dims(d, f)?);
         let used: BTreeSet<&str> = if is_sketch {
             [f.id.as_str()].into()
         } else {

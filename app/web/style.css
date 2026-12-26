@@ -239,6 +239,16 @@ button.primary:hover:not(:disabled) { background: #245fc7; border-color: #245fc7
 #prop #tape-by { width: 100%; }
 #prop #tape-speed + .unit { white-space: nowrap; }
 #prop .param .row { flex-wrap: wrap; row-gap: 4px; }
+#frame-panel, #wire-panel { color: var(--text); }
+#frame-panel > button { width: 100%; }
+#prop .card { padding: 2px 8px 8px; margin: 8px 0; border: 1px solid #e9b48a; border-radius: 4px; background: #fff8f2; }
+#prop .through { color: #c05a10; }
+#prop button.on { background: #dbe8fd; border-color: #7ea6e8; }
+#wire-dof { margin: 6px 0 10px; font-size: 12px; color: var(--muted); }
+#frame-list { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 6px; }
+#frame-list th, #frame-list td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line); }
+#frame-list .num { text-align: right; }
+#frame-list tr:hover td { background: #fff1dc; }
 
 /* ---------------------------------------------------------------- ツールバー（一般的な 3D CAD の配置。D53） */
 #toolbar { display: block; padding: 0; background: #fff; border-bottom: 1px solid var(--line); }

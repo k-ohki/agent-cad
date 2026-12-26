@@ -229,6 +229,12 @@ pub fn boolean(op: Boolean, shapes: &[&Shape]) -> Result<(Shape, Sources)> {
     Ok((shaped(body)?, sources))
 }
 
+/// 合わせずに 1 つに集める。
+pub fn gathered(shapes: &[&Shape]) -> Result<Shape> {
+    let bodies: Vec<&Body> = shapes.iter().map(|s| body_of(s)).collect::<Result<_>>()?;
+    shaped(Body::gathered(bodies))
+}
+
 pub fn blend(shape: &Shape, edges: &[usize], size: f64, chamfer: bool) -> Result<(Shape, Sources)> {
     let kind = if chamfer { Kind::Chamfer } else { Kind::Round };
     let records = edges.iter().flat_map(|&e| &shape.edges()[e].source);

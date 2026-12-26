@@ -188,6 +188,54 @@ def tape_line(name, items, **p):
     return start
 
 
+def frame(name, section=None, end=(300, 800, 400)):
+    """箱に、中段の 4 本と筋交いの線を足した架台。section が無ければ、線だけ。"""
+
+    def start(api):
+        doc = api.call("doc.new", {"name": name})["doc"]
+        api.call("feature.add", {"doc": doc, "type": "wire"})
+        sketch = {"doc": doc, "id": "Sketch3D1"}
+        api.call("wire.box", {**sketch, "size": [600, 800, 400]})
+        corners = [[0, 300, 0], [600, 300, 0], [600, 300, 400], [0, 300, 400]]
+
+        def post(p):
+            """足もとが p の真下にある支柱。"""
+            state = api.call("wire.state", sketch)
+            foot = next(q["id"] for q in state["points"] if q["at"] == [p[0], 0, p[2]])
+            return next(x["id"] for x in state["lines"] if x["axis"] == "y" and foot in x["ends"])
+
+        on = [{"at": p, "on": post(p)} for p in corners]
+        for i in range(4):
+            api.call("wire.draw", {**sketch, "from": on[i], "to": on[(i + 1) % 4], "axis": "xz"[i % 2]})
+        state = api.call("wire.state", sketch)
+        at = {tuple(q["at"]): q["id"] for q in state["points"]}
+        api.call("wire.measure", {**sketch, "between": [at[0, 0, 400], at[0, 300, 400]], "axis": "y"})
+        rail = next(x["id"] for x in state["lines"] if {at[0, 800, 400], at[600, 800, 400]} == set(x["ends"]))
+        if section:
+            brace = {"from": {"at": [0, 500, 400], "on": post([0, 0, 400])}, "to": {"at": list(end), "on": rail}}
+            api.call("wire.draw", {**sketch, **brace})
+            api.call("feature.add", {"doc": doc, "type": "frame", "sketch": "Sketch3D1"})
+            api.call("frame.set", {"doc": doc, "id": "Frame1", "section": {"standard": section}})
+        return doc
+
+    return start
+
+
+def rim(api):
+    """四角の枠。左上のほかの 3 つの角は、45° の留め。"""
+    doc = api.call("doc.new", {"name": "Rim"})["doc"]
+    api.call("feature.add", {"doc": doc, "type": "wire"})
+    around = [[0, 0, 0], [420, 0, 0], [420, 260, 0], [0, 260, 0]]
+    for i in range(4):
+        ends = {"from": {"at": around[i]}, "to": {"at": around[(i + 1) % 4]}, "axis": "xy"[i % 2]}
+        api.call("wire.draw", {"doc": doc, "id": "Sketch3D1", **ends})
+    api.call("feature.add", {"doc": doc, "type": "frame", "sketch": "Sketch3D1"})
+    nodes = api.call("frame.state", {"doc": doc, "id": "Frame1"})["nodes"]
+    miters = {n["id"]: {"miter": True} for n in nodes if n["at"] != [0, 260, 0]}
+    api.call("frame.set", {"doc": doc, "id": "Frame1", "joints": miters})
+    return doc
+
+
 REEL, ROLL, DRUM = "#59636e", "#4a7fb5", "#8fa6b8"
 X, Z = (1, 0, 0), (0, 0, 1)
 BACK, BOTH = [(45, -3)], [(6, -3), (6, 34)]
@@ -213,6 +261,13 @@ STARTS = {
             (40, 32, (280, 0, 80), Z, REEL, BACK, {"wound": 20_000}),
         ],
     ),
+    "Box": lambda api: api.call("doc.new", {"name": "Box"})["doc"],
+    "Lines": frame("Lines"),
+    "Stand": frame("Stand", "slot8-30x30"),
+    "Rim": rim,
+    "Slot30": frame("Slot30", "slot8-30x30"),
+    "Slot40x80": frame("Slot40x80", "slot10-40x80"),
+    "Tube50": frame("Tube50", "tube-50x50"),
     "Bracket": block("Bracket", 90, 50, 12, [(20, 25, 7), (68, 25, 13)], extrude=False),
     "HolePlate": block("HolePlate", 90, 55, 14),
     "Tray": block("Tray", 100, 60, 35),
@@ -587,6 +642,61 @@ def tape_twist(s):
 def tape_helix(s):
     s.at("HelixLine").view(25, 25, 1.3)
     rendered(s)
+
+
+# ---------------------------------------------------------------- アルミフレーム
+@scene("", ["Box"])
+def frame_box(s):
+    """「フレーム」を押した直後: 箱の 12 本の辺に材が付き、幅・高さ・奥行の寸法が出ている。"""
+    s.at("Box")
+    s.cmd("#btn-frame")
+    s.wait(1.5)
+    s.view(32, 22, 0.92)
+    s.wait(3)
+
+
+@scene("", ["Lines"])
+def frame_lines(s):
+    """3D スケッチの編集中: 支柱の途中から、斜めの線を引いているところ。"""
+    s.at("Lines")
+    s.row("Sketch3D1").dblclick()
+    s.wait(1.2)
+    s.view(32, 22, 0.92)
+    s.ui.locator("[data-wire=line]").click()
+    s.click([0, 500, 400])
+    s.page.mouse.move(*s.xy([300, 800, 400]))
+    s.wait(0.5)
+
+
+@scene("", ["Stand"])
+def frame_joint(s):
+    """接続部を選び、横材を先に通したところ。"""
+    s.at("Stand").view(32, 24, 2.3, target=[110, 700, 380])
+    s.row("Frame1").click()
+    s.wait(1)
+    s.click([0, 800, 400])
+    s.wait(0.5)
+    s.ui.locator("#frame-node li", has_text="横材").locator("button").click()
+    s.wait(1)
+    s.page.mouse.move(*s.xy([-60, 560, 400]))
+
+
+@scene("", ["Rim"])
+def frame_miter(s):
+    """同じ枠の、突き当てと 45° の留め。"""
+    s.at("Rim").view(20, 24, 1)
+    s.row("Frame1").click()
+    s.wait(1)
+    s.click([420, 260, 0])
+    s.wait(1)
+
+
+@scene("", {"Slot30": [0, 0, 0.34, 1], "Slot40x80": [0.34, 0, 0.33, 1], "Tube50": [0.67, 0, 0.33, 1]})
+def frame_swap(s):
+    """同じ線の断面だけを差し替えた 3 つ。"""
+    for name in ("Tube50", "Slot40x80", "Slot30"):
+        s.front(name)
+        s.at(name).view(32, 24, 1.25, target=[300, 480, 200])
 
 
 def main():

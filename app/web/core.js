@@ -84,7 +84,7 @@ export const app = { doc: null, state: null, selected: null, mesh: null, firstMe
   section: null,       // 断面表示（D62）: { plane, origin, normal, offset, flip }
   stale: false };      // 部品が変わったのに、まだ反映していないアセンブリか（D163）
 export const ICON = { sketch: "✎", extrude: "▰", revolve: "⟳", fillet: "◜", plane: "▱", lpattern: "⋯", cpattern: "◌", mirror: "⇋",
-  chamfer: "◢", shell: "▢", hole: "◎", sweep: "∿", loft: "⏢", rib: "◺", draft: "◿", import: "△" };
+  chamfer: "◢", shell: "▢", hole: "◎", sweep: "∿", loft: "⏢", rib: "◺", draft: "◿", import: "△", frame: "▦", wire: "⬚" };
 export const sameRef = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
 /** 面の名前 → それを作ったフィーチャーの ID（パターンの面は「ID~番号/…」）。 */
 export const featureOfFace = (name) => name.split("/")[0].split("~")[0];
@@ -228,8 +228,10 @@ export async function pickPath(mode, hint, message, ext = "usda", doc = app.doc)
 }
 
 
-/** 上の層（app.js など）の関数を、下の層から呼ぶための表。app.js が起動時に登録する。 */
-export const ui = {};
+/** 上の層（app.js など）の関数を、下の層から呼ぶための表。app.js が起動時に登録する。
+ *  panels = 種類ごとの、右のパネルの続き（id, 入れる場所）、overlay・pick = 3D への重ね描きと、先に受け取るクリック（frame.js）、
+ *  tool = 続けて使う道具（wire.js の 3D スケッチ。キー・右クリック・重ね描き）。 */
+export const ui = { panels: {}, overlay() {}, pick: () => false, tool: null };
 
 // ---------------------------------------------------------------- 3D ビューと編集器（入力の配線は app.js / sketch_ui.js / asm_ui.js）
 export const viewer = new Viewer($("#view"), { gpu: desk?.gpu });
