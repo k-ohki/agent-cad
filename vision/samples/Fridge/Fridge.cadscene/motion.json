@@ -1,0 +1,36 @@
+{
+  "format": "agentcad.motion/1",
+  "name": "冷蔵庫",
+  "joints": [
+    {
+      "id": "door", "name": "冷蔵室の扉", "kind": "hinge",
+      "parts": ["Door", "DoorHandle", "Panel", "LampCool", "LampIce"],
+      "origin": [338, 0, 282], "axis": [0, 1, 0], "min": 0, "max": 110
+    },
+    {
+      "id": "drawer", "name": "冷凍室の引き出し", "kind": "slide",
+      "parts": ["Drawer", "DrawerHandle"],
+      "axis": [0, 0, 1], "min": 0, "max": 420
+    },
+    {
+      "id": "cool", "name": "急冷", "kind": "button", "parts": ["KeyCool"], "on": "door",
+      "axis": [0, 0, -1], "min": 0, "max": 4, "latching": true
+    },
+    {
+      "id": "ice", "name": "製氷", "kind": "button", "parts": ["KeyIce"], "on": "door",
+      "axis": [0, 0, -1], "min": 0, "max": 4, "latching": true
+    },
+    {
+      "id": "auto", "name": "扉を開く", "kind": "button", "parts": ["KeyOpen"], "on": "door",
+      "axis": [0, 0, -1], "min": 0, "max": 4
+    }
+  ],
+  "lights": [
+    { "part": "LampCool", "color": "#4db8ff", "when": { "button": "cool" } },
+    { "part": "LampIce", "color": "#5dff9b", "when": { "button": "ice" } },
+    { "part": "RoomLamp", "color": "#fff1cc", "when": { "open": "door" } }
+  ],
+  "actions": [
+    { "button": "auto", "joint": "door" }
+  ]
+}

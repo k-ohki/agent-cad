@@ -1,0 +1,133 @@
+#usda 1.0
+(
+    customLayerData = {
+        string "agentcad:format" = "agentcad.assembly/2"
+    }
+    defaultPrim = "Assembly"
+    metersPerUnit = 0.001
+    upAxis = "Y"
+)
+
+def Xform "Assembly" (
+    kind = "assembly"
+)
+{
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/2\",\"seq\":0,\"variables\":{},\"components\":{\"Cabinet<1>\":{\"id\":\"Cabinet<1>\",\"source\":\"./Cabinet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shelves<1>\":{\"id\":\"Shelves<1>\",\"source\":\"./Shelves.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Door<1>\":{\"id\":\"Door<1>\",\"source\":\"./Door.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Drawer<1>\":{\"id\":\"Drawer<1>\",\"source\":\"./Drawer.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorHandle<1>\":{\"id\":\"DoorHandle<1>\",\"source\":\"./DoorHandle.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DrawerHandle<1>\":{\"id\":\"DrawerHandle<1>\",\"source\":\"./DrawerHandle.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Panel<1>\":{\"id\":\"Panel<1>\",\"source\":\"./Panel.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyCool<1>\":{\"id\":\"KeyCool<1>\",\"source\":\"./KeyCool.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyIce<1>\":{\"id\":\"KeyIce<1>\",\"source\":\"./KeyIce.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyOpen<1>\":{\"id\":\"KeyOpen<1>\",\"source\":\"./KeyOpen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampCool<1>\":{\"id\":\"LampCool<1>\",\"source\":\"./LampCool.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampIce<1>\":{\"id\":\"LampIce<1>\",\"source\":\"./LampIce.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"RoomLamp<1>\":{\"id\":\"RoomLamp<1>\",\"source\":\"./RoomLamp.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true}},\"mates\":{}}"
+
+    def Xform "Cabinet_1" (
+        prepend references = @./Cabinet.usda@
+    )
+    {
+        custom string agentcad:component = "Cabinet<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Shelves_1" (
+        prepend references = @./Shelves.usda@
+    )
+    {
+        custom string agentcad:component = "Shelves<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Door_1" (
+        prepend references = @./Door.usda@
+    )
+    {
+        custom string agentcad:component = "Door<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Drawer_1" (
+        prepend references = @./Drawer.usda@
+    )
+    {
+        custom string agentcad:component = "Drawer<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorHandle_1" (
+        prepend references = @./DoorHandle.usda@
+    )
+    {
+        custom string agentcad:component = "DoorHandle<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DrawerHandle_1" (
+        prepend references = @./DrawerHandle.usda@
+    )
+    {
+        custom string agentcad:component = "DrawerHandle<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Panel_1" (
+        prepend references = @./Panel.usda@
+    )
+    {
+        custom string agentcad:component = "Panel<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyCool_1" (
+        prepend references = @./KeyCool.usda@
+    )
+    {
+        custom string agentcad:component = "KeyCool<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyIce_1" (
+        prepend references = @./KeyIce.usda@
+    )
+    {
+        custom string agentcad:component = "KeyIce<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyOpen_1" (
+        prepend references = @./KeyOpen.usda@
+    )
+    {
+        custom string agentcad:component = "KeyOpen<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LampCool_1" (
+        prepend references = @./LampCool.usda@
+    )
+    {
+        custom string agentcad:component = "LampCool<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "LampIce_1" (
+        prepend references = @./LampIce.usda@
+    )
+    {
+        custom string agentcad:component = "LampIce<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "RoomLamp_1" (
+        prepend references = @./RoomLamp.usda@
+    )
+    {
+        custom string agentcad:component = "RoomLamp<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+}

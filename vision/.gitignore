@@ -1,0 +1,5 @@
+.build/
+xcuserdata/
+*.xcworkspace/
+# xcodebuild がプロジェクトの中に置く索引
+AgentCADVision.xcodeproj/-Xcc/

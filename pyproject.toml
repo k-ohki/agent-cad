@@ -15,6 +15,7 @@ ignore = [
 ]
 [tool.ruff.lint.per-file-ignores]
 "Data/**" = ["E402", "F401", "F821", "F841", "F403", "F405", "I001"]   # 作例を作る・撮るスクリプト（共通の道具を * で読む）
+"vision/samples/**" = ["E402"]   # 作例の道具の場所を足してから読む
 
 [tool.ruff.lint.isort]
 known-first-party = ["agent", "agentcad"]
