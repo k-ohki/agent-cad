@@ -14,13 +14,15 @@ struct ControlView: View {
         @Bindable var model = model
         NavigationStack {
             Group {
-                if let scene = model.scene {
+                if let loading = model.loading {
+                    ProgressView("「\(loading)」を読み込んでいます…")
+                } else if let scene = model.scene {
                     MachineControls(model: model, scene: scene)
                 } else {
                     ProgressView()
                 }
             }
-            .navigationTitle(model.scene?.machine.file.name ?? "AgentCAD")
+            .navigationTitle(model.title)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu("作例", systemImage: "shippingbox") {
@@ -35,7 +37,7 @@ struct ControlView: View {
                     Button(model.isInRoom ? "片付ける" : "部屋に置く") {
                         Task { if model.isInRoom { await closeRoom() } else { await enterRoom() } }
                     }
-                    .disabled(model.scene == nil)
+                    .disabled(model.scene == nil || model.isLoading)
                 }
             }
         }

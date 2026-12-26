@@ -23,9 +23,10 @@
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェルと抜き勾配、分かれた面・エッジの名前、抜き勾配で使い切る丸み、くさびの切れ端をなくす直し。D1〜D159）。作りかけは無い。
   テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
-  - D177（指・手・コイン）まで: core・app の `cargo test`・`core/tests`（240 件）・`-m slow`（25 件）・AI のテスト（19 件）・`vision/Motion` の `swift test`（44 件）・clippy（警告なし）・ruff・`cargo fmt`・
+  - D177（指・手・コイン）まで: core・app の `cargo test`・`core/tests`（240 件）・`-m slow`（25 件）・AI のテスト（19 件）・`vision/Motion` の `swift test`（45 件）・clippy（警告なし）・ruff・`cargo fmt`・
     ui_smoke の scenario_motions と scenario_howto・殻のビルド・visionOS のアプリのビルドと、シミュレータでクレーンゲームが部屋に出ること。カーネルは変えていない。
     Vision Pro の実機では、利用者が、前の版の指摘（ボタン・つかむ・爪・置き場所と高さ・コイン）が改善したことを確認した（2026-12-27。項目ごとの細かい記録は無い）
+    そのあと直した、クレーンゲームを配置できない件（別のものに替えても目の前に出す・読み込み中の表示）は、シミュレータだけで確認し、実機では未確認
   - D175（仕上げ・手順・物理）まで: core・brep・app・tape・frame・walk の `cargo test`（432 件）・`core/tests`（237 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
     `vision/Motion` の `swift test`（34 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 40 シナリオ。画像は、手順と仕上げの 4 枚を見た）・殻のビルド・visionOS のアプリのビルド。
     シミュレータで冷蔵庫の操作パネルと、クレーンゲームが部屋に出ることを見た。`bench_regen.py` は車の作成 0.019 秒・再生成 0.019 秒・板 0.001 秒。318 個の CAD データの結果は D171 の版と同じ。

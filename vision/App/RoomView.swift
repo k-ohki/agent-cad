@@ -57,7 +57,7 @@ struct RoomView: View {
             }
             guard let entity = event.targetedEntity else { continue }
             // 指の関節が見えていれば、ボタンに触れたことは `MachineScene.follow` が決める。ここでも受けると、2 度押したことになる
-            if model.sensing?.seesHands == true, event.kind != .indirectPinch, scene.isKey(entity) { continue }
+            if model.sensing?.seesHands == true, !scene.isPlacing, event.kind != .indirectPinch, scene.isKey(entity) { continue }
             touching.insert(hand)
             scene.touch(
                 entity, at: space.convert(event.location3D, from: .local, to: .scene),

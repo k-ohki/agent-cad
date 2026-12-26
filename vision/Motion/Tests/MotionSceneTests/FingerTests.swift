@@ -134,16 +134,21 @@ struct FingerTests {
         #expect(try play.value("左の扉") == left)
     }
 
-    /// 頭の向きによらず、床の上の 1.6 m 先に、こちらを向けて置く。
+    /// 頭の向きによらず、床の上に、手前の端が 1 m 先になるように、こちらを向けて置く。
     @Test func thingsStandInFrontOfThePerson() {
-        for (yaw, pitch) in [(0, 0), (1.2, 0.5), (-2.5, -0.6), (3, -.pi / 2), (0.4, .pi / 2)] as [(Float, Float)] {
-            let look = simd_quatf(angle: yaw, axis: [0, 1, 0]), eye = SIMD3<Float>(2, 1.6, -3)
+        for (yaw, pitch, front) in [(0, 0, 0.3), (1.2, 0.5, 0.64), (-2.5, -0.6, 4), (3, -.pi / 2, 0), (0.4, .pi / 2, 1)] as [(Float, Float, Float)] {
+            let look = simd_quatf(angle: yaw, axis: [0, 1, 0]), eye = SIMD3<Float>(2, 1.6, -3), feet = SIMD3<Float>(2, 0.12, -3)
             let head = Transform(rotation: look * simd_quatf(angle: pitch, axis: [1, 0, 0]), translation: eye).matrix
-            let place = Placement.inFront(of: head, floor: 0.12), gone = place.translation - SIMD3<Float>(eye.x, 0.12, eye.z)
-            let far = simd_length(SIMD2<Float>(0.8, 1.4))
-            #expect(abs(gone.y) < 1e-5 && abs(simd_length(gone) - far) < 1e-4)
-            #expect(simd_dot(simd_normalize(gone), look.act(SIMD3<Float>(0, 0, -1))) > 0.8)
-            #expect(simd_dot(place.rotation.act(SIMD3<Float>(0, 0, 1)), simd_normalize(-gone)) > 0.99)
+            let place = Placement.inFront(of: head, floor: 0.12, front: front)
+            // 置いたものから見ると、人は、手前の端のまっすぐ 1 m 先にいる
+            let person = place.rotation.inverse.act(feet - place.translation)
+            #expect(simd_distance(person, SIMD3<Float>(0, 0, front + 1)) < 1e-4, "\(person)")
+            #expect(simd_dot(simd_normalize(place.translation - feet), look.act(SIMD3<Float>(0, 0, -1))) > 0.7)
         }
+    }
+
+    /// 作例の手前の端は、寸法どおり（操作台の先。build_crane.py の deck）。
+    @Test func theFrontIsMeasured() async throws {
+        #expect(try await abs(MachineScene(file: CraneTests.file).front - 0.64) < 0.03)
     }
 }

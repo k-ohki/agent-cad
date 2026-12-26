@@ -17,6 +17,8 @@ public final class MachineScene {
     /// 部屋に置く物体。位置と向きは、置き場所を表す
     @ObservationIgnored public let root = Entity()
     public private(set) var machine: Machine
+    /// 原点から手前の端まで（m）
+    @ObservationIgnored public let front: Float
     /// true の間は、つまむと全体が床の上を動く
     public var isPlacing = false
 
@@ -61,6 +63,7 @@ public final class MachineScene {
         let file = try MotionFile.read(scene.motion, parts: Set(entities.map(\.name)))
         self.machine = Machine(file)
         self.model = model
+        front = max(0, loaded.visualBounds(relativeTo: nil).max.z)
         let lights = Set(file.lights.map(\.part))
         for entity in entities {
             let materials = entity.models.map { (ObjectIdentifier($0), $0.components[ModelComponent.self]!.materials) }
