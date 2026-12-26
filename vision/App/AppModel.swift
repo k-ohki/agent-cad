@@ -3,6 +3,19 @@ import MotionScene
 import Observation
 import RealityKit
 
+/// アプリに入っている作例。
+enum Sample: String, CaseIterable, Identifiable {
+    case fridge = "Fridge", crane = "Crane"
+
+    var id: Self { self }
+    var name: String {
+        switch self {
+        case .fridge: "冷蔵庫"
+        case .crane: "クレーンゲーム"
+        }
+    }
+}
+
 /// 開いているもの 1 つと、部屋に出ているかどうか。
 @MainActor
 @Observable
@@ -31,8 +44,8 @@ final class AppModel {
         }
     }
 
-    func openSample() async {
-        guard let url = Bundle.main.url(forResource: "Fridge", withExtension: MachineScene.fileExtension) else { return }
+    func open(_ sample: Sample) async {
+        guard let url = Bundle.main.url(forResource: sample.rawValue, withExtension: MachineScene.fileExtension) else { return }
         await open(url)
     }
 

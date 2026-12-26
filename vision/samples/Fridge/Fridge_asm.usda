@@ -12,13 +12,22 @@ def Xform "Assembly" (
     kind = "assembly"
 )
 {
-    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/2\",\"seq\":0,\"variables\":{},\"components\":{\"Cabinet<1>\":{\"id\":\"Cabinet<1>\",\"source\":\"./Cabinet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shelves<1>\":{\"id\":\"Shelves<1>\",\"source\":\"./Shelves.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Door<1>\":{\"id\":\"Door<1>\",\"source\":\"./Door.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Drawer<1>\":{\"id\":\"Drawer<1>\",\"source\":\"./Drawer.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorHandle<1>\":{\"id\":\"DoorHandle<1>\",\"source\":\"./DoorHandle.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DrawerHandle<1>\":{\"id\":\"DrawerHandle<1>\",\"source\":\"./DrawerHandle.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Panel<1>\":{\"id\":\"Panel<1>\",\"source\":\"./Panel.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyCool<1>\":{\"id\":\"KeyCool<1>\",\"source\":\"./KeyCool.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyIce<1>\":{\"id\":\"KeyIce<1>\",\"source\":\"./KeyIce.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyOpen<1>\":{\"id\":\"KeyOpen<1>\",\"source\":\"./KeyOpen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampCool<1>\":{\"id\":\"LampCool<1>\",\"source\":\"./LampCool.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampIce<1>\":{\"id\":\"LampIce<1>\",\"source\":\"./LampIce.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"RoomLamp<1>\":{\"id\":\"RoomLamp<1>\",\"source\":\"./RoomLamp.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true}},\"mates\":{},\"motions\":{\"Motion1\":{\"name\":\"冷蔵室の扉\",\"kind\":\"hinge\",\"parts\":[\"Door<1>\",\"DoorHandle<1>\",\"Panel<1>\",\"LampCool<1>\",\"LampIce<1>\"],\"axis\":[[\"Door<1>\",\"Extrude8/side/C2\"]],\"flip\":false,\"min\":0.0,\"max\":110.0,\"latching\":false,\"lamps\":[{\"part\":\"RoomLamp<1>\",\"color\":\"#fff1cc\"}]},\"Motion2\":{\"name\":\"冷凍室の引き出し\",\"kind\":\"slide\",\"parts\":[\"Drawer<1>\",\"DrawerHandle<1>\"],\"axis\":[[\"Drawer<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":420.0,\"latching\":false},\"Motion3\":{\"name\":\"急冷\",\"kind\":\"button\",\"parts\":[\"KeyCool<1>\"],\"on\":\"Motion1\",\"axis\":[[\"KeyCool<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":4.0,\"latching\":true,\"lamps\":[{\"part\":\"LampCool<1>\",\"color\":\"#4db8ff\"}]},\"Motion4\":{\"name\":\"製氷\",\"kind\":\"button\",\"parts\":[\"KeyIce<1>\"],\"on\":\"Motion1\",\"axis\":[[\"KeyIce<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":4.0,\"latching\":true,\"lamps\":[{\"part\":\"LampIce<1>\",\"color\":\"#5dff9b\"}]},\"Motion5\":{\"name\":\"扉を開く\",\"kind\":\"button\",\"parts\":[\"KeyOpen<1>\"],\"on\":\"Motion1\",\"axis\":[[\"KeyOpen<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":4.0,\"latching\":false,\"drives\":[\"Motion1\"]}}}"
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/2\",\"seq\":0,\"variables\":{},\"components\":{\"Cabinet<1>\":{\"id\":\"Cabinet<1>\",\"source\":\"./Cabinet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Cooler<1>\":{\"id\":\"Cooler<1>\",\"source\":\"./Cooler.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Shelves<1>\":{\"id\":\"Shelves<1>\",\"source\":\"./Shelves.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Rails<1>\":{\"id\":\"Rails<1>\",\"source\":\"./Rails.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LedL<1>\":{\"id\":\"LedL<1>\",\"source\":\"./LedL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LedR<1>\":{\"id\":\"LedR<1>\",\"source\":\"./LedR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorL<1>\":{\"id\":\"DoorL<1>\",\"source\":\"./DoorL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"PocketsL<1>\":{\"id\":\"PocketsL<1>\",\"source\":\"./PocketsL.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Panel<1>\":{\"id\":\"Panel<1>\",\"source\":\"./Panel.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DoorR<1>\":{\"id\":\"DoorR<1>\",\"source\":\"./DoorR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"PocketsR<1>\":{\"id\":\"PocketsR<1>\",\"source\":\"./PocketsR.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Chilled<1>\":{\"id\":\"Chilled<1>\",\"source\":\"./Chilled.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ChilledGrip<1>\":{\"id\":\"ChilledGrip<1>\",\"source\":\"./ChilledGrip.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DrawerIce<1>\":{\"id\":\"DrawerIce<1>\",\"source\":\"./DrawerIce.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DrawerTop<1>\":{\"id\":\"DrawerTop<1>\",\"source\":\"./DrawerTop.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DrawerVegetable<1>\":{\"id\":\"DrawerVegetable<1>\",\"source\":\"./DrawerVegetable.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"DrawerFreezer<1>\":{\"id\":\"DrawerFreezer<1>\",\"source\":\"./DrawerFreezer.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyCool<1>\":{\"id\":\"KeyCool<1>\",\"source\":\"./KeyCool.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyIce<1>\":{\"id\":\"KeyIce<1>\",\"source\":\"./KeyIce.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyEco<1>\":{\"id\":\"KeyEco<1>\",\"source\":\"./KeyEco.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"KeyOpen<1>\":{\"id\":\"KeyOpen<1>\",\"source\":\"./KeyOpen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampCool<1>\":{\"id\":\"LampCool<1>\",\"source\":\"./LampCool.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampIce<1>\":{\"id\":\"LampIce<1>\",\"source\":\"./LampIce.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"LampEco<1>\":{\"id\":\"LampEco<1>\",\"source\":\"./LampEco.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Cake<1>\":{\"id\":\"Cake<1>\",\"source\":\"./Cake.usda\",\"position\":[-150.0,1561.0,-90.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Can<1>\":{\"id\":\"Can<1>\",\"source\":\"./Can.usda\",\"position\":[60.0,1561.0,40.0],\"rotation\":[0.9848077530122081,0.0,0.17364817766693036,0.0],\"fixed\":true},\"Can<2>\":{\"id\":\"Can<2>\",\"source\":\"./Can.usda\",\"position\":[135.0,1561.0,40.0],\"rotation\":[0.9914448613738104,0.0,-0.13052619222005157,0.0],\"fixed\":true},\"Can<3>\":{\"id\":\"Can<3>\",\"source\":\"./Can.usda\",\"position\":[210.0,1561.0,40.0],\"rotation\":[0.9990482215818578,0.0,0.043619387365336,0.0],\"fixed\":true},\"Can<4>\":{\"id\":\"Can<4>\",\"source\":\"./Can.usda\",\"position\":[98.0,1561.0,-50.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Can<5>\":{\"id\":\"Can<5>\",\"source\":\"./Can.usda\",\"position\":[173.0,1561.0,-50.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Eggs<1>\":{\"id\":\"Eggs<1>\",\"source\":\"./Eggs.usda\",\"position\":[-190.0,1346.0,-20.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Pudding<1>\":{\"id\":\"Pudding<1>\",\"source\":\"./Pudding.usda\",\"position\":[0.0,1346.0,40.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Pudding<2>\":{\"id\":\"Pudding<2>\",\"source\":\"./Pudding.usda\",\"position\":[85.0,1346.0,30.0],\"rotation\":[0.9762960071199334,0.0,0.21643961393810288,0.0],\"fixed\":true},\"Pudding<3>\":{\"id\":\"Pudding<3>\",\"source\":\"./Pudding.usda\",\"position\":[42.0,1346.0,-50.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Apple<1>\":{\"id\":\"Apple<1>\",\"source\":\"./Apple.usda\",\"position\":[190.0,1346.0,30.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Apple<2>\":{\"id\":\"Apple<2>\",\"source\":\"./Apple.usda\",\"position\":[255.0,1346.0,-40.0],\"rotation\":[0.9396926207859084,0.0,0.3420201433256687,0.0],\"fixed\":true},\"Onigiri<1>\":{\"id\":\"Onigiri<1>\",\"source\":\"./Onigiri.usda\",\"position\":[-200.0,1151.0,50.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Onigiri<2>\":{\"id\":\"Onigiri<2>\",\"source\":\"./Onigiri.usda\",\"position\":[-200.0,1151.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Can<6>\":{\"id\":\"Can<6>\",\"source\":\"./Can.usda\",\"position\":[-60.0,1151.0,20.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Can<7>\":{\"id\":\"Can<7>\",\"source\":\"./Can.usda\",\"position\":[20.0,1151.0,-20.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Cheese<1>\":{\"id\":\"Cheese<1>\",\"source\":\"./Cheese.usda\",\"position\":[-140.0,991.0,-40.0],\"rotation\":[0.9848077530122081,0.0,0.17364817766693036,0.0],\"fixed\":true},\"Tomato<1>\":{\"id\":\"Tomato<1>\",\"source\":\"./Tomato.usda\",\"position\":[90.0,991.0,30.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Milk<1>\":{\"id\":\"Milk<1>\",\"source\":\"./Milk.usda\",\"position\":[-90.0,1017.0,202.0],\"rotation\":[6.123233995736766e-17,0.0,1.0,0.0],\"fixed\":true},\"Tea<1>\":{\"id\":\"Tea<1>\",\"source\":\"./Tea.usda\",\"position\":[-180.0,1017.0,202.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Water<1>\":{\"id\":\"Water<1>\",\"source\":\"./Water.usda\",\"position\":[-255.0,1017.0,202.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Water<2>\":{\"id\":\"Water<2>\",\"source\":\"./Water.usda\",\"position\":[90.0,1017.0,202.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Juice<1>\":{\"id\":\"Juice<1>\",\"source\":\"./Juice.usda\",\"position\":[180.0,1017.0,202.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Can<8>\":{\"id\":\"Can<8>\",\"source\":\"./Can.usda\",\"position\":[120.0,1357.0,202.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Can<9>\":{\"id\":\"Can<9>\",\"source\":\"./Can.usda\",\"position\":[210.0,1357.0,202.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Lettuce<1>\":{\"id\":\"Lettuce<1>\",\"source\":\"./Lettuce.usda\",\"position\":[-180.0,468.0,60.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Tomato<2>\":{\"id\":\"Tomato<2>\",\"source\":\"./Tomato.usda\",\"position\":[-40.0,468.0,160.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Tomato<3>\":{\"id\":\"Tomato<3>\",\"source\":\"./Tomato.usda\",\"position\":[30.0,468.0,150.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Tomato<4>\":{\"id\":\"Tomato<4>\",\"source\":\"./Tomato.usda\",\"position\":[-10.0,468.0,80.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Orange<1>\":{\"id\":\"Orange<1>\",\"source\":\"./Orange.usda\",\"position\":[130.0,468.0,160.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Orange<2>\":{\"id\":\"Orange<2>\",\"source\":\"./Orange.usda\",\"position\":[210.0,468.0,140.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Carrot<1>\":{\"id\":\"Carrot<1>\",\"source\":\"./Carrot.usda\",\"position\":[170.0,468.0,40.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true},\"Carrot<2>\":{\"id\":\"Carrot<2>\",\"source\":\"./Carrot.usda\",\"position\":[170.0,468.0,-20.0],\"rotation\":[0.9975640502598243,0.0,-0.06975647374412532,0.0],\"fixed\":true},\"IceCreamVanilla<1>\":{\"id\":\"IceCreamVanilla<1>\",\"source\":\"./IceCreamVanilla.usda\",\"position\":[100.0,788.0,180.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"IceCreamBerry<1>\":{\"id\":\"IceCreamBerry<1>\",\"source\":\"./IceCreamBerry.usda\",\"position\":[200.0,788.0,180.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"IceCreamMint<1>\":{\"id\":\"IceCreamMint<1>\",\"source\":\"./IceCreamMint.usda\",\"position\":[150.0,788.0,80.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"Pizza<1>\":{\"id\":\"Pizza<1>\",\"source\":\"./Pizza.usda\",\"position\":[-140.0,88.0,110.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"IceCreamVanilla<2>\":{\"id\":\"IceCreamVanilla<2>\",\"source\":\"./IceCreamVanilla.usda\",\"position\":[100.0,88.0,180.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"IceCreamBerry<2>\":{\"id\":\"IceCreamBerry<2>\",\"source\":\"./IceCreamBerry.usda\",\"position\":[200.0,88.0,150.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"IceCube<1>\":{\"id\":\"IceCube<1>\",\"source\":\"./IceCube.usda\",\"position\":[-230.0,788.0,190.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true},\"IceCube<2>\":{\"id\":\"IceCube<2>\",\"source\":\"./IceCube.usda\",\"position\":[-185.0,788.0,190.0],\"rotation\":[0.9848077530122081,0.0,-0.17364817766693036,0.0],\"fixed\":true},\"IceCube<3>\":{\"id\":\"IceCube<3>\",\"source\":\"./IceCube.usda\",\"position\":[-140.0,788.0,190.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true},\"IceCube<4>\":{\"id\":\"IceCube<4>\",\"source\":\"./IceCube.usda\",\"position\":[-95.0,788.0,190.0],\"rotation\":[0.9848077530122081,0.0,-0.17364817766693036,0.0],\"fixed\":true},\"IceCube<5>\":{\"id\":\"IceCube<5>\",\"source\":\"./IceCube.usda\",\"position\":[-230.0,788.0,145.0],\"rotation\":[0.9848077530122081,0.0,-0.17364817766693036,0.0],\"fixed\":true},\"IceCube<6>\":{\"id\":\"IceCube<6>\",\"source\":\"./IceCube.usda\",\"position\":[-185.0,788.0,145.0],\"rotation\":[0.9762960071199334,0.0,0.21643961393810288,0.0],\"fixed\":true},\"IceCube<7>\":{\"id\":\"IceCube<7>\",\"source\":\"./IceCube.usda\",\"position\":[-140.0,788.0,145.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true},\"IceCube<8>\":{\"id\":\"IceCube<8>\",\"source\":\"./IceCube.usda\",\"position\":[-95.0,788.0,145.0],\"rotation\":[0.9990482215818578,0.0,-0.043619387365336,0.0],\"fixed\":true},\"IceCube<9>\":{\"id\":\"IceCube<9>\",\"source\":\"./IceCube.usda\",\"position\":[-230.0,788.0,100.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true},\"IceCube<10>\":{\"id\":\"IceCube<10>\",\"source\":\"./IceCube.usda\",\"position\":[-185.0,788.0,100.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true},\"IceCube<11>\":{\"id\":\"IceCube<11>\",\"source\":\"./IceCube.usda\",\"position\":[-140.0,788.0,100.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true},\"IceCube<12>\":{\"id\":\"IceCube<12>\",\"source\":\"./IceCube.usda\",\"position\":[-95.0,788.0,100.0],\"rotation\":[0.9961946980917455,0.0,0.08715574274765817,0.0],\"fixed\":true}},\"mates\":{},\"motions\":{\"Motion1\":{\"name\":\"左の扉\",\"kind\":\"hinge\",\"parts\":[\"DoorL<1>\",\"PocketsL<1>\",\"Panel<1>\"],\"axis\":[[\"DoorL<1>\",\"Extrude5/side/C2\"]],\"flip\":true,\"min\":0.0,\"max\":115.0,\"speed\":75.0,\"latching\":false,\"lamps\":[{\"part\":\"LedL<1>\",\"color\":\"#fff3d6\"}]},\"Motion2\":{\"name\":\"右の扉\",\"kind\":\"hinge\",\"parts\":[\"DoorR<1>\",\"PocketsR<1>\"],\"axis\":[[\"DoorR<1>\",\"Extrude5/side/C2\"]],\"flip\":false,\"min\":0.0,\"max\":115.0,\"speed\":75.0,\"latching\":false,\"lamps\":[{\"part\":\"LedR<1>\",\"color\":\"#fff3d6\"}]},\"Motion3\":{\"name\":\"チルドケース\",\"kind\":\"slide\",\"parts\":[\"Chilled<1>\",\"ChilledGrip<1>\"],\"axis\":[[\"ChilledGrip<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":230.0,\"latching\":false},\"Motion4\":{\"name\":\"製氷室\",\"kind\":\"slide\",\"parts\":[\"DrawerIce<1>\"],\"axis\":[[\"DrawerIce<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":430.0,\"latching\":false},\"Motion5\":{\"name\":\"上段冷凍室\",\"kind\":\"slide\",\"parts\":[\"DrawerTop<1>\"],\"axis\":[[\"DrawerTop<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":430.0,\"latching\":false},\"Motion6\":{\"name\":\"野菜室\",\"kind\":\"slide\",\"parts\":[\"DrawerVegetable<1>\"],\"axis\":[[\"DrawerVegetable<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":430.0,\"latching\":false},\"Motion7\":{\"name\":\"冷凍室\",\"kind\":\"slide\",\"parts\":[\"DrawerFreezer<1>\"],\"axis\":[[\"DrawerFreezer<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":430.0,\"latching\":false},\"Motion8\":{\"name\":\"急冷\",\"kind\":\"button\",\"parts\":[\"KeyCool<1>\",\"LampCool<1>\"],\"on\":\"Motion1\",\"axis\":[[\"KeyCool<1>\",\"Extrude1/end{Extrude1/side/A16}\"]],\"flip\":false,\"min\":0.0,\"max\":2.5,\"latching\":true,\"lamps\":[{\"part\":\"LampCool<1>\",\"color\":\"#4db8ff\"}]},\"Motion9\":{\"name\":\"製氷\",\"kind\":\"button\",\"parts\":[\"KeyIce<1>\",\"LampIce<1>\"],\"on\":\"Motion1\",\"axis\":[[\"KeyIce<1>\",\"Extrude1/end\"]],\"flip\":false,\"min\":0.0,\"max\":2.5,\"latching\":true,\"lamps\":[{\"part\":\"LampIce<1>\",\"color\":\"#d9f2ff\"}]},\"Motion10\":{\"name\":\"節電\",\"kind\":\"button\",\"parts\":[\"KeyEco<1>\",\"LampEco<1>\"],\"on\":\"Motion1\",\"axis\":[[\"KeyEco<1>\",\"Extrude1/end{Extrude1/side/A16}\"]],\"flip\":false,\"min\":0.0,\"max\":2.5,\"latching\":true,\"lamps\":[{\"part\":\"LampEco<1>\",\"color\":\"#5dff9b\"}]},\"Motion11\":{\"name\":\"両開き\",\"kind\":\"button\",\"parts\":[\"KeyOpen<1>\"],\"on\":\"Motion1\",\"axis\":[[\"KeyOpen<1>\",\"Extrude1/end{Extrude1/side/A16}\"]],\"flip\":false,\"min\":0.0,\"max\":2.5,\"latching\":false,\"drives\":[\"Motion1\",\"Motion2\"]}},\"loose\":{\"Cake<1>\":0.4,\"Can<1>\":1.0,\"Can<2>\":1.0,\"Can<3>\":1.0,\"Can<4>\":1.0,\"Can<5>\":1.0,\"Pudding<1>\":1.0,\"Pudding<2>\":1.0,\"Pudding<3>\":1.0,\"Can<6>\":1.0,\"Can<7>\":1.0,\"Cheese<1>\":1.0,\"Tomato<1>\":1.0,\"Milk<1>\":1.0,\"Tea<1>\":1.0,\"Water<1>\":1.0,\"Water<2>\":1.0,\"Juice<1>\":1.0,\"Can<8>\":1.0,\"Can<9>\":1.0,\"Tomato<2>\":1.0,\"Tomato<3>\":1.0,\"Tomato<4>\":1.0,\"Eggs<1>\":0.6,\"IceCreamVanilla<1>\":0.6,\"IceCreamBerry<1>\":0.6,\"IceCreamMint<1>\":0.6,\"IceCreamVanilla<2>\":0.6,\"IceCreamBerry<2>\":0.6,\"Apple<1>\":0.8,\"Apple<2>\":0.8,\"Onigiri<1>\":0.8,\"Onigiri<2>\":0.8,\"Lettuce<1>\":0.3,\"Pizza<1>\":0.3,\"Orange<1>\":0.9,\"Orange<2>\":0.9,\"Carrot<1>\":0.9,\"Carrot<2>\":0.9,\"IceCube<1>\":0.92,\"IceCube<2>\":0.92,\"IceCube<3>\":0.92,\"IceCube<4>\":0.92,\"IceCube<5>\":0.92,\"IceCube<6>\":0.92,\"IceCube<7>\":0.92,\"IceCube<8>\":0.92,\"IceCube<9>\":0.92,\"IceCube<10>\":0.92,\"IceCube<11>\":0.92,\"IceCube<12>\":0.92}}"
 
     def Xform "Cabinet_1" (
         prepend references = @./Cabinet.usda@
     )
     {
         custom string agentcad:component = "Cabinet<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Cooler_1" (
+        prepend references = @./Cooler.usda@
+    )
+    {
+        custom string agentcad:component = "Cooler<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
@@ -32,38 +41,47 @@ def Xform "Assembly" (
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
 
-    def Xform "Door_1" (
-        prepend references = @./Door.usda@
+    def Xform "Rails_1" (
+        prepend references = @./Rails.usda@
     )
     {
-        custom string agentcad:component = "Door<1>"
+        custom string agentcad:component = "Rails<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
 
-    def Xform "Drawer_1" (
-        prepend references = @./Drawer.usda@
+    def Xform "LedL_1" (
+        prepend references = @./LedL.usda@
     )
     {
-        custom string agentcad:component = "Drawer<1>"
+        custom string agentcad:component = "LedL<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
 
-    def Xform "DoorHandle_1" (
-        prepend references = @./DoorHandle.usda@
+    def Xform "LedR_1" (
+        prepend references = @./LedR.usda@
     )
     {
-        custom string agentcad:component = "DoorHandle<1>"
+        custom string agentcad:component = "LedR<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
 
-    def Xform "DrawerHandle_1" (
-        prepend references = @./DrawerHandle.usda@
+    def Xform "DoorL_1" (
+        prepend references = @./DoorL.usda@
     )
     {
-        custom string agentcad:component = "DrawerHandle<1>"
+        custom string agentcad:component = "DoorL<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "PocketsL_1" (
+        prepend references = @./PocketsL.usda@
+    )
+    {
+        custom string agentcad:component = "PocketsL<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
@@ -73,6 +91,78 @@ def Xform "Assembly" (
     )
     {
         custom string agentcad:component = "Panel<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DoorR_1" (
+        prepend references = @./DoorR.usda@
+    )
+    {
+        custom string agentcad:component = "DoorR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "PocketsR_1" (
+        prepend references = @./PocketsR.usda@
+    )
+    {
+        custom string agentcad:component = "PocketsR<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Chilled_1" (
+        prepend references = @./Chilled.usda@
+    )
+    {
+        custom string agentcad:component = "Chilled<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "ChilledGrip_1" (
+        prepend references = @./ChilledGrip.usda@
+    )
+    {
+        custom string agentcad:component = "ChilledGrip<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DrawerIce_1" (
+        prepend references = @./DrawerIce.usda@
+    )
+    {
+        custom string agentcad:component = "DrawerIce<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DrawerTop_1" (
+        prepend references = @./DrawerTop.usda@
+    )
+    {
+        custom string agentcad:component = "DrawerTop<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DrawerVegetable_1" (
+        prepend references = @./DrawerVegetable.usda@
+    )
+    {
+        custom string agentcad:component = "DrawerVegetable<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "DrawerFreezer_1" (
+        prepend references = @./DrawerFreezer.usda@
+    )
+    {
+        custom string agentcad:component = "DrawerFreezer<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
@@ -91,6 +181,15 @@ def Xform "Assembly" (
     )
     {
         custom string agentcad:component = "KeyIce<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "KeyEco_1" (
+        prepend references = @./KeyEco.usda@
+    )
+    {
+        custom string agentcad:component = "KeyEco<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
@@ -122,12 +221,471 @@ def Xform "Assembly" (
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
 
-    def Xform "RoomLamp_1" (
-        prepend references = @./RoomLamp.usda@
+    def Xform "LampEco_1" (
+        prepend references = @./LampEco.usda@
     )
     {
-        custom string agentcad:component = "RoomLamp<1>"
+        custom string agentcad:component = "LampEco<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Cake_1" (
+        prepend references = @./Cake.usda@
+    )
+    {
+        custom string agentcad:component = "Cake<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-150, 1561, -90, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_1" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<1>"
+        matrix4d xformOp:transform = ( (0.939692621, 0, -0.342020143, 0), (0, 1, 0, 0), (0.342020143, 0, 0.939692621, 0), (60, 1561, 40, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_2" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<2>"
+        matrix4d xformOp:transform = ( (0.965925826, 0, 0.258819045, 0), (0, 1, 0, 0), (-0.258819045, 0, 0.965925826, 0), (135, 1561, 40, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_3" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<3>"
+        matrix4d xformOp:transform = ( (0.996194698, 0, -0.087155743, 0), (0, 1, 0, 0), (0.087155743, 0, 0.996194698, 0), (210, 1561, 40, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_4" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (98, 1561, -50, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_5" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<5>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (173, 1561, -50, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Eggs_1" (
+        prepend references = @./Eggs.usda@
+    )
+    {
+        custom string agentcad:component = "Eggs<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-190, 1346, -20, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pudding_1" (
+        prepend references = @./Pudding.usda@
+    )
+    {
+        custom string agentcad:component = "Pudding<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 1346, 40, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pudding_2" (
+        prepend references = @./Pudding.usda@
+    )
+    {
+        custom string agentcad:component = "Pudding<2>"
+        matrix4d xformOp:transform = ( (0.906307787, 0, -0.422618262, 0), (0, 1, 0, 0), (0.422618262, 0, 0.906307787, 0), (85, 1346, 30, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pudding_3" (
+        prepend references = @./Pudding.usda@
+    )
+    {
+        custom string agentcad:component = "Pudding<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (42, 1346, -50, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Apple_1" (
+        prepend references = @./Apple.usda@
+    )
+    {
+        custom string agentcad:component = "Apple<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (190, 1346, 30, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Apple_2" (
+        prepend references = @./Apple.usda@
+    )
+    {
+        custom string agentcad:component = "Apple<2>"
+        matrix4d xformOp:transform = ( (0.766044443, 0, -0.64278761, 0), (0, 1, 0, 0), (0.64278761, 0, 0.766044443, 0), (255, 1346, -40, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Onigiri_1" (
+        prepend references = @./Onigiri.usda@
+    )
+    {
+        custom string agentcad:component = "Onigiri<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-200, 1151, 50, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Onigiri_2" (
+        prepend references = @./Onigiri.usda@
+    )
+    {
+        custom string agentcad:component = "Onigiri<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-200, 1151, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_6" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<6>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-60, 1151, 20, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_7" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<7>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (20, 1151, -20, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Cheese_1" (
+        prepend references = @./Cheese.usda@
+    )
+    {
+        custom string agentcad:component = "Cheese<1>"
+        matrix4d xformOp:transform = ( (0.939692621, 0, -0.342020143, 0), (0, 1, 0, 0), (0.342020143, 0, 0.939692621, 0), (-140, 991, -40, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Tomato_1" (
+        prepend references = @./Tomato.usda@
+    )
+    {
+        custom string agentcad:component = "Tomato<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (90, 991, 30, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Milk_1" (
+        prepend references = @./Milk.usda@
+    )
+    {
+        custom string agentcad:component = "Milk<1>"
+        matrix4d xformOp:transform = ( (-1, 0, -0, 0), (0, 1, 0, 0), (0, 0, -1, 0), (-90, 1017, 202, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Tea_1" (
+        prepend references = @./Tea.usda@
+    )
+    {
+        custom string agentcad:component = "Tea<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-180, 1017, 202, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Water_1" (
+        prepend references = @./Water.usda@
+    )
+    {
+        custom string agentcad:component = "Water<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-255, 1017, 202, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Water_2" (
+        prepend references = @./Water.usda@
+    )
+    {
+        custom string agentcad:component = "Water<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (90, 1017, 202, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Juice_1" (
+        prepend references = @./Juice.usda@
+    )
+    {
+        custom string agentcad:component = "Juice<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (180, 1017, 202, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_8" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<8>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (120, 1357, 202, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Can_9" (
+        prepend references = @./Can.usda@
+    )
+    {
+        custom string agentcad:component = "Can<9>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (210, 1357, 202, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Lettuce_1" (
+        prepend references = @./Lettuce.usda@
+    )
+    {
+        custom string agentcad:component = "Lettuce<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-180, 468, 60, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Tomato_2" (
+        prepend references = @./Tomato.usda@
+    )
+    {
+        custom string agentcad:component = "Tomato<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-40, 468, 160, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Tomato_3" (
+        prepend references = @./Tomato.usda@
+    )
+    {
+        custom string agentcad:component = "Tomato<3>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (30, 468, 150, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Tomato_4" (
+        prepend references = @./Tomato.usda@
+    )
+    {
+        custom string agentcad:component = "Tomato<4>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-10, 468, 80, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Orange_1" (
+        prepend references = @./Orange.usda@
+    )
+    {
+        custom string agentcad:component = "Orange<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (130, 468, 160, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Orange_2" (
+        prepend references = @./Orange.usda@
+    )
+    {
+        custom string agentcad:component = "Orange<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (210, 468, 140, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Carrot_1" (
+        prepend references = @./Carrot.usda@
+    )
+    {
+        custom string agentcad:component = "Carrot<1>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (170, 468, 40, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Carrot_2" (
+        prepend references = @./Carrot.usda@
+    )
+    {
+        custom string agentcad:component = "Carrot<2>"
+        matrix4d xformOp:transform = ( (0.990268069, 0, 0.139173101, 0), (0, 1, 0, 0), (-0.139173101, 0, 0.990268069, 0), (170, 468, -20, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCreamVanilla_1" (
+        prepend references = @./IceCreamVanilla.usda@
+    )
+    {
+        custom string agentcad:component = "IceCreamVanilla<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (100, 788, 180, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCreamBerry_1" (
+        prepend references = @./IceCreamBerry.usda@
+    )
+    {
+        custom string agentcad:component = "IceCreamBerry<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (200, 788, 180, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCreamMint_1" (
+        prepend references = @./IceCreamMint.usda@
+    )
+    {
+        custom string agentcad:component = "IceCreamMint<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (150, 788, 80, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Pizza_1" (
+        prepend references = @./Pizza.usda@
+    )
+    {
+        custom string agentcad:component = "Pizza<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-140, 88, 110, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCreamVanilla_2" (
+        prepend references = @./IceCreamVanilla.usda@
+    )
+    {
+        custom string agentcad:component = "IceCreamVanilla<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (100, 88, 180, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCreamBerry_2" (
+        prepend references = @./IceCreamBerry.usda@
+    )
+    {
+        custom string agentcad:component = "IceCreamBerry<2>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (200, 88, 150, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_1" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<1>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (-230, 788, 190, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_2" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<2>"
+        matrix4d xformOp:transform = ( (0.939692621, 0, 0.342020143, 0), (0, 1, 0, 0), (-0.342020143, 0, 0.939692621, 0), (-185, 788, 190, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_3" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<3>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (-140, 788, 190, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_4" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<4>"
+        matrix4d xformOp:transform = ( (0.939692621, 0, 0.342020143, 0), (0, 1, 0, 0), (-0.342020143, 0, 0.939692621, 0), (-95, 788, 190, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_5" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<5>"
+        matrix4d xformOp:transform = ( (0.939692621, 0, 0.342020143, 0), (0, 1, 0, 0), (-0.342020143, 0, 0.939692621, 0), (-230, 788, 145, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_6" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<6>"
+        matrix4d xformOp:transform = ( (0.906307787, 0, -0.422618262, 0), (0, 1, 0, 0), (0.422618262, 0, 0.906307787, 0), (-185, 788, 145, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_7" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<7>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (-140, 788, 145, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_8" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<8>"
+        matrix4d xformOp:transform = ( (0.996194698, 0, 0.087155743, 0), (0, 1, 0, 0), (-0.087155743, 0, 0.996194698, 0), (-95, 788, 145, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_9" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<9>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (-230, 788, 100, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_10" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<10>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (-185, 788, 100, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_11" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<11>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (-140, 788, 100, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "IceCube_12" (
+        prepend references = @./IceCube.usda@
+    )
+    {
+        custom string agentcad:component = "IceCube<12>"
+        matrix4d xformOp:transform = ( (0.984807753, 0, -0.173648178, 0), (0, 1, 0, 0), (0.173648178, 0, 0.984807753, 0), (-95, 788, 100, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
 }
