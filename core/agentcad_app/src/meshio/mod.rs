@@ -1,18 +1,21 @@
-//! 三角形メッシュのファイル（STL・3MF・OBJ・GLB）の読み書き（D71・D74）。
+//! 三角形メッシュのファイル（STL・3MF・OBJ・GLB・USDZ）の読み書き（D71・D74・D173）。
 //!
 //! 3D プリンタ（スライサ）・Blender とのやりとりに使う。単位は mm（STL・OBJ は単位を持たないので mm とみなす。3MF は unit 属性を
-//! mm に直す。GLB は glTF の決まりでメートルにする）。色は 3MF（basematerials）と OBJ（MTL の Kd）・GLB（PBR のマテリアル）で
-//! 三角形ごとに持てる。GLB は書き出しだけ。
+//! mm に直す。GLB・USDZ はメートルにする）。色は 3MF（basematerials）と OBJ（MTL の Kd）・GLB・USDZ（PBR のマテリアル）で
+//! 三角形ごとに持てる。GLB・USDZ は書き出しだけ。
 
 mod glb;
 mod obj;
 mod stl;
 mod threemf;
+pub(crate) mod usdz;
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use crate::error::{fail, Error, Result};
 use crate::geom::{add, cross, norm, scale, sub, P3};
+use crate::part::appearance::{rgb, DEFAULT_PART};
 use crate::paths::{extension, file_name};
 use crate::usd::write_file;
 
@@ -35,7 +38,7 @@ pub struct MeshObject {
     pub colors: Vec<usize>,
     /// "#rrggbb"（小文字）
     pub palette: Vec<String>,
-    /// 三角形ごとの CAD の面の番号（GLB の法線を、面ごとになめらかにする）。空なら三角形ごとに別の面。
+    /// 三角形ごとの CAD の面の番号（GLB・USDZ の法線を、面ごとになめらかにする）。空なら三角形ごとに別の面。
     pub faces: Vec<usize>,
 }
 
@@ -49,6 +52,57 @@ impl MeshObject {
         let index = self.colors.get(triangle)?;
         self.palette.get(*index).map(String::as_str)
     }
+}
+
+/// 物体のうち、1 つの色の三角形（レンダリング用の形式で使う）。頂点を CAD の面ごとに分け、法線を面の中だけで平均する:
+/// 曲面はなめらか、面の境目（稜線）は角が立つ。
+struct Surface<'a> {
+    color: &'a str,
+    pos: Vec<P3>,
+    normals: Vec<P3>,
+    tri: Vec<[usize; 3]>,
+}
+
+impl MeshObject {
+    fn surfaces(&self) -> Vec<Surface<'_>> {
+        let mut by_color: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for t in 0..self.tri.len() {
+            let color = self.colors.get(t).copied().unwrap_or(0);
+            by_color.entry(color).or_default().push(t);
+        }
+        let made = by_color.into_iter().map(|(color, triangles)| {
+            let (pos, tri) = self.split_by_face(&triangles);
+            Surface {
+                color: self.palette.get(color).map_or(DEFAULT_PART, String::as_str),
+                normals: smooth_normals(&pos, &tri),
+                pos,
+                tri,
+            }
+        });
+        made.collect()
+    }
+
+    /// 使う頂点だけにし、(CAD の面, 元の頂点) ごとに 1 つの頂点にする。
+    fn split_by_face(&self, triangles: &[usize]) -> (Vec<P3>, Vec<[usize; 3]>) {
+        let face = |t: usize| self.faces.get(t).copied().unwrap_or(t);
+        let keys = triangles.iter().flat_map(|&t| self.tri[t].map(|v| (face(t), v)));
+        let mut number: BTreeMap<(usize, usize), usize> = keys.map(|k| (k, 0)).collect();
+        number.values_mut().enumerate().for_each(|(n, slot)| *slot = n);
+        let pos = number.keys().map(|&(_, v)| self.pos[v]).collect();
+        let tri = triangles
+            .iter()
+            .map(|&t| self.tri[t].map(|v| number[&(face(t), v)]));
+        (pos, tri.collect())
+    }
+}
+
+/// "#rrggbb"（sRGB）→ リニアの赤・緑・青。PBR のマテリアルで使う。
+fn linear(color: &str) -> [f64; 3] {
+    let straight = |v: f64| match v > 0.04045 {
+        true => ((v + 0.055) / 1.055).powf(2.4),
+        false => v / 12.92,
+    };
+    rgb(color).map(|v| (straight(v) * 1e5).round() / 1e5)
 }
 
 /// 三角形の外向きの単位法線。潰れていれば 0。
@@ -85,6 +139,7 @@ pub fn write(path: &str, objects: &[MeshObject]) -> Result<Vec<String>> {
         "stl" => stl::written(objects),
         "3mf" => threemf::written(objects)?,
         "glb" => glb::written(objects)?,
+        "usdz" => usdz::written(objects)?,
         "obj" => return obj::write(path, objects),
         other => {
             let other = if other.is_empty() {
@@ -92,7 +147,7 @@ pub fn write(path: &str, objects: &[MeshObject]) -> Result<Vec<String>> {
             } else {
                 format!(".{other}")
             };
-            fail!("書き出せない形式です: {other}（.step / .stl / .3mf / .obj / .glb）")
+            fail!("書き出せない形式です: {other}（.step / .stl / .3mf / .obj / .glb / .usdz / .cadscene）")
         }
     };
     write_file(path, content)?;

@@ -2,19 +2,17 @@
 
     python vision/samples/Fridge/build_fridge.py
 
-CAD データと、アプリで開く Fridge.cadscene/model.usdz を作る。動きは Fridge.cadscene/motion.json に手で書いてある
-（書き方は vision/README.md）。下の寸法を変えたら、motion.json の軸の位置も合わせる。
+CAD データと、アプリで開く Fridge.cadscene を作る。動き（軸・範囲・ボタンのはたらき）も CAD データに入っていて、
+アセンブリの画面の「動きの設定」で変えられる。
 
 座標: X = 左右、Y = 高さ（床が 0）、Z = 手前。単位は mm。
 """
 
 import os
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "Data"), os.path.join(HERE, "..", "..", "tools")]
-from glb_to_usdz import convert
+sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "Data")]
 from sample_kit import Asm, Part, circle, new_api, rect, save, text
 
 COLORS = {
@@ -32,6 +30,7 @@ FACE = 270  # 扉と引き出しの裏面
 FRONT = 325  # 扉と引き出しの表
 KEYS = {"Cool": (-75, "急冷"), "Ice": (0, "製氷"), "Open": (75, "開")}  # ボタンの左右の位置と文字
 KEY_Y = 1400
+HINGE = (338, 282)  # 扉の蝶番のピンの中心（X, Z）
 
 
 def cabinet(api):
@@ -55,6 +54,7 @@ def door(api):
     for i, y in enumerate((800, 1120, 1440)):
         p.extrude("z", 160, FACE, f"ポケット {i + 1}", "liner", rect(-280, y, 240, y + 90))
         p.cut("y", y + 8, y + 90, f"ポケット {i + 1} の中", rect(-272, 168, 232, FACE), color="liner")
+    p.extrude("y", 1797, 1803, "蝶番のピン", "steel", circle(*HINGE, 6))
     return p
 
 
@@ -107,6 +107,18 @@ def room_lamp(api):
     return p
 
 
+def move(asm, kind, name, parts, axis, **p):
+    """動きを付けて、その ID を返す。axis = (部品, 面の上の点)。"""
+    part, at = axis
+    face = [f"{part.name}<1>", part.face(*at)]
+    parts = [f"{x}<1>" for x in parts]
+    return asm.call("asm.motion", kind=kind, name=name, parts=parts, axis=[face], **p)["created"][0]
+
+
+def light(name, color):
+    return {"lamps": [{"part": f"{name}<1>", "color": color}]}
+
+
 if __name__ == "__main__":
     with new_api() as api:
         parts = [
@@ -127,8 +139,15 @@ if __name__ == "__main__":
             asm.place(p)
         asm.report()
         print("干渉:", asm.interference())
-        save(api, HERE, {**{p.name: p for p in parts}, asm.name: asm})
-        with tempfile.TemporaryDirectory() as tmp:
-            glb = os.path.join(tmp, "fridge.glb")
-            asm.call("doc.export", path=glb, quality="fine")
-            convert(glb, os.path.join(HERE, "Fridge.cadscene", "model.usdz"))
+        by = {p.name: p for p in parts}
+        on_door = ["Door", "DoorHandle", "Panel", "LampCool", "LampIce"]
+        pin = (by["Door"], (HINGE[0] + 6, 1800, HINGE[1]))
+        opens = move(asm, "hinge", "冷蔵室の扉", on_door, pin, max=110, **light("RoomLamp", "#fff1cc"))
+        move(asm, "slide", "冷凍室の引き出し", ["Drawer", "DrawerHandle"], (by["Drawer"], (0, 350, FRONT)), max=420)
+        front = lambda n: (by[f"Key{n}"], (KEYS[n][0], KEY_Y, FRONT + 10))
+        press = dict(on=opens, max=4)
+        move(asm, "button", "急冷", ["KeyCool"], front("Cool"), latching=True, **light("LampCool", "#4db8ff"), **press)
+        move(asm, "button", "製氷", ["KeyIce"], front("Ice"), latching=True, **light("LampIce", "#5dff9b"), **press)
+        move(asm, "button", "扉を開く", ["KeyOpen"], front("Open"), drives=[opens], **press)
+        save(api, HERE, {**by, asm.name: asm})
+        asm.call("doc.export", path=os.path.join(HERE, "Fridge.cadscene"), quality="fine")

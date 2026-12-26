@@ -17,6 +17,7 @@ import { confirmPanel, barShown, hideBar, repeatCommand, toggleBar, viewMenu } f
 import { groupStart, startRowDrag, treeGroups } from "./tree_order.js";
 import { drawInterference, hideMatePopup, hoverHide, mateCancel, mateConfirm, mateEnter, mateExit, placeKey, drawPlacer, renderAsmProps, renderAssembly } from "./asm_ui.js";
 import "./tape.js";
+import "./motions.js";
 import "./wire.js";
 import "./frame.js";
 
@@ -934,7 +935,7 @@ async function save(saveAs = false) {
   } catch (e) { toast(e.message, true); }
 }
 
-/** パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（D71・D74・D89）。 */
+/** パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ / cadscene に書き出す（D71・D74・D89・D173）。 */
 async function exportMesh(format) {
   const st = app.state;
   if (!st || !["part", "assembly"].includes(st.kind)) { toast("書き出せるのはパートとアセンブリです（図面は図面のタブの PDF・DXF）", true); return; }

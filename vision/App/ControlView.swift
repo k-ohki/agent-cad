@@ -35,7 +35,7 @@ struct ControlView: View {
         }
         .task { if model.scene == nil, !model.isLoading { await model.openSample() } }
         .onOpenURL(perform: show)
-        .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.cadScene, .folder]) { result in
+        .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.cadScene]) { result in
             switch result {
             case .success(let url): show(url)
             case .failure(let error): model.error = error.localizedDescription
@@ -103,6 +103,6 @@ private struct JointRow: View {
 }
 
 extension UTType {
-    /// Info.plist で宣言している、書き出したもの 1 つ（フォルダ）。
-    static let cadScene = UTType(exportedAs: "io.github.agentcad.cadscene", conformingTo: .package)
+    /// Info.plist で宣言している、書き出したもの 1 つ。
+    static let cadScene = UTType(exportedAs: "io.github.agentcad.cadscene", conformingTo: .data)
 }

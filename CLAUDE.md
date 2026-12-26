@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-26（D1〜D171 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-27（D1〜D173 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -113,7 +113,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D172 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D173 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -183,7 +183,7 @@ app/web            UI（外部ライブラリなし）。部品: desk.html・des
 core/agentcad_frame 3D スケッチとフレーム（アルミフレーム）の点と線・接続部・断面・切断リスト（ソルバだけに依存。D170）。本体を直すときは読まなくてよい。直すときは core/agentcad_frame/README.md から（つなぎは wire.rs・frame.rs・api/wire.rs・api/frame.rs・app/web/wire.js・frame.js）
 core/agentcad_tape  プーリーに掛けたテープの経路・形・送った様子（依存なし。D168・D169）。本体を直すときは読まなくてよい。直すときは core/agentcad_tape/README.md から（つなぎは tape.rs・api/tape.rs・app/web/tape.js）
 walk               部屋のウォークスルーを exe に書き出す別のクレート（D164。Windows だけ）。本体を直すときは読まなくてよい。直すときは walk/README.md から
-vision             Vision Pro で手で動かすアプリと作例（D172。試作。Mac だけ）。本体を直すときは読まなくてよい。直すときは vision/README.md から
+vision             Vision Pro で手で動かすアプリと作例（D172・D173。Mac だけ）。本体を直すときは読まなくてよい。直すときは vision/README.md から（本体の側は assembly/motion.rs・cadscene.rs・meshio/usdz.rs・api/motion.rs・app/web/motions.js）
 scripts            ui_smoke.py（ヘッドレス Chrome で UI を操作して検証）、agentcad.py（本体を起動して API を呼ぶ。テスト・作例で共用）、bench_regen.py（性能）、
                    *_probe_*.py（カーネルの調査。以前のカーネル・Python 版の記録で、今は動かない）
 Data               公開する作例（RadialEngine・PocketWatch・Locomotive・Orrery・Mansion・Unit・Robot・Gearbox・GrandPiano・SportsCar・FighterJet・Rocket）と、作るための共通の道具
@@ -208,7 +208,7 @@ run.bat            利用者用の起動（cargo run --release --）
   - AI: `python -m pytest -q plugins/ai/tests`
   - 3D スケッチ・フレーム（D170）: `cargo test -p agentcad-frame`、`core/tests/test_frame.py`
   - テープ（D168）: `cargo test -p agentcad-tape`、`core/tests/test_tape.py`
-  - Vision Pro のアプリ（`vision/`。Mac だけ）: `cd vision/Motion && swift test`
+  - 手で動かすときの動き（D173）: `core/tests/test_motion.py`。Vision Pro のアプリ（`vision/`。Mac だけ）: `cd vision/Motion && swift test`
   - ウォークスルー（`walk/` か、書き出しの口を変えたとき）: `cargo test -p agentcad-walk`、`cargo build -p agentcad-walk --example unpack` してから `python -m pytest -q walk/tests`
   - `ruff format . && ruff check .`（設定は `pyproject.toml`。D79）
   - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）

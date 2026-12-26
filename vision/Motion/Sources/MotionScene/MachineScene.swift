@@ -4,7 +4,7 @@ import Observation
 import RealityKit
 import simd
 
-/// 書き出したもの 1 つ（`.cadscene` のフォルダ）を RealityKit の物体にし、手の動きを `Machine` に伝えて、結果を物体に写す。
+/// 書き出したもの 1 つ（`.cadscene`）を RealityKit の物体にし、手の動きを `Machine` に伝えて、結果を物体に写す。
 /// 状態は `machine` だけにあり、物体は毎回それに合わせる。
 @MainActor
 @Observable
@@ -38,14 +38,14 @@ public final class MachineScene {
         case nothing
     }
 
-    public init(folder: URL) async throws {
-        let loaded = try await Entity(contentsOf: folder.appending(path: "model.usdz"))
+    public init(file url: URL) async throws {
+        let scene = try CadScene(Data(contentsOf: url))
+        let loaded = try await Self.load(scene.model)
         guard let model = loaded.findEntity(named: "Model") else {
             throw MotionError("model.usdz に部品の入れ物（Model）がありません")
         }
         let entities = model.children.filter { !$0.models.isEmpty }
-        let data = try Data(contentsOf: folder.appending(path: "motion.json"))
-        let file = try MotionFile.read(data, parts: Set(entities.map(\.name)))
+        let file = try MotionFile.read(scene.motion, parts: Set(entities.map(\.name)))
         self.machine = Machine(file)
         self.model = model
         let lights = Set(file.lights.map(\.part))
@@ -57,6 +57,14 @@ public final class MachineScene {
             try await makeTouchable(entity, highlighted: machine.joint(of: entity.name) != nil)
         }
         root.addChild(loaded)
+    }
+
+    /// RealityKit は USDZ をファイルからしか読まないので、いったん書き出す。
+    private static func load(_ usdz: Data) async throws -> Entity {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).usdz")
+        try usdz.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try await Entity(contentsOf: url)
     }
 
     /// 凸包でなくメッシュのまま当てる。箱の凸包は、中の引き出しや棚への手をさえぎるため。

@@ -149,6 +149,7 @@ private let mistakes = [
     Mistake("自分に戻ります", { f, _ in f.joints[0].on = "power" }),
     Mistake("ボタンがありません", { f, _ in f.lights[0].when = Condition(button: "door") }),
     Mistake("どちらか 1 つ", { f, _ in f.lights[0].when = Condition() }),
+    Mistake("2 回書かれています", { f, _ in f.lights.append(f.lights[0]) }),
     Mistake("色は", { f, _ in f.lights[0].color = "red" }),
     Mistake("扉・引き出しがありません", { f, _ in f.actions[0].joint = "power" }),
     Mistake("読めない形式", { f, _ in f.format = "agentcad.motion/2" }),
@@ -161,4 +162,33 @@ private func refusesMistakes(mistake: Mistake) throws {
     let data = try JSONEncoder().encode(file)
     let error = #expect(throws: MotionError.self) { try MotionFile.read(data, parts: names) }
     #expect(error?.message.contains(mistake.message) == true, "\(error?.message ?? "")")
+}
+
+/// zip の各部（圧縮なし）。CRC は読まないので 0。
+private func zip(_ files: [(String, String)], method: UInt16 = 0) -> Data {
+    func le(_ v: Int, _ n: Int) -> [UInt8] { (0..<n).map { UInt8(v >> (8 * $0) & 255) } }
+    var body = [UInt8](), list = [UInt8]()
+    for (name, text) in files {
+        let n = Array(name.utf8), t = Array(text.utf8), head = body.count
+        let sizes = le(0, 4) + le(t.count, 4) + le(t.count, 4) + le(n.count, 2)
+        // 本体の前の余白（USDZ の 64 バイト合わせ）は、手前の見出しだけにある
+        body += le(0x0403_4b50, 4) + le(20, 2) + le(0, 2) + le(Int(method), 2) + le(0, 4) + sizes + le(7, 2) + n + [UInt8](repeating: 0, count: 7) + t
+        list += le(0x0201_4b50, 4) + le(20, 2) + le(20, 2) + le(0, 2) + le(Int(method), 2) + le(0, 4) + sizes + le(0, 2) + le(0, 2) + le(0, 2) + le(0, 2) + le(0, 4) + le(head, 4) + n
+    }
+    let end = le(0x0605_4b50, 4) + le(0, 4) + le(files.count, 2) + le(files.count, 2) + le(list.count, 4) + le(body.count, 4) + le(3, 2) + Array("end".utf8)
+    return Data(body + list + end)
+}
+
+@Test func opensOneFileWithBothParts() throws {
+    let files = [("model.usdz", "shape"), ("motion.json", "{}")]
+    let scene = try CadScene(zip(files))
+    #expect(scene.model == Data("shape".utf8) && scene.motion == Data("{}".utf8))
+    let whole = zip(files)
+    #expect(try CadScene((Data([1, 2, 3]) + whole).dropFirst(3)).motion == scene.motion)  // 途中から始まる Data でも同じ
+    #expect(throws: MotionError("ファイルに motion.json が入っていません")) { try CadScene(zip([files[0]])) }
+    #expect(throws: MotionError.self) { try CadScene(zip(files, method: 8)) }
+    #expect(throws: MotionError.self) { try CadScene(Data("これは zip ではない".utf8)) }
+    for cut in stride(from: 0, to: whole.count - 3, by: 5) {  // 途中で切れたファイルは、落ちずに断る
+        #expect(throws: MotionError.self) { try CadScene(whole.prefix(cut)) }
+    }
 }

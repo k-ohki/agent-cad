@@ -8,6 +8,7 @@
 
 mod geometry;
 mod mates;
+mod motion;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -20,6 +21,7 @@ use serde_json::Value;
 
 pub use geometry::Geometry;
 pub use mates::{Mate, MateKind, Ref};
+pub use motion::{Lamp, Motion, MotionKind};
 
 use crate::error::{fail, Error, Result};
 use crate::expr::{evaluate, evaluate_all, Values, Variables};
@@ -112,6 +114,9 @@ pub struct Definition {
     pub variables: Variables,
     pub components: IndexMap<String, Component>,
     pub mates: IndexMap<String, Mate>,
+    /// 手で動かすときの動き（D173）。
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub motions: IndexMap<String, Motion>,
 }
 
 /// 解いた結果と診断。
@@ -306,12 +311,14 @@ impl Assembly {
         components.insert(id.into(), component);
     }
 
-    /// 部品と、それに付いている合致を消す。合致の ID なら、その合致だけ。
+    /// 部品と、それに付いている合致を消す。合致・動きの ID なら、それだけ。
     pub fn delete(&mut self, id: &str) {
         let d = &mut self.definition;
         if d.mates.shift_remove(id).is_none() && d.components.shift_remove(id).is_some() {
             d.mates.retain(|_, m| !m.touches(id));
         }
+        d.motions.shift_remove(id);
+        self.prune_motions();
     }
 
     /// 合致を作る（まだ入れない）。距離の側・角度の既定値は、今の配置から決める。

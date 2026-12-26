@@ -13,7 +13,7 @@
 
 /* Begin PBXFileReference section */
 		A10000000000000000000020 /* AgentCADVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AgentCADVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000021 /* Fridge.cadscene */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fridge.cadscene; path = samples/Fridge/Fridge.cadscene; sourceTree = "<group>"; };
+		A10000000000000000000021 /* Fridge.cadscene */ = {isa = PBXFileReference; lastKnownFileType = file; name = Fridge.cadscene; path = samples/Fridge/Fridge.cadscene; sourceTree = "<group>"; };
 		A10000000000000000000022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000023 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */

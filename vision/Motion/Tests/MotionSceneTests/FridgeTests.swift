@@ -14,20 +14,20 @@ import simd
 @MainActor
 @Suite(.serialized)
 struct FridgeTests {
-    static let folder = URL(filePath: #filePath)
+    static let file = URL(filePath: #filePath)
         .deletingLastPathComponent().appending(path: "../../../samples/Fridge/Fridge.cadscene").standardized
 
-    /// 扉の軸（motion.json）と、軸から取っ手の中心までの腕（m）。
+    /// 扉の軸（build_fridge.py の蝶番のピン）と、軸から取っ手の中心までの腕（m）。
     static let pivot = SIMD3<Float>(0.338, 0, 0.282)
     static let arm = SIMD3<Float>(-0.315 - 0.338, 1.075, 0.367 - 0.282)
 
-    private func scene() async throws -> MachineScene { try await MachineScene(folder: Self.folder) }
+    private func scene() async throws -> MachineScene { try await MachineScene(file: Self.file) }
 
     private func handle(_ degrees: Float) -> SIMD3<Float> {
         Self.pivot + simd_quatf(angle: degrees * .pi / 180, axis: [0, 1, 0]).act(Self.arm)
     }
 
-    private func part(_ name: String, _ s: MachineScene) throws -> Entity { try #require(s.root.findEntity(named: name)) }
+    private func part(_ name: String, _ s: MachineScene) throws -> Entity { try #require(s.root.findEntity(named: "\(name)_1")) }
 
     private func openDoor(_ s: MachineScene, to degrees: Float) throws {
         let grip = try part("DoorHandle", s)
@@ -40,12 +40,12 @@ struct FridgeTests {
         s.root.position = [1, 0, -2]
         s.turn(degrees: 30)
         try openDoor(s, to: 90)
-        #expect(abs(s.machine.value("door") - 90) < 1e-3)
+        #expect(abs(s.machine.value("Motion1") - 90) < 1e-3)
         let panel = try part("Panel", s).visualBounds(relativeTo: s.root)
         // パネル（x ±125、y 1345〜1500、z 325〜329.4 mm）が、軸のまわりに 90° 回った所
         #expect(simd_distance(panel.min, [0.338 + 0.043, 1.345, 0.282 + 0.213]) < 1e-3)
         #expect(simd_distance(panel.max, [0.338 + 0.0474, 1.5, 0.282 + 0.463]) < 1e-3)
-        #expect(s.machine.isOpen("door"))
+        #expect(s.machine.isOpen("Motion1"))
         try await picture(s, "door")
     }
 
@@ -76,7 +76,7 @@ struct FridgeTests {
         #expect(simd_distance(key.visualBounds(relativeTo: nil).center, before) < 1e-5)
         #expect(isLit())
         try await picture(s, "lamp", from: [0.1, 1.45, 0.9], at: [0, 1.42, 0.3])
-        s.push("cool")
+        s.push("Motion3")
         s.advance(1)
         #expect(!isLit())
     }
@@ -89,7 +89,7 @@ struct FridgeTests {
         s.touch(door, at: [0.4, 1.7, -0.2])
         s.letGo()
         #expect(simd_distance(s.root.position, [0.4, 0, -0.2]) < 1e-6)
-        #expect(s.machine.value("door") == 0)
+        #expect(s.machine.value("Motion1") == 0)
     }
 
     /// 手前から棚の上面（y = 968 mm）へ向かう光線が、閉じていれば扉に、開いていれば棚に当たる（箱が手をさえぎらない）。
@@ -102,9 +102,9 @@ struct FridgeTests {
             let found = s.root.scene?.raycast(from: [0, 1.2, 1], to: [0, 0.93, -0.144], query: .nearest).first
             return found.flatMap { s.partName(of: $0.entity) }
         }
-        #expect(try hit() == "Door")
+        #expect(try hit() == "Door_1")
         try openDoor(s, to: 105)
-        #expect(try hit() == "Shelves")
+        #expect(try hit() == "Shelves_1")
     }
 
     // MARK: 画像

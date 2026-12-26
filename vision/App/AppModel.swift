@@ -12,7 +12,7 @@ final class AppModel {
     var error: String?
     var isInRoom = false
 
-    /// `.cadscene` のフォルダを開く。今のものは、読めたときだけ替える。戻り値は、読めたかどうか。
+    /// `.cadscene` を開く。今のものは、読めたときだけ替える。戻り値は、読めたかどうか。
     @discardableResult
     func open(_ url: URL) async -> Bool {
         isLoading = true
@@ -21,7 +21,7 @@ final class AppModel {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            let next = try await MachineScene(folder: url)
+            let next = try await MachineScene(file: url)
             next.root.transform = scene?.root.transform ?? Self.inFront
             scene = next
             return true

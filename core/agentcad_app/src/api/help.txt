@@ -28,7 +28,8 @@ doc.close(doc: str, keep: list[str] = null)
     keep（画面に出したままの CAD データ）を付けると、doc だけが使っていた部品も一緒に閉じ、ほかの CAD データが使っている間は doc も閉じない。
 
 doc.export(doc: str, path: str, quality: str = "standard")
-    パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式を決める）。
+    パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ に書き出す（拡張子で形式を決める）。
+    .cadscene は、Vision Pro のアプリで部屋に置いて手で動かすためのファイル（形と、asm.motion で付けた動き）。
     Windows のデスクトップ版では、部屋のアセンブリを .exe（ウォークスルー）にも書き出せる。
     quality: coarse / standard / fine（STEP は曲面のまま書くので関係ない）。
     戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）}。
@@ -426,6 +427,17 @@ asm.tape_run(doc: str, id: str, by: float = 0)
     テープの部品 id を、最初のリールから最後のリールへ by（mm。負なら逆）だけ送った様子（「動かしてみる」）。CAD データは変えない。
     {range: 送れる長さ [最小, 最大], wound: 両端のリールに巻いてある長さ, length: リールの間の長さ, mesh: テープの形,
     turns: 通る順の [{comp, origin, dir, radius: 外側の半径, angle: 回った角度, pace: 1 mm 送るごとの角度}]（ラジアン。dir のまわり）}。
+
+asm.motion(doc: str, kind: str, parts: list[str], name: str = null, axis: list = [], flip: bool = false, min: float = 0, max: float = null, on: str = null, latching: bool = false, lamps: list = [], drives: list[str] = [], id: str = null)
+    手で動かすときの動きを付ける（id = 付いている動きを渡すと変える。消すのは asm.delete）。今の位置が 0 で、部品の位置は変わらない。
+    kind: hinge（軸のまわりに回る扉。度）/ slide（引き出し。mm）/ button（max まで押し込める。離すと戻る）。parts = いっしょに動く部品。
+    axis = 軸を決める面 [[部品, 面], ...]: 円筒 1 つ（その軸）、平面 1 つ（slide は面の向く方、button はその逆）、平面 2 つ（交わる線）。
+    空なら、合致が残している動き。flip で逆向き。min ≦ 0 < max。on = 載っている相手の動き（扉に付いたボタンなら、その扉）。
+    latching: 押すたびに入・切が替わる（button だけ）。lamps = 光る部品 [{part, color}]（入っている / 開いている間）。drives = ボタンで開け閉めする動き。
+    状態の motions = [{id, …, origin, dir（世界座標）, error（軸が決まらない理由）}]。
+
+asm.motion_try(doc: str, kind: str, parts: list[str], ...)
+    asm.motion と同じ引数で、軸 {origin, dir, error} だけを調べる。何も変えない。
 
 asm.pattern(doc: str, comp: str, kind: str, ref: list = null, axis: str = null, count: int = 3, spacing: float = 20.0, angle: float = 360.0, flip: bool = false)
     部品のパターン（一般的な 3D CAD の直線 / 円形パターン（部品））。種の部品と同じパートを count - 1 個置き、

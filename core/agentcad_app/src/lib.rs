@@ -13,6 +13,7 @@
 //! - [`part`] … パート（フィーチャーツリーと再生成）
 //! - [`assembly`] … アセンブリと合致
 //! - [`wire`]・[`frame`] … 3D スケッチと、それに沿って組むフレーム（計算は別のクレート `agentcad_frame`）
+//! - [`cadscene`] … Vision Pro のアプリで手で動かすためのファイル
 //! - [`tape`] … プーリーに掛けたテープ（計算は別のクレート `agentcad_tape`）
 //! - [`quat`] … 回転
 //! - [`sketch`] … スケッチ（要素・拘束・作図と編集の操作）
@@ -24,6 +25,7 @@
 
 pub mod api;
 pub mod assembly;
+pub mod cadscene;
 pub mod curves2;
 pub mod display;
 pub mod drawing;

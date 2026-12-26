@@ -234,6 +234,13 @@ button.primary:hover:not(:disabled) { background: #245fc7; border-color: #245fc7
 #prop ul.facelist li.tape-stop { display: block; padding: 6px 0; border-top: 1px solid var(--line); }
 #prop .tape-stop .row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
 #prop .tape-stop .row label { flex: none; }
+#prop ul.facelist li.motion { display: block; padding: 6px 0; border-top: 1px solid var(--line); }
+#prop .motion .row, #prop .param .row:has(.motion-try) { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+#prop .motion .row .name { flex: 1; }
+#prop .motion-try { flex: 1; min-width: 0; }
+#prop .motion-lamp { flex: none; width: 10px; height: 10px; border: 2px solid; border-radius: 50%; }
+#prop .motion-pick { margin: 8px 0; padding-left: 6px; border-left: 3px solid var(--line); }
+#prop .motion-pick.on { border-left-color: #e0701a; }
 #prop .tape-run { display: flex; align-items: center; gap: 6px; }
 #prop .tape-run span { flex: 1; text-align: right; }
 #prop #tape-by { width: 100%; }

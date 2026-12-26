@@ -1656,6 +1656,93 @@ def scenario_tape(pg, api, shot):
     assert pg.evaluate(spun) == still and json.dumps(row(), sort_keys=True) == before
 
 
+def scenario_motions(pg, api, shot):
+    """手で動かすときの動き（D173）: 扉とボタンに動きを付け、つまみとボタンで試す。姿勢は画面の中だけで動き、終わると元に戻る。"""
+
+    def block(name, w, h, d, color):
+        did = api.call("doc.new", {"name": name})["doc"]
+        api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+        api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[0, 0], [w, h]]})
+        api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": d})
+        api.call("appearance.set", {"doc": did, "color": color})
+        return did
+
+    a = api.call("asm.new", {"name": "Cabinet"})["doc"]
+    for part, at in (
+        (block("Body", 400, 600, 300, "#dfe3e8"), [0, 0, -300]),
+        (block("Door", 400, 600, 20, "#4a7fb5"), [0, 0, 0]),
+        (block("Key", 60, 60, 10, "#30343a"), [100, 350, 20]),
+    ):
+        api.call("asm.add", {"doc": a, "part": part, "position": at, "fixed": True})
+    pg.goto(f"{api.url}?doc={a}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    time.sleep(0.6)
+    vb = pg.locator("#view").bounding_box()
+    tool = "window.__agentcad.asm.tool"
+    matrix = lambda c: pg.evaluate(f"() => window.__agentcad.asm.comp('{c}').matrix")
+    motions = lambda: api.call("doc.state", {"doc": a, "mesh": False})["motions"]
+
+    def click(*p):
+        u, v = pg.evaluate("(p) => window.__agentcad.viewer.project(p)", list(p))
+        pg.mouse.click(vb["x"] + u, vb["y"] + v)
+        time.sleep(0.3)
+
+    # 扉: 部品をクリックし、右の側面と表の面の交わる線を軸にする
+    cmd(pg, "#btn-motions")
+    pg.click("[data-add-motion=hinge]")
+    click(300, 100, 20)
+    assert "回る軸の面" in pg.inner_text("#motion-error")
+    pg.click("[data-pick=axis] > button")
+    click(400, 300, 10)
+    click(300, 100, 20)
+    pg.wait_for_function(f"() => {tool}.draft.dir")
+    origin, d = pg.evaluate(f"() => [{tool}.draft.origin, {tool}.draft.dir]")
+    assert abs(origin[0] - 400) + abs(origin[2] - 20) < 1e-6 and abs(abs(d[1]) - 1) < 1e-9, (origin, d)
+    pg.fill("#motion-max", "120")
+    pg.keyboard.press("Tab")
+    if d[1] < 0:  # 値が増えると手前へ開く向き（+Y のまわり）にする
+        pg.check("#motion-flip")
+        pg.wait_for_function(f"() => {tool}.draft.dir?.[1] > 0.9")
+    shot("ui_motion_edit")
+    pg.click("#btn-motion-ok")
+    pg.wait_for_selector("[data-motion=Motion1]")
+    # ボタン: 表をクリックすれば向きも決まる。扉に載せ、押すと扉が開き、体が光る
+    pg.click("[data-add-motion=button]")
+    click(130, 380, 30)
+    pg.wait_for_function(f"() => {tool}.draft.dir?.[2] < -0.9")
+    pg.select_option("#motion-on", "Motion1")
+    pg.check("#motion-latching")
+    pg.check("[data-drives=Motion1]")
+    pg.click("[data-pick=lamps] > button")
+    click(200, 600, -150)
+    pg.click("#btn-motion-ok")
+    pg.wait_for_selector("[data-motion=Motion2]")
+    door, key = motions()
+    assert (door["max"], door["parts"], key["on"], key["latching"], key["drives"]) == (
+        120, ["Door<1>"], "Motion1", True, ["Motion1"],
+    )  # fmt: skip
+    assert key["lamps"] == [{"part": "Body<1>", "color": "#ffd27a"}]
+    # つまみで 90° 開く: 扉の角 (0, 0, 20) は (400, 0, 420) へ。扉のボタンも付いてくる
+    before = json.dumps(motions(), sort_keys=True)
+    still = [matrix("Door<1>"), matrix("Key<1>")]
+    pg.locator("[data-motion=Motion1] .motion-try").evaluate(
+        "(e) => { e.value = 90; e.dispatchEvent(new Event('input')); }"
+    )
+    at = lambda m, p: [sum(m[4 * i + k] * p[k] for k in range(3)) + m[4 * i + 3] for i in range(3)]
+    assert math.dist(at(matrix("Door<1>"), [0, 0, 20]), [400, 0, 420]) < 1e-6
+    assert math.dist(at(matrix("Key<1>"), [0, 0, 0]), [400, 350, 320]) < 1e-6
+    time.sleep(0.4)
+    shot("ui_motion_try")
+    push = pg.locator("[data-motion=Motion2] .motion-push")
+    push.click()  # 開いているので閉じる
+    assert matrix("Door<1>") == still[0] and "入" in push.inner_text()
+    push.click()
+    assert math.dist(at(matrix("Door<1>"), [400, 0, 20]), [400, 0, 20]) < 1e-6 and matrix("Door<1>") != still[0]
+    pg.keyboard.press("Escape")
+    pg.wait_for_function(f"() => !{tool}")
+    assert [matrix("Door<1>"), matrix("Key<1>")] == still and json.dumps(motions(), sort_keys=True) == before
+
+
 def scenario_frame(pg, api, shot):
     """フレーム（D170）: 箱から始める。3D スケッチで線を描く → 断面を当てはめる → 接続部ごとに通す材と切り方を選ぶ → 断面を差し替える。"""
     d = api.call("doc.new", {"name": "Stand"})["doc"]
@@ -3952,6 +4039,7 @@ def main():
             scenario_subassembly(pg, api, shot)
             scenario_place(pg, api, shot)
             scenario_tape(pg, api, shot)
+            scenario_motions(pg, api, shot)
             scenario_frame(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()

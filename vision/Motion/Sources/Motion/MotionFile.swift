@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-/// `motion.json` の中身。書き方は vision/README.md。
+/// `motion.json` の中身（AgentCAD の `cadscene.rs` が書く）。書き方は vision/README.md。
 /// 座標は AgentCAD のアセンブリと同じ（mm、上が +Y）で、部品が書き出したときの位置にある状態を値 0 とする。
 public struct MotionFile: Codable, Sendable, Equatable {
     public static let currentFormat = "agentcad.motion/1"
@@ -162,8 +162,10 @@ extension MotionFile {
                 throw MotionError("\(place): 「\(id)」という\(button ? "ボタン" : "扉・引き出し")がありません")
             }
         }
+        var lamps: Set<String> = []
         for light in lights {
             let place = "ランプ \(light.part)"
+            guard lamps.insert(light.part).inserted else { throw MotionError("\(place): 2 回書かれています") }
             guard parts.contains(light.part) else { throw MotionError("\(place): モデルにありません") }
             guard light.rgb != nil else { throw MotionError("\(place): 色は \"#rrggbb\" で書いてください（\(light.color)）") }
             switch (light.when.button, light.when.open) {
