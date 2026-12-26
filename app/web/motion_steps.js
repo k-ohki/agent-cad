@@ -2,6 +2,7 @@
 import { act, asm, el, toast } from "./core.js";
 
 const DO = {
+  coin: "コインを待つ",
   press: "ボタンを待つ",
   hold: "押している間だけ動かす",
   move: "動かす",
@@ -29,14 +30,14 @@ function fresh(kind) {
   const [b] = buttons(), free = movers().filter((m) => m.force == null);
   if (kind === "wait") return { do: kind, seconds: 1 };
   if (kind !== "move" && !b) return "先に、ボタンの動きを付けてください";
-  if (kind === "press") return { do: kind, button: b.id };
+  if (kind === "press" || kind === "coin") return { do: kind, button: b.id };
   if (kind === "hold") return free.length ? { do: kind, button: b.id, motion: free[0].id } : "先に、扉か引き出しの動き（力の上限の無いもの）を付けてください";
   const [m] = movers();
   return m ? { do: kind, to: { [m.id]: m.max } } : "先に、扉か引き出しの動きを付けてください";
 }
 
-/** 手順の一覧と編集。 */
-export function sequenceSection() {
+/** 手順の一覧と編集。`picking` は、数を映す面を 3D で選んでいる手順の番号（選んでいなければ null）。 */
+export function sequenceSection(picking, toggle) {
   const steps = asm.st.sequence ?? [];
   const edit = (i, step) => send(steps.map((s, k) => (k === i ? step : s)));
   const swap = (i, j) => { const next = [...steps]; [next[i], next[j]] = [next[j], next[i]]; return send(next); };
@@ -45,6 +46,12 @@ export function sequenceSection() {
   const body = (s, i) => {
     if (s.do === "wait") return el("div", { class: "row" }, number(s.seconds, "秒", (v) => edit(i, { ...s, seconds: v }), { "data-seconds": "" }));
     if (s.do === "press") return el("div", { class: "row" }, select(buttons(), s.button, (button) => edit(i, { ...s, button })));
+    if (s.do === "coin") return [
+      el("div", { class: "row" }, select(buttons(), s.button, (button) => edit(i, { ...s, button }), { title: "コインを入れるボタン。いつ押しても、残りの数が 1 つ増える" })),
+      el("div", { class: `row motion-pick${picking === i ? " on" : ""}`, "data-pick": "display" },
+        el("button", { class: picking === i ? "on" : "", title: "押してから、3D で平らな面をクリック。コインの残りの数を映す", onclick: () => toggle(i) }, "残りを映す面"),
+        el("span", { class: "name", title: s.display?.join(" / ") }, s.display ? s.display[0] : "なし"),
+        s.display ? el("button", { title: "外す", onclick: () => edit(i, { do: s.do, button: s.button }) }, "×") : null)];
     if (s.do === "hold") return el("div", { class: "row" }, select(buttons(), s.button, (button) => edit(i, { ...s, button }), { title: "押すボタン" }), "→",
       select(movers().filter((m) => m.force == null), s.motion, (motion) => edit(i, { ...s, motion }), { title: "動くもの" }));
     const left = movers().filter((m) => !(m.id in s.to)), to = Object.entries(s.to);
@@ -61,11 +68,14 @@ export function sequenceSection() {
 
   const add = (kind) => { const step = fresh(kind); return typeof step === "string" ? toast(step) : send([...steps, step]); };
   // 初めの 1 つはボタンを待つもの（待つ所の無い手順は、本体が断る）
-  const kinds = Object.entries(DO).filter(([kind]) => steps.length || kind === "press" || kind === "hold");
+  const kinds = Object.entries(DO).filter(([kind]) => steps.length || ["coin", "press", "hold"].includes(kind));
   return [el("h3", {}, "手順"),
     steps.length ? el("ul", { class: "facelist" }, steps.map(row)) : el("div", { class: "hint howto" }, "ボタンの順番待ちと自動の動きをつなぐとき（クレーンゲームなど）に足します。上から順に進み、最後まで行くと初めに戻ります。"),
     el("div", { class: "btns" }, kinds.map(([kind, label]) => el("button", { "data-add-step": kind, onclick: () => add(kind) }, `＋ ${label}`)))];
 }
+
+/** 手順 i の、数を映す面を決める。 */
+export const setDisplay = (i, ref) => send(asm.st.sequence.map((s, k) => (k === i ? { ...s, display: ref } : s)));
 
 /** 自由な部品の一覧。`picking` なら、3D のクリックで足す・外す。 */
 export function looseSection(picking, toggle) {

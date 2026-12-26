@@ -4,7 +4,7 @@
 import { $, act, app, asm, el, fill, rpc, toast, viewer } from "./core.js";
 import { mul4, rotAbout } from "./asm.js";
 import { asmIdle, renderAsmProps } from "./asm_ui.js";
-import { looseSection, sequenceSection, toggleLoose } from "./motion_steps.js";
+import { looseSection, sequenceSection, setDisplay, toggleLoose } from "./motion_steps.js";
 
 const KINDS = {
   hinge: { label: "扉（回る）", name: "扉", max: 90, unit: "°", axis: "回る軸", hint: "軸になる円筒の面を 1 つ、または平らな面を 2 つ（交わる線が軸になる。扉なら、側面と裏の面）" },
@@ -91,6 +91,7 @@ class MotionTool {
   pick({ comp, face }) {
     const d = this.draft;
     if (!d && this.picking === "loose") { toggleLoose(comp); return; }
+    if (!d && Number.isInteger(this.picking)) { const i = this.picking; this.picking = null; setDisplay(i, [comp, face]); return; }
     if (!d) {                                                   // 一覧では、その部品の動きを開く
       const m = asm.st.motions.find((x) => x.parts.includes(comp));
       if (m) this.edit(m); else toast("この部品には、まだ動きがありません。右の「足す」から種類を選んでください");
@@ -201,7 +202,7 @@ class MotionTool {
       el("h3", {}, "足す"),
       el("div", { class: "btns" }, Object.entries(KINDS).map(([kind, k]) => el("button", { "data-add-motion": kind, onclick: () => this.create(kind) }, k.label))),
       looseSection(this.picking === "loose", () => { this.picking = this.picking ? null : "loose"; this.render(); }),
-      asm.st.motions.length ? sequenceSection() : null,
+      asm.st.motions.length ? sequenceSection(this.picking, (i) => { this.picking = this.picking === i ? null : i; this.render(); }) : null,
       el("div", { class: "hint howto" }, "扉・引き出し・ボタンの動きを付けると、Vision Pro の部屋に置いて手で動かせます。保存の右の ▾ から「Vision Pro（cadscene）で書き出し…」を選びます。"
         + " つまみで試しても、部品の位置は変わりません。部品をクリックすると、その動きを編集します。"));
   }

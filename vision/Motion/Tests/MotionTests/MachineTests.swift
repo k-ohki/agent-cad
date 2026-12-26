@@ -256,3 +256,29 @@ private func refusesStepMistakes(mistake: Mistake) throws {
     let error = #expect(throws: MotionError.self) { try MotionFile.read(data, parts: names) }
     #expect(error?.message.contains(mistake.message) == true, "\(error?.message ?? "")")
 }
+
+// MARK: コイン（D177）
+
+@Test func aCoinBuysOneTurn() {
+    var file = sequence
+    file.steps!.insert(.coin(button: "power", display: nil), at: 0)
+    file.joints[2].latching = false
+    file.lights = [Light(part: "Lamp", color: "#ffffff", when: Condition(turn: "power"))]
+    var m = Machine(file)
+    func push(_ id: String) { m.press(id); run(&m, 0.1); m.unpress(id); run(&m, 0.1) }
+    #expect(m.takesCoins && m.awaited == "power" && m.isLit(file.lights[0]))
+    push("bell")  // コインが無ければ動かない
+    #expect(m.value("drawer") == 0 && m.awaited == "power")
+    push("power")
+    #expect(m.credits == 0 && m.awaited == "bell" && !m.isLit(file.lights[0]))
+    push("power")  // 遊んでいる間に入れたコインは、残りになる
+    push("power")
+    #expect(m.credits == 2 && m.awaited == "bell")
+    push("bell")
+    run(&m, 3)
+    #expect(m.credits == 1 && m.awaited == "bell")  // 次の回が、続けて始まる
+    for _ in 0..<120 { push("power") }
+    #expect(m.credits == Machine.mostCredits)
+    m.reset()
+    #expect(m.credits == 0 && m.awaited == "power")
+}

@@ -6,8 +6,9 @@
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use super::{Assembly, Motion, MotionKind};
+use super::{Assembly, Geometry, Motion, MotionKind, Ref};
 use crate::error::{fail, Result};
+use crate::geom::P3;
 
 /// 手順の 1 つ。上から順に進み、最後まで行くと初めに戻る。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -21,12 +22,19 @@ pub enum Step {
     Move { to: IndexMap<String, f64> },
     /// 決まった時間だけ待つ。
     Wait { seconds: f64 },
+    /// コインが入るのを待ち、1 つ使って次へ進む（D177）。`button` は、いつ押してもコインが 1 つ増える。
+    /// `display` は、残りの数を映す平らな面。
+    Coin {
+        button: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        display: Option<Ref>,
+    },
 }
 
 impl Step {
     fn uses(&self, id: &str) -> bool {
         match self {
-            Step::Press { button } => button == id,
+            Step::Press { button } | Step::Coin { button, .. } => button == id,
             Step::Hold { button, motion } => button == id || motion == id,
             Step::Move { to } => to.contains_key(id),
             Step::Wait { .. } => false,
@@ -35,7 +43,7 @@ impl Step {
 
     pub fn button(&self) -> Option<&str> {
         match self {
-            Step::Press { button } | Step::Hold { button, .. } => Some(button),
+            Step::Press { button } | Step::Hold { button, .. } | Step::Coin { button, .. } => Some(button),
             Step::Move { .. } | Step::Wait { .. } => None,
         }
     }
@@ -58,6 +66,12 @@ impl Assembly {
         };
         match step {
             Step::Press { button: id } => button(id)?,
+            Step::Coin { button: id, display } => {
+                button(id)?;
+                if let Some(face) = display {
+                    self.display(face)?;
+                }
+            }
             Step::Hold { button: id, motion } => {
                 button(id)?;
                 if moving(motion)?.force.is_some() {
@@ -82,6 +96,14 @@ impl Assembly {
             }
         }
         Ok(())
+    }
+
+    /// 数を映す面の上の点と、外を向く向き（ワールドの座標）。
+    pub fn display(&self, face: &Ref) -> Result<(P3, P3)> {
+        match self.world(face)? {
+            Geometry::Plane { origin, normal } => Ok((origin, normal)),
+            _ => fail!("数を映す所には、平らな面を選んでください"),
+        }
     }
 
     /// 手順を入れ替える。空なら、手順なし（扉やボタンを自由に動かす）。
@@ -123,12 +145,16 @@ impl Assembly {
         d.loose.retain(|part, _| d.components.contains_key(part));
         let gone = |id: &String| !d.motions.contains_key(id);
         for step in &mut d.sequence {
-            if let Step::Move { to } = step {
-                to.retain(|id, _| !gone(id));
+            match step {
+                Step::Move { to } => to.retain(|id, _| !gone(id)),
+                Step::Coin { display, .. } => {
+                    display.take_if(|face| !d.components.contains_key(&face.0));
+                }
+                _ => {}
             }
         }
         d.sequence.retain(|step| match step {
-            Step::Press { button } => !gone(button),
+            Step::Press { button } | Step::Coin { button, .. } => !gone(button),
             Step::Hold { button, motion } => !gone(button) && !gone(motion),
             Step::Move { to } => !to.is_empty(),
             Step::Wait { .. } => true,

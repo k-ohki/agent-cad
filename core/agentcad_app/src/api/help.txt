@@ -445,6 +445,7 @@ asm.sequence(doc: str, steps: list)
     手順を入れ替える（空で無くす）。上から順に進み、最後まで行くと初めに戻る。クレーンゲームや装置の運転など。
     {do: "press", button} 押されるのを待つ / {do: "hold", button, motion} 押している間だけ最大へ動かし、離すか端に着くと次へ /
     {do: "move", to: {動きの ID: 値, …}} 同時に動かし、全部着くまで待つ / {do: "wait", seconds}。
+    {do: "coin", button, display: [部品, 面] = null} コインを待ち、1 つ使って次へ。button はいつ押してもコインが 1 つ増える。display = 残りの数を映す平らな面。
     手順で待つボタンのランプは、押す番のときに光る。画面の試しでは動かず、Vision Pro のアプリで動く。
 
 asm.loose(doc: str, parts: list[str], density: float = null)

@@ -1836,6 +1836,16 @@ def scenario_motions(pg, api, shot):
     shot("ui_motion_steps")
     click(200, 600, -150)
     until(lambda: state()["loose"], {})
+    # コインを待つ手順（D177）: 残りの数を映す面を 3D で選ぶ。1 つ選ぶと、選ぶのは終わる
+    pg.click("[data-add-step=coin]")
+    until(lambda: state()["sequence"][-1], {"do": "coin", "button": "Motion2"})
+    pg.click("[data-pick=display] > button")
+    click(200, 600, -150)
+    until(lambda: state()["sequence"][-1].get("display", [None])[0], "Body<1>")
+    assert not pg.locator("[data-pick=display].on").count()
+    shot("ui_motion_coin")
+    pg.click("[data-pick=display] button[title=外す]")
+    until(lambda: state()["sequence"][-1], {"do": "coin", "button": "Motion2"})
     pg.keyboard.press("Escape")
     pg.wait_for_function(f"() => !{tool}")
 
