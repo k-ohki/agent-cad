@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::state::{Mesh, Reply};
-use super::{dialogs, Api, Change, Doc, Done, Nothing, Settings};
+use super::{dialogs, Api, Change, Doc, Done, Imported, Nothing, Settings};
 use crate::error::{fail, Error, Result};
 use crate::exchange::Exported;
 use crate::expr::{is_identifier, references, Variables};
@@ -61,6 +61,13 @@ pub(super) struct Open {
 pub(super) struct Save {
     doc: String,
     path: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Import {
+    doc: String,
+    path: String,
 }
 
 #[derive(Deserialize)]
@@ -185,6 +192,7 @@ pub(super) struct KernelInfo {
     shell_windows: bool,
     /// 殻が足した書き出しの拡張子。
     exporters: Vec<&'static str>,
+    importers: Vec<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -230,7 +238,8 @@ impl Api {
             name: self.ws.kernel.name(),
             available: Kernel::names(),
             shell_windows: self.window_opener.is_some(),
-            exporters: self.exporters.iter().map(|e| e.0).collect(),
+            exporters: self.extras.exporters.iter().map(|e| e.0).collect(),
+            importers: self.extras.importers.iter().map(|e| e.0).collect(),
         })
     }
 
@@ -383,11 +392,20 @@ impl Api {
     /// パート・アセンブリを STEP・STL・3MF・OBJ・GLB に書き出す（拡張子で形式を決める。D71・D74・D89）。
     pub(super) fn doc_export(&mut self, p: Export) -> Result<Exported> {
         let ext = paths::extension(&p.path);
-        if let Some((_, export)) = self.exporters.iter().find(|e| e.0 == ext) {
+        if let Some((_, export)) = self.extras.exporters.iter().find(|e| e.0 == ext) {
             return export(&mut self.ws, &p.doc, &paths::absolute_path(&p.path));
         }
         let quality = p.quality.as_deref().unwrap_or("standard");
         self.ws.export(&p.doc, &p.path, quality)
+    }
+
+    /// 本体の知らない形式のファイルを、開いている CAD データに読み込む（形式は殻が足す。D166）。
+    pub(super) fn doc_import(&mut self, p: Import) -> Result<Imported> {
+        let ext = paths::extension(&p.path);
+        let Some((_, import)) = self.extras.importers.iter().find(|e| e.0 == ext) else {
+            fail!(".{ext} は読み込めません（ウォークスルーの配置は、デスクトップ版で読み込めます）");
+        };
+        import(&mut self.ws, &p.doc, &paths::absolute_path(&p.path))
     }
 
     pub(super) fn doc_close(&mut self, p: Closing) -> Result<Closed> {

@@ -335,6 +335,7 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 | GLB | glTF 2.0 のバイナリ。単位 m・+Y が上。部品ごとのノード、色ごとのプリミティブと PBR マテリアル、面ごとになめらかな法線（D74） | 読まない |
 | STEP（`.step` / `.stp`。D89） | AP242。曲面のまま、部品の共有・配置・色つき | 部品が 1 つならパート、いくつもあればアセンブリ。形を変えられる立体になる |
 | exe | 部屋のウォークスルー（Windows のデスクトップ版だけ。`walk/README.md`。D164） | 読まない |
+| layout | ウォークスルーの exe が保存する | 開いているアセンブリに家具の配置を反映（デスクトップ版だけ。D166） |
 
 - 単位は mm（STL・OBJ は単位を持たないので mm とみなす）。読み込んだ物体は 1 つのメッシュにまとめ、インポートのフィーチャーだけの
   未保存のパートにする。色は読まない
@@ -354,7 +355,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 ### 9.3 API（api/。`POST /rpc`、JSON-RPC 風 `{id, method, params}` → `{id, result | error}`）
 | メソッド | 内容 |
 |---|---|
-| `kernel.info` | 使用中・使えるカーネル、殻が足した書き出しの形式 `exporters`（D164） |
+| `kernel.info` | 使用中・使えるカーネル、殻が足した書き出しの形式 `exporters`（D164）と読み込みの形式 `importers`（D166） |
 | `doc.list / new / demo / open / save / close` | CAD データの操作。`doc.list` は `modified` も返す |
 | `doc.faces {doc}` | パートの面の形（平面の原点と法線、円筒の軸と半径。カーネルの正確な値） |
 | `ui.settings {show_volume?}` | 表示の設定を変えて全部を返す。show_volume = 状態に体積を載せるか（既定 false。D66） |
@@ -371,6 +372,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `doc.dont_ask {docs}` | 「保存しない」とした CAD データ。次に変更するまで `doc.unsaved` に入れない（D86） |
 | `recovery.list` / `recovery.restore` / `recovery.discard` | 前に保存されずに終わった CAD データ `[{time, name, path, kind}]` / 全部戻す（`{docs, notes}`）/ 捨てる（D114） |
 | `ui.pick_path {mode: "open"\|"save", doc?, ext?}` | OS のファイルダイアログ（ext = usda / pdf / dxf / stl / 3mf / obj）。戻り値 `{path（取り消しは null）, available}`。出せない環境では `available=false` |
+| `doc.import {doc, path}` | 開いているアセンブリに、ウォークスルーの配置（`.layout`）を読み込む（デスクトップ版だけ。D166）。戻り値 `{summary, notes}` |
 | `ui.save_picture {path, png}` | 画面で描いた絵（base64 の PNG）をファイルに保存。戻り値 `{path}`（D165） |
 | `doc.state {doc, mesh=true}` | CAD データの状態（下記） |
 | `doc.mesh {doc, detail}` | 細かさを替えた表示メッシュ（detail = far / rough / fine。中身は `doc.state` の mesh と同じで、面・エッジの番号も同じ）。替えられない形は null（D161） |
@@ -503,7 +505,7 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
   - 表示方向: Ctrl+1〜7（正面・背面・左・右・平面・底面・等角）、Ctrl+8 = 正対（選んだ面・平面、スケッチ中はスケッチ平面）。
     矢印キー = 15° 回転（Shift で 90°）、Z / Shift+Z = 縮小 / 拡大、F = 全体表示。視点はなめらかに動く
   - 表示スタイル: エッジ付きシェーディング / シェーディング / 隠線なし / ワイヤーフレーム
-  - 簡易レンダリング（表示スタイルの 1 つ。D165）: 柔らかい光と影で描き、視点を止めると仕上がる。「レンダリング画像を保存…」で、今の視点を画面の 2 倍の細かさ（長い辺は 4096 画素まで）の PNG にする
+  - 簡易レンダリング（表示スタイルの 1 つ。D165）: 柔らかい光と影で描き、視点を止めると仕上がる。影は「影を付ける」で外せる（画面の設定に覚える）。「レンダリング画像を保存…」で、今の視点を画面の 2 倍の細かさ（長い辺は 4096 画素まで）の PNG にする
   - 描画モード（表示スタイルのメニューの下。D161）: 自動 / 品質優先 / 速度優先。選んだものは画面の設定に覚える
   - 面・エッジにカーソルを置くと強調し、ステータスバーに名前と大きさ（面積・長さ。選択中のエッジは合計）を出す。
     面をクリックすると、その面を作ったフィーチャーをツリーで選ぶ。エッジは近く（6px 以内）をクリック、Ctrl で複数

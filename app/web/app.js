@@ -708,6 +708,10 @@ $("#style-menu [data-style=render]").disabled = $("#menu-picture").disabled = !v
 $("#menu-picture").onclick = savePicture;
 $("#menu-shadow").onclick = (e) => { e.stopPropagation(); setShadows(!viewer.render.shadows); saveSettings({ render_shadows: viewer.render.shadows }); };
 function setShadows(on) { viewer.setShadows(on); $("#menu-shadow").classList.toggle("on", on); }
+$("#menu-layout").onclick = async () => {
+  const path = await pickPath("open", "", "配置のファイルのパス（.layout）", "layout");
+  if (path) await importLayout(path);
+};
 document.querySelectorAll("#style-menu [data-mode]").forEach((b) => (b.onclick = () => { setRenderMode(b.dataset.mode); saveSettings({ render_mode: b.dataset.mode }); }));
 /** 描画モード（D161）。PC の性能で変わるので、CAD データでなくブラウザに覚えておく。 */
 function setRenderMode(mode) {
@@ -926,9 +930,20 @@ async function savePicture() {
   } catch (e) { toast(e.message, true); }
 }
 
+/** ウォークスルーで動かした配置を、今のアセンブリに読み込む（D166）。 */
+async function importLayout(path) {
+  if (app.state?.kind !== "assembly") { toast("配置は、書き出した元のアセンブリを開いてから読み込んでください", true); return; }
+  try {
+    const r = await rpcRaw("doc.import", { doc: app.doc, path });
+    render(await rpc("doc.state"));
+    toast(["配置を読み込みました（" + r.summary + "）", ...r.notes].join(" / "), r.notes.length > 0);
+  } catch (e) { toast(e.message, true); }
+}
+
 async function openDoc() {
   const path = await pickPath("open", "", "開くファイルのパス（.usda。STEP の .step / .stp と、メッシュの .stl / .3mf / .obj は取り込んだパートになります。旧形式の .ucpart / .ucasm も開けます）");
   if (!path) return;
+  if (/\.layout$/i.test(path)) { await importLayout(path); return; }
   try {
     const st = await withProgress("開いています…", rpcRaw("doc.open", { path }));
     await presentDoc(st);
@@ -1104,6 +1119,7 @@ async function loadPlugins() {
     const saved = loadSettings();
     $("#show-volume").checked = !!saved.show_volume;
     setRenderMode(saved.render_mode); setShadows(saved.render_shadows !== false);
+    $("#menu-layout").hidden = !info.importers.includes("layout");
     await rpcRaw("ui.settings", { show_volume: !!saved.show_volume });
     const docs = await rpcRaw("doc.list");
     const want = new URLSearchParams(location.search).get("doc");      // ?doc=…: その CAD データのウィンドウ

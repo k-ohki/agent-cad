@@ -8,7 +8,7 @@ const STEP = 0.03;                    // この差までの高さは同じ面と
 export class Layout {
   /** changed: 配置が変わった。 */
   constructor(room, statics, changed) {
-    this.statics = statics; this.changed = changed; this.key = `agentcad-walk/${room.id}`;
+    this.room = room; this.statics = statics; this.changed = changed; this.key = `agentcad-walk/${room.id}`;
     this.kinds = room.furniture.map(({ name, shape, height }) => {
       const points = []; for (let i = 0; i < shape.pos.length; i += 3) points.push([shape.pos[i], shape.pos[i + 2]]);
       return { name, height, shape, solid: new Solid(shape), base: hull(points) };
@@ -34,6 +34,20 @@ export class Layout {
   get canUndo() { return this.past[this.plan].length > 0; }
   undo() { const p = this.past[this.plan].pop(); if (!p) return; this.plans[this.plan] = p; this.picked = this.drag = null; this._done(); }
   reset() { this._remember(); this.plans[this.plan] = this._copy(this.first); this.picked = null; this._done(); }
+
+  /** AgentCAD に渡す今の案（walk/src/layout.rs）: アセンブリの部品ごとの姿勢。長さは mm、四元数は (w, x, y, z)。 */
+  file() {
+    const count = this.kinds.map(() => 0), parts = [];
+    for (const s of this.list) {
+      const { at, parts: own } = this.room.furniture[s.kind], copy = count[s.kind]++, c = Math.cos(s.a / 2), n = Math.sin(s.a / 2);
+      for (const { name, position, rotation: [w, x, y, z] } of own) {
+        const p = toWorld(s, position.map((v, k) => v / 1000 - at[k])).map((v) => v * 1000);
+        parts.push({ name, copy, position: p, rotation: [c * w - n * y, c * x + n * z, c * y + n * w, c * z - n * x] });
+      }
+    }
+    const removed = this.room.furniture.filter((_, kind) => !count[kind]).flatMap((f) => f.parts.map((p) => p.name));
+    return { format: "agentcad.layout/1", title: this.room.title, parts, removed };
+  }
 
   /** 半直線の先の家具 { s, t }。 */
   hit(o, d, limit = Infinity, skip = []) {

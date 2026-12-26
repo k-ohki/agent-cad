@@ -3,7 +3,7 @@
 # どのメソッドにも付けられる引数: _client（呼んだ画面の印。ws.rev）、_mesh=false（返す状態のメッシュ・図面のビューの中身を省く。続けて何度も呼ぶスクリプト用）。
 
 kernel.info()
-    形状カーネルの名前と、使えるカーネル。exporters: 標準のほかに書き出せる拡張子。
+    形状カーネルの名前と、使えるカーネル。exporters / importers: 標準のほかに書き出せる / 読み込める拡張子。
 
 api.help(method: str = null)
     メソッドの引数と説明 [{method, params, text}]。method を省くと全部、書くとその名前で始まるもの。
@@ -32,6 +32,10 @@ doc.export(doc: str, path: str, quality: str = "standard")
     Windows のデスクトップ版では、部屋のアセンブリを .exe（ウォークスルー）にも書き出せる。
     quality: coarse / standard / fine（STEP は曲面のまま書くので関係ない）。
     戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）}。
+
+doc.import(doc: str, path: str)
+    開いているアセンブリに、ウォークスルーで保存した家具の配置（.layout）を読み込む（デスクトップ版だけ）。元に戻す 1 回分。
+    戻り値 {summary, notes（読み込めなかったもの）}。
 
 doc.state(doc: str, mesh: bool = true, volume: bool = null)
     CAD データの状態。mesh=false でメッシュを省く。volume=true で体積を載せる（省くと表示の設定に従う）。
@@ -67,7 +71,7 @@ recovery.discard()
 
 ui.pick_path(mode: str, doc: str = null, ext: str = "usda")
     OS のファイルダイアログでパスを選ぶ。戻り値 {path（取り消しは null）, available}。
-    ダイアログを出せない環境では available=false（画面はパスの入力欄に切り替える）。ext: usda / pdf / dxf / step / stl / 3mf / obj / glb / png（書き出し先）。
+    ダイアログを出せない環境では available=false（画面はパスの入力欄に切り替える）。ext: usda / pdf / dxf / step / stl / 3mf / obj / glb / png（書き出し先）/ layout。
 
 ui.save_picture(path: str, png: str)
     画面で描いた絵（base64 の PNG）をファイルに保存する。戻り値 {path}。

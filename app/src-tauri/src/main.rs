@@ -10,7 +10,7 @@ mod close;
 
 use std::sync::OnceLock;
 
-use agentcad_app::api::{Exporter, WindowOpener};
+use agentcad_app::api::{Extras, WindowOpener};
 use agentcad_app::error::Result;
 use agentcad_app::launch::Options;
 use agentcad_app::server::Server;
@@ -37,13 +37,14 @@ fn start() -> Result<Server> {
             }
         });
     });
-    // 部屋のウォークスルー（walk/）。Windows の exe だけ
-    let exporters = if cfg!(windows) {
-        vec![("exe", agentcad_walk::export as Exporter)]
-    } else {
-        vec![]
-    };
-    options.start(Some(open), exporters)
+    // 部屋のウォークスルー（walk/）。書き出すのは Windows の exe だけ
+    let mut extras = Extras::default();
+    if cfg!(windows) {
+        extras.exporters.push(("exe", agentcad_walk::export));
+    }
+    let layout = agentcad_walk::layout::EXTENSION;
+    extras.importers.push((layout, agentcad_walk::layout::import));
+    options.start(Some(open), extras)
 }
 
 fn main() {

@@ -152,11 +152,19 @@ async function main() {
   const turn = (a) => { if (layout.turn(a) === false) say("壁や造り付けの家具に当たるので、回せません"); };
   document.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => { act[b.dataset.do](); canvas.focus(); }));
   $("#undo").onclick = () => layout.undo(); $("#initial").onclick = () => layout.reset(); $("#over").onclick = () => setOver(!over);
+  $("#save").onclick = async () => {
+    $("#save").disabled = true;
+    try {
+      const r = await (await fetch("save", { method: "POST", body: JSON.stringify({ name: `${room.title} 案${layout.plan + 1}`, layout: layout.file() }) })).json();
+      if (r.error) say(r.error); else if (r.path) say(`保存しました: ${r.path}`);
+    } catch { say("配置を保存できません"); }
+    $("#save").disabled = false; canvas.focus();
+  };
   $("#start").onclick = () => { if (!toStart()) say("立てる床が見つかりません"); };
   document.querySelectorAll("#plans button").forEach((b, i) => (b.onclick = () => layout.choose(i)));
   document.querySelectorAll("button").forEach((b) => (b.onkeydown = (e) => { if (e.code !== "Enter" && e.code !== "Tab") e.preventDefault(); }));
   addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); layout.undo(); } return; }
+    if (e.ctrlKey || e.metaKey) { if (e.code === "KeyZ") { e.preventDefault(); layout.undo(); } if (e.code === "KeyS") { e.preventDefault(); if (!e.repeat) $("#save").click(); } return; }
     if (e.altKey) return;
     keys.add(e.code);
     const once = { Tab: () => setOver(!over), Home: () => $("#start").onclick(), Escape: () => { if (layout.drag) { layout.cancel(); held = null; } layout.picked = null; panel(); again(); } };
@@ -178,7 +186,7 @@ async function main() {
     const s = layout.picked; $("#picked").hidden = !s; if (s) $("#picked b").textContent = layout.name(s);
     $("#undo").disabled = !layout.canUndo; document.querySelectorAll("#plans button").forEach((b, i) => b.classList.toggle("on", i === layout.plan)); help(); again();
   }
-  for (const b of ["#plans", "#undo", "#initial"]) $(b).hidden = !layout.kinds.length;
+  for (const b of ["#plans", "#undo", "#initial", "#save"]) $(b).hidden = !layout.kinds.length;
 
   // ------------------------------------------------------------ 間取りの図
   const map = $("#map canvas"), ink = map.getContext("2d"), wide = box[1][0] - box[0][0] + 0.4, deep = box[1][2] - box[0][2] + 0.4, ratio = Math.min(devicePixelRatio || 1, 2);

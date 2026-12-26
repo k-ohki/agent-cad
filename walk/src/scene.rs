@@ -14,6 +14,7 @@ use agentcad_app::error::{Error, Result};
 use agentcad_app::geom::{cross, dot, norm, sub, P3};
 use agentcad_app::part::appearance::feature_of_face;
 use agentcad_app::part::PartDocument;
+use agentcad_app::quat::Quat;
 use agentcad_app::workspace::{Document, Workspace};
 use serde::Serialize;
 
@@ -37,6 +38,7 @@ struct Header {
     vertices: usize,
     parts: Vec<Part>,
     items: Vec<Item>,
+    movable: Vec<Movable>,
     light: Light,
 }
 
@@ -54,6 +56,16 @@ struct Group {
     stuff: Option<&'static str>,
     first: usize,
     count: usize,
+}
+
+/// 動かせる部品（アセンブリのすぐ下）の、書き出したときの姿勢。配置を保存するとき（`layout.rs`）に使う。
+#[derive(Serialize)]
+struct Movable {
+    name: String,
+    group: usize,
+    /// mm
+    position: P3,
+    rotation: Quat,
 }
 
 /// 置いてある部品。
@@ -192,6 +204,16 @@ pub fn of_assembly(ws: &mut Workspace, doc: &str) -> Result<Scene> {
         group_of.extend(together.into_iter().map(|c| (c, group)));
     }
 
+    let movable = components.values().filter_map(|c| {
+        Some(Movable {
+            name: c.id.clone(),
+            group: group_of[&c.id]?,
+            position: c.position,
+            rotation: c.rotation,
+        })
+    });
+    let movable = movable.collect();
+
     let (mut vertices, mut indices): (Vec<u8>, Vec<u8>) = Default::default();
     let (mut count, mut triangles) = (0, 0);
     let (mut parts, mut items): (Vec<Part>, Vec<Item>) = Default::default();
@@ -281,12 +303,13 @@ pub fn of_assembly(ws: &mut Workspace, doc: &str) -> Result<Scene> {
     }
     let light = bake(&fixed);
     let mut header = Header {
-        format: 2,
+        format: 3,
         id: String::new(),
         title,
         vertices: count as usize,
         parts,
         items,
+        movable,
         light,
     };
     let objects = header.items.len();

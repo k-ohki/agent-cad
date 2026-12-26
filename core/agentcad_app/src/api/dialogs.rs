@@ -12,8 +12,10 @@ use crate::paths::{absolute_path, extension};
 const NATIVE: [&str; 3] = ["usda", "ucpart", "ucasm"];
 const STEP: [&str; 2] = ["step", "stp"];
 const MESH: [&str; 3] = ["stl", "3mf", "obj"];
-const WRITABLE: [&str; 10] = [
-    "usda", "pdf", "dxf", "step", "stl", "3mf", "obj", "glb", "exe", "png",
+/// ウォークスルーの配置（`walk/`）。
+const LAYOUT: [&str; 1] = ["layout"];
+const WRITABLE: [&str; 11] = [
+    "usda", "pdf", "dxf", "step", "stl", "3mf", "obj", "glb", "exe", "png", "layout",
 ];
 
 /// ダイアログの中身。
@@ -50,6 +52,7 @@ pub fn pick(
         save,
         title: match (save, ext) {
             (false, _) => "開く",
+            (true, "layout") => "配置を保存",
             (true, "usda") => "名前を付けて保存",
             (true, _) => "書き出し",
         },
@@ -104,12 +107,13 @@ if ($d.ShowDialog($owner) -eq 'OK') { [Console]::Write($d.FileName) }
     let filter = if d.save {
         format!("{}|*.{}", d.ext.to_uppercase(), d.ext)
     } else {
-        let all = [NATIVE.as_slice(), &STEP, &MESH].concat();
+        let all = [NATIVE.as_slice(), &STEP, &MESH, &LAYOUT].concat();
         let kinds = [
             ("開けるファイル", pattern(&all)),
             ("AgentCAD", pattern(&NATIVE)),
             ("STEP", pattern(&STEP)),
             ("メッシュ", pattern(&MESH)),
+            ("ウォークスルーの配置", pattern(&LAYOUT)),
             ("すべて", "*.*".into()),
         ];
         kinds.map(|(name, p)| format!("{name}|{p}")).join("|")
@@ -163,7 +167,7 @@ end run
     let mut command = Command::new("osascript");
     command.args(["-e", SCRIPT, d.title, d.folder, d.name]);
     if !d.save {
-        command.args([NATIVE.as_slice(), &STEP, &MESH].concat());
+        command.args([NATIVE.as_slice(), &STEP, &MESH, &LAYOUT].concat());
     }
     output(command).map(Some)
 }

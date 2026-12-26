@@ -30,6 +30,24 @@ pub type WindowOpener = Box<dyn Fn(&str, &str) + Send>;
 /// 本体の知らない形式に書き出す関数 (作業場, CAD データの ID, パス)。殻が足す。
 pub type Exporter = fn(&mut Workspace, &str, &str) -> Result<Exported>;
 
+/// 本体の知らない形式のファイルを、開いている CAD データに読み込む関数 (作業場, CAD データの ID, パス)。殻が足す。
+pub type Importer = fn(&mut Workspace, &str, &str) -> Result<Imported>;
+
+/// 読み込んだ結果（画面に出す文）。
+#[derive(Debug, Serialize)]
+pub struct Imported {
+    pub summary: String,
+    /// 読み込めなかったもの
+    pub notes: Vec<String>,
+}
+
+/// 殻が足す書き出しと読み込み（拡張子と関数）。
+#[derive(Default)]
+pub struct Extras {
+    pub exporters: Vec<(&'static str, Exporter)>,
+    pub importers: Vec<(&'static str, Importer)>,
+}
+
 pub struct Api {
     pub ws: Workspace,
     settings: Settings,
@@ -38,8 +56,7 @@ pub struct Api {
     revisions: Revisions,
     /// ウィンドウを作れる殻（デスクトップ版）から起動したとき。`None` ならブラウザが開く。
     pub window_opener: Option<WindowOpener>,
-    /// 拡張子と、殻が足した書き出し。
-    pub exporters: Vec<(&'static str, Exporter)>,
+    pub extras: Extras,
     /// 回復用の保存（しないときは `None`）。
     pub recovery: Option<Recovery>,
     /// 最後にファイルのダイアログで選んだフォルダ。
@@ -168,7 +185,7 @@ impl Api {
             no_mesh: false,
             revisions: Revisions::default(),
             window_opener: None,
-            exporters: Vec::new(),
+            extras: Extras::default(),
             recovery: None,
             last_folder: String::new(),
             sessions: HashMap::new(),
@@ -210,6 +227,7 @@ impl Api {
             "doc.clear" => call.edit(Api::doc_clear),
             "doc.close" => call.edit(Api::doc_close),
             "doc.export" => call.read(Api::doc_export),
+            "doc.import" => call.edit(Api::doc_import),
             "doc.state" => call.read(Api::doc_state),
             "doc.mesh" => call.read(Api::doc_mesh),
             "doc.faces" => call.read(Api::doc_faces),

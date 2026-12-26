@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-26（D1〜D164 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-26（D1〜D166 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -26,6 +26,9 @@
   ruff・`cargo fmt`・ui_smoke（画像は主な 6 枚を見た）・殻のビルド。`bench_regen.py` は車の作成 0.017 秒・再生成 0.017 秒・板 0.001 秒。314 個の CAD データの結果は D157 の版と同じ。
   種を増やした検査（`draft` 3000・`blend_round` 600・`boolean` 40）は、下の目安と、Windows の結果のとおり。デスクトップ版の起動は、この版では試していない
 - **Windows で確認済み**（Windows 11、Rust の MSVC、Python 3.12、Edge。2026-12-25）:
+  - D166（簡易レンダリング、配置のファイル）まで: core・brep・app・walk の `cargo test`（398 件）・`core/tests`（209 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
+    clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。できたデスクトップ版で、書き出し → exe で家具を動かして保存 → 読み込み、の往復を通した。
+    **保存と読み込みの OS のダイアログ、本物の内蔵 GPU、Mac は未確認**
   - D164（ウォークスルーの書き出し）まで: core・brep・app・walk の `cargo test`（395 件）・`core/tests`（208 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（7 件）・
     clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。できたデスクトップ版で 4LDK を書き出し、その exe をリポジトリの外で開いて操作した。
     **本物の内蔵 GPU、ほかの PC（SmartScreen）、Mac でのビルドは未確認**
@@ -82,7 +85,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D164 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D166 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |

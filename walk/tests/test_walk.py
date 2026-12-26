@@ -277,3 +277,41 @@ def test_large_site_is_lit_around_the_roof(site, browser):
         x, z = pg.evaluate("[walk.me.x, walk.me.z]")
         assert 20 < x < 25 and 10 < z < 15
         assert pg.evaluate("walk.screen.brightness([22.5, 1.2, 12.5])") < 1e-3
+
+
+def test_the_layout_is_saved_as_component_poses(page):
+    """「配置を保存…」が渡す姿勢（mm）は、書き出したときの部品の姿勢を、動かした分だけ動かしたもの。"""
+    sent = []
+
+    def reply(route):
+        sent.append(route.request.post_data_json)
+        route.fulfill(json={"path": "C:\\置き場\\Room 案1.layout"})
+
+    page.route("**/save", reply)
+    parts = lambda: {(p["name"], p["copy"]): (p["position"], p["rotation"]) for p in sent[-1]["layout"]["parts"]}
+    page.click("#save")
+    page.wait_for_function("document.querySelector('#help').textContent.includes('Room 案1.layout')")
+    assert sent[0]["name"] == "Room 案1" and sent[0]["layout"]["format"] == "agentcad.layout/1"
+    still = [1, 0, 0, 0]
+    assert parts() == {
+        ("棚<1>", 0): (pytest.approx([2000, 0, 1500]), still),
+        ("花瓶<1>", 0): (pytest.approx([2100, 800, 1500]), still),
+    }
+
+    # 棚を右へ 90° 回すと、棚の上の花瓶（中心から +X に 100）は +Z の側へ回る
+    page.evaluate("walk.layout.picked = walk.layout.list[0]; walk.layout.turn(90)")
+    half = math.sqrt(0.5)
+    page.keyboard.press("Control+s")
+    page.wait_for_function("!document.querySelector('#save').disabled")
+    turned = pytest.approx([half, 0, -half, 0])
+    assert parts() == {
+        ("棚<1>", 0): (pytest.approx([2000, 0, 1500], abs=1e-6), turned),
+        ("花瓶<1>", 0): (pytest.approx([2000, 800, 1600], abs=1e-6), turned),
+    }
+
+    # 花瓶を片付けて、棚を複製
+    page.evaluate("walk.layout.picked = walk.layout.list[1]; walk.layout.remove()")
+    assert page.evaluate("walk.layout.picked = walk.layout.list[0]; walk.layout.copy()")
+    page.click("#save")
+    page.wait_for_function("!document.querySelector('#save').disabled")
+    assert sent[-1]["layout"]["removed"] == ["花瓶<1>"] and set(parts()) == {("棚<1>", 0), ("棚<1>", 1)}

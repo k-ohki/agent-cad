@@ -104,7 +104,7 @@ function takeDoors(statics, groups) {
 
 export function read(buffer) {
   const size = new DataView(buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
-  if (head.format !== 2) throw new Error("知らない形式のデータです");
+  if (head.format !== 3) throw new Error("知らない形式のデータです");
   const from = 4 + size, src = { pos: new Float32Array(buffer, from, 4 * head.vertices), nor: new Int8Array(buffer, from, 16 * head.vertices), idx: new Uint32Array(buffer, from + 16 * head.vertices, head.parts.reduce((s, p) => s + p.groups.reduce((n, g) => n + g.count, 0), 0)) };
   const { size: m, ...light } = head.light, count = m[0] * m[1] * m[2], behind = from + 16 * head.vertices + src.idx.byteLength;
   Object.assign(light, { size: m, near: new Uint32Array(buffer, behind, count), data: new Uint16Array(buffer, behind + 4 * count, 24 * count) });
@@ -117,7 +117,7 @@ export function read(buffer) {
   };
   const fixed = new Shape(), groups = [], sets = new Map();
   for (const item of head.items) {
-    const set = item.group === null ? null : sets.get(item.group) || { name: item.name.replace(/<\d+>$/, ""), shape: new Shape() };
+    const set = item.group === null ? null : sets.get(item.group) || { group: item.group, name: item.name.replace(/<\d+>$/, ""), shape: new Shape() };
     if (set) sets.set(item.group, set);
     for (const g of head.parts[item.part].groups) {
       const to = set ? set.shape : fixed;
@@ -127,10 +127,10 @@ export function read(buffer) {
   }
   const { doors, rest } = takeDoors(fixed.done(), groups);
   // 家具: 底の中心を原点にする
-  const furniture = [...sets.values()].map(({ name, shape }) => {
+  const furniture = [...sets.values()].map(({ group, name, shape }) => {
     const s = shape.done(), [lo, hi] = boundsOf(s.pos), base = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
     for (let i = 0; i < s.pos.length; i++) s.pos[i] -= base[i % 3];
-    return { name, shape: s, at: base, height: hi[1] - lo[1] };
+    return { name, shape: s, at: base, height: hi[1] - lo[1], parts: head.movable.filter((m) => m.group === group) };
   });
   return { id: head.id, title: head.title, materials, light, statics: rest, doors, furniture };
 }

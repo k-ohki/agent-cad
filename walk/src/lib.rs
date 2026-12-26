@@ -7,10 +7,12 @@
 //!
 //! - [`scene`] … アセンブリから、画面に渡すデータを作る
 //! - [`light`] … 部屋の光を計算する
+//! - [`layout`] … 家具の配置のファイル（保存と、AgentCAD への読み込み）
 //! - [`pack`] … exe の後ろにデータを付ける・取り出す
 //! - [`page`] … 画面のファイル（`web/`。ビルドのときに実行ファイルへ入れる）
 //! - [`window`] … ウィンドウに画面を出す
 
+pub mod layout;
 pub mod light;
 pub mod pack;
 pub mod page;
