@@ -3,10 +3,10 @@ import simd
 
 /// 部屋の中の置き場所。
 public enum Placement {
-    /// 人から、置いたものの前の面まで（m）。手を伸ばして一歩寄れば届く
-    static let gap: Float = 1
+    /// 人から、置いたものの前の面まで（m）。立ったまま、ボタンや取っ手に手が届く
+    static let gap: Float = 0.35
     /// 操作パネルの場所: 正面のものに重ならない左手側で、手が届くくらい近く、目より少し下
-    static let panelAngle: Float = .pi / 4, panelDistance: Float = 0.9, panelDrop: Float = 0.25
+    static let panelAngle: Float = .pi * 5 / 12, panelDistance: Float = 0.7, panelDrop: Float = 0.25
 
     /// 人の真正面に、こちらを向けて置く。`head` は、頭の位置と向き（部屋の座標）、`floor` は床の高さ、
     /// `front` は、置くものの手前の面の真ん中（原点から、m）。原点が端にあっても、奥行きがあっても、手前の面が正面に来る。

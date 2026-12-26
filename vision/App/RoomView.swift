@@ -36,6 +36,7 @@ struct RoomView: View {
         .onChange(of: isTouching) { _, isOn in if !isOn { touching.forEach(letGo) } }
         .onChange(of: model.sensing?.floor) { model.stand() }
         .task { await model.stayInRoom() }
+        .onOpenURL { url in Task { await model.open(url) } }  // 出している間はウィンドウが無いので、ここで受ける
         .onDisappear {
             model.leaveRoom()
             model.panel.children.removeAll()
