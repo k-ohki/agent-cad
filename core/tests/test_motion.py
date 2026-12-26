@@ -173,3 +173,101 @@ def test_apple_checker_accepts_usdz(cabinet, tmp_path):
     api.call("doc.export", {"doc": a, "path": str(tmp_path / "a.usdz")})
     r = subprocess.run(["usdchecker", "--arkit", str(tmp_path / "a.usdz")], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+STEPS = lambda button, slide, hinge: [
+    {"do": "hold", "button": button, "motion": slide},
+    {"do": "move", "to": {hinge: 90, slide: 0}},
+    {"do": "wait", "seconds": 0.5},
+]
+
+
+def loose_ball(api, a, name="Ball", at=(800, 0, 0)):
+    """幅 100・高さ 50・厚さ 40 の、自由に動く塊。"""
+    did = make_part(api, "rect", [[0, 0], [100, 50]], 40, name)
+    api.call("asm.add", {"doc": a, "part": did, "position": list(at), "fixed": True})
+    return f"{name}<1>"
+
+
+def test_sequence_and_loose_parts(cabinet, tmp_path):
+    """手順と自由な部品（D175）が CAD データに残り、書き出しに入る。重さは体積 × 密度。"""
+    api, a, d = cabinet
+    hinge, button, slide, _ = all_motions(api, a, d)
+    m = {x["id"]: x for x in api.call("doc.state", {"doc": a})["motions"]}
+    known = ("kind", "name", "parts", "axis", "max")
+    add(api, a, id=hinge, speed=45, **{k: m[hinge][k] for k in known})
+    st = api.call("asm.sequence", {"doc": a, "steps": STEPS(button, slide, hinge)})
+    assert st["sequence"] == STEPS(button, slide, hinge)
+    ball = loose_ball(api, a)
+    st = api.call("asm.loose", {"doc": a, "parts": [ball], "density": 0.5})
+    assert st["loose"] == {ball: 0.5}
+    _, motion = exported(api, a, tmp_path / "play.cadscene")
+    assert motion["steps"] == STEPS(button, slide, hinge) and motion["joints"][0]["speed"] == 45
+    assert motion["bodies"] == [{"parts": ["Ball_1"], "mass": pytest.approx(0.1)}]  # 200 cm³ × 0.5 g/cm³
+    assert motion["lights"][0]["when"] == {"turn": button}  # 手順で待つボタンは、押す番のときに光る
+    for name, doc in [*d.items(), ("asm", a), ("ball", st["components"][-1]["source"])]:
+        api.call("doc.save", {"doc": doc, "path": str(tmp_path / f"{name}.usda")})
+    again = App("brep").call("doc.open", {"path": str(tmp_path / "asm.usda")})
+    assert (again["sequence"], again["loose"]) == (st["sequence"], st["loose"]) and not again["modified"]
+    # 消えた相手の手順だけが抜ける。ボタンを待つ所が無くなれば、手順ごと消える
+    st = api.call("asm.delete", {"doc": a, "ids": [hinge]})
+    assert st["sequence"][1] == {"do": "move", "to": {slide: 0}}
+    st = api.call("asm.delete", {"doc": a, "ids": [button, ball]})
+    assert st["sequence"] == [] and st["loose"] == {}
+
+
+def test_sequence_mistakes_are_refused(cabinet):
+    api, a, d = cabinet
+    hinge, button, slide, _ = all_motions(api, a, d)
+    ball = loose_ball(api, a)
+    sequence = lambda *steps: api.call("asm.sequence", {"doc": a, "steps": list(steps)})
+    press = {"do": "press", "button": button}
+    for message, steps in (
+        ("手順 1: 待つ相手は、ボタン", [{"do": "press", "button": hinge}]),
+        ("手順 2: .*0 〜 110", [press, {"do": "move", "to": {hinge: 120}}]),
+        ("手順で動かせるのは", [press, {"do": "move", "to": {button: 1}}]),
+        ("ボタンを待つ所", [{"do": "wait", "seconds": 1}]),
+        ("0 より大きく", [press, {"do": "wait", "seconds": 0}]),
+    ):
+        with pytest.raises(RpcError, match=message):
+            sequence(*steps)
+    sequence(*STEPS(button, slide, hinge))
+    m = {x["id"]: x for x in api.call("doc.state", {"doc": a})["motions"]}
+    p = lambda i, **more: {k: m[i][k] for k in ("kind", "name", "parts", "axis", "max")} | {"id": i} | more
+    for message, change in (
+        ("範囲の外", p(hinge, max=60)),
+        ("種類は変えられません", p(slide, kind="button")),
+        ("回る動きだけ", p(slide, force=100)),
+        ("載っているので", p(hinge, force=100)),
+        ("0 より大きく", p(hinge, speed=-1)),
+    ):
+        with pytest.raises(RpcError, match=message):
+            add(api, a, **change)
+    api.call("asm.loose", {"doc": a, "parts": [ball], "density": 1})
+    with pytest.raises(RpcError, match="自由にはできません"):
+        api.call("asm.loose", {"doc": a, "parts": ["扉<1>"], "density": 1})
+    with pytest.raises(RpcError, match="自由に動く部品"):
+        add(api, a, kind="slide", parts=[ball])
+
+
+def test_finish_reaches_the_materials(cabinet, tmp_path):
+    """仕上げ（D174）は、保存しても残り、GLB・USDZ・3MF・OBJ の材質になる。"""
+    api, a, d = cabinet
+    api.call("appearance.set", {"doc": d["door"], "color": "#9AA3AB/Metal"})
+    st = api.call("appearance.set", {"doc": d["key"], "color": "#ffffff/glass"})
+    assert st["appearance"]["part"] == "#ffffff/glass" and st["mesh"]["part_color"] == "#ffffff/glass"
+    with pytest.raises(RpcError, match="仕上げは"):
+        api.call("appearance.set", {"doc": d["key"], "color": "#ffffff/wood"})
+    usda, _ = exported(api, a, tmp_path / "a.cadscene")
+    assert usda.count("inputs:metallic = 1") == 1 and usda.count("inputs:opacity = 0.22") == 1
+    out = {ext: tmp_path / f"a.{ext}" for ext in ("glb", "3mf", "obj")}
+    for path in out.values():
+        api.call("doc.export", {"doc": a, "path": str(path)})
+    data = out["glb"].read_bytes()
+    gltf = json.loads(data[20 : 20 + int.from_bytes(data[12:16], "little")])
+    made = {m["name"]: m for m in gltf["materials"]}
+    assert made["color_9aa3ab_metal"]["pbrMetallicRoughness"]["metallicFactor"] == 1
+    assert made["color_ffffff_glass"]["alphaMode"] == "BLEND"
+    with zipfile.ZipFile(out["3mf"]) as z:
+        assert 'displaycolor="#FFFFFF38"' in z.read("3D/3dmodel.model").decode()
+    assert "newmtl color_ffffff_glass\nKd 1.0000 1.0000 1.0000\nd 0.22" in (tmp_path / "a.mtl").read_text()

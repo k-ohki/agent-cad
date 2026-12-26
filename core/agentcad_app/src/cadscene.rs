@@ -6,7 +6,7 @@
 use serde_json::{json, Value};
 
 use crate::assembly::{Assembly, MotionKind};
-use crate::error::{Error, Result};
+use crate::error::{fail, Error, Result};
 use crate::meshio::usdz::{self, stored};
 use crate::meshio::MeshObject;
 
@@ -45,9 +45,16 @@ fn motion_text(name: &str, objects: &[MeshObject], assembly: Option<&Assembly>) 
             MotionKind::Hinge => joint["origin"] = json!(origin),
             MotionKind::Button => {
                 joint["latching"] = json!(m.latching);
-                when = "button";
+                let waited = a.definition.sequence.iter().any(|s| s.button() == Some(id));
+                when = if waited { "turn" } else { "button" };
             }
             MotionKind::Slide => {}
+        }
+        if let Some(speed) = m.speed {
+            joint["speed"] = json!(speed);
+        }
+        if let Some(force) = m.force {
+            joint["force"] = json!(force);
         }
         joints.push(joint);
         for lamp in &m.lamps {
@@ -56,7 +63,25 @@ fn motion_text(name: &str, objects: &[MeshObject], assembly: Option<&Assembly>) 
         }
         actions.extend(m.drives.iter().map(|to| json!({"button": id, "joint": to})));
     }
-    Ok(json!({"format": FORMAT, "name": name, "joints": joints, "lights": lights, "actions": actions}))
+    let mut out =
+        json!({"format": FORMAT, "name": name, "joints": joints, "lights": lights, "actions": actions});
+    if let Some(a) = assembly.filter(|a| !a.definition.sequence.is_empty()) {
+        out["steps"] = json!(a.definition.sequence);
+    }
+    let loose = assembly.iter().flat_map(|a| &a.definition.loose);
+    let bodies = loose.map(|(part, density)| {
+        let own = objects.iter().filter(|o| inside(part, &o.name));
+        let mass = own.map(MeshObject::volume).sum::<f64>() * density * 1e-6; // mm³ × g/cm³ → kg
+        if mass <= 0.0 {
+            fail!("自由な部品 {part} の重さが決まりません（閉じた立体にしてください）");
+        }
+        Ok(json!({"parts": of(part), "mass": mass}))
+    });
+    let bodies = bodies.collect::<Result<Vec<_>>>()?;
+    if !bodies.is_empty() {
+        out["bodies"] = json!(bodies);
+    }
+    Ok(out)
 }
 
 /// `objects` は、今の位置に置いた部品（値 0 の位置）。パートだけなら `assembly` は無く、置いて眺めるだけのものになる。

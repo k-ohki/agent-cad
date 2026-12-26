@@ -1,9 +1,10 @@
-// 手で動かすときの動き（D173）の画面: 扉・引き出し・ボタンを付け、つまみで試す。軸の計算は本体の側（asm.motion_try で下見、asm.motion で決定）。
+// 手で動かすときの動き（D173・D175）の画面: 扉・引き出し・ボタンを付け、つまみで試す。軸の計算は本体の側（asm.motion_try で下見、asm.motion で決定）。
 //
 // 本体の画面とは asm.tool（アセンブリの道具の差し込み口。tape.js と同じ）だけでつながる。試している間の姿勢は画面の中だけのもので、終わると元に戻る
 import { $, act, app, asm, el, fill, rpc, toast, viewer } from "./core.js";
 import { mul4, rotAbout } from "./asm.js";
 import { asmIdle, renderAsmProps } from "./asm_ui.js";
+import { looseSection, sequenceSection, toggleLoose } from "./motion_steps.js";
 
 const KINDS = {
   hinge: { label: "扉（回る）", name: "扉", max: 90, unit: "°", axis: "回る軸", hint: "軸になる円筒の面を 1 つ、または平らな面を 2 つ（交わる線が軸になる。扉なら、側面と裏の面）" },
@@ -73,8 +74,8 @@ class MotionTool {
   }
 
   params() {
-    const { id, name, kind, parts, on, axis, flip, min, max, latching, lamps, drives } = this.draft;
-    return { id: id || undefined, name, kind, parts, on: on || undefined, axis, flip, min, max, latching, lamps, drives };
+    const { id, name, kind, parts, on, axis, flip, min, max, speed, force, latching, lamps, drives } = this.draft;
+    return { id: id || undefined, name, kind, parts, on: on || undefined, axis, flip, min, max, speed, force: kind === "hinge" ? force : null, latching, lamps, drives };
   }
 
   /** 軸を調べ直して描く。 */
@@ -89,6 +90,7 @@ class MotionTool {
 
   pick({ comp, face }) {
     const d = this.draft;
+    if (!d && this.picking === "loose") { toggleLoose(comp); return; }
     if (!d) {                                                   // 一覧では、その部品の動きを開く
       const m = asm.st.motions.find((x) => x.parts.includes(comp));
       if (m) this.edit(m); else toast("この部品には、まだ動きがありません。右の「足す」から種類を選んでください");
@@ -198,6 +200,8 @@ class MotionTool {
       el("ul", { class: "facelist" }, asm.st.motions.length ? asm.st.motions.map(row) : el("li", { class: "tag" }, "まだ動きがありません")),
       el("h3", {}, "足す"),
       el("div", { class: "btns" }, Object.entries(KINDS).map(([kind, k]) => el("button", { "data-add-motion": kind, onclick: () => this.create(kind) }, k.label))),
+      looseSection(this.picking === "loose", () => { this.picking = this.picking ? null : "loose"; this.render(); }),
+      asm.st.motions.length ? sequenceSection() : null,
       el("div", { class: "hint" }, "扉・引き出し・ボタンの動きを付けると、Vision Pro の部屋に置いて手で動かせます。保存の右の ▾ から「Vision Pro（cadscene）で書き出し…」を選びます。"
         + " つまみで試しても、部品の位置は変わりません。部品をクリックすると、その動きを編集します。"));
   }
@@ -209,6 +213,9 @@ class MotionTool {
       const v = Number(e.target.value); if (e.target.value.trim() !== "" && Number.isFinite(v)) d[key] = v;
       this.values[d.id] = Math.min(d.max, Math.max(d.min, this.values[d.id] ?? 0)); this.show(); this.render();
     } }), el("span", { class: "unit" }, K.unit)));
+    /** 空欄にできる値（空 = 決めない）。 */
+    const optional = (key, label, unit, title) => el("div", { class: "param" }, el("label", { title }, label), el("div", { class: "row" }, el("input", { type: "text", size: 7, id: `motion-${key}`, title, placeholder: "自動",
+      value: d[key] == null ? "" : num(d[key]), onchange: (e) => { const t = e.target.value.trim(), v = Number(t); if (t === "") d[key] = null; else if (Number.isFinite(v)) d[key] = v; this.render(); } }), el("span", { class: "unit" }, unit)));
     const check = (key, label, title = "") => el("label", { class: "chk", title }, el("input", { type: "checkbox", id: `motion-${key}`, checked: d[key], onchange: (e) => { d[key] = e.target.checked; this.retry(); } }), label);
     /** 3D のクリックで選ぶ欄。押した欄が、クリックを受け取る。 */
     const picker = (key, label, empty, items) => el("div", { class: `motion-pick${this.picking === key ? " on" : ""}`, "data-pick": key },
@@ -225,6 +232,8 @@ class MotionTool {
       d.error && d.parts.length ? el("div", { class: "tag err", id: "motion-error" }, d.error) : null,
       check("flip", "向きを反転"),
       isButton ? null : number("min", "最小（今の位置が 0）"), number("max", isButton ? "押し込む量" : "最大"),
+      isButton ? null : optional("speed", "ひとりでに動く速さ", `${K.unit}/秒`, "ボタンや手順で動くときの速さ。空なら、端から端まで 0.8 秒"),
+      d.kind === "hinge" ? optional("force", "押しつける力の上限", "N·mm", "入れると、力で動き、物に当たると止まる（つかむ爪など）。空なら、決めた位置まで必ず動く") : null,
       d.dir && !isButton ? el("div", { class: "param" }, el("label", {}, "試す"), this.trial(d)) : null,
       others.length ? el("div", { class: "param" }, el("label", {}, "載っている相手"), el("select", { id: "motion-on", title: "扉に付いたボタンなら、その扉。相手といっしょに動く", onchange: (e) => { d.on = e.target.value || null; this.show(); viewer.redraw(); } },
         el("option", { value: "" }, "なし（動かない所に付いている）"), others.map((m) => el("option", { value: m.id, selected: m.id === d.on }, m.name)))) : null,

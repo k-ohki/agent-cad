@@ -9,6 +9,7 @@
 mod geometry;
 mod mates;
 mod motion;
+mod sequence;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -22,6 +23,7 @@ use serde_json::Value;
 pub use geometry::Geometry;
 pub use mates::{Mate, MateKind, Ref};
 pub use motion::{Lamp, Motion, MotionKind};
+pub use sequence::Step;
 
 use crate::error::{fail, Error, Result};
 use crate::expr::{evaluate, evaluate_all, Values, Variables};
@@ -117,6 +119,12 @@ pub struct Definition {
     /// 手で動かすときの動き（D173）。
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub motions: IndexMap<String, Motion>,
+    /// 手で動かすときの手順（D175）。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sequence: Vec<Step>,
+    /// 自由に動く部品と、その密度（g/cm³。D175）。
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub loose: IndexMap<String, f64>,
 }
 
 /// 解いた結果と診断。
@@ -319,6 +327,7 @@ impl Assembly {
         }
         d.motions.shift_remove(id);
         self.prune_motions();
+        self.prune_sequence();
     }
 
     /// 合致を作る（まだ入れない）。距離の側・角度の既定値は、今の配置から決める。

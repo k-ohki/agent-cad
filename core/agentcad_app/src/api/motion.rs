@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::state::Reply;
 use super::Api;
-use crate::assembly::{Assembly, Lamp, Motion, MotionKind, Ref};
+use crate::assembly::{Assembly, Lamp, Motion, MotionKind, Ref, Step};
 use crate::error::Result;
 use crate::geom::P3;
 use crate::history::Undoable;
@@ -67,6 +67,8 @@ pub(super) struct SetMotion {
     #[serde(default)]
     min: f64,
     max: Option<f64>,
+    speed: Option<f64>,
+    force: Option<f64>,
     #[serde(default)]
     latching: bool,
     #[serde(default)]
@@ -91,6 +93,8 @@ impl SetMotion {
             flip: self.flip,
             min: self.min,
             max: self.max.unwrap_or(max),
+            speed: self.speed,
+            force: self.force,
             latching: self.latching,
             lamps: self.lamps,
             drives: self.drives,
@@ -98,7 +102,37 @@ impl SetMotion {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SetSequence {
+    doc: String,
+    steps: Vec<Step>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SetLoose {
+    doc: String,
+    parts: Vec<String>,
+    /// g/cm³。`null` なら、自由な部品でなくする。
+    density: Option<f64>,
+}
+
 impl Api {
+    /// 手順を入れ替える（D175）。
+    pub(super) fn asm_sequence(&mut self, p: SetSequence) -> Result<Reply<'_>> {
+        let a = self.ws.assembly(&p.doc)?;
+        a.transaction("手順を変更", |a| a.set_sequence(p.steps))?;
+        self.state(&p.doc)
+    }
+
+    /// 自由に動く部品を決める（D175）。
+    pub(super) fn asm_loose(&mut self, p: SetLoose) -> Result<Reply<'_>> {
+        let a = self.ws.assembly(&p.doc)?;
+        a.transaction("自由な部品を変更", |a| a.set_loose(&p.parts, p.density))?;
+        self.state(&p.doc)
+    }
+
     pub(super) fn asm_motion(&mut self, mut p: SetMotion) -> Result<Reply<'_>> {
         let (doc, id) = (std::mem::take(&mut p.doc), p.id.take());
         let label = if id.is_some() {

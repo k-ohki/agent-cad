@@ -11,13 +11,21 @@ public struct MotionFile: Codable, Sendable, Equatable {
     public var joints: [Joint]
     public var lights: [Light]
     public var actions: [Action]
+    /// 手順（無ければ、扉やボタンを自由に動かすだけ）
+    public var steps: [Step]?
+    /// 自由に動く部品（無ければ、物理は使わない）
+    public var bodies: [Body]?
 
-    public init(name: String, joints: [Joint], lights: [Light] = [], actions: [Action] = []) {
+    public init(
+        name: String, joints: [Joint], lights: [Light] = [], actions: [Action] = [], steps: [Step]? = nil, bodies: [Body]? = nil
+    ) {
         self.format = Self.currentFormat
         self.name = name
         self.joints = joints
         self.lights = lights
         self.actions = actions
+        self.steps = steps
+        self.bodies = bodies
     }
 
     /// 読んで、決まりに合うことを確かめる。`parts` はモデルにある部品の名前。
@@ -55,18 +63,23 @@ public struct Joint: Codable, Sendable, Equatable, Identifiable {
     public var axis: SIMD3<Double>
     public var min: Double
     public var max: Double
+    /// ひとりでに動く速さ（1 秒に進む量）。無ければ、端から端まで決まった時間で動く
+    public var speed: Double?
+    /// 押しつける力の上限（N·mm。`hinge` だけ）。付いていれば、部品は力で動き、物に当たると止まる
+    public var force: Double?
     /// `button` だけ。true なら、押すたびに入・切が替わる
     public var latching: Bool?
 
     public init(
         id: String, name: String, kind: Kind, parts: [String], on: String? = nil, origin: SIMD3<Double>? = nil,
-        axis: SIMD3<Double>, min: Double = 0, max: Double, latching: Bool? = nil
+        axis: SIMD3<Double>, min: Double = 0, max: Double, speed: Double? = nil, force: Double? = nil, latching: Bool? = nil
     ) {
         (self.id, self.name, self.kind, self.parts, self.on) = (id, name, kind, parts, on)
         (self.origin, self.axis, self.min, self.max, self.latching) = (origin, axis, min, max, latching)
+        (self.speed, self.force) = (speed, force)
     }
 
-    var direction: SIMD3<Double> { simd_normalize(axis) }
+    public var direction: SIMD3<Double> { simd_normalize(axis) }
 
     /// 自分だけの動き（載っている相手の動きは含まない）。
     func transform(_ value: Double) -> simd_double4x4 {
@@ -93,13 +106,15 @@ public struct Light: Codable, Sendable, Equatable {
     }
 }
 
-/// `button` が入っている（押すたびに替わるボタンなら入、そうでなければ押している間）か、`open` が開いている（0 から動いている）。どちらか 1 つを書く。
+/// `button` が入っている（押すたびに替わるボタンなら入、そうでなければ押している間）か、
+/// `turn` のボタンを手順が待っているか、`open` が開いている（0 から動いている）。どれか 1 つを書く。
 public struct Condition: Codable, Sendable, Equatable {
     public var button: String?
+    public var turn: String?
     public var open: String?
 
-    public init(button: String? = nil, open: String? = nil) {
-        (self.button, self.open) = (button, open)
+    public init(button: String? = nil, turn: String? = nil, open: String? = nil) {
+        (self.button, self.turn, self.open) = (button, turn, open)
     }
 }
 
@@ -111,6 +126,61 @@ public struct Action: Codable, Sendable, Equatable {
     public init(button: String, joint: String) {
         (self.button, self.joint) = (button, joint)
     }
+}
+
+/// 手順の 1 つ。上から順に進み、最後まで行くと初めに戻る。`{"do": "press", "button": …}` のように書く。
+public enum Step: Codable, Sendable, Equatable {
+    /// ボタンが押されるのを待つ
+    case press(button: String)
+    /// ボタンが押されるのを待ち、押している間だけ `max` へ動かす。離すか、端に着くと次へ
+    case hold(button: String, joint: String)
+    /// 同時に動かし、全部が着くまで待つ
+    case move([String: Double])
+    /// 決まった時間だけ待つ
+    case wait(Double)
+
+    private enum Key: String, CodingKey { case kind = "do", button, motion, to, seconds }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        switch try c.decode(String.self, forKey: .kind) {
+        case "press": self = .press(button: try c.decode(String.self, forKey: .button))
+        case "hold":
+            self = .hold(button: try c.decode(String.self, forKey: .button), joint: try c.decode(String.self, forKey: .motion))
+        case "move": self = .move(try c.decode([String: Double].self, forKey: .to))
+        case "wait": self = .wait(try c.decode(Double.self, forKey: .seconds))
+        default:
+            throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "知らない手順")
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: Key.self)
+        switch self {
+        case .press(let button):
+            try c.encode("press", forKey: .kind)
+            try c.encode(button, forKey: .button)
+        case .hold(let button, let joint):
+            try c.encode("hold", forKey: .kind)
+            try c.encode(button, forKey: .button)
+            try c.encode(joint, forKey: .motion)
+        case .move(let to):
+            try c.encode("move", forKey: .kind)
+            try c.encode(to, forKey: .to)
+        case .wait(let seconds):
+            try c.encode("wait", forKey: .kind)
+            try c.encode(seconds, forKey: .seconds)
+        }
+    }
+}
+
+/// 自由に動く部品。`parts` が 1 つの塊として、物理で転がる。
+public struct Body: Codable, Sendable, Equatable {
+    public var parts: [String]
+    /// kg
+    public var mass: Double
+
+    public init(parts: [String], mass: Double) { (self.parts, self.mass) = (parts, mass) }
 }
 
 public struct MotionError: LocalizedError, Equatable {
@@ -144,6 +214,10 @@ extension MotionFile {
             }
             if joint.kind == .hinge, joint.origin == nil { throw MotionError("\(joint.id): hinge には origin が要ります") }
             if joint.kind == .button, joint.min != 0 { throw MotionError("\(joint.id): button の min は 0 にしてください") }
+            guard joint.speed ?? 1 > 0, joint.force ?? 1 > 0 else {
+                throw MotionError("\(joint.id): speed と force は 0 より大きくしてください")
+            }
+            if joint.force != nil, joint.kind != .hinge { throw MotionError("\(joint.id): force は hinge だけに書けます") }
             if joint.kind != .button, joint.latching != nil {
                 throw MotionError("\(joint.id): latching は button だけに書けます")
             }
@@ -154,6 +228,7 @@ extension MotionFile {
             while let id = next {
                 guard let base = known[id] else { throw MotionError("\(joint.id): 載っている相手「\(id)」がありません") }
                 guard seen.insert(id).inserted else { throw MotionError("\(joint.id): on をたどると自分に戻ります") }
+                guard base.force == nil else { throw MotionError("\(joint.id): force の付いた「\(id)」には載せられません") }
                 next = base.on
             }
         }
@@ -168,15 +243,58 @@ extension MotionFile {
             guard lamps.insert(light.part).inserted else { throw MotionError("\(place): 2 回書かれています") }
             guard parts.contains(light.part) else { throw MotionError("\(place): モデルにありません") }
             guard light.rgb != nil else { throw MotionError("\(place): 色は \"#rrggbb\" で書いてください（\(light.color)）") }
-            switch (light.when.button, light.when.open) {
-            case (let id?, nil): try need(id, button: true, place)
-            case (nil, let id?): try need(id, button: false, place)
-            default: throw MotionError("\(place): when には button か open のどちらか 1 つを書いてください")
+            switch (light.when.button, light.when.turn, light.when.open) {
+            case (let id?, nil, nil), (nil, let id?, nil): try need(id, button: true, place)
+            case (nil, nil, let id?): try need(id, button: false, place)
+            default: throw MotionError("\(place): when には button・turn・open のどれか 1 つを書いてください")
             }
         }
         for action in actions {
             try need(action.button, button: true, "action")
             try need(action.joint, button: false, "action")
+        }
+        for (i, step) in (steps ?? []).enumerated() {
+            let place = "手順 \(i + 1)"
+            switch step {
+            case .press(let button): try need(button, button: true, place)
+            case .hold(let button, let joint):
+                try need(button, button: true, place)
+                try need(joint, button: false, place)
+                if known[joint]?.force != nil { throw MotionError("\(place): force の付いた「\(joint)」は使えません") }
+            case .move(let to):
+                if to.isEmpty { throw MotionError("\(place): to が空です") }
+                for (id, value) in to {
+                    try need(id, button: false, place)
+                    guard let joint = known[id], (joint.min...joint.max).contains(value) else {
+                        throw MotionError("\(place): 「\(id)」の行き先が範囲の外です")
+                    }
+                }
+            case .wait(let seconds):
+                guard seconds > 0 else { throw MotionError("\(place): seconds は 0 より大きくしてください") }
+            }
+        }
+        if let steps, !steps.isEmpty, steps.allSatisfy({ $0.button == nil }) {
+            throw MotionError("手順には、ボタンを待つ所が 1 つは要ります")
+        }
+        for (i, body) in (bodies ?? []).enumerated() {
+            let place = "bodies \(i + 1)"
+            guard !body.parts.isEmpty, body.mass > 0 else { throw MotionError("\(place): parts と、0 より大きい mass が要ります") }
+            for part in body.parts {
+                guard parts.contains(part) else { throw MotionError("\(place): 部品「\(part)」がモデルにありません") }
+                if let other = owner.updateValue(place, forKey: part) {
+                    throw MotionError("部品「\(part)」が \(other) と \(place) の両方にあります")
+                }
+            }
+        }
+    }
+}
+
+extension Step {
+    /// 待っているボタン。
+    var button: String? {
+        switch self {
+        case .press(let button), .hold(let button, _): button
+        case .move, .wait: nil
         }
     }
 }

@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-27（D1〜D173 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-27（D1〜D175 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -22,7 +22,11 @@
 ## 引き継ぎ（2026-12-25 の区切り）
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェルと抜き勾配、分かれた面・エッジの名前、抜き勾配で使い切る丸み、くさびの切れ端をなくす直し。D1〜D159）。作りかけは無い。
   テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
-- **Mac で確認済み**（Rust 1.100.1。2026-12-26）:
+- **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
+  - D175（仕上げ・手順・物理）まで: core・brep・app・tape・frame・walk の `cargo test`（432 件）・`core/tests`（237 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
+    `vision/Motion` の `swift test`（26 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 40 シナリオ。画像は、手順と仕上げの 4 枚を見た）・殻のビルド・visionOS のアプリのビルド。
+    シミュレータで冷蔵庫の操作パネルと、クレーンゲームが部屋に出ることを見た。`bench_regen.py` は車の作成 0.019 秒・再生成 0.019 秒・板 0.001 秒。318 個の CAD データの結果は D171 の版と同じ。
+    **Vision Pro の実機（手の操作・物理・見え方）、デスクトップ版の画面、Windows、`pnpm release` は未確認**
   - `21dc78e`（D171 まで）: core・brep・app・tape・frame・walk の `cargo test`（427 件。Windows より、unix だけの `paths.rs` の 2 件多い）・`core/tests`（227 件）・`-m slow`（25 件）・
     AI のテスト（19 件）・`walk/tests`（8 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 38 シナリオ。4 組に分けて並列に流した。画像は、フレームの 5 枚を見た）・`pnpm release` と、
     できたデスクトップ版の起動（ウィンドウが開くことだけ見た。終了は外から止めた）。`bench_regen.py` は車の作成 0.019 秒・再生成 0.018〜0.019 秒・板 0.001 秒で、D169 の版と差なし。
@@ -113,7 +117,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D173 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D175 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -131,7 +135,7 @@
 - 性能（この PC、usd-brep）: 車のデモの作成 1.43 秒・全体の再生成 1.28 秒。残りの約 8 割はカーネルの中（D64・D65）。
   前のカーネルはクラウド（4 コア）で 1.82 秒・1.71 秒。同じ Mac で比べると usd-brep 0.68 秒・0.61 秒 → 前のカーネル 0.62 秒・0.56 秒 → 押し出しの高速化（D81）で 0.32 秒・0.25 秒（2026-12-22）。
   この再生成は `bench_regen.py`（同じ 2 つの寸法の往復）の値で、毎回新しい寸法にすると 0.37 秒 → ブーリアンの高速化（D83）で 0.33 秒 → カーネル層の Rust 化（D84）で 0.29 秒
-- 外観（色）: パート・フィーチャー・面。右クリックの「外観」、API `appearance.set`（D69）
+- 外観（色と、つやなし・つやあり・金属・ガラスの仕上げ）: パート・フィーチャー・面。右クリックの「外観」、API `appearance.set`（D69・D174）
 - 体積など普段使わない計算は既定でオフ（ステータスバーの「体積」で切り替え。D66）
 - AI エージェント（D67）: 標準ツールバーの「AI」。Claude（既定 claude-opus-5-5、公式 SDK `anthropic`。`plugins/ai` のプラグイン）と
   OpenAI 互換。テストは偽のモデル・偽の API サーバで確かめ、**実際の API では利用者のキーで確認待ち**。
@@ -183,7 +187,7 @@ app/web            UI（外部ライブラリなし）。部品: desk.html・des
 core/agentcad_frame 3D スケッチとフレーム（アルミフレーム）の点と線・接続部・断面・切断リスト（ソルバだけに依存。D170）。本体を直すときは読まなくてよい。直すときは core/agentcad_frame/README.md から（つなぎは wire.rs・frame.rs・api/wire.rs・api/frame.rs・app/web/wire.js・frame.js）
 core/agentcad_tape  プーリーに掛けたテープの経路・形・送った様子（依存なし。D168・D169）。本体を直すときは読まなくてよい。直すときは core/agentcad_tape/README.md から（つなぎは tape.rs・api/tape.rs・app/web/tape.js）
 walk               部屋のウォークスルーを exe に書き出す別のクレート（D164。Windows だけ）。本体を直すときは読まなくてよい。直すときは walk/README.md から
-vision             Vision Pro で手で動かすアプリと作例（D172・D173。Mac だけ）。本体を直すときは読まなくてよい。直すときは vision/README.md から（本体の側は assembly/motion.rs・cadscene.rs・meshio/usdz.rs・api/motion.rs・app/web/motions.js）
+vision             Vision Pro で手で動かすアプリと作例（D172・D173・D175。Mac だけ）。本体を直すときは読まなくてよい。直すときは vision/README.md から（本体の側は assembly/motion.rs・sequence.rs・cadscene.rs・meshio/usdz.rs・api/motion.rs・app/web/motions.js・motion_steps.js）
 scripts            ui_smoke.py（ヘッドレス Chrome で UI を操作して検証）、agentcad.py（本体を起動して API を呼ぶ。テスト・作例で共用）、bench_regen.py（性能）、
                    *_probe_*.py（カーネルの調査。以前のカーネル・Python 版の記録で、今は動かない）
 Data               公開する作例（RadialEngine・PocketWatch・Locomotive・Orrery・Mansion・Unit・Robot・Gearbox・GrandPiano・SportsCar・FighterJet・Rocket）と、作るための共通の道具
@@ -201,6 +205,7 @@ run.bat            利用者用の起動（cargo run --release --）
   断ってよいのは、テストに名前を挙げた組だけ（種を増やすと、ほかにも 0.2〜0.8 % 出る。出たら内部エラーでないことを見る）。断る形の一覧（宿題）は `docs/PLAN.md` 7.1 章
 
 ## 作業の決まり
+- 実在する物の作例を作るときは、先に実物の形と寸法を検索して合わせる。独自の形や仕様を足し続けない（利用者の指示。2026-12-27）
 - 確認方法（リポジトリの場所で。Python は上の venv）
   - `cargo test -p agentcad-core -p agentcad-brep -p agentcad-app`（`cargo test` だけではソルバとカーネルのテストが流れない）。体裁は `cargo fmt`、`cargo clippy --all-targets`
   - `cargo build` してから `cd core && python -m pytest -q`（作例をすべて開くのは `-m slow`。作例ごとに `-k Orrery` のように分けて並列に流す）。
@@ -208,7 +213,7 @@ run.bat            利用者用の起動（cargo run --release --）
   - AI: `python -m pytest -q plugins/ai/tests`
   - 3D スケッチ・フレーム（D170）: `cargo test -p agentcad-frame`、`core/tests/test_frame.py`
   - テープ（D168）: `cargo test -p agentcad-tape`、`core/tests/test_tape.py`
-  - 手で動かすときの動き（D173）: `core/tests/test_motion.py`。Vision Pro のアプリ（`vision/`。Mac だけ）: `cd vision/Motion && swift test`
+  - 手で動かすときの動き・手順・自由な部品（D173・D175）: `core/tests/test_motion.py`。Vision Pro のアプリ（`vision/`。Mac だけ）: `cd vision/Motion && swift test`
   - ウォークスルー（`walk/` か、書き出しの口を変えたとき）: `cargo test -p agentcad-walk`、`cargo build -p agentcad-walk --example unpack` してから `python -m pytest -q walk/tests`
   - `ruff format . && ruff check .`（設定は `pyproject.toml`。D79）
   - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）

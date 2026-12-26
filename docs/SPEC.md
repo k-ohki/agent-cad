@@ -315,6 +315,8 @@ UI・通信は `api` より内側に入れない。どのクレートもリポ�
 USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読む（D32）。単位 mm（`metersPerUnit = 0.001`）、`upAxis = "Y"`。
 `customLayerData` の `agentcad:format` に `agentcad.part/2` / `agentcad.assembly/2`（図面は `agentcad.drawing/2`）。版 2 は、面・エッジの名前を条件で見分ける（5 章）。版 1 も開ける。
 
+- 手順（`sequence`）と自由な部品（`loose`。部品 → 密度 g/cm³）（D175）: 手順は `press`・`hold`・`move`・`wait` を上から順に進み、最後まで行くと初めに戻る。動きには、ひとりでに動く速さ `speed` と、
+  扉だけに付く力の上限 `force`（N·mm）も持てる。動きや部品を消すと、それを使う手順・自由な部品も消える
 - パート `名前.usda`（defaultPrim `/Part`, kind=component）
   - `/Part/FeatureTree.agentcad:definition`: `PartDocument.to_dict()` の JSON 文字列。**開くときはこれだけを読む**（形状は再生成）
   - `/Part/Display`（Mesh）: 表示メッシュ。`primvars:agentcad:faceIndex`（uniform、三角形 → 面番号）、`agentcad:faceNames`（面の永続名）、`primvars:displayColor`（uniform、外観の色。D69）。
@@ -450,7 +452,8 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `asm.interference {doc}` / `asm.copy {doc, comp, offset?}` / `asm.pattern {doc, comp, kind, ref? \| axis?, count, spacing, angle, flip}` | 干渉チェック（近似）・部品の複製・部品のパターン（種にロック。D56） |
 | `asm.tape {doc, id?, stops, width?, thickness?}` / `asm.tape_try {…}` | プーリーに掛けたテープを作る・変える / 何も変えずに試す（D168）。stops = 通る順の円筒の面 `[{comp, face, side?, turns?, flip?, wound?}]`（両端がリール）。詳しくは `core/agentcad_tape/README.md` |
 | `asm.tape_run {doc, id, by}` | テープ `id` を `by`（mm。負なら逆）だけ送った様子: 送れる範囲 `range`、両端の巻いた長さ `wound`、軸ごとの回転 `turns`、テープの形 `mesh`。CAD データは変えない（D169） |
-| `asm.motion {doc, kind, parts, name?, axis?, flip?, min?, max?, on?, latching?, lamps?, drives?, id?}` / `asm.motion_try {…}` | 手で動かすときの動きを付ける・変える（消すのは `asm.delete`）/ 軸だけを調べる `{origin, dir, error}`。状態の `motions` に、内容と軸（D173） |
+| `asm.motion {doc, kind, parts, name?, axis?, flip?, min?, max?, speed?, force?, on?, latching?, lamps?, drives?, id?}` / `asm.motion_try {…}` | 手で動かすときの動きを付ける・変える（消すのは `asm.delete`）/ 軸だけを調べる `{origin, dir, error}`。状態の `motions` に、内容と軸（D173） |
+| `asm.sequence {doc, steps}` / `asm.loose {doc, parts, density}` | 手順を入れ替える（空で無くす）/ 部品を自由にする（g/cm³。null で戻す）。状態の `sequence`・`loose`（D175） |
 | `asm.mate_options {doc, a, b}` | 付けられる合致の種類と既定の種類、今の距離・角度（D51） |
 | `asm.mate {…, pending: true}` / `asm.mate_set {doc, id, type, a, b, value?, expr?, aligned?}` / `asm.mate_cancel {doc, id}` | 合致の PropertyManager: 付けて見せる / 種類・値・整列を変える（Undo は作成とまとめて 1 つ）/ 取り消す（部品も元の位置へ） |
 | `asm.fix {doc, comp, value}` / `asm.delete {doc, ids}` | 固定の切り替え / 部品・合致の削除（部品を消すと関係する合致も消える） |
@@ -575,6 +578,7 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
   - 左: 部品（固定 / 自由度、隠す・出す、固定の切り替え、削除）、部品を追加（開いている CAD データかファイル）、合致の一覧（状態、値か式の変更、向きの反転、抑制、削除）、グローバル変数
   - Tab でカーソルの下の部品を隠し、Shift+Tab で全部出す（D112）。「動かしてみる」はドラッグで回転か直線（Alt で別の動き。D111）
   - 動きの設定（D173）: 扉・引き出し・ボタンを足し、動く部品と軸の面を 3D で選ぶ。一覧のつまみ・ボタンで試せる（画面の中だけ。終わると元の姿勢）。軸は橙の線・矢印
+    同じパネルに、手順（足す・並べ替える・値を変える）と自由な部品（3D でクリックし、密度を入れる）の欄（D175）。画面の試しでは手順と物理は動かない
   - 面をクリックで選択（2 つまで。別々の部品）→ 右パネルの合致ボタン。距離・角度は値の欄から
   - 配置モード（D162）: 部品を選ぶとピボットに矢印と輪が出る。部品かピボットの丸をドラッグ = 床・台・壁に沿って置く、矢印 = 軸に沿って動かす、輪 = 回す（15° きざみ）、
     R / Shift+R = 90° 回す、Alt = スナップなし、Esc = やめる、Enter = 終了。右のパネルで位置の数値・ピボットの場所・きざみ・下に載せる

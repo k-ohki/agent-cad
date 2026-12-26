@@ -1795,6 +1795,50 @@ def scenario_motions(pg, api, shot):
     pg.wait_for_function(f"() => !{tool}")
     assert [matrix("Door<1>"), matrix("Key<1>")] == still and json.dumps(motions(), sort_keys=True) == before
 
+    # 手順・速さ・自由な部品（D175）
+    state = lambda: api.call("doc.state", {"doc": a, "mesh": False})
+
+    def until(what, want):
+        end = time.time() + 8
+        while (got := what()) != want:
+            assert time.time() < end, (got, want)
+            time.sleep(0.1)
+        time.sleep(0.2)  # 画面の描き直し
+
+    cmd(pg, "#btn-motions")
+    pg.click("[data-motion=Motion1] .name")
+    pg.fill("#motion-speed", "60")
+    pg.keyboard.press("Tab")
+    pg.click("#btn-motion-ok")
+    until(lambda: motions()[0]["speed"], 60)
+    pg.click("[data-motion=Motion1] .name")  # 名前だけ変えても、速さは残る
+    pg.fill("#motion-name", "前の扉")
+    pg.keyboard.press("Tab")
+    pg.click("#btn-motion-ok")
+    until(lambda: (motions()[0]["name"], motions()[0]["speed"]), ("前の扉", 60))
+    pg.click("[data-add-step=press]")
+    until(lambda: state()["sequence"], [{"do": "press", "button": "Motion2"}])
+    pg.click("[data-add-step=move]")
+    until(lambda: len(state()["sequence"]), 2)
+    pg.fill("[data-step='1'] input", "45")
+    pg.keyboard.press("Tab")
+    until(lambda: state()["sequence"][1], {"do": "move", "to": {"Motion1": 45}})
+    pg.click("[data-add-step=wait]")
+    until(lambda: len(state()["sequence"]), 3)
+    pg.click("[data-step='2'] button[title=上へ]")
+    until(lambda: [s["do"] for s in state()["sequence"]], ["press", "wait", "move"])
+    pg.click("[data-pick=loose] > button")
+    click(200, 600, -150)
+    until(lambda: state()["loose"], {"Body<1>": 1})
+    pg.fill("[data-loose] input", "0.5")
+    pg.keyboard.press("Tab")
+    until(lambda: state()["loose"], {"Body<1>": 0.5})
+    shot("ui_motion_steps")
+    click(200, 600, -150)
+    until(lambda: state()["loose"], {})
+    pg.keyboard.press("Escape")
+    pg.wait_for_function(f"() => !{tool}")
+
 
 def scenario_frame(pg, api, shot):
     """フレーム（D170）: 箱から始める。3D スケッチで線を描く → 断面を当てはめる → 接続部ごとに通す材と切り方を選ぶ → 断面を差し替える。"""

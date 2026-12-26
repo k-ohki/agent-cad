@@ -325,6 +325,8 @@ impl Api {
             "asm.tape_try" => call.read(Api::asm_tape_try),
             "asm.tape_run" => call.read(Api::asm_tape_run),
             "asm.motion" => call.edit(Api::asm_motion),
+            "asm.sequence" => call.edit(Api::asm_sequence),
+            "asm.loose" => call.edit(Api::asm_loose),
             "asm.motion_try" => call.read(Api::asm_motion_try),
             "asm.pattern" => call.edit(Api::asm_pattern),
 

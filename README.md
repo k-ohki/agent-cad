@@ -237,7 +237,7 @@ Several models and drawings in one window, with a shared menu, cascading and til
 ### Export and rendering
 Export to STEP, STL, 3MF, GLB, OBJ and USDZ. For rooms as an exe, see [Walkthrough](#walkthrough).
 
-**Apple Vision Pro**: 「動きの設定」 (Motions) on the Assembly tab gives doors, drawers and buttons their hinge, direction, range and lamps. Exported as .cadscene, the model stands in the room at full size and is worked by hand. The app is built with Xcode on a Mac ([details](vision/README.md), in Japanese)
+**Apple Vision Pro**: 「動きの設定」 (Motions) on the Assembly tab gives doors, drawers and buttons their hinge, direction, range and lamps. Exported as .cadscene, the model stands in the room at full size and is worked by hand. Steps, free parts and force-limited motions make things like a claw machine playable, with physics. The app is built with Xcode on a Mac ([details](vision/README.md), in Japanese)
 
 <table>
 <tr>

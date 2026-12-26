@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Motion
 import Observation
@@ -11,7 +12,7 @@ import simd
 public final class MachineScene {
     public static let fileExtension = "cadscene"
     /// RealityKit はメートル、AgentCAD は mm
-    private static let millimetres = 1000.0
+    static let millimetres = 1000.0
 
     /// 部屋に置く物体。位置と向きは、置き場所を表す
     @ObservationIgnored public let root = Entity()
@@ -22,6 +23,9 @@ public final class MachineScene {
     @ObservationIgnored private let model: Entity
     @ObservationIgnored private var parts: [String: Part] = [:]
     @ObservationIgnored private var held: Held?
+    /// 自由な部品か、力で動くものがあるときだけ使う
+    @ObservationIgnored private var world: PhysicsWorld?
+    @ObservationIgnored private var beats: (any Cancellable)?
 
     private struct Part {
         let entity: Entity
@@ -34,6 +38,7 @@ public final class MachineScene {
     private enum Held {
         case joint(String)
         case button(String)
+        case loose
         case whole(last: SIMD3<Float>)
         case nothing
     }
@@ -57,6 +62,9 @@ public final class MachineScene {
             try await makeTouchable(entity, highlighted: machine.joint(of: entity.name) != nil)
         }
         root.addChild(loaded)
+        if file.bodies?.isEmpty == false || file.joints.contains(where: { $0.force != nil }) {
+            world = try await PhysicsWorld(root: root, model: model, file: file, parts: parts.mapValues(\.entity))
+        }
     }
 
     /// RealityKit は USDZ をファイルからしか読まないので、いったん書き出す。
@@ -77,28 +85,42 @@ public final class MachineScene {
         }
     }
 
+    /// mm の動きを、m の動きに。
+    static func metres(_ move: simd_double4x4) -> simd_float4x4 {
+        var out = move
+        out.columns.3 = SIMD4(move.columns.3.xyz / millimetres, 1)
+        return simd_float4x4(out)
+    }
+
+    /// 自由な部品の、今の物体（位置は m、モデルの座標）。
+    func body(of part: String) -> Entity? { world?.body(of: part) }
+
     // MARK: 手
 
     /// 手が `entity` をつまんで（触れて）いて、今 `point`（部屋の座標、m）にある。同じ動作の間、続けて呼ぶ。
     public func touch(_ entity: Entity, at point: SIMD3<Float>) {
-        let hand = SIMD3<Double>(model.convert(position: point, from: nil)) * Self.millimetres
+        let near = model.convert(position: point, from: nil)
+        let hand = SIMD3<Double>(near) * Self.millimetres
         switch held {
         case nil:
-            held = begin(partName(of: entity), at: hand, world: point)
+            held = begin(entity, at: hand, near: near, world: point)
         case .joint(let id):
             machine.drag(id, to: hand)
         case .whole(let last):
             root.position += SIMD3(point.x - last.x, 0, point.z - last.z)
             held = .whole(last: point)
+        case .loose:
+            world?.carry(to: near)
         case .button, .nothing:
             break
         }
         show()
     }
 
-    private func begin(_ part: String?, at hand: SIMD3<Double>, world: SIMD3<Float>) -> Held {
-        if isPlacing { return .whole(last: world) }
-        guard let joint = part.flatMap(machine.joint(of:)) else { return .nothing }
+    private func begin(_ entity: Entity, at hand: SIMD3<Double>, near: SIMD3<Float>, world point: SIMD3<Float>) -> Held {
+        if isPlacing { return .whole(last: point) }
+        if world?.take(entity, at: near) == true { return .loose }
+        guard let joint = partName(of: entity).flatMap(machine.joint(of:)) else { return .nothing }
         if joint.kind == .button {
             machine.press(joint.id)
             return .button(joint.id)
@@ -112,6 +134,7 @@ public final class MachineScene {
         switch held {
         case .joint(let id): machine.release(id)
         case .button(let id): machine.unpress(id)
+        case .loose: world?.drop()
         case .whole, .nothing, nil: break
         }
         held = nil
@@ -137,9 +160,13 @@ public final class MachineScene {
 
     /// 押して離すまでをまとめて行う。
     public func push(_ button: String) {
-        machine.press(button)
-        machine.unpress(button)
+        press(button)
+        release(button)
     }
+
+    public func press(_ button: String) { machine.press(button) }
+
+    public func release(_ button: String) { machine.unpress(button) }
 
     public func turn(degrees: Float) {
         root.orientation = simd_quatf(angle: degrees * .pi / 180, axis: [0, 1, 0]) * root.orientation
@@ -148,13 +175,25 @@ public final class MachineScene {
     public func reset() {
         held = nil
         machine.reset()
+        world?.reset()
         show()
     }
 
     // MARK: 表示
 
-    /// 1 コマ進める。
+    /// 1 コマ進める。物理を使うときは、画面のコマでなく、物理の計算の刻みに合わせて進める。
     public func advance(_ seconds: Double) {
+        if let world {
+            guard beats == nil else { return }
+            beats = root.scene?.subscribe(to: PhysicsSimulationEvents.WillSimulate.self) { [weak self] event in
+                guard let self, event.simulationEntity === self.root else { return }
+                world.observe(&self.machine, after: event.deltaTime)
+                self.machine.step(event.deltaTime)
+                self.show()
+                world.apply(self.machine)
+            }
+            return
+        }
         guard machine.isMoving else { return }
         machine.step(seconds)
         show()
@@ -162,12 +201,10 @@ public final class MachineScene {
 
     /// `machine` の状態を物体に写す。
     private func show() {
-        for joint in machine.file.joints {
+        for joint in machine.file.joints where joint.force == nil {
             for name in joint.parts {
                 guard let part = parts[name] else { continue }
-                var move = machine.transform(of: name)
-                move.columns.3 = SIMD4(move.columns.3.xyz / Self.millimetres, 1)
-                part.entity.transform.matrix = simd_float4x4(move) * part.rest
+                part.entity.transform.matrix = Self.metres(machine.transform(of: name)) * part.rest
             }
         }
         for light in machine.file.lights {
@@ -192,7 +229,7 @@ extension Light {
 
 extension Entity {
     /// 自分と子孫のうち、形を持つもの。
-    fileprivate var models: [Entity] {
+    var models: [Entity] {
         (components.has(ModelComponent.self) ? [self] : []) + children.flatMap(\.models)
     }
 }

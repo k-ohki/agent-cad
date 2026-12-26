@@ -46,6 +46,12 @@ pub struct Motion {
     #[serde(default)]
     pub min: f64,
     pub max: f64,
+    /// ひとりでに動くときの速さ（1 秒に進む量）。無ければ、端から端まで決まった時間で動く。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<f64>,
+    /// 押しつける力の上限（N·mm。回る動きだけ）。付けると、部品は力で動き、物に当たると止まる（つかむ爪など。D175）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub force: Option<f64>,
     /// ボタンを押すたびに、入・切が替わる。
     #[serde(default)]
     pub latching: bool,
@@ -172,6 +178,16 @@ impl Assembly {
         if !is_button && (m.latching || !m.drives.is_empty()) {
             fail!("入・切の切り替えと、ほかを動かすことは、ボタンだけに付けられます");
         }
+        let positive = |v: Option<f64>| v.is_none_or(|v| v.is_finite() && v > 0.0);
+        if !positive(m.speed) || !positive(m.force) {
+            fail!("速さと力の上限は、0 より大きくしてください");
+        }
+        if m.force.is_some() && m.kind != MotionKind::Hinge {
+            fail!("力の上限は、回る動きだけに付けられます");
+        }
+        if let Some(part) = m.parts.iter().find(|p| self.definition.loose.contains_key(*p)) {
+            fail!("部品 {part} は自由に動く部品なので、動きは付けられません");
+        }
         for (i, lamp) in m.lamps.iter_mut().enumerate() {
             self.component(&lamp.part)?;
             let taken = |(_, o): &(&String, &Motion)| o.lamps.iter().any(|l| l.part == lamp.part);
@@ -197,6 +213,19 @@ impl Assembly {
         if let (true, Some(id)) = (is_button, id) {
             if let Some((_, other)) = others().find(|(_, o)| o.drives.iter().any(|d| d == id)) {
                 fail!("「{}」が動かす相手なので、ボタンにはできません", other.name);
+            }
+        }
+        if let Some(id) = id {
+            self.check_in_sequence(id, m)?;
+            if let (Some(_), Some((_, other))) =
+                (m.force, others().find(|(_, o)| o.on.as_deref() == Some(id)))
+            {
+                fail!("「{}」が載っているので、力の上限は付けられません", other.name);
+            }
+        }
+        if let Some(base) = m.on.as_deref() {
+            if self.motion(base)?.force.is_some() {
+                fail!("力の上限を付けた動きには、ほかの動きを載せられません");
             }
         }
         let mut next = m.on.as_deref();
