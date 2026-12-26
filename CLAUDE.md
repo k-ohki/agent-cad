@@ -41,6 +41,10 @@
   - `d8b729a`（D159 まで）: `cargo test`（387 件）・`core/tests`（205 件）・`-m slow`（23 件）・AI のテスト（19 件）・ui_smoke。種を増やした検査は、下の目安と、Windows の結果のとおり
   - 長いテストの途中でスリープすると、通信が切れたり、止まったように見えたりする。`caffeinate -i -s <コマンド>` で流す
 - **Windows で確認済み**（Windows 11、Rust の MSVC、Python 3.12、Edge。2026-12-25）:
+  - `bf5a357`（D172 まで。本体のコードは D171 と同じ）: core・brep・app・tape・frame・walk の `cargo test`（425 件）・`core/tests`（227 件）・`-m slow`（25 件）・AI のテスト（19 件）・
+    `walk/tests`（8 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 38 シナリオ）・`pnpm release` と、できたデスクトップ版での立体の辺のフレーム。`bench_regen.py` は車の作成 0.023 秒・
+    再生成 0.022 秒・板 0.002 秒。`vision/` は、作例の冷蔵庫の CAD データが開くことと、そこから変換した形が `model.usdz` と同じこと（部品ごとの三角形の数・外形・体積）を見た。
+    `build_fridge.py` は、USDZ にする所で Mac の `usdcat` が無くて止まる。**`vision/` のアプリと `swift test`、本物の内蔵 GPU は未確認。種を増やした検査は流していない**
   - D171（立体の辺にフレーム）まで: core・brep・app・tape・frame・walk の `cargo test`（425 件）・`core/tests`（227 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
     clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。できたデスクトップ版でも、押し出した箱の辺に材を付けて奥行を変えた。`bench_regen.py` は車の作成 0.023 秒・
     再生成 0.022 秒・板 0.002 秒。カーネル（`core/agentcad_brep`）は変えていない。**本物の内蔵 GPU、Mac、実際の材との比較は未確認**
