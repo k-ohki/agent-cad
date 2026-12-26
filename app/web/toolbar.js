@@ -116,6 +116,8 @@ export const ICONS = {
   shaded: S(`<path fill="#8fb3e8" stroke="none" d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path fill="#5c86c7" d="M12 12l8-4v8l-8 4z"/>`),
   hlr: S(`<path fill="#fff" stroke="currentColor" stroke-width="1.6" d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path ${N} stroke-width="1.6" d="M4 8l8 4 8-4M12 12v8"/>`),
   wire: S(`<path ${N} d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path ${N} d="M4 8l8 4 8-4M12 12v8"/><path ${N} stroke-dasharray="2 2" d="M4 16l8-4 8 4M12 4v8"/>`),
+  render: S(`<defs><linearGradient id="g-render" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe0fa"/><stop offset="1" stop-color="#3d63a3"/></linearGradient></defs><ellipse cx="13.5" cy="19.5" rx="8" ry="2.2" fill="#000" opacity=".22"/><circle cx="11.5" cy="11" r="8" fill="url(#g-render)"/>`),
+  picture: S(`<path ${F} d="M3 5h18v14H3z"/><path ${N} d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6" fill="currentColor"/>`),
   persp: S(`<path ${F} d="M6 5h12l3 15H3z"/><path ${N} d="M9 5l-2 15M15 5l2 15M4.5 12h15"/>`),
 };
 
@@ -272,6 +274,8 @@ const HUD = `
       <button data-style="shaded">${icon("shaded")}シェイディング</button>
       <button data-style="hlr">${icon("hlr")}隠線なし</button>
       <button data-style="wire">${icon("wire")}ワイヤーフレーム</button>
+      <button data-style="render" title="柔らかい光と影で描く。視点を止めると、少しずつ仕上がる">${icon("render")}簡易レンダリング</button>
+      <button id="menu-picture" title="今の視点の簡易レンダリングを、画面の 2 倍の細かさの PNG に保存する">${icon("picture")}レンダリング画像を保存…</button>
       <hr>
       <div class="menu-title">描画モード</div>
       <button data-mode="auto" title="見た目が変わらない範囲で省いて描く。GPU が遅いときだけ、動かしている間を軽く描く">自動</button>

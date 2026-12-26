@@ -144,7 +144,7 @@ export class Scene {
   }
 
   /** 視点から見える部品を選び、手前から並べて姿勢を送る。section: 断面（dot(normal, p) > offset の側は見えない）。
-   *  look: { coarse, fine, most（render_mode.js）, occlusion: 隠れていると分かっている部品を省くか, want: 無い細かさを missing に控えるか }。 */
+   *  look: { coarse, fine, most（render_mode.js）, occlusion: 隠れていると分かっている部品を省くか, want: 無い細かさを missing に控えるか, all: 画面の外の部品も描くか（影を落とす） }。 */
   prepare({ mvp: m, eye, fwd, near, pixel, dist }, section, look) {
     // 画面の範囲の 6 つの平面（a·p + d ≥ 0 が中）
     const planes = [0, 1, 2].flatMap((r) => [1, -1].map((s) => [0, 1, 2, 3].map((c) => m[4 * c + 3] + s * m[4 * c + r])));
@@ -153,7 +153,7 @@ export class Scene {
     this.seen = []; if (look.want) this.missing.clear();
     for (const x of this.items) {
       const [lo, hi] = x.box;
-      if (planes.some((p) => p[3] + x.margin * Math.hypot(p[0], p[1], p[2]) + p[0] * (p[0] > 0 ? hi : lo)[0] + p[1] * (p[1] > 0 ? hi : lo)[1] + p[2] * (p[2] > 0 ? hi : lo)[2] < 0)) { x.occ.hidden = false; x.occ.misses = 0; continue; }
+      if (!look.all && planes.some((p) => p[3] + x.margin * Math.hypot(p[0], p[1], p[2]) + p[0] * (p[0] > 0 ? hi : lo)[0] + p[1] * (p[1] > 0 ? hi : lo)[1] + p[2] * (p[2] > 0 ? hi : lo)[2] < 0)) { x.occ.hidden = false; x.occ.misses = 0; continue; }
       let depth = 0; for (let k = 0; k < 3; k++) depth += fwd[k] * ((fwd[k] > 0 ? lo : hi)[k] - eye[k]);
       x.depth = depth; x.pixel = dist ? pixel * Math.max(depth, near) / dist : pixel;      // 透視投影では、遠いほど 1 画素が大きい
       this.seen.push(x);

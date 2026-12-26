@@ -142,7 +142,7 @@ plugins/ai         AI アシスタント（D67）: agent/（設定・接続先�
 app/package.json   tauri-cli（pnpm tauri dev / build）
 app/src-tauri      Tauri 2 の殻（src/main.rs: ウィンドウ、本体は同じプロセスの中で動く。D100、src/close.rs: 閉じる前の確認（D86）、起動画面 dist/index.html、icons。gen/ は生成物で無視）
 app/web            UI（外部ライブラリなし）。部品: desk.html・desk.js（起動すると開く、小窓を並べる外側の画面。D163）、inner.js（小窓側のつなぎ）、gpu.js（WebGL の口と形の置き場所。小窓で分け合う）、
-                   viewer.js（自作 WebGL2。断面表示とハンドルも）、scene.js（描く形の置き場所と、部品をまとめて描くしくみ。D160）、render_mode.js・occlusion.js（描画モード・隠れた部品の省略。D161）、sketch.js・asm.js（編集器）、place.js（部品の配置。D162）、
+                   viewer.js（自作 WebGL2。断面表示とハンドルも）、scene.js（描く形の置き場所と、部品をまとめて描くしくみ。D160）、render_mode.js・occlusion.js（描画モード・隠れた部品の省略。D161）、render.js（簡易レンダリング。D165）、sketch.js・asm.js（編集器）、place.js（部品の配置。D162）、
                    sketch_dims.js・sketch_tools.js・sketch_curves.js・vec2.js（スケッチの寸法の形・ツールの表・要素の折れ線・平面の計算。状態なし）、
                    shortcuts.js（S のバー・Enter・スペース。D101）、tree_order.js（ツリーの入れ子とドラッグ。D102）、
                    dim_label.js（寸法の描画と値の入力欄。スケッチと 3D の寸法で共用）、feature_dims.js（フィーチャーの寸法を 3D に出す。D88）、

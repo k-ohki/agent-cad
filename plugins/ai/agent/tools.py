@@ -148,7 +148,7 @@ TOOLS: list[dict] = [
         "description": "画面だけの操作を画面に頼む（モデルは変わらない）。"
         "show_document {doc}: その文書を画面に出す / set_view {view: front|back|left|right|top|bottom|iso} / "
         "section {plane: Front|Top|Right, offset: mm, flip: bool}: 断面表示 / section_off / "
-        "set_style {style: shaded_edges|shaded|hlr|wire} / fit: 全体表示 / normal_to {face}: 面に正対。",
+        "set_style {style: shaded_edges|shaded|hlr|wire|render} / fit: 全体表示 / normal_to {face}: 面に正対。",
         "input_schema": {
             "type": "object",
             "properties": {"action": {"type": "string", "enum": list(UI_ACTIONS)}, "args": {"type": "object"}},

@@ -1411,6 +1411,84 @@ def scenario_render_modes(pg, api, shot):
     pg.close()
 
 
+def scenario_render(pg, api, shot):
+    """簡易レンダリング（D165）: 仕上がると描くのをやめる、床の影の位置と濃さ、断面、選択、画像の保存、やめたらメモリを返す。"""
+    did = api.call("doc.new", {"name": "Pillar"})["doc"]
+    api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+    api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[0, 0], [20, 100]]})
+    api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": 20})
+    pg, bad = pg.context.new_page(), []
+    pg.set_viewport_size({"width": 1000, "height": 560})  # ソフトウェア描画でも早く仕上がる大きさ
+    pg.on("console", lambda m: bad.append(m.text) if m.type == "error" else None)
+    pg.on("pageerror", lambda e: bad.append(str(e)))
+    pg.goto(f"{api.url}?doc={did}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh", timeout=60000)
+    pg.evaluate("() => { const v = window.__agentcad.viewer; v.widen(2.2); }")
+    time.sleep(0.4)
+    pg.click("#btn-style")
+    time.sleep(0.2)
+    assert_menu_visible(pg, "#style-menu")
+    pg.click("#style-menu [data-style=render]")
+    done = "() => { const v = window.__agentcad.viewer; return v.render.count === 128 && !v._dirty; }"
+    pg.wait_for_function(done, timeout=90000)
+
+    # 床の点の明るさ。背景（影の無い床）は 0.8、主光源の影の中は 0.8 ×（0.12 + 0.38 × 見えている空の割合）
+    light = lambda points: pg.evaluate(
+        """(points) => { const v = window.__agentcad.viewer, gl = v.gl, px = new Uint8Array(4), dpr = window.devicePixelRatio || 1;
+        v._frame();
+        return points.map((p) => { const [x, y] = v.project(p);
+            gl.readPixels(Math.round(x * dpr), Math.round(v.cam.h - y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (px[1] / 255) ** 2.2; }); }""",
+        points,
+    )
+    tip = [100 * 0.35 / 0.85, -100 * 0.6 / 0.85]  # 高さ 100 の角の影が落ちる所（光は [-0.35, 0.85, 0.6] の向きから）
+    inside, beyond, front = light([[10 + k * tip[0], 0, 10 + k * tip[1]] for k in (0.5, 1.4, -0.9)])
+    assert 0.8 * (0.12 + 0.38 * 0.8) < inside < 0.8 * 0.5 + 0.01, inside
+    assert min(beyond, front) > 0.72, (beyond, front)
+    shot("ui_render", pg)
+
+    # 面を選ぶと重ね直し、また落ち着く
+    vb = pg.locator("#view").bounding_box()
+    x, y = pg.evaluate("() => window.__agentcad.viewer.project([10, 60, 20])")
+    pg.mouse.click(vb["x"] + x, vb["y"] + y)
+    pg.wait_for_function("() => window.__agentcad.viewer.sel >= 0")
+    pg.wait_for_function(done, timeout=90000)
+    pg.keyboard.press("Escape")
+
+    # 断面: 高さ 40 で切ると、影も短くなる
+    pg.evaluate("() => window.__agentcad.viewer.setSection({ normal: [0, 1, 0], offset: 40 })")
+    time.sleep(0.2)
+    pg.wait_for_function(done, timeout=90000)
+    assert light([[10 + 0.6 * tip[0], 0, 10 + 0.6 * tip[1]]])[0] > 0.7
+    assert light([[10, 40, 10]])[0] < 0.6  # 切り口は部品の色（塗れていなければ、奥の床の 0.8）
+    shot("ui_render_section", pg)
+    pg.evaluate("() => window.__agentcad.viewer.setSection(null)")
+
+    # 画像の保存: 画面の 2 倍の細かさの PNG
+    path = os.path.join(tempfile.mkdtemp(), "pillar")
+    pg.click("#btn-style")
+    pg.click("#menu-picture")
+    pg.fill(".modal input", path)
+    pg.keyboard.press("Enter")
+    pg.wait_for_function("() => document.querySelector('#toast').textContent.includes('pillar.png')", timeout=90000)
+    with open(path + ".png", "rb") as f:
+        head = f.read(24)
+    size = pg.evaluate("() => { const { w, h } = window.__agentcad.viewer._camera(); return [w, h]; }")
+    assert [int.from_bytes(head[k : k + 4], "big") for k in (16, 20)] == [2 * v for v in size], (head, size)
+
+    pg.click("#btn-style")
+    pg.click("#style-menu [data-style=shaded_edges]")
+    time.sleep(0.3)
+    assert pg.evaluate(
+        "() => { const v = window.__agentcad.viewer; return [v.render.main, v.render.pics, v.gl.getError()]; }"
+    ) == [
+        None,
+        None,
+        0,
+    ]
+    assert not bad, bad
+    pg.close()
+
+
 def scenario_place(pg, api, shot):
     """配置（D162）: 床・台・壁に沿って置く、隣に付ける、矢印と輪、数値、つながった部品、固定、元に戻す。値は寸法から決まる。"""
 
@@ -3465,6 +3543,7 @@ def main():
             scenario_assembly(pg, api, shot)
             scenario_light_drawing(pg, api, shot)
             scenario_render_modes(pg, api, shot)
+            scenario_render(pg, api, shot)
             scenario_save_open(pg, api, shot)
             scenario_close(pg, api, shot)
             scenario_recovery(pg, api, shot)

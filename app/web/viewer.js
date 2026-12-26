@@ -3,7 +3,7 @@
 // - 平行投影（既定。一般的な 3D CAD と同じ）/ 透視投影
 // - 回転（中ドラッグ、何もない所の左ドラッグ）/ パン（Ctrl+中ドラッグ、右ドラッグ、Shift+左）/
 //   ズーム（ホイール = カーソルの位置を中心に、Shift+中ドラッグ）。右クリック（動かさない）は onContext
-// - 表示スタイル: shaded_edges（エッジ付きシェーディング）/ shaded / hlr（隠線消去）/ wire（ワイヤーフレーム）
+// - 表示スタイル: shaded_edges（エッジ付きシェーディング）/ shaded / hlr（隠線消去）/ wire（ワイヤーフレーム）/ render（簡易レンダリング。render.js）
 // - 視点の切り替えはなめらかに動かす（animMs）
 // - 面のピック（ID を色に書いた別バッファを読む）。ホバーと選択の強調表示
 // - 断面表示（D62）: 平面の +法線 側を消し（シェーダで discard）、切り口をステンシルで塗る（閉じたメッシュの偶奇）。
@@ -13,6 +13,7 @@
 
 import { Gpu } from "./gpu.js";
 import { Occlusion } from "./occlusion.js";
+import { Render } from "./render.js";
 import { MODES, Pace, PLANS } from "./render_mode.js";
 import { ATTR, Scene } from "./scene.js";
 
@@ -143,12 +144,12 @@ export class Viewer {
     const gl = this.gl = this.gpu.gl;
     this.prog = this._programs(VS, FS);
     this.pickProg = this._programs(VS, PICK_FS);
-    this.lineProg = this._programs(LINE_VS, LINE_FS);
+    this.lineProg = this._programs(LINE_VS, LINE_FS); this.lineVS = LINE_VS;
     this.scene = new Scene(this.gpu, BASE_BYTES);
     this.mesh = null;         // 今描いている形のまとめ（{ count: 三角形の頂点の数 }）。何も無ければ null
     this.axes = null;
     this.pace = new Pace(gl); this._seen = null;
-    this.occlusion = new Occlusion(gl);
+    this.occlusion = new Occlusion(gl); this.render = new Render(this);
     this.mode = "auto";       // 描画モード（render_mode.js の MODES）
     this.loadDetail = null;   // (文書, 細かさ) → 細かさを替えた形（無ければ null）。画面の側が決める
     this.yaw = 45; this.pitch = 35.264; this.dist = 100; this.target = [0, 0, 0]; this.radius = 50;
@@ -162,7 +163,7 @@ export class Viewer {
     this._dirty = true;
     this._bindInput();
     new ResizeObserver(() => this.redraw()).observe(canvas);
-    const loop = () => { if (this._gone) return; this._settleHidden(); if (this._dirty && !this.paused) { this._dirty = false; this._frame(); } requestAnimationFrame(loop); };
+    const loop = () => { if (this._gone) return; this._settleHidden(); if (this._dirty && !this.paused && !this._taking) { this._dirty = false; this._frame(); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 
@@ -170,7 +171,7 @@ export class Viewer {
   dispose() {
     const gl = this.gl;
     this._gone = this.paused = true; clearTimeout(this._settle); clearTimeout(this._wanting);
-    this._show([], null, false); this.scene.free(); this.occlusion.free();
+    this._show([], null, false); this.scene.free(); this.occlusion.free(); this.render.free();
     if (this._cap) { gl.deleteVertexArray(this._cap.vao); this._cap.bufs.forEach((b) => gl.deleteBuffer(b)); }
     this._dropPickFbo();
   }
@@ -250,7 +251,7 @@ export class Viewer {
   /** 見える広さを k 倍にする（動いている途中なら、行き先も）。 */
   widen(k) { this.dist *= k; for (const v of this._path || []) v.dist *= k; this.redraw(); }
 
-  setStyle(s) { this.style = s; this.redraw(); }
+  setStyle(s) { if (s !== "render") this.render.free(); this.style = s; this.redraw(); }
 
   /** 描画モード（render_mode.js の MODES の名前）。 */
   setMode(name) {
@@ -434,8 +435,9 @@ export class Viewer {
     return this._cut;
   }
 
-  /** 切り口を塗る: 消していない面を奥行きなしで全部描いてステンシルの偶奇を取り、奇数（立体の中）の所に板を描く。 */
-  _drawCaps(cam) {
+  /** flat = 板と輪郭線を描くプログラム。
+   *  切り口を塗る: 消していない面を奥行きなしで全部描いてステンシルの偶奇を取り、奇数（立体の中）の所に板を描く。 */
+  _drawCaps(cam, flat = this.lineProg) {
     const gl = this.gl;
     gl.enable(gl.STENCIL_TEST); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT);
     gl.colorMask(false, false, false, false); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
@@ -444,7 +446,7 @@ export class Viewer {
     this.scene.drawFaces();
     gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
     gl.stencilFunc(gl.NOTEQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-    this._use(this.lineProg, cam.mvp, false);
+    this._use(flat, cam.mvp, false);
     const cap = this._capVao();
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);          // 輪郭線が板に埋もれないように板を少し奥へ
     gl.bindVertexArray(cap.vao); gl.drawArrays(gl.TRIANGLES, 0, cap.count);
@@ -454,7 +456,7 @@ export class Viewer {
     if (cut) { gl.bindVertexArray(cut.vao); gl.drawArrays(gl.LINES, 0, cut.count); }
   }
   setOrtho(v) { this.ortho = !!v; this.redraw(); }
-  setHover(i) { if (i !== this.hover) { this.hover = i; this.redraw(); } }
+  setHover(i) { if (i !== this.hover) { this.hover = i; if (!this.rendering) this.redraw(); } }
   setSelected(i, i2 = -1) { this.sel = i; this.sel2 = i2; this.redraw(); }
   redraw() { this._dirty = true; }
 
@@ -515,10 +517,48 @@ export class Viewer {
     const now = [...this._camera().mvp, this.scene.version].join(), moving = this._seen !== null && this._seen !== now;
     this._seen = now;
     clearTimeout(this._settle); clearTimeout(this._wanting);
+    if (this.rendering) { this._frameRendered(now, moving); return; }
     const hides = MODES[this.mode].occlusion && !this.section && this.style !== "wire";
     if (!hides) for (const x of this.scene.items) { x.occ.hidden = false; x.occ.view = null; }      // 調べない間の古い答えを、あとで使わない（また調べ直す）
     if (!this.pace.frame(moving, (plan) => this._draw(plan, hides && { view: now, moving }))) this._settle = setTimeout(() => this.redraw(), 150);
     if (this.scene.missing.size && this.loadDetail) this._wanting = setTimeout(() => this._fetchDetail(), 200);
+  }
+
+  /** 簡易レンダリングで描いているか。 */
+  get rendering() { return this.style === "render" && this.render.ok && !!this.mesh; }
+
+  /** 簡易レンダリングの 1 コマ。止まっている間は、仕上がるまで 1 枚ずつ重ねる。 */
+  _frameRendered(now, moving) {
+    const cam = this._camera(), s = this.section, c = this.canvas;
+    this.scene.prepare(cam, s, { ...this._look(PLANS[0]), want: true, all: true });
+    if (this.scene.missing.size && this.loadDetail) this._wanting = setTimeout(() => this._fetchDetail(), 200);
+    const key = [now, this.scene.looks, this.sel, this.sel2, s && [...s.normal, s.offset]].join();
+    const more = this.render.step(cam, key);
+    this.gpu.begin(c, cam.w, cam.h); this.render.present();
+    if (s && this.sectionGizmo) this._drawGizmo(cam);
+    this.gl.bindVertexArray(null); this.gpu.end(c, cam.w, cam.h);
+    this.afterDraw?.(this);
+    if (more || moving) this.redraw();
+  }
+
+  /** 簡易レンダリングの絵（canvas）を、画面の scale 倍の大きさで作る。 */
+  async picture(scale = 2) {
+    const gl = this.gl, most = gl.getParameter(gl.MAX_TEXTURE_SIZE), cam = this._camera(), k = Math.min(scale, 4096 / Math.max(cam.w, cam.h), most / Math.max(cam.w, cam.h));
+    const w = Math.round(cam.w * k), h = Math.round(cam.h * k), render = new Render(this); this._taking = true;      // 途中で視点が変わっても、始めたときの視点で描く
+    try {
+      for (let more = true; more;) {
+        this.scene.prepare(cam, this.section, { ...this._look(PLANS[0]), all: true });
+        for (let i = 0; i < 4 && more; i++) more = render.step({ ...cam, w, h }, "picture");
+        await new Promise(requestAnimationFrame);
+      }
+      const t = render._texture(gl.RGBA8, w, h), f = render._target(t, null), px = new Uint8ClampedArray(4 * w * h);
+      render.present(); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t);
+      const out = document.createElement("canvas"); out.width = w; out.height = h;
+      const pic = new ImageData(w, h); for (let y = 0; y < h; y++) pic.data.set(px.subarray(4 * w * (h - 1 - y), 4 * w * (h - y)), 4 * w * y);
+      out.getContext("2d").putImageData(pic, 0, 0);
+      return out;
+    } finally { render.free(); this._taking = false; this.redraw(); }
   }
 
   /** 隠れた部品の答えを読み、見えるはずの部品があれば描き直す。 */

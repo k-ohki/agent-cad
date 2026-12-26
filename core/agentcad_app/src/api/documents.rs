@@ -1,5 +1,6 @@
 //! 文書（作る・開く・保存・書き出す）、元に戻す、変数、ウィンドウと表示の設定。
 
+use base64::prelude::{Engine, BASE64_STANDARD};
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -161,6 +162,19 @@ pub(super) struct PickPath {
     doc: Option<String>,
     /// 書き出す形式の拡張子
     ext: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Picture {
+    path: String,
+    /// PNG の中身（base64）
+    png: String,
+}
+
+#[derive(Serialize)]
+pub(super) struct SavedPicture {
+    path: String,
 }
 
 #[derive(Serialize)]
@@ -493,6 +507,20 @@ impl Api {
     /// 時間のかかる処理の進み具合。サーバは、処理の途中でも返せるように、ロックの外で答える（D69）。
     pub(super) fn ui_progress(&mut self, _: Nothing) -> Result<Option<Progress>> {
         Ok(self.ws.progress.get())
+    }
+
+    /// 画面で描いた絵を PNG に保存する（D165）。
+    pub(super) fn ui_save_picture(&mut self, p: Picture) -> Result<SavedPicture> {
+        let mut path = paths::absolute_path(&p.path);
+        if paths::extension(&path) != "png" {
+            path.push_str(".png");
+        }
+        let png = BASE64_STANDARD.decode(&p.png).unwrap_or_default();
+        if !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+            fail!("PNG の画像ではありません");
+        }
+        std::fs::write(&path, png).map_err(|e| Error::new(format!("保存できません: {path}（{e}）")))?;
+        Ok(SavedPicture { path })
     }
 
     /// OS のファイルのダイアログでパスを選ぶ。

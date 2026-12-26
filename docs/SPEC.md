@@ -371,6 +371,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `doc.dont_ask {docs}` | 「保存しない」とした文書。次に変更するまで `doc.unsaved` に入れない（D86） |
 | `recovery.list` / `recovery.restore` / `recovery.discard` | 前に保存されずに終わった文書 `[{time, name, path, kind}]` / 全部戻す（`{docs, notes}`）/ 捨てる（D114） |
 | `ui.pick_path {mode: "open"\|"save", doc?, ext?}` | OS のファイルダイアログ（ext = usda / pdf / dxf / stl / 3mf / obj）。戻り値 `{path（取り消しは null）, available}`。出せない環境では `available=false` |
+| `ui.save_picture {path, png}` | 画面で描いた絵（base64 の PNG）をファイルに保存。戻り値 `{path}`（D165） |
 | `doc.state {doc, mesh=true}` | 文書の状態（下記） |
 | `doc.mesh {doc, detail}` | 細かさを替えた表示メッシュ（detail = far / rough / fine。中身は `doc.state` の mesh と同じで、面・エッジの番号も同じ）。替えられない形は null（D161） |
 | `feature.params {doc, id}` | 編集できる寸法（スケッチは寸法拘束、他は数値パラメータ）と式・状態 |
@@ -502,6 +503,7 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
   - 表示方向: Ctrl+1〜7（正面・背面・左・右・平面・底面・等角）、Ctrl+8 = 正対（選んだ面・平面、スケッチ中はスケッチ平面）。
     矢印キー = 15° 回転（Shift で 90°）、Z / Shift+Z = 縮小 / 拡大、F = 全体表示。視点はなめらかに動く
   - 表示スタイル: エッジ付きシェーディング / シェーディング / 隠線なし / ワイヤーフレーム
+  - 簡易レンダリング（表示スタイルの 1 つ。D165）: 柔らかい光と影で描き、視点を止めると仕上がる。「レンダリング画像を保存…」で、今の視点を画面の 2 倍の細かさ（長い辺は 4096 画素まで）の PNG にする
   - 描画モード（表示スタイルのメニューの下。D161）: 自動 / 品質優先 / 速度優先。選んだものは画面の設定に覚える
   - 面・エッジにカーソルを置くと強調し、ステータスバーに名前と大きさ（面積・長さ。選択中のエッジは合計）を出す。
     面をクリックすると、その面を作ったフィーチャーをツリーで選ぶ。エッジは近く（6px 以内）をクリック、Ctrl で複数

@@ -67,7 +67,10 @@ recovery.discard()
 
 ui.pick_path(mode: str, doc: str = null, ext: str = "usda")
     OS のファイルダイアログでパスを選ぶ。戻り値 {path（取り消しは null）, available}。
-    ダイアログを出せない環境では available=false（画面はパスの入力欄に切り替える）。ext: usda / pdf / dxf / step / stl / 3mf / obj / glb（書き出し先）。
+    ダイアログを出せない環境では available=false（画面はパスの入力欄に切り替える）。ext: usda / pdf / dxf / step / stl / 3mf / obj / glb / png（書き出し先）。
+
+ui.save_picture(path: str, png: str)
+    画面で描いた絵（base64 の PNG）をファイルに保存する。戻り値 {path}。
 
 ui.settings(show_volume: bool = null)
     表示の設定を変えて、全部の設定を返す（引数なしなら読むだけ）。show_volume: 状態に体積を載せるか。

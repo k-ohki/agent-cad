@@ -127,6 +127,16 @@ def test_paths_are_typed_when_there_is_no_dialog(monkeypatch):
     assert answer["path"] is None and answer["available"] is False and answer["reason"]
 
 
+def test_pictures_are_saved_only_as_png(api, tmp_path):
+    png = b"\x89PNG\r\n\x1a\n" + bytes(range(256))
+    made = api.call("ui.save_picture", {"path": str(tmp_path / "絵"), "png": base64.b64encode(png).decode()})
+    assert made["path"].endswith("絵.png") and (tmp_path / "絵.png").read_bytes() == png
+    for bad in (base64.b64encode(b"MZ").decode(), "!"):
+        with pytest.raises(RpcError):
+            api.call("ui.save_picture", {"path": str(tmp_path / "x.png"), "png": bad})
+    assert not (tmp_path / "x.png").exists()
+
+
 def test_feature_options_delete_and_edge_faces(api):
     did = api.call("doc.demo")["doc"]
     st = api.call("doc.state", {"doc": did})

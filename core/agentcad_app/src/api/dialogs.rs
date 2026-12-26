@@ -12,7 +12,9 @@ use crate::paths::{absolute_path, extension};
 const NATIVE: [&str; 3] = ["usda", "ucpart", "ucasm"];
 const STEP: [&str; 2] = ["step", "stp"];
 const MESH: [&str; 3] = ["stl", "3mf", "obj"];
-const WRITABLE: [&str; 9] = ["usda", "pdf", "dxf", "step", "stl", "3mf", "obj", "glb", "exe"];
+const WRITABLE: [&str; 10] = [
+    "usda", "pdf", "dxf", "step", "stl", "3mf", "obj", "glb", "exe", "png",
+];
 
 /// ダイアログの中身。
 struct Dialog<'a> {

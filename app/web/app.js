@@ -704,6 +704,8 @@ document.querySelectorAll("#style-menu [data-style]").forEach((b) => (b.onclick 
   $("#btn-style .ic").innerHTML = b.querySelector(".ic").innerHTML;
 }));
 $("#style-menu [data-style=shaded_edges]").classList.add("on");
+$("#style-menu [data-style=render]").disabled = $("#menu-picture").disabled = !viewer.render.ok;
+$("#menu-picture").onclick = savePicture;
 document.querySelectorAll("#style-menu [data-mode]").forEach((b) => (b.onclick = () => { setRenderMode(b.dataset.mode); saveSettings({ render_mode: b.dataset.mode }); }));
 /** 描画モード（D161）。PC の性能で変わるので、文書でなくブラウザに覚えておく。 */
 function setRenderMode(mode) {
@@ -907,6 +909,18 @@ async function exportMesh(format) {
     const r = await withProgress("書き出しています…", rpcRaw("doc.export", { doc: app.doc, path: full, quality: exportQuality }));
     const about = [r.triangles && `三角形 ${r.triangles.toLocaleString()}`, r.objects > 1 && `部品 ${r.objects}`].filter(Boolean);
     toast(`書き出しました: ${r.files.join(", ")}${about.length ? `（${about.join("・")}）` : ""}`);
+  } catch (e) { toast(e.message, true); }
+}
+
+/** 今の視点を簡易レンダリングで描き、PNG に保存する（D165）。 */
+async function savePicture() {
+  if (!viewer.mesh) { toast("描く形がありません", true); return; }
+  const st = app.state, path = await pickPath("save", (st.path ? st.path.replace(/\.[^.\\/]+$/, "") : st.name) + ".png", "画像の保存先のパス（PNG）", "png");
+  if (!path) return;
+  try {
+    const picture = await withProgress("レンダリングしています…", viewer.picture());
+    const r = await rpcRaw("ui.save_picture", { path, png: picture.toDataURL("image/png").split(",")[1] });
+    toast(`保存しました: ${r.path}（${picture.width} × ${picture.height}）`);
   } catch (e) { toast(e.message, true); }
 }
 

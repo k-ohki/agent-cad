@@ -219,6 +219,7 @@ impl Api {
             "recovery.restore" => call.edit(Api::recovery_restore),
             "recovery.discard" => call.read(Api::recovery_discard),
             "ui.pick_path" => call.read(Api::ui_pick_path),
+            "ui.save_picture" => call.read(Api::ui_save_picture),
             "ui.settings" => call.read(Api::ui_settings),
             "ui.open_window" => call.read(Api::ui_open_window),
             "ui.progress" => call.read(Api::ui_progress),
