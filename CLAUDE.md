@@ -22,9 +22,14 @@
 ## 引き継ぎ（2026-12-25 の区切り）
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェルと抜き勾配、分かれた面・エッジの名前、抜き勾配で使い切る丸み、くさびの切れ端をなくす直し。D1〜D159）。作りかけは無い。
   テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
-- **Mac で確認済み**（Rust 1.100.1。2026-12-26）: `d8b729a`（D159 まで）で、`cargo test`（387 件）・`core/tests`（205 件）・`-m slow`（23 件）・AI のテスト（19 件）・clippy（警告なし）・
-  ruff・`cargo fmt`・ui_smoke（画像は主な 6 枚を見た）・殻のビルド。`bench_regen.py` は車の作成 0.017 秒・再生成 0.017 秒・板 0.001 秒。314 個の CAD データの結果は D157 の版と同じ。
-  種を増やした検査（`draft` 3000・`blend_round` 600・`boolean` 40）は、下の目安と、Windows の結果のとおり。デスクトップ版の起動は、この版では試していない
+- **Mac で確認済み**（Rust 1.100.1。2026-12-26）:
+  - `79642bc`（D167 まで）: core・brep・app・walk の `cargo test`（400 件。Windows より、unix だけの `paths.rs` の 2 件多い）・`core/tests`（209 件）・`-m slow`（25 件）・
+    AI のテスト（19 件）・`walk/tests`（8 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（画像は、小窓・配置・簡易レンダリングなど 5 枚を見た）・`pnpm release` と、
+    できたデスクトップ版の起動と終了。`bench_regen.py` は車の作成 0.018 秒・再生成 0.018 秒・板 0.001 秒。314 個の CAD データの結果は D159 の版と同じ。
+    種を増やした検査（`draft` 3000・`blend_round` 600・`boolean` 40）で不合格・断った組は、`d8b729a` と同じ。
+    **デスクトップ版の画面の見え方と操作（WebKit での小窓・簡易レンダリングなど）は未確認**（ウィンドウが開くことだけ見た）
+  - `d8b729a`（D159 まで）: `cargo test`（387 件）・`core/tests`（205 件）・`-m slow`（23 件）・AI のテスト（19 件）・ui_smoke。種を増やした検査は、下の目安と、Windows の結果のとおり
+  - 長いテストの途中でスリープすると、通信が切れたり、止まったように見えたりする。`caffeinate -i -s <コマンド>` で流す
 - **Windows で確認済み**（Windows 11、Rust の MSVC、Python 3.12、Edge。2026-12-25）:
   - D167（簡易レンダリングの輪郭線）まで: core・brep・app・walk の `cargo test`（398 件）・`core/tests`（209 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
     clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。1 画素以上の線の太さは、画面の画素で測って指定との差が 0.1 画素以内。
