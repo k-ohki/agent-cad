@@ -23,7 +23,13 @@ final class AppModel {
     private(set) var scene: MachineScene?
     private(set) var isLoading = false
     var error: String?
-    var isInRoom = false
+    private(set) var isInRoom = false
+    /// 部屋に出ている間だけある
+    private(set) var sensing: RoomSensing?
+    /// 床からの高さを手で直した分（m）。床を読めないときや、読んだ床がずれているときに使う
+    var lift: Float = 0 { didSet { stand() } }
+    /// 頭の位置が分かり次第、目の前に置く
+    @ObservationIgnored private var awaitsHead = false
 
     /// `.cadscene` を開く。今のものは、読めたときだけ替える。戻り値は、読めたかどうか。
     @discardableResult
@@ -35,7 +41,7 @@ final class AppModel {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let next = try await MachineScene(file: url)
-            next.root.transform = scene?.root.transform ?? Self.inFront
+            next.root.transform = scene?.root.transform ?? Placement.inFront(of: matrix_identity_float4x4, floor: lift)
             scene = next
             return true
         } catch {
@@ -49,7 +55,35 @@ final class AppModel {
         await open(url)
     }
 
-    /// 立っている所から 1.6 m 先の床。正面の窓を隠さないように右へずらし、こちらへ向ける。
-    private static let inFront = Transform(
-        rotation: simd_quatf(angle: -.pi / 6, axis: [0, 1, 0]), translation: [0.8, 0, -1.4])
+    /// 部屋に出している間、呼び続ける。出すたびに、そのとき着けている人の目の前に置く。
+    func stayInRoom() async {
+        let sensing = RoomSensing()
+        (self.sensing, isInRoom, awaitsHead) = (sensing, true, true)
+        await sensing.run()
+    }
+
+    func leaveRoom() {
+        scene?.letGo()
+        (sensing, isInRoom) = (nil, false)
+    }
+
+    /// 今いる所の目の前に、置き直す。
+    func bringInFront() { awaitsHead = true }
+
+    /// 1 コマ進める。
+    func advance(_ seconds: Double) {
+        guard let scene else { return }
+        if let sensing {
+            if awaitsHead, let head = sensing.head {
+                awaitsHead = false
+                scene.letGo()
+                scene.root.transform = Placement.inFront(of: head, floor: (sensing.floor ?? 0) + lift)
+            }
+            if sensing.seesHands { for (side, pose) in sensing.poses { scene.follow(side, pose) } }
+        }
+        scene.advance(seconds)
+    }
+
+    /// 高さを、床に合わせる。
+    func stand() { scene?.root.position.y = (sensing?.floor ?? 0) + lift }
 }

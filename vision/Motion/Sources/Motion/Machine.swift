@@ -23,6 +23,8 @@ public struct Machine: Sendable {
     /// 手順の何番目か（0 から）と、そこに来てからのこと。
     private var at = 0
     private var stage = Stage.arrived
+    /// 入れたコインのうち、まだ使っていない数
+    public private(set) var credits = 0
 
     /// ひとりでに動く速さ: 範囲の端から端までの秒数。
     static let openingTime = 0.8
@@ -36,6 +38,8 @@ public struct Machine: Sendable {
     public static let easing = 20.0
     /// 着いたか、物に当たって止まったとみなす速さ（1 秒あたり）と、その秒数。
     static let still = 3.0, stillTime = 0.25
+    /// クレジットの上限。表示は 2 桁
+    public static let mostCredits = 99
 
     private enum Stage {
         case arrived, holding, moving
@@ -97,6 +101,7 @@ public struct Machine: Sendable {
     /// 手順が押されるのを待っているボタン。
     public var awaited: String? {
         guard case .arrived = stage else { return nil }
+        if case .coin = step, credits > 0 { return nil }
         return step?.button
     }
 
@@ -115,7 +120,7 @@ public struct Machine: Sendable {
             switch $0 {
             case .hold(_, let joint): joint == id
             case .move(let to): to[id] != nil
-            case .press, .wait: false
+            case .press, .wait, .coin: false
             }
         } ?? false
     }
@@ -213,7 +218,11 @@ public struct Machine: Sendable {
             let opening = goals[target.id].map { $0 != 0 } ?? isOpen(target.id)
             move(target.id, to: opening ? 0 : target.max)
         }
-        if awaited == id { begin() }
+        if isCoin(id) {
+            credits = Swift.min(credits + 1, Self.mostCredits)
+        } else if awaited == id {
+            begin()
+        }
     }
 
     public mutating func unpress(_ id: String) {
@@ -222,6 +231,14 @@ public struct Machine: Sendable {
     }
 
     // MARK: 手順
+
+    /// コインを入れるボタンか。
+    private func isCoin(_ button: String) -> Bool {
+        file.steps?.contains { if case .coin(button, _) = $0 { true } else { false } } ?? false
+    }
+
+    /// コインで動くものか。
+    public var takesCoins: Bool { file.steps?.contains { if case .coin = $0 { true } else { false } } ?? false }
 
     /// 今の手順を始める。
     private mutating func begin() {
@@ -234,7 +251,7 @@ public struct Machine: Sendable {
             stage = .moving
         case .wait(let seconds): stage = .waiting(seconds)
         case .press: next()
-        case nil: break
+        case .coin, nil: break
         }
     }
 
@@ -245,6 +262,9 @@ public struct Machine: Sendable {
 
     private mutating func proceed(_ seconds: Double) {
         switch (stage, step) {
+        case (.arrived, .coin) where credits > 0:
+            credits -= 1
+            next()
         case (.arrived, let step?) where step.button == nil: begin()
         case (.holding, .hold(let button, let joint)):
             if pressed.contains(button), goals[joint] != nil { return }

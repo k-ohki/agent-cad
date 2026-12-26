@@ -5,9 +5,6 @@ import Observation
 import RealityKit
 import simd
 
-/// つまんでいる手を見分ける値。同じ動作の間は同じ値にする。
-public typealias Hand = AnyHashable
-
 /// 書き出したもの 1 つ（`.cadscene`）を RealityKit の物体にし、手の動きを `Machine` に伝えて、結果を物体に写す。
 /// 状態は `machine` だけにあり、物体は毎回それに合わせる。
 @MainActor
@@ -29,6 +26,12 @@ public final class MachineScene {
     /// 自由な部品か、力で動くものがあるときだけ使う
     @ObservationIgnored private var world: PhysicsWorld?
     @ObservationIgnored private var beats: (any Cancellable)?
+    @ObservationIgnored private var displays: [CreditDisplay] = []
+    /// 指で押すボタン
+    @ObservationIgnored private var keys: [(joint: String, key: Key)] = []
+    @ObservationIgnored private var grasps: [Side: Grasp] = [:]
+    /// ボタンの表の側にある指先。横や裏から入ってきた指では押さない
+    @ObservationIgnored private var hovering: Set<Finger> = []
 
     private struct Part {
         let entity: Entity
@@ -36,6 +39,8 @@ public final class MachineScene {
         let materials: [ObjectIdentifier: [any Material]]
         var isLit = false
     }
+
+    private struct Finger: Hashable { let side: Side, tip: Int, joint: String }
 
     /// 1 つの手がつかんでいるもの。
     private enum Held {
@@ -65,6 +70,15 @@ public final class MachineScene {
             try await makeTouchable(entity, highlighted: machine.joint(of: entity.name) != nil)
         }
         root.addChild(loaded)
+        keys = file.joints.filter { $0.kind == .button }.map { joint in
+            (joint.id, Key(points: joint.parts.flatMap { parts[$0]!.entity.points(in: model) }, into: SIMD3<Float>(joint.direction)))
+        }
+        for case .coin(_, let display?) in file.steps ?? [] {
+            guard let made = CreditDisplay(display, on: parts[display.part]!.entity, in: model) else {
+                throw MotionError("クレジットを映す面が、部品「\(display.part)」にありません")
+            }
+            displays.append(made)
+        }
         if file.bodies?.isEmpty == false || file.joints.contains(where: { $0.force != nil }) {
             world = try await PhysicsWorld(root: root, model: model, file: file, parts: parts.mapValues(\.entity))
         }
@@ -102,7 +116,7 @@ public final class MachineScene {
 
     /// 手 `hand` が `entity` をつまんで（触れて）いて、今 `point`（m）にあり、`turn` を向いている（どちらも部屋の座標。
     /// 向きが分からなければ nil）。同じ動作の間、続けて呼ぶ。
-    public func touch(_ entity: Entity, at point: SIMD3<Float>, turn: simd_quatf? = nil, by hand: Hand = 0) {
+    public func touch(_ entity: Entity, at point: SIMD3<Float>, turn: simd_quatf? = nil, by hand: Hand = Hand(0)) {
         let near = model.convert(position: point, from: nil)
         let facing = turn.map { model.orientation(relativeTo: nil).inverse * $0 }
         switch held[hand] {
@@ -122,16 +136,29 @@ public final class MachineScene {
     }
 
     private func begin(_ entity: Entity, at near: SIMD3<Float>, turn: simd_quatf?, world point: SIMD3<Float>, by hand: Hand) -> Held {
+        if let side = hand.side, isBusy(side) { return .nothing }
         if isPlacing { return isWholeHeld ? .nothing : .whole(last: point) }
         if world?.take(entity, at: near, turn: turn, by: hand) == true { return .loose }
-        // 扉やボタンは、先に触れた手だけが動かす
-        guard let joint = partName(of: entity).flatMap(machine.joint(of:)), !isHeld(joint.id) else { return .nothing }
+        guard let joint = partName(of: entity).flatMap(machine.joint(of:)) else { return .nothing }
         if joint.kind == .button {
             machine.press(joint.id)
             return .button(joint.id)
         }
+        // 扉は、先につまんだ手だけが動かす
+        guard !isHeld(joint.id) else { return .nothing }
         machine.grab(joint.id, at: SIMD3(near) * Self.millimetres)
         return .joint(joint.id)
+    }
+
+    /// その手が、もう何かを持っているか。
+    private func isBusy(_ side: Side) -> Bool {
+        held.contains { hand, what in
+            guard hand.side == side else { return false }
+            switch what {
+            case .joint, .loose, .whole: return true
+            case .button, .nothing: return false
+            }
+        }
     }
 
     private var isWholeHeld: Bool {
@@ -156,11 +183,82 @@ public final class MachineScene {
     public func letGo(by hand: Hand) {
         switch held.removeValue(forKey: hand) {
         case .joint(let id): machine.release(id)
-        case .button(let id): machine.unpress(id)
+        case .button(let id): if !isHeld(id) { machine.unpress(id) }  // 両手や 2 本の指で押していれば、最後の 1 つまで
         case .loose: world?.drop(by: hand)
         case .whole, .nothing, nil: break
         }
     }
+
+    // MARK: 手の形
+
+    /// 手の関節から分かった、今の手の形。毎コマ呼ぶ。指でボタンを押し、手でものをつかむ。見えなくなった手は nil。
+    public func follow(_ side: Side, _ pose: HandPose?) {
+        guard let pose, !isPlacing else {
+            grasps[side] = nil
+            hovering = hovering.filter { $0.side != side }
+            for hand in held.keys where hand.side == side && hand.id is Finger { letGo(by: hand) }
+            letGo(by: Self.graspHand(side))
+            return
+        }
+        for (i, tip) in pose.tips.enumerated() { poke(tip, side, i) }
+        grasp(pose, side)
+    }
+
+    private func poke(_ tip: SIMD3<Float>, _ side: Side, _ number: Int) {
+        let near = SIMD4(model.convert(position: tip, from: nil), 1)
+        for (joint, key) in keys {
+            let finger = Finger(side: side, tip: number, joint: joint), hand = Hand(finger, side: side)
+            let at = Self.metres(machine.base(of: joint)).inverse * near, isPressing = held[hand] != nil
+            switch key.contact(SIMD3(at.x, at.y, at.z), wasPressed: isPressing) {
+            case .above:
+                letGo(by: hand)
+                hovering.insert(finger)
+            case .pressed where !isPressing && hovering.contains(finger):
+                machine.press(joint)
+                held[hand] = .button(joint)
+            case .pressed: break
+            case .away:
+                letGo(by: hand)
+                hovering.remove(finger)
+            }
+        }
+    }
+
+    private static func graspHand(_ side: Side) -> Hand { Hand("grasp", side: side) }
+
+    private func grasp(_ pose: HandPose, _ side: Side) {
+        let hand = Self.graspHand(side), fingers = [pose.index, pose.middle]
+        var state = grasps[side] ?? Grasp()
+        let between = state.isHolding ? nil : fingers.lazy.compactMap { self.graspable(between: pose.thumb, $0) }.first
+        // すき間は、親指に近いほうの指で測る
+        let finger = fingers.min { simd_distance($0, pose.thumb) < simd_distance($1, pose.thumb) }!, at = (pose.thumb + finger) / 2
+        let changed = state.update(gap: simd_distance(pose.thumb, finger), isAround: between != nil)
+        grasps[side] = state
+        if changed, let between, !isBusy(side) {
+            touch(between, at: at, turn: pose.turn, by: hand)
+        } else if changed {
+            letGo(by: hand)
+        } else if held[hand] != nil {
+            touch(model, at: at, turn: pose.turn, by: hand)
+        }
+    }
+
+    /// 2 本の指先の間にある、つかめるもの。
+    private func graspable(between a: SIMD3<Float>, _ b: SIMD3<Float>) -> Entity? {
+        guard let scene = root.scene, simd_distance(a, b) > 1e-3 else { return nil }
+        // 指先が物に少し入っていても当たるように、外から両向きに調べる
+        let out = simd_normalize(b - a) * 0.01
+        for (from, to) in [(a - out, b + out), (b + out, a - out)] {
+            for hit in scene.raycast(from: from, to: to, query: .all).sorted(by: { $0.distance < $1.distance }) {
+                if world?.isLoose(hit.entity) == true { return hit.entity }
+                if let joint = partName(of: hit.entity).flatMap(machine.joint(of:)), machine.isManual(joint.id) { return hit.entity }
+            }
+        }
+        return nil
+    }
+
+    /// 指で押すボタンか。
+    public func isKey(_ entity: Entity) -> Bool { partName(of: entity).flatMap(machine.joint(of:))?.kind == .button }
 
     /// 当たったのは部品の中の物体かもしれないので、上へたどる。
     func partName(of entity: Entity) -> String? {
@@ -195,7 +293,7 @@ public final class MachineScene {
     }
 
     public func reset() {
-        held = [:]
+        letGo()
         machine.reset()
         world?.reset()
         show()
@@ -203,10 +301,17 @@ public final class MachineScene {
 
     // MARK: 表示
 
+    /// 部屋に出した。出し直したときも呼ぶ。物理のつなぎは、部屋から出すと切れるので、作り直す。
+    public func entered() {
+        letGo()
+        world?.detach()
+        beats = nil
+    }
+
     /// 1 コマ進める。物理を使うときは、画面のコマでなく、物理の計算の刻みに合わせて進める。
     public func advance(_ seconds: Double) {
         if let world {
-            guard beats == nil else { return }
+            guard beats == nil, root.scene != nil else { return }
             beats = root.scene?.subscribe(to: PhysicsSimulationEvents.WillSimulate.self) { [weak self] event in
                 guard let self, event.simulationEntity === self.root else { return }
                 world.observe(&self.machine, after: event.deltaTime)
@@ -229,6 +334,7 @@ public final class MachineScene {
                 part.entity.transform.matrix = Self.metres(machine.transform(of: name)) * part.rest
             }
         }
+        for display in displays { display.show(machine.credits) }
         for light in machine.file.lights {
             let lit = machine.isLit(light)
             guard let part = parts[light.part], part.isLit != lit else { continue }
@@ -253,6 +359,17 @@ extension Entity {
     /// 自分と子孫のうち、形を持つもの。
     var models: [Entity] {
         (components.has(ModelComponent.self) ? [self] : []) + children.flatMap(\.models)
+    }
+
+    /// 形の頂点。`other` の座標。
+    func points(in other: Entity) -> [SIMD3<Float>] {
+        models.flatMap { entity -> [SIMD3<Float>] in
+            let place = entity.transformMatrix(relativeTo: other), mesh = entity.components[ModelComponent.self]?.mesh
+            return (mesh?.contents.models.flatMap { $0.parts.flatMap { $0.positions.elements } } ?? []).map {
+                let p = place * SIMD4($0, 1)
+                return [p.x, p.y, p.z]
+            }
+        }
     }
 }
 

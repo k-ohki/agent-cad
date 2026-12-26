@@ -216,6 +216,26 @@ def test_sequence_and_loose_parts(cabinet, tmp_path):
     assert st["sequence"] == [] and st["loose"] == {}
 
 
+def test_coins_and_the_display(cabinet, tmp_path):
+    """コインを待つ手順（D177）: 残りを映す面が、世界座標の点と向きで書き出される。"""
+    api, a, d = cabinet
+    hinge, button, slide, _ = all_motions(api, a, d)
+    ball = loose_ball(api, a)
+    doc = next(c["source"] for c in api.call("doc.state", {"doc": a})["components"] if c["id"] == ball)
+    coin = {"do": "coin", "button": button, "display": [ball, face(api, doc, [0, 0, 1])]}
+    st = api.call("asm.sequence", {"doc": a, "steps": [coin, {"do": "move", "to": {slide: 0}}]})
+    assert st["sequence"][0] == coin
+    _, motion = exported(api, a, tmp_path / "coin.cadscene")
+    display = motion["steps"][0]["display"]
+    assert display["part"] == "Ball_1" and display["normal"] == pytest.approx([0, 0, 1])
+    assert display["origin"][2] == pytest.approx(40)
+    assert motion["lights"][0]["when"] == {"turn": button}
+    st = api.call("asm.delete", {"doc": a, "ids": [ball]})  # 映す部品が消えても、手順は残る
+    assert st["sequence"][0] == {"do": "coin", "button": button}
+    with pytest.raises(RpcError, match="手順 1: 待つ相手は、ボタン"):
+        api.call("asm.sequence", {"doc": a, "steps": [{"do": "coin", "button": hinge}]})
+
+
 def test_sequence_mistakes_are_refused(cabinet):
     api, a, d = cabinet
     hinge, button, slide, _ = all_motions(api, a, d)

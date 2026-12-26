@@ -138,8 +138,22 @@ public enum Step: Codable, Sendable, Equatable {
     case move([String: Double])
     /// 決まった時間だけ待つ
     case wait(Double)
+    /// クレジット（入れたコインの数）が 1 以上になるのを待ち、1 つ使って次へ。`button` はコインを入れるボタンで、いつ押しても
+    /// クレジットが増える。`display` に残りの数を映す
+    case coin(button: String, display: Display?)
 
-    private enum Key: String, CodingKey { case kind = "do", button, motion, to, seconds }
+    /// 数を映す平らな面
+    public struct Display: Codable, Sendable, Equatable {
+        public var part: String
+        /// 面の上の点と、面の外を向く向き
+        public var origin: SIMD3<Double>, normal: SIMD3<Double>
+
+        public init(part: String, origin: SIMD3<Double>, normal: SIMD3<Double>) {
+            (self.part, self.origin, self.normal) = (part, origin, normal)
+        }
+    }
+
+    private enum Key: String, CodingKey { case kind = "do", button, motion, to, seconds, display }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: Key.self)
@@ -149,6 +163,8 @@ public enum Step: Codable, Sendable, Equatable {
             self = .hold(button: try c.decode(String.self, forKey: .button), joint: try c.decode(String.self, forKey: .motion))
         case "move": self = .move(try c.decode([String: Double].self, forKey: .to))
         case "wait": self = .wait(try c.decode(Double.self, forKey: .seconds))
+        case "coin":
+            self = .coin(button: try c.decode(String.self, forKey: .button), display: try c.decodeIfPresent(Display.self, forKey: .display))
         default:
             throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "知らない手順")
         }
@@ -170,6 +186,10 @@ public enum Step: Codable, Sendable, Equatable {
         case .wait(let seconds):
             try c.encode("wait", forKey: .kind)
             try c.encode(seconds, forKey: .seconds)
+        case .coin(let button, let display):
+            try c.encode("coin", forKey: .kind)
+            try c.encode(button, forKey: .button)
+            try c.encodeIfPresent(display, forKey: .display)
         }
     }
 }
@@ -271,6 +291,11 @@ extension MotionFile {
                 }
             case .wait(let seconds):
                 guard seconds > 0 else { throw MotionError("\(place): seconds は 0 より大きくしてください") }
+            case .coin(let button, let display):
+                try need(button, button: true, place)
+                guard let display else { continue }
+                guard parts.contains(display.part) else { throw MotionError("\(place): 部品「\(display.part)」がモデルにありません") }
+                guard simd_length(display.normal) > 1e-9 else { throw MotionError("\(place): normal の長さが 0 です") }
             }
         }
         if let steps, !steps.isEmpty, steps.allSatisfy({ $0.button == nil }) {
@@ -293,7 +318,7 @@ extension Step {
     /// 待っているボタン。
     var button: String? {
         switch self {
-        case .press(let button), .hold(let button, _): button
+        case .press(let button), .hold(let button, _), .coin(let button, _): button
         case .move, .wait: nil
         }
     }

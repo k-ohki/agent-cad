@@ -14,6 +14,11 @@ struct CraneTests {
         .deletingLastPathComponent().appending(path: "../../../samples/Crane/Crane.cadscene").standardized
     static let floor: Float = 0.82
 
+    private func insertCoin(_ play: Play) throws {
+        play.scene.push(try play.id("コイン投入"))
+        try play.run(0.1)
+    }
+
     /// 爪の真ん中が、値 0 の位置から x・z（mm）だけ動くまで、ボタンを押す。
     private func aim(_ play: Play, right x: Double, back z: Double) throws {
         for (button, axis, goal) in [("① 右へ", "左右", x), ("② 奥へ", "前後", z)] {
@@ -43,6 +48,7 @@ struct CraneTests {
     /// ボタンを押している間だけ動き、離すと次の手順へ進む。
     @Test func buttonsDriveTheCraneInTurn() async throws {
         let play = try await Play(Self.file)
+        try insertCoin(play)
         let (one, two) = (try play.id("① 右へ"), try play.id("② 奥へ"))
         #expect(play.scene.machine.awaited == one)
         play.scene.press(two)  // 番でないボタンは効かない
@@ -62,18 +68,87 @@ struct CraneTests {
     @Test func aPrizeIsGrabbedAndDelivered() async throws {
         let play = try await Play(Self.file)
         try play.run(1)
+        try insertCoin(play)
         let target = "MendakoBlue_1"
         let start = play.at(target)
         try await shoot(play, "ready")
         // 値 0 の爪の真ん中は (-300, 240) mm（build_crane.py の HOME）
         try aim(play, right: Double(start.x + 0.3) * 1000, back: Double(0.24 - start.z) * 1000)
-        #expect(try play.run(until: { play.scene.machine.stepNumber == 8 }))  // 爪が上がりきった
+        #expect(try play.run(until: { play.scene.machine.stepNumber == 9 }))  // 爪が上がりきった
         #expect(play.at(target).y > start.y + 0.35, "持ち上がっていない: \(play.at(target))")
         try await shoot(play, "lifted")
         #expect(try play.run(until: { play.scene.machine.stepNumber == 1 }, limit: 40))
         let end = play.at(target)
         #expect(end.x < -0.15 && end.z > 0.09 && end.y < 0.7, "取り出し口に無い: \(end)")
         try await shoot(play, "won")
-        #expect(try play.scene.machine.awaited == play.id("① 右へ"))
+        #expect(try play.scene.machine.awaited == play.id("コイン投入"))
+    }
+
+    /// 部屋の表示を閉じて出し直しても、爪は付いたままで、続きを遊べる。
+    @Test func theClawsStayOnAfterTheRoomIsLeft() async throws {
+        let play = try await Play(Self.file)
+        try play.run(1)
+        try play.leaveAndReturn(after: 1)
+        try play.run(1)
+        try insertCoin(play)
+        let target = "MendakoBlue_1", start = play.at(target)
+        try aim(play, right: Double(start.x + 0.3) * 1000, back: Double(0.24 - start.z) * 1000)
+        #expect(try play.run(until: { play.scene.machine.stepNumber == 9 }))
+        #expect(play.at(target).y > start.y + 0.35, "持ち上がっていない: \(play.at(target))")
+    }
+
+    /// 遊びの途中で出し直しても、爪は外れない。元に戻すと、爪もクレーンも景品も初めの所へ戻る。
+    @Test func resetBringsTheClawsBack() async throws {
+        let play = try await Play(Self.file), claws = ["Left1", "Right1"]
+        try play.run(0.5)
+        func places() throws -> [SIMD3<Float>] { try claws.map { try play.part($0).visualBounds(relativeTo: play.scene.root).center } }
+        let before = try places(), prizes = play.loose.map(play.at)
+        try insertCoin(play)
+        play.scene.press(try play.id("① 右へ"))
+        try play.run(1)
+        try play.leaveAndReturn(after: 0.5)
+        for _ in 0..<30 {
+            try play.run(1.0 / 60)
+            let gap = try play.part("Left1").visualBounds(relativeTo: play.scene.root).center.x - before[0].x
+            #expect(try abs(gap - Float(play.value("左右") / 1000)) < 0.005, "動いている間、爪が付け根から遅れる")
+        }
+        play.scene.release(try play.id("① 右へ"))
+        try play.run(0.1)
+        let moved = Float(try play.value("左右") / 1000)
+        #expect(moved > 0.1)
+        for (now, first) in zip(try places(), before) { #expect(simd_distance(now, first + [moved, 0, 0]) < 0.005, "\(now)、初め \(first)") }
+        play.scene.reset()
+        try play.run(0.5)
+        for (now, first) in zip(try places(), before) { #expect(simd_distance(now, first) < 0.005, "\(now)、初め \(first)") }
+        for (now, first) in zip(play.loose.map(play.at), prizes) { #expect(simd_distance(now, first) < 0.02) }
+        #expect(play.scene.machine.stepNumber == 1 && play.scene.machine.credits == 0)
+    }
+
+    /// 何かにはじかれて付け根から外れた爪は、自分で戻る。
+    @Test func aBrokenClawComesBack() async throws {
+        let play = try await Play(Self.file)
+        try play.run(0.5)
+        let claw = try play.part("Left1"), before = claw.visualBounds(relativeTo: play.scene.root).center
+        try #require(claw.parent).position += [0.3, 0.2, 0]
+        try play.run(1)
+        let now = claw.visualBounds(relativeTo: play.scene.root).center
+        #expect(simd_distance(now, before) < 0.005, "\(now)、初め \(before)")
+    }
+
+    /// クレジットは、2 桁の 7 セグメントで映る。
+    @Test func creditsShowOnTheDisplay() async throws {
+        let play = try await Play(Self.file), window = try play.part("Credit")
+        func lit() -> Int {
+            window.models.filter { entity in
+                guard let paint = entity.components[ModelComponent.self]?.materials.first as? UnlitMaterial else { return false }
+                return paint.color.tint.redComponent > 0.5
+            }.count
+        }
+        try play.run(0.1)
+        for _ in 0..<13 { play.scene.push(try play.id("コイン投入")) }
+        try play.run(0.1)
+        #expect(play.scene.machine.credits == 12)  // 1 枚は、もう使った
+        #expect(lit() == 2 + 5)  // 「1」は 2 本、「2」は 5 本
+        try await play.studio.save("credits", from: [-0.12, 1.35, 1.15], at: [-0.05, 0.8, 0.52])
     }
 }

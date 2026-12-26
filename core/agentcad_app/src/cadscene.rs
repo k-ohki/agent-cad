@@ -5,7 +5,7 @@
 
 use serde_json::{json, Value};
 
-use crate::assembly::{Assembly, MotionKind};
+use crate::assembly::{Assembly, MotionKind, Step};
 use crate::error::{fail, Error, Result};
 use crate::meshio::usdz::{self, stored};
 use crate::meshio::MeshObject;
@@ -66,7 +66,25 @@ fn motion_text(name: &str, objects: &[MeshObject], assembly: Option<&Assembly>) 
     let mut out =
         json!({"format": FORMAT, "name": name, "joints": joints, "lights": lights, "actions": actions});
     if let Some(a) = assembly.filter(|a| !a.definition.sequence.is_empty()) {
-        out["steps"] = json!(a.definition.sequence);
+        let steps = a.definition.sequence.iter().map(|step| {
+            let mut out = json!(step);
+            if let Step::Coin {
+                display: Some(face), ..
+            } = step
+            {
+                let (origin, normal) = a.display(face)?;
+                let parts = of(&face.0);
+                let [part] = parts[..] else {
+                    fail!(
+                        "数を映す面は、パートの部品から選んでください（{} は 1 つの形ではありません）",
+                        face.0
+                    );
+                };
+                out["display"] = json!({"part": part, "origin": origin, "normal": normal});
+            }
+            Ok(out)
+        });
+        out["steps"] = json!(steps.collect::<Result<Vec<_>>>()?);
     }
     let loose = assembly.iter().flat_map(|a| &a.definition.loose);
     let bodies = loose.map(|(part, density)| {

@@ -46,7 +46,12 @@ OPEN = 38  # 爪の開く角度
 REACH = max(math.hypot(x, y) for x, y in (ARM[-1], (ARM[-1][0] - TIP[0] * math.cos(math.radians(TIP[1])),
                                                  ARM[-1][1] - TIP[0] * math.sin(math.radians(TIP[1])))))  # fmt: skip
 DROP = PIVOT[1] - REACH - 8 - FLOOR
-BUTTONS = {"Right": (90, "①", "右へ"), "Back": (250, "②", "奥へ")}
+# 名前 → (X, 動きの名前, 台の文字, 半径)
+BUTTONS = {
+    "Coin": (-250, "コイン投入", None, 20),
+    "Right": (90, "① 右へ", "① 右へ", 31),
+    "Back": (250, "② 奥へ", "② 奥へ", 31),
+}
 DECK = 790  # 操作台の上面
 BUTTON_Z = 540
 
@@ -123,14 +128,14 @@ def deck(api):
     p.extrude("x", -500, 500, "操作台", "white", poly((690, 420), (740, 640), (DECK, 640), (DECK, 420)))
     p.fillet(14, [(0, DECK, 640), (0, 740, 640)], "手前の丸み")
     p.extrude("y", DECK, DECK + 1.5, "台の色", "deep", rect(-20, 450, 360, 625, 24))
-    for x, number, way in BUTTONS.values():
-        p.extrude(
-            "y", DECK + 1.5, DECK + 3, f"文字 {number}", "white", text(x, 616, f"{number} {way}", 15, align="center")
-        )
-    # 硬貨の投入口（飾り）
-    p.extrude("y", DECK, DECK + 6, "投入口", "steel", rect(-330, 480, -210, 600, 12))
-    p.cut("y", DECK - 2, DECK + 6, "投入口の溝", rect(-273, 510, -267, 570, 2), color="dark")
-    p.extrude("y", DECK + 6, DECK + 7, "金額", "ink", text(-240, 535, "FREE", 13, align="center"))
+    for x, _, label, _ in BUTTONS.values():
+        if label:
+            p.extrude("y", DECK + 1.5, DECK + 3, f"文字 {label}", "white", text(x, 616, label, 15, align="center"))
+    # 硬貨の投入口。溝の横のボタンが、コインを入れる代わり
+    p.extrude("y", DECK, DECK + 1.5, "投入口", "steel", rect(-350, 470, -205, 610, 12))
+    p.cut("y", DECK - 2, DECK + 1.5, "投入口の溝", rect(-323, 510, -317, 570, 2), color="dark")
+    p.extrude("y", DECK + 1.5, DECK + 2.5, "投入口の文字", "ink", text(-277, 598, "1 COIN 1 PLAY", 11, align="center"))
+    p.extrude("y", DECK, DECK + 1, "クレジットの文字", "ink", text(-120, 598, "CREDIT", 13, align="center"))
     return p
 
 
@@ -142,16 +147,23 @@ def flap(api):
 
 
 def button(api, name):
-    x = BUTTONS[name][0]
+    x, _, _, r = BUTTONS[name]
     p = Part(api, f"Button{name}", COLORS)
-    p.revolve("y", [(0, DECK - 6), (31, DECK - 6), (31, DECK + 14), (28, DECK + 18), (0, DECK + 18)], "ボタン", "yellow", center=(x, BUTTON_Z))  # fmt: skip
+    p.revolve("y", [(0, DECK - 6), (r, DECK - 6), (r, DECK + 14), (r - 3, DECK + 18), (0, DECK + 18)], "ボタン", "yellow", center=(x, BUTTON_Z))  # fmt: skip
     return p
 
 
 def ring(api, name):
-    x = BUTTONS[name][0]
+    x, _, _, r = BUTTONS[name]
     p = Part(api, f"Ring{name}", COLORS)
-    p.extrude("y", DECK + 1.5, DECK + 7, "輪", "lamp", circle(x, BUTTON_Z, 44), circle(x, BUTTON_Z, 34))
+    p.extrude("y", DECK + 1.5, DECK + 7, "輪", "lamp", circle(x, BUTTON_Z, r + 13), circle(x, BUTTON_Z, r + 3))
+    return p
+
+
+def credit(api):
+    """クレジット表示の窓。数はアプリが 2 桁の 7 セグメントで映す。"""
+    p = Part(api, "Credit", COLORS)
+    p.extrude("y", DECK, DECK + 8, "窓", "rubber", rect(-170, 505, -70, 575, 5))
     return p
 
 
@@ -327,6 +339,7 @@ MACHINE = [
     "Glass",
     "Head",
     "Deck",
+    "Credit",
     "Flap",
     "Beam",
     "Carriage",
@@ -350,16 +363,17 @@ def motions(asm, parts):
         name = "左の爪" if s < 0 else "右の爪"
         grip.append(asm.motion("hinge", name, FINGERS[side], [pin], (0, 0, s), max=45, force=GRIP, speed=60, on=hang))
     keys = []
-    for name, (_, number, way) in BUTTONS.items():
-        top = (parts[f"Button{name}"], (BUTTONS[name][0], DECK + 18, BUTTON_Z))
-        keys.append(asm.motion("button", f"{number} {way}", [f"Button{name}"], [top], (0, -1, 0), max=9, lamps={f"Ring{name}": "#ffb000"}))  # fmt: skip
+    for name, (at, title, _, _) in BUTTONS.items():
+        top = (parts[f"Button{name}"], (at, DECK + 18, BUTTON_Z))
+        keys.append(asm.motion("button", title, [f"Button{name}"], [top], (0, -1, 0), max=9, lamps={f"Ring{name}": "#ffb000"}))  # fmt: skip
     to = lambda ids, v: {"do": "move", "to": dict.fromkeys(ids, v)}
     wait = lambda s: {"do": "wait", "seconds": s}
     asm.call(
         "asm.sequence",
         steps=[
-            {"do": "hold", "button": keys[0], "motion": right},
-            {"do": "hold", "button": keys[1], "motion": back},
+            {"do": "coin", "button": keys[0], "display": ["Credit<1>", parts["Credit"].face(-120, DECK + 8, 540)]},
+            {"do": "hold", "button": keys[1], "motion": right},
+            {"do": "hold", "button": keys[2], "motion": back},
             to(grip, OPEN),
             to([down, hang], DROP / 2),
             to(grip, 0),
@@ -380,7 +394,7 @@ if __name__ == "__main__":
     from sample_kit import turn
 
     with new_api() as api:
-        builders = [pedestal, playfield, guard, frame, glass, head, deck, flap, beam, carriage, tube, hub]
+        builders = [pedestal, playfield, guard, frame, glass, head, deck, credit, flap, beam, carriage, tube, hub]
         builders += [(f, n) for f in (button, ring) for n in BUTTONS]
         builders += [(finger, s, i) for s in (-1, 1) for i in range(4)] + PRIZES
         parts = make_parts(api, HERE, builders)

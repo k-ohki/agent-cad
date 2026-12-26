@@ -44,5 +44,9 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NSHandsTrackingUsageDescription</key>
+	<string>指でボタンを押し、手で物をつかむために使います。</string>
+	<key>NSWorldSensingUsageDescription</key>
+	<string>床の高さに合わせて置くために使います。</string>
 </dict>
 </plist>
