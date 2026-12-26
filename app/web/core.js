@@ -45,10 +45,21 @@ export async function rpc(method, params = {}) {
   return rpcRaw(method, { doc: app.doc, ...params });
 }
 
-// ---------------------------------------------------------------- 表示の設定（ブラウザに覚えておく）
+// ---------------------------------------------------------------- 画面の設定（D176）
+// 本体のファイル（ui.preferences）に残す。localStorage はその写しで、すぐ読むためと、ほかの小窓・ウィンドウに知らせるために使う。
+// 写しだけでは足りない: デスクトップ版は起動のたびにポートが変わり、前の localStorage を読めない
 const SETTINGS_KEY = "agentcad.settings";
 export function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch { return {}; } }
-export function saveSettings(change) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...loadSettings(), ...change })); } catch { /* 覚えられなくても動く */ } }
+const copySettings = (all) => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(all)); } catch { /* 覚えられなくても動く */ } };
+export function saveSettings(change) {
+  copySettings({ ...loadSettings(), ...change });
+  rpcRaw("ui.preferences", { change }).catch((e) => toast(e.message, true));
+}
+try {
+  const kept = await rpcRaw("ui.preferences");
+  if (Object.keys(kept).length) copySettings(kept);
+  else if (Object.keys(loadSettings()).length) saveSettings(loadSettings());     // ファイルに残す前の版で、ブラウザが覚えたもの
+} catch { /* 本体が答えなければ、起動の側（app.js）が理由を出す */ }
 /** ほかの小窓・ウィンドウで設定が変わったら知らせる。 */
 export const onSettings = (run) => window.addEventListener("storage", (e) => { if (e.key === SETTINGS_KEY) run(loadSettings()); });
 
@@ -156,16 +167,22 @@ document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#ctx-me
 export const SWATCHES = ["#c9ced6", "#9aa3ad", "#5b6470", "#2b2f36", "#f2f2f0", "#d9b26f", "#c87533", "#b33a3a",
   "#e0663a", "#e8c547", "#5d9b4f", "#3f7fbf", "#2f4f8f", "#7a55a6", "#3aa6a0", "#8a6a4f"];
 
-/** 色を選ぶ小さなパレット（右クリックメニューの場所に出す）。onPick(色 "#rrggbb" | null = 解除)。 */
-export function showPalette(x, y, title, current, onPick) {
-  const m = $("#ctx-menu");
-  const done = (c) => { m.hidden = true; onPick(c); };
+/** 仕上げ（D174）。色の後ろに "#9aa3ab/metal" の形で付ける。 */
+const FINISHES = [["", "標準"], ["matte", "つや消し"], ["gloss", "つやあり"], ["metal", "金属"], ["glass", "ガラス"]];
+
+/** 色と仕上げを選ぶ小さなパレット（右クリックメニューの場所に出す）。onPick(色 "#rrggbb"・"#rrggbb/metal" | null = 解除)。 */
+export function showPalette(x, y, title, paint, onPick) {
+  const m = $("#ctx-menu"), [current, finish = ""] = (paint || "").split("/");
+  const set = (color, end) => { m.hidden = true; onPick(color && end ? `${color}/${end}` : color); };
+  const done = (color) => set(color, finish);
   const other = el("input", { type: "color", value: current || "#b8c2d4", class: "pal-native",
     onchange: (e) => done(e.target.value) });
   m.replaceChildren(el("div", { class: "pal-title" }, title),
     el("div", { class: "pal-grid" }, ...SWATCHES.map((c) => el("button", {
       class: `pal-sw${c === current ? " on" : ""}`, title: c, style: `background:${c}`, onclick: () => done(c) }))),
     el("label", { class: "pal-more" }, "その他の色…", other),
+    el("div", { class: "pal-finish" }, ...FINISHES.map(([id, label]) => el("button", {
+      class: id === finish ? "on" : "", onclick: () => set(current || "#b8c2d4", id) }, label))),
     el("hr"),
     el("button", { disabled: !current, onclick: () => done(null) }, el("span", {}, "色を解除")));
   m.hidden = false;

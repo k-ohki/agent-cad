@@ -5,7 +5,7 @@ import { faceEdges } from "./select.js";
 // ---------------------------------------------------------------- プロパティ（通常）
 export function clearProps() {
   $("#prop-title").textContent = "プロパティ";
-  $("#prop").replaceChildren("フィーチャーツリーで項目を選ぶと、ここで寸法やパラメータを編集できます。");
+  $("#prop").replaceChildren(el("div", { class: "howto" }, "フィーチャーツリーで項目を選ぶと、ここで寸法やパラメータを編集できます。"));
 }
 
 export async function loadProps(id) {
@@ -43,7 +43,7 @@ export async function loadProps(id) {
     el("button", { onclick: () => act("rollback.set", { index: idx + 1 }) }, "このフィーチャーの後までロールバック"),
     el("button", { onclick: () => act("rollback.set", { index: null }) }, "ロールバックを解除（最後まで）"),
     el("button", { onclick: () => ui.deleteFeature(id) }, "このフィーチャーを削除")));
-  box.append(el("div", { class: "hint" },
+  box.append(el("div", { class: "hint howto" },
     "数値を入れて Enter で確定。式を入れると値は式で決まります（例: width / 2、Sketch1.K7 * 2）。式を空にすると解除。"));
 }
 

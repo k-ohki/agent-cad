@@ -1656,6 +1656,190 @@ def scenario_tape(pg, api, shot):
     assert pg.evaluate(spun) == still and json.dumps(row(), sort_keys=True) == before
 
 
+def scenario_finish(pg, api, shot):
+    """仕上げ（D174）: ガラスの箱の中の赤い箱が透けて見え、隠れた部品として省かれない。クリックでは手前のガラスが取れる。"""
+
+    def block(name, size, color):
+        did = api.call("doc.new", {"name": name})["doc"]
+        api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+        api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[-size / 2, -size / 2], [size / 2, size / 2]]})
+        api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": size})
+        api.call("appearance.set", {"doc": did, "color": color})
+        return did
+
+    a = api.call("asm.new", {"name": "Showcase"})["doc"]
+    glass = block("Glass", 100, "#dfeff5/glass")
+    for part, at in (
+        (glass, [0, 0, 0]),
+        (block("Red", 50, "#e01010"), [0, 0, 25]),
+        (block("Steel", 60, "#9aa3ab/metal"), [100, 0, 0]),
+        (block("Paint", 60, "#2050c0/gloss"), [-100, 0, 0]),
+    ):
+        api.call("asm.add", {"doc": a, "part": part, "position": at, "fixed": True})
+    pg.goto(f"{api.url}?doc={a}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    pg.evaluate("() => window.__agentcad.viewer.setView('front')")
+    time.sleep(0.8)
+    middle = """() => { const v = window.__agentcad.viewer, gl = v.gl, px = new Uint8Array(4), c = v._camera();
+      v._draw(); const [x, y] = v.project([0, 0, 100]), k = c.w / c.cw;
+      gl.readPixels(Math.round(x * k), Math.round(c.h - y * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px]; }"""
+    r, g, b, _ = pg.evaluate(middle)
+    assert r > 1.8 * g and r > 1.8 * b, (r, g, b)
+    hit = pg.evaluate("() => { const v = window.__agentcad.viewer; return v.pick(...v.project([0, 0, 100])); }")
+    assert 0 <= hit < 6, hit  # 1 つ目の部品（ガラス）の面
+    pg.evaluate("() => window.__agentcad.viewer.setView('iso')")
+    time.sleep(0.8)
+    assert not pg.evaluate("() => window.__agentcad.viewer.scene.items.some((x) => x.occ.hidden)")
+    shot("ui_finish")
+    pg.evaluate("() => window.__agentcad.viewer.setStyle('render')")
+    pg.wait_for_function(
+        "() => { const r = window.__agentcad.viewer.render; return r.count >= r.samples; }", timeout=60000
+    )
+    shot("ui_finish_render")
+    pg.evaluate("() => window.__agentcad.viewer.setStyle('shaded_edges')")
+    # パレットの仕上げ: 色はそのままで、金属に替わる
+    pg.goto(f"{api.url}?doc={glass}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    vb = pg.locator("#view").bounding_box()
+    pg.mouse.click(vb["x"] + 30, vb["y"] + vb["height"] - 30, button="right")
+    pg.click("#ctx-menu button:has-text('パートの色')")
+    assert pg.inner_text("#ctx-menu .pal-finish .on") == "ガラス"
+    shot("ui_finish_palette")
+    pg.click("#ctx-menu .pal-finish button:has-text('金属')")
+    pg.wait_for_function("() => window.__agentcad.app.mesh.partColor === '#dfeff5/metal'", timeout=5000)
+
+
+def scenario_motions(pg, api, shot):
+    """手で動かすときの動き（D173）: 扉とボタンに動きを付け、つまみとボタンで試す。姿勢は画面の中だけで動き、終わると元に戻る。"""
+
+    def block(name, w, h, d, color):
+        did = api.call("doc.new", {"name": name})["doc"]
+        api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+        api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[0, 0], [w, h]]})
+        api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": d})
+        api.call("appearance.set", {"doc": did, "color": color})
+        return did
+
+    a = api.call("asm.new", {"name": "Cabinet"})["doc"]
+    for part, at in (
+        (block("Body", 400, 600, 300, "#dfe3e8"), [0, 0, -300]),
+        (block("Door", 400, 600, 20, "#4a7fb5"), [0, 0, 0]),
+        (block("Key", 60, 60, 10, "#30343a"), [100, 350, 20]),
+    ):
+        api.call("asm.add", {"doc": a, "part": part, "position": at, "fixed": True})
+    pg.goto(f"{api.url}?doc={a}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    time.sleep(0.6)
+    vb = pg.locator("#view").bounding_box()
+    tool = "window.__agentcad.asm.tool"
+    matrix = lambda c: pg.evaluate(f"() => window.__agentcad.asm.comp('{c}').matrix")
+    motions = lambda: api.call("doc.state", {"doc": a, "mesh": False})["motions"]
+
+    def click(*p):
+        u, v = pg.evaluate("(p) => window.__agentcad.viewer.project(p)", list(p))
+        pg.mouse.click(vb["x"] + u, vb["y"] + v)
+        time.sleep(0.3)
+
+    # 扉: 部品をクリックし、右の側面と表の面の交わる線を軸にする
+    cmd(pg, "#btn-motions")
+    pg.click("[data-add-motion=hinge]")
+    click(300, 100, 20)
+    assert "回る軸の面" in pg.inner_text("#motion-error")
+    pg.click("[data-pick=axis] > button")
+    click(400, 300, 10)
+    click(300, 100, 20)
+    pg.wait_for_function(f"() => {tool}.draft.dir")
+    origin, d = pg.evaluate(f"() => [{tool}.draft.origin, {tool}.draft.dir]")
+    assert abs(origin[0] - 400) + abs(origin[2] - 20) < 1e-6 and abs(abs(d[1]) - 1) < 1e-9, (origin, d)
+    pg.fill("#motion-max", "120")
+    pg.keyboard.press("Tab")
+    if d[1] < 0:  # 値が増えると手前へ開く向き（+Y のまわり）にする
+        pg.check("#motion-flip")
+        pg.wait_for_function(f"() => {tool}.draft.dir?.[1] > 0.9")
+    shot("ui_motion_edit")
+    pg.click("#btn-motion-ok")
+    pg.wait_for_selector("[data-motion=Motion1]")
+    # ボタン: 表をクリックすれば向きも決まる。扉に載せ、押すと扉が開き、体が光る
+    pg.click("[data-add-motion=button]")
+    click(130, 380, 30)
+    pg.wait_for_function(f"() => {tool}.draft.dir?.[2] < -0.9")
+    pg.select_option("#motion-on", "Motion1")
+    pg.check("#motion-latching")
+    pg.check("[data-drives=Motion1]")
+    pg.click("[data-pick=lamps] > button")
+    click(200, 600, -150)
+    pg.click("#btn-motion-ok")
+    pg.wait_for_selector("[data-motion=Motion2]")
+    door, key = motions()
+    assert (door["max"], door["parts"], key["on"], key["latching"], key["drives"]) == (
+        120, ["Door<1>"], "Motion1", True, ["Motion1"],
+    )  # fmt: skip
+    assert key["lamps"] == [{"part": "Body<1>", "color": "#ffd27a"}]
+    # つまみで 90° 開く: 扉の角 (0, 0, 20) は (400, 0, 420) へ。扉のボタンも付いてくる
+    before = json.dumps(motions(), sort_keys=True)
+    still = [matrix("Door<1>"), matrix("Key<1>")]
+    pg.locator("[data-motion=Motion1] .motion-try").evaluate(
+        "(e) => { e.value = 90; e.dispatchEvent(new Event('input')); }"
+    )
+    at = lambda m, p: [sum(m[4 * i + k] * p[k] for k in range(3)) + m[4 * i + 3] for i in range(3)]
+    assert math.dist(at(matrix("Door<1>"), [0, 0, 20]), [400, 0, 420]) < 1e-6
+    assert math.dist(at(matrix("Key<1>"), [0, 0, 0]), [400, 350, 320]) < 1e-6
+    time.sleep(0.4)
+    shot("ui_motion_try")
+    push = pg.locator("[data-motion=Motion2] .motion-push")
+    push.click()  # 開いているので閉じる
+    assert matrix("Door<1>") == still[0] and "入" in push.inner_text()
+    push.click()
+    assert math.dist(at(matrix("Door<1>"), [400, 0, 20]), [400, 0, 20]) < 1e-6 and matrix("Door<1>") != still[0]
+    pg.keyboard.press("Escape")
+    pg.wait_for_function(f"() => !{tool}")
+    assert [matrix("Door<1>"), matrix("Key<1>")] == still and json.dumps(motions(), sort_keys=True) == before
+
+    # 手順・速さ・自由な部品（D175）
+    state = lambda: api.call("doc.state", {"doc": a, "mesh": False})
+
+    def until(what, want):
+        end = time.time() + 8
+        while (got := what()) != want:
+            assert time.time() < end, (got, want)
+            time.sleep(0.1)
+        time.sleep(0.2)  # 画面の描き直し
+
+    cmd(pg, "#btn-motions")
+    pg.click("[data-motion=Motion1] .name")
+    pg.fill("#motion-speed", "60")
+    pg.keyboard.press("Tab")
+    pg.click("#btn-motion-ok")
+    until(lambda: motions()[0]["speed"], 60)
+    pg.click("[data-motion=Motion1] .name")  # 名前だけ変えても、速さは残る
+    pg.fill("#motion-name", "前の扉")
+    pg.keyboard.press("Tab")
+    pg.click("#btn-motion-ok")
+    until(lambda: (motions()[0]["name"], motions()[0]["speed"]), ("前の扉", 60))
+    pg.click("[data-add-step=press]")
+    until(lambda: state()["sequence"], [{"do": "press", "button": "Motion2"}])
+    pg.click("[data-add-step=move]")
+    until(lambda: len(state()["sequence"]), 2)
+    pg.fill("[data-step='1'] input", "45")
+    pg.keyboard.press("Tab")
+    until(lambda: state()["sequence"][1], {"do": "move", "to": {"Motion1": 45}})
+    pg.click("[data-add-step=wait]")
+    until(lambda: len(state()["sequence"]), 3)
+    pg.click("[data-step='2'] button[title=上へ]")
+    until(lambda: [s["do"] for s in state()["sequence"]], ["press", "wait", "move"])
+    pg.click("[data-pick=loose] > button")
+    click(200, 600, -150)
+    until(lambda: state()["loose"], {"Body<1>": 1})
+    pg.fill("[data-loose] input", "0.5")
+    pg.keyboard.press("Tab")
+    until(lambda: state()["loose"], {"Body<1>": 0.5})
+    shot("ui_motion_steps")
+    click(200, 600, -150)
+    until(lambda: state()["loose"], {})
+    pg.keyboard.press("Escape")
+    pg.wait_for_function(f"() => !{tool}")
+
+
 def scenario_frame(pg, api, shot):
     """フレーム（D170）: 箱から始める。3D スケッチで線を描く → 断面を当てはめる → 接続部ごとに通す材と切り方を選ぶ → 断面を差し替える。"""
     d = api.call("doc.new", {"name": "Stand"})["doc"]
@@ -3643,6 +3827,64 @@ def scenario_subassembly(pg, api, shot):
     assert place() == m0 and st()["components"] == before
 
 
+def scenario_howto(pg, api, shot):
+    """D176: ヘルプのメニューで操作の説明を消す。状態の表示は残り、本体を起動し直しても（ポートが変わっても）消えたまま。"""
+    folder = tempfile.mkdtemp()
+    os.environ["AGENTCAD_PREFERENCES"] = os.path.join(folder, "preferences.json")
+    page, first, second = pg.context.new_page(), None, None
+    shown = lambda: page.eval_on_selector_all(".howto", "es => es.filter(e => e.offsetParent).length")
+
+    def show(app, doc):
+        page.goto(f"{app.url}?doc={doc}")
+        page.wait_for_selector("body[data-ready='1']")
+
+    try:
+        first = AgentCAD()
+        part = first.call("doc.demo")["doc"]
+        asm = first.call("asm.new", {"name": "Howto"})["doc"]
+        first.call("asm.add", {"doc": asm, "part": part})
+        show(first, asm)
+        assert "「合致」を押して" in page.inner_text("#prop")
+        page.click("#btn-help")
+        assert_menu_visible(page, "#help-menu")
+        assert page.eval_on_selector("#menu-howto", "b => b.classList.contains('on')")
+        page.screenshot(path=os.path.join(OUT, "ui_howto_on.png"))
+        page.click("#menu-howto")
+        assert not page.inner_text("#asm-mates").strip()
+        assert shown() == 0 and page.is_visible("#btn-mate-start") and page.is_hidden("#help-menu")
+        page.screenshot(path=os.path.join(OUT, "ui_howto_off.png"))
+        # スケッチ: 使い方は消え、解けた状態と輪郭の数は残る
+        first.call("sketch.new", {"doc": part, "plane": {"plane": "Front"}})
+        first.call("sketch.add", {"doc": part, "kind": "rect", "points": [[0, 0], [60, 30]]})
+        show(first, part)
+        assert shown() == 0 and page.is_hidden("#prop ol.howto")
+        assert page.is_visible("#prop .sk-state") and "閉じた輪郭: 1" in page.inner_text("#prop")
+        # ほかのウィンドウにも、すぐ届く
+        other = page.context.new_page()
+        other.goto(f"{first.url}?doc={asm}")
+        other.wait_for_selector("body[data-ready='1'].no-howto")
+        for on in (True, False):
+            other.click("#btn-help")
+            other.click("#menu-howto")
+            page.wait_for_function("on => document.body.classList.contains('no-howto') !== on", arg=on)
+            assert (shown() > 0) == on
+        other.wait_for_function(
+            "async () => (await (await fetch('/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' },"
+            " body: JSON.stringify({ id: 1, method: 'ui.preferences', params: {} }) })).json()).result.show_howto === false"
+        )
+        other.close()
+        second = AgentCAD()
+        assert second.url != first.url
+        show(second, second.call("doc.demo")["doc"])
+        assert shown() == 0
+    finally:
+        del os.environ["AGENTCAD_PREFERENCES"]
+        page.close()
+        for app in (first, second):
+            if app:
+                app.close()
+
+
 def scenario_desk(pg, api, shot):
     """D163: 1 つのウィンドウの中の小窓。タブ・並べる・共通のメニュー・アセンブリの更新・閉じる・AI のパネル・読み直し。"""
     for d in api.call("doc.list"):
@@ -3952,7 +4194,10 @@ def main():
             scenario_subassembly(pg, api, shot)
             scenario_place(pg, api, shot)
             scenario_tape(pg, api, shot)
+            scenario_motions(pg, api, shot)
+            scenario_finish(pg, api, shot)
             scenario_frame(pg, api, shot)
+            scenario_howto(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()
     finally:

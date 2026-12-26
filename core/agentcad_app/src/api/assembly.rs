@@ -8,10 +8,11 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use super::documents::Named;
+use super::motion::{self, MotionRow};
 use super::state::{Header, Mesh, Reply, VariableRow};
 use super::tape::TapeRow;
 use super::{Api, Doc, Item};
-use crate::assembly::{Assembly, Component, Geometry, Mate, MateKind, Ref, Solved};
+use crate::assembly::{Assembly, Component, Geometry, Mate, MateKind, Ref, Solved, Step};
 use crate::error::{fail, Error, Result};
 use crate::expr::references;
 use crate::geom::{add, along, norm, scale, sub, unit, P3};
@@ -31,6 +32,9 @@ pub(super) struct AssemblyState<'a> {
     header: Header<'a>,
     components: Vec<ComponentRow<'a>>,
     mates: Vec<MateRow<'a>>,
+    motions: Vec<MotionRow<'a>>,
+    sequence: &'a [Step],
+    loose: &'a IndexMap<String, f64>,
     variables: Vec<VariableRow<'a>>,
     /// 解けない理由（参照が無いなど）。
     error: Option<String>,
@@ -248,7 +252,7 @@ pub(super) struct Hide {
 #[serde(deny_unknown_fields)]
 pub(super) struct Delete {
     doc: String,
-    /// 部品か合致。
+    /// 部品・合致・動き。
     ids: Vec<String>,
 }
 
@@ -398,6 +402,9 @@ impl Api {
             header: Header::of(doc, entry, ws.kernel.name()),
             components: components.collect(),
             mates: mates.collect(),
+            motions: motion::rows(assembly),
+            sequence: &assembly.definition.sequence,
+            loose: &assembly.definition.loose,
             variables: VariableRow::all(&assembly.definition.variables, assembly.variables()),
             error,
             solve: solved.map(|s| SolveRow {

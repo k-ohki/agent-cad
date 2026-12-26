@@ -17,6 +17,7 @@ import { confirmPanel, barShown, hideBar, repeatCommand, toggleBar, viewMenu } f
 import { groupStart, startRowDrag, treeGroups } from "./tree_order.js";
 import { drawInterference, hideMatePopup, hoverHide, mateCancel, mateConfirm, mateEnter, mateExit, placeKey, drawPlacer, renderAsmProps, renderAssembly } from "./asm_ui.js";
 import "./tape.js";
+import "./motions.js";
 import "./wire.js";
 import "./frame.js";
 
@@ -702,7 +703,7 @@ $("#btn-fit").onclick = () => viewer.fit();
 document.querySelectorAll("#cm-tabs [data-tab]").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
 $("#btn-insert").onclick = () => { const s = $("#asm-add select"); s.focus(); s.classList.add("flash"); setTimeout(() => s.classList.remove("flash"), 900); };
 /** ツールバーのドロップダウン（新規・スケッチの平面・表示方向・表示スタイル）。開くのは 1 つだけ。 */
-const MENUS = ["#new-menu", "#save-menu", "#sketch-menu", "#views-menu", "#style-menu", "#filter-menu", "#rebuild-menu"];
+const MENUS = ["#new-menu", "#save-menu", "#sketch-menu", "#views-menu", "#style-menu", "#filter-menu", "#rebuild-menu", "#help-menu"];
 function toggleMenu(id, e) {
   e.stopPropagation();
   const open = $(id).hidden;
@@ -749,6 +750,12 @@ function setRenderMode(mode) {
   viewer.setMode(mode);
   for (const x of document.querySelectorAll("#style-menu [data-mode]")) x.classList.toggle("on", x.dataset.mode === viewer.mode);
 }
+$("#btn-help").onclick = (e) => toggleMenu("#help-menu", e);
+/** 操作の説明（class="howto"）を出すか（D176）。値・状態・注意は、いつも出す。 */
+function setHowto(on) { document.body.classList.toggle("no-howto", !on); $("#menu-howto").classList.toggle("on", on); }
+const showsHowto = (s) => s.show_howto !== false;
+$("#menu-howto").onclick = () => { const on = !showsHowto(loadSettings()); setHowto(on); saveSettings({ show_howto: on }); };
+setHowto(showsHowto(loadSettings()));
 $("#btn-persp").onclick = () => { const p = !$("#btn-persp").classList.contains("on"); $("#btn-persp").classList.toggle("on", p); viewer.setOrtho(!p); };
 document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => viewer.setView(b.dataset.view)));
 $("#btn-save").onclick = (e) => save(e.shiftKey);
@@ -757,15 +764,13 @@ $("#btn-rebuild-menu").onclick = (e) => toggleMenu("#rebuild-menu", e);
 $("#menu-saveas").onclick = () => save(true);
 document.querySelectorAll("#save-menu [data-export]").forEach((b) => (b.onclick = () => exportMesh(b.dataset.export)));
 /** 書き出しの細かさ（D71）。前に選んだものを覚えておく */
-let exportQuality = "standard";
-try { exportQuality = localStorage.getItem("agentcad.exportQuality") || "standard"; } catch { /* 使えなくてもよい */ }
-function setQuality(q) {
+let exportQuality;
+function setQuality(q = "standard") {
   exportQuality = q;
   for (const x of document.querySelectorAll("#save-menu [data-quality]")) x.classList.toggle("on", x.dataset.quality === q);
-  try { localStorage.setItem("agentcad.exportQuality", q); } catch { /* 使えなくてもよい */ }
 }
-document.querySelectorAll("#save-menu [data-quality]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); setQuality(b.dataset.quality); }));
-setQuality(exportQuality);
+document.querySelectorAll("#save-menu [data-quality]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); setQuality(b.dataset.quality); saveSettings({ export_quality: b.dataset.quality }); }));
+setQuality(loadSettings().export_quality);
 $("#btn-new").onclick = async () => presentDoc(await rpcRaw("doc.demo"));
 $("#btn-new-car").onclick = async () => { if (await presentDoc(await rpcRaw("doc.demo", { kind: "car" }))) viewer.setView("iso"); };
 $("#btn-newdoc").onclick = async () => { if (await presentDoc(await rpcRaw("doc.new")) && !app.mesh) viewer.setView("iso"); };
@@ -934,7 +939,7 @@ async function save(saveAs = false) {
   } catch (e) { toast(e.message, true); }
 }
 
-/** パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（D71・D74・D89）。 */
+/** パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ / cadscene に書き出す（D71・D74・D89・D173）。 */
 async function exportMesh(format) {
   const st = app.state;
   if (!st || !["part", "assembly"].includes(st.kind)) { toast("書き出せるのはパートとアセンブリです（図面は図面のタブの PDF・DXF）", true); return; }
@@ -1081,6 +1086,8 @@ async function showVolume(on) {
 }
 $("#show-volume").onchange = (e) => { saveSettings({ show_volume: e.target.checked }); showVolume(e.target.checked); };
 onSettings((s) => {
+  setHowto(showsHowto(s));
+  setQuality(s.export_quality);
   if ((s.render_lines ?? LINES) !== viewer.render.lines) setLines(s.render_lines ?? LINES);
   if ((s.render_shadows !== false) !== viewer.render.shadows) setShadows(s.render_shadows !== false);
   if ((s.render_mode || "auto") !== viewer.mode) setRenderMode(s.render_mode);

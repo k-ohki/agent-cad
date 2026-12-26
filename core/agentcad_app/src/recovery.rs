@@ -56,24 +56,6 @@ pub struct Recovery {
     written: String,
 }
 
-/// 置き場所: 利用者ごとの、アプリのデータのフォルダ。
-pub fn default_folder() -> Option<PathBuf> {
-    let from = |name: &str| {
-        std::env::var_os(name)
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-    };
-    let home = || from("HOME");
-    let data = if cfg!(windows) {
-        from("LOCALAPPDATA")
-    } else if cfg!(target_os = "macos") {
-        home().map(|h| h.join("Library/Application Support"))
-    } else {
-        from("XDG_STATE_HOME").or_else(|| home().map(|h| h.join(".local/state")))
-    };
-    Some(data?.join("AgentCAD").join("recovery"))
-}
-
 fn problem(e: std::io::Error) -> Error {
     Error(format!("回復用の保存ができません: {e}"))
 }

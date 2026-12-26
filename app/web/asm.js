@@ -32,7 +32,7 @@ export class AsmEditor {
     // 「動かしてみる」モード（D70）: 部品 → 動きの一覧 [{origin, dir, slides}]。合致は解かず、画面の中で軸のまわりに回すか、向きに沿って滑らせるだけ
     this.motion = null;
     // 道具の差し込み口: 面のクリック・右のパネル・キー・重ね描きを引き受けるもの（tape.js。D168）。本体の画面は、中身を知らない
-    // tool.still = 部品をつかませない。editTool・playTool = 部品の一覧から始める（編集・動かしてみる）
+    // tool.still = 部品をつかませない。tool.clicks = クリックだけ受け取る（つかんでも動かない）。editTool・playTool = 部品の一覧から始める（編集・動かしてみる）
     this.tool = null; this.editTool = null; this.playTool = null;
     this.placer = null;                                          // 配置モードの間だけ、入力を引き受ける（place.js。D162）
   }
@@ -126,7 +126,7 @@ export class AsmEditor {
     // 掴んだ位置: 部品の原点を通り、視線に垂直な平面との交点
     const o = c.position, t = ((o[0] - r.o[0]) * fwd[0] + (o[1] - r.o[1]) * fwd[1] + (o[2] - r.o[2]) * fwd[2])
       / (r.d[0] * fwd[0] + r.d[1] * fwd[1] + r.d[2] * fwd[2]);
-    this.drag = { f, comp, fixed: c.fixed, start: c.position.slice(), grab: [0, 1, 2].map((k) => r.o[k] + t * r.d[k]),
+    this.drag = { f, comp, fixed: c.fixed || !!this.tool?.clicks, start: c.position.slice(), grab: [0, 1, 2].map((k) => r.o[k] + t * r.d[k]),
       origin: o.slice(), moved: false, busy: false, next: null, x0: pos[0], y0: pos[1] };
     return true;
   }
@@ -181,6 +181,7 @@ export class AsmEditor {
       if (this.mateMode && this.onMatePick) { const [comp, face] = this.faceRef[d.f]; this.onMatePick({ comp, face }, [d.x0, d.y0]); return; }
       this._clickFace(d.f, e.ctrlKey); return;
     }
+    if (this.tool?.clicks) return;
     if (d.fixed) { this.toast("固定された部品は動かせません（部品の一覧で固定を外せます）", true); return; }
     while (d.busy) await new Promise((r) => setTimeout(r, 5));
     if (!d.last) return;

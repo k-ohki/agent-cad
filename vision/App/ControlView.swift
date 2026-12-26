@@ -22,6 +22,12 @@ struct ControlView: View {
             }
             .navigationTitle(model.scene?.machine.file.name ?? "AgentCAD")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu("作例", systemImage: "shippingbox") {
+                        ForEach(Sample.allCases) { sample in Button(sample.name) { Task { await model.open(sample) } } }
+                    }
+                    .disabled(model.isLoading)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("開く…", systemImage: "folder") { isChoosing = true }.disabled(model.isLoading)
                 }
@@ -33,9 +39,9 @@ struct ControlView: View {
                 }
             }
         }
-        .task { if model.scene == nil, !model.isLoading { await model.openSample() } }
+        .task { if model.scene == nil, !model.isLoading { await model.open(.fridge) } }
         .onOpenURL(perform: show)
-        .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.cadScene, .folder]) { result in
+        .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.cadScene]) { result in
             switch result {
             case .success(let url): show(url)
             case .failure(let error): model.error = error.localizedDescription
@@ -71,7 +77,10 @@ private struct MachineControls: View {
                 .buttonStyle(.bordered)  // 付けないと、行を押したときに両方が効く
             }
             Section("動かす") {
-                ForEach(scene.machine.file.joints) { JointRow(scene: scene, joint: $0) }
+                // 手順や力で動くものは、つまみでは動かせないので出さない
+                ForEach(scene.machine.file.joints.filter { $0.kind == .button || scene.machine.isManual($0.id) }) {
+                    JointRow(scene: scene, joint: $0)
+                }
                 Button("全部を元に戻す", systemImage: "arrow.counterclockwise") { scene.reset() }
             }
         }
@@ -84,6 +93,12 @@ private struct JointRow: View {
 
     var body: some View {
         switch joint.kind {
+        case .button where scene.machine.isHeld(joint.id):
+            Button {
+            } label: {
+                LabeledContent(joint.name) { if scene.machine.awaited == joint.id { Text("押している間、動く") } }
+            }
+            .buttonStyle(HoldStyle { $0 ? scene.press(joint.id) : scene.release(joint.id) })
         case .button:
             Button { scene.push(joint.id) } label: {
                 LabeledContent(joint.name) {
@@ -102,7 +117,20 @@ private struct JointRow: View {
     }
 }
 
+/// 押している間と、離したときを知らせるボタン。
+private struct HoldStyle: ButtonStyle {
+    let changed: (Bool) -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .hoverEffect()
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .onChange(of: configuration.isPressed) { _, isPressed in changed(isPressed) }
+    }
+}
+
 extension UTType {
-    /// Info.plist で宣言している、書き出したもの 1 つ（フォルダ）。
-    static let cadScene = UTType(exportedAs: "io.github.agentcad.cadscene", conformingTo: .package)
+    /// Info.plist で宣言している、書き出したもの 1 つ。
+    static let cadScene = UTType(exportedAs: "io.github.agentcad.cadscene", conformingTo: .data)
 }

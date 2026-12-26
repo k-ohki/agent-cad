@@ -90,7 +90,7 @@ ui.renderDraftProps = () => {
 ui.draftSelection = ([id, more]) => {
   if (more) return [];
   const c = sketch.sk.constraints.find((x) => x.id === id), h = sketch.E[id];
-  if (c?.look) return [el("div", { class: "tag" }, c.driven ? "参照寸法: ほかの寸法・拘束で決まる長さを示します（値は変えられません）" : "数字をダブルクリックで値を変更、ドラッグで移動"), ...markProps(id, c.mark || {})];
+  if (c?.look) return [el("div", { class: c.driven ? "tag" : "tag howto" }, c.driven ? "参照寸法: ほかの寸法・拘束で決まる長さを示します（値は変えられません）" : "数字をダブルクリックで値を変更、ドラッグで移動"), ...markProps(id, c.mark || {})];
   if (h?.type === "hatch") return [
     numberParam("hatch-angle", "向き（°）", h.angle, (angle) => act("sketch.hatch", { id, angle })),
     numberParam("hatch-pitch", "間隔（用紙の mm）", h.pitch, (pitch) => act("sketch.hatch", { id, pitch })),
@@ -187,7 +187,7 @@ function renderDrawingProps() {
         onchange: (e) => act("drw.view_set", { id: v.id, centers: e.target.checked }) }), "中心線・中心マーク"),
       v.section && !v.detail ? sectionProps(st, v) : null,
       v.detail ? numberParam("drw-detail-r", "円の半径（モデルの mm）", v.detail.r, (radius) => act("drw.view_set", { id: v.id, radius })) : null,
-      el("div", { class: "tag" }, v.parent && v.side ? "投影図: 親のビューとそろう方向にだけ動きます" : "ドラッグで移動できます"),
+      el("div", { class: v.parent && v.side ? "tag" : "tag howto" }, v.parent && v.side ? "投影図: 親のビューとそろう方向にだけ動きます" : "ドラッグで移動できます"),
       el("div", { class: "btns" },
         el("button", { onclick: () => { drawing.setTool("project"); } }, "このビューから投影図"),
         el("button", { onclick: () => act("drw.delete", { ids: [v.id] }) }, "ビューを削除")));
@@ -205,14 +205,14 @@ function renderDrawingProps() {
     fill(box,
       el("div", { class: "param" }, el("label", {}, "文字"), el("div", { class: "row" }, text)),
       el("div", { class: "param" }, el("label", {}, "文字の高さ（mm）"), el("div", { class: "row" }, size)),
-      el("div", { class: "tag" }, `ドラッグで移動。${d.leader ? "引出線の先（四角）もドラッグで動かせます。" : ""}${d.view ? "ビューを動かすと一緒に動きます" : ""}`),
+      el("div", { class: "tag howto" }, `ドラッグで移動。${d.leader ? "引出線の先（四角）もドラッグで動かせます。" : ""}${d.view ? "ビューを動かすと一緒に動きます" : ""}`),
       el("div", { class: "btns" }, el("button", { onclick: () => act("drw.delete", { ids: [d.id] }) }, "注記を削除")));
     return;
   }
   if (d) {
     $("#prop-title").textContent = `寸法: ${d.text}`;
     fill(box,
-      el("div", { class: "tag" }, d.dangling ? "相手のエッジが見つかりません（モデルが変わりました）。消して付け直してください"
+      el("div", { class: d.dangling ? "tag" : "tag howto" }, d.dangling ? "相手のエッジが見つかりません（モデルが変わりました）。消して付け直してください"
         : "値はモデルから決まります（モデルを変えると追従します）。文字をドラッグで移動"),
       ...markProps(d.id, d.mark),
       el("div", { class: "btns" }, el("button", { onclick: () => act("drw.delete", { ids: [d.id] }) }, "寸法を削除")));
@@ -235,9 +235,9 @@ function renderDrawingProps() {
       onchange: (e) => act("drw.sheet", { centers: e.target.checked }) }), "描いた円に中心マークを付ける"),
     st.model.doc ? el("div", { class: "tag" }, `モデル: ${st.model.name ?? "開かれていません"} / 投影法: 第三角法`) : null,
     st.error ? el("div", { class: "err" }, st.error) : null,
-    sketch.flat ? el("div", { class: "hint" }, "実寸の mm で描きます（用紙には縮尺を掛けて出ます）。線を描いている途中に数字を打つと、その長さになります。"
+    sketch.flat ? el("div", { class: "hint howto" }, "実寸の mm で描きます（用紙には縮尺を掛けて出ます）。線を描いている途中に数字を打つと、その長さになります。"
       + " 寸法は D: 要素をクリック → 置く位置をクリック → 値。値を直すと形が変わり、付けた水平・垂直などの関係は保たれます。"
-      + " 要素を選ぶと、線の種類・拘束の設定が出ます。") : el("div", { class: "hint" }, "ビューはドラッグで移動、ホイールで拡大・縮小、右ドラッグ（か何もない所のドラッグ）で画面を移動。"
+      + " 要素を選ぶと、線の種類・拘束の設定が出ます。") : el("div", { class: "hint howto" }, "ビューはドラッグで移動、ホイールで拡大・縮小、右ドラッグ（か何もない所のドラッグ）で画面を移動。"
       + " ビューや寸法をクリックすると、ここに設定が出ます。モデル（パート・アセンブリ）を変えると図面も追従します。"));
 }
 

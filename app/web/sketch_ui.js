@@ -123,7 +123,7 @@ export function renderSketchProps() {
     })),
     app.selEdges.size ? el("div", { class: "btns" },
       el("button", { class: "primary", onclick: convertEntities }, `エンティティ変換（モデルのエッジ ${app.selEdges.size} 本）`)) : null,
-    sketch.flat ? null : el("div", { class: "hint" }, "寸法の数字はダブルクリックで値を変更（= で始めると式）、ドラッグで移動。"
+    sketch.flat ? null : el("div", { class: "hint howto" }, "寸法の数字はダブルクリックで値を変更（= で始めると式）、ドラッグで移動。"
       + " 点・線・円はドラッグで動かせます（線は平行移動、円は大きさ）。"
       + " 何もない所からドラッグで範囲選択（左→右: 完全に入ったもの、右→左: かかったものも）。"
       + " 作図中に線の中点・線上・円上へ合わせると拘束が付きます。"
@@ -152,7 +152,7 @@ function renderPatternPanel() {
         el("div", { class: "row" }, el("span", {}, `中心: ${cname}`),
           el("button", { id: "btn-pat-center", class: m.pick ? "on" : "", onclick: () => { m.pick = !m.pick; renderPatternPanel(); } },
             m.pick ? "点をクリック…" : "点を選ぶ"))]),
-    el("div", { class: "hint" }, lin ? "写しは元と同じ大きさ（等しい・平行の拘束）。位置は寸法で決めてください。"
+    el("div", { class: "hint howto" }, lin ? "写しは元と同じ大きさ（等しい・平行の拘束）。位置は寸法で決めてください。"
       : "写しは元と同じ大きさ（等しいの拘束）。中心は「点を選ぶ」を押してスケッチの点をクリック。"),
   ]);
 }
@@ -206,12 +206,12 @@ function textPanel(e) {
 function sketchSelectionPanel(sel) {
   const kinds = sketch.selectionKinds();
   if (!sel.length) return [
-    el("h3", {}, "拘束・寸法の付け方"),
+    el("h3", { class: "howto" }, "拘束・寸法の付け方"),
     el("ol", { class: "howto" },
       el("li", {}, "要素をクリックして選ぶ（Ctrl+クリックで追加）。赤い点の", el("b", {}, "原点"), "も選べます"),
       el("li", {}, "ここに、選んだものに付けられる拘束のボタンが出ます"),
       el("li", {}, "寸法は、選んで ", el("kbd", {}, "D"), "（または「寸法を付ける」）→ 寸法を置く所をクリック → 値を入力")),
-    el("div", { class: "hint" }, "例: 矩形を原点から 20 mm 離す → 原点と矩形の辺を Ctrl+クリック → D → 置く → 20。"
+    el("div", { class: "hint howto" }, "例: 矩形を原点から 20 mm 離す → 原点と矩形の辺を Ctrl+クリック → D → 置く → 20。"
       + " 角の点と原点なら、置く位置で水平距離・垂直距離になります。"),
   ];
   const counts = {};
@@ -228,8 +228,8 @@ function sketchSelectionPanel(sel) {
     canDim ? el("div", { class: "btns" }, el("button", { class: "primary", id: "btn-dim-sel", onclick: () => sketch.setTool("dim"),
       title: "選んだ要素に寸法を付けます。押したあと、寸法を置く所をクリック (D)" }, "寸法を付ける (D)")) : null,
     btns.length ? el("div", { class: "btns" }, btns)
-      : el("div", { class: "hint" }, kinds.includes("constraint") ? "拘束・寸法は Del で削除できます。"
-        : "この組み合わせに付けられる拘束はありません。2 つ目の要素を Ctrl+クリックで追加してください。"),
+      : kinds.includes("constraint") ? el("div", { class: "hint howto" }, "拘束・寸法は Del で削除できます。")
+      : el("div", { class: "hint" }, "この組み合わせに付けられる拘束はありません。2 つ目の要素を Ctrl+クリックで追加してください。"),
   ];
 }
 

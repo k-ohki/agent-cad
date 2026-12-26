@@ -75,7 +75,7 @@ export function renderMeasure() {
     el("h4", {}, "計測", el("button", { id: "btn-measure-close", title: "計測を終える (Esc)", onclick: measureEnd }, "×")),
     M.items.length ? el("ul", {}, M.items.map((x) => el("li", {}, itemName(x)))) : null,
     M.result.rows.length ? el("table", { id: "measure-table" }, M.result.rows.map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", {}, v)))) : null,
-    el("div", { class: "hint" }, M.items.length ? "続けてクリックで追加、同じものをクリックで外す、何もない所で選び直し。"
+    el("div", { class: "hint howto" }, M.items.length ? "続けてクリックで追加、同じものをクリックで外す、何もない所で選び直し。"
       : "面・エッジ・頂点をクリック（頂点は角に近づけると選べます。選択フィルタで絞れます）"),
   );
   p.hidden = false;

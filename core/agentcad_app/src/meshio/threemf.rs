@@ -11,6 +11,7 @@ use zip::{ZipArchive, ZipWriter};
 use super::{short, MeshObject};
 use crate::error::{fail, Error, Result};
 use crate::geom::{cross, dot, P3};
+use crate::part::appearance::Finish;
 
 const NAMESPACE: &str = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02";
 const CONTENT_TYPES: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -42,8 +43,9 @@ fn model(objects: &[MeshObject]) -> String {
     if !colors.is_empty() {
         out += "  <basematerials id=\"1\">\n";
         for c in &colors {
-            let shown = c.to_uppercase();
-            out += &format!("   <base name=\"{c}\" displaycolor=\"{shown}FF\"/>\n");
+            let shown = c.split('/').next().unwrap_or_default().to_uppercase();
+            let alpha = (Finish::of(c).opacity() * 255.0).round() as u8;
+            out += &format!("   <base name=\"{c}\" displaycolor=\"{shown}{alpha:02X}\"/>\n");
         }
         out += "  </basematerials>\n";
     }

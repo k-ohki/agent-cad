@@ -1,19 +1,16 @@
 //! glTF 2.0 のバイナリ（.glb）。Blender などでレンダリングするため（D74）。
 //!
-//! - 物体ごとにノード、色ごとにプリミティブ。色は PBR のマテリアル（金属でない・粗さ 0.5。質感は Blender で変える）
-//! - 頂点を CAD の面ごとに分け、法線を面の中だけで平均する: 曲面はなめらか、面の境目（稜線）は角が立つ
+//! - 物体ごとにノード、色ごとにプリミティブ。色は PBR のマテリアル（粗さと金属・ガラスは仕上げから。D174）
+//! - 頂点と法線は CAD の面ごと（[`MeshObject::surfaces`]）
 //! - 単位はメートル、上は +Y（glTF の決まり。AgentCAD の座標も +Y が上なので、軸はそのまま）
-
-use std::collections::BTreeMap;
 
 use indexmap::IndexSet;
 use serde_json::{json, Value};
 
 use super::obj::material_name;
-use super::{smooth_normals, MeshObject};
+use super::{linear, MeshObject};
 use crate::error::{Error, Result};
-use crate::geom::P3;
-use crate::part::appearance::{rgb, DEFAULT_PART};
+use crate::part::appearance::Finish;
 
 const VERTICES: u32 = 34962;
 const INDICES: u32 = 34963;
@@ -58,30 +55,20 @@ impl Buffer {
     }
 }
 
-/// sRGB の色 → glTF のマテリアル（色はリニア）。
 fn material(color: &str) -> Value {
-    let linear = |v: f64| match v > 0.04045 {
-        true => ((v + 0.055) / 1.055).powf(2.4),
-        false => v / 12.92,
-    };
-    let [r, g, b] = rgb(color).map(|v| (linear(v) * 1e5).round() / 1e5);
-    json!({
+    let [r, g, b] = linear(color);
+    let finish = Finish::of(color);
+    let mut material = json!({
         "name": material_name(color),
         "pbrMetallicRoughness": {
-            "baseColorFactor": [r, g, b, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.5,
+            "baseColorFactor": [r, g, b, finish.opacity()],
+            "metallicFactor": finish.metallic(), "roughnessFactor": finish.roughness(),
         },
-    })
-}
-
-/// 使う頂点だけにし、(CAD の面, 元の頂点) ごとに 1 つの頂点にする。
-fn split_by_face(o: &MeshObject, triangles: &[usize]) -> (Vec<P3>, Vec<[usize; 3]>) {
-    let face = |t: usize| o.faces.get(t).copied().unwrap_or(t);
-    let keys = triangles.iter().flat_map(|&t| o.tri[t].map(|v| (face(t), v)));
-    let mut number: BTreeMap<(usize, usize), usize> = keys.map(|k| (k, 0)).collect();
-    number.values_mut().enumerate().for_each(|(n, slot)| *slot = n);
-    let pos = number.keys().map(|&(_, v)| o.pos[v]).collect();
-    let tri = triangles.iter().map(|&t| o.tri[t].map(|v| number[&(face(t), v)]));
-    (pos, tri.collect())
+    });
+    if finish.opacity() < 1.0 {
+        material["alphaMode"] = json!("BLEND");
+    }
+    material
 }
 
 fn padded(mut bytes: Vec<u8>, with: u8) -> Vec<u8> {
@@ -94,24 +81,14 @@ pub fn written(objects: &[MeshObject]) -> Result<Vec<u8>> {
     let mut colors: IndexSet<&str> = IndexSet::new();
     let (mut meshes, mut nodes) = (Vec::new(), Vec::new());
     for o in objects.iter().filter(|o| !o.tri.is_empty()) {
-        let mut by_color: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for t in 0..o.tri.len() {
-            by_color
-                .entry(o.colors.get(t).copied().unwrap_or(0))
-                .or_default()
-                .push(t);
-        }
         let mut primitives = Vec::new();
-        for (color, triangles) in by_color {
-            let (pos, tri) = split_by_face(o, &triangles);
-            let normals = smooth_normals(&pos, &tri);
-            let metres: Vec<[f32; 3]> = pos.iter().map(|p| p.map(|v| (v * 0.001) as f32)).collect();
-            let normals: Vec<[f32; 3]> = normals.iter().map(|n| n.map(|v| v as f32)).collect();
-            let color = o.palette.get(color).map_or(DEFAULT_PART, String::as_str);
+        for s in o.surfaces() {
+            let metres: Vec<[f32; 3]> = s.pos.iter().map(|p| p.map(|v| (v * 0.001) as f32)).collect();
+            let normals: Vec<[f32; 3]> = s.normals.iter().map(|n| n.map(|v| v as f32)).collect();
             primitives.push(json!({
                 "attributes": {"POSITION": buffer.vectors(&metres, true), "NORMAL": buffer.vectors(&normals, false)},
-                "indices": buffer.indices(&tri),
-                "material": colors.insert_full(color).0,
+                "indices": buffer.indices(&s.tri),
+                "material": colors.insert_full(s.color).0,
             }));
         }
         nodes.push(json!({"name": o.name, "mesh": meshes.len()}));

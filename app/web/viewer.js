@@ -19,14 +19,14 @@ import { ATTR, Scene } from "./scene.js";
 
 // vN の centroid: 縁のなめらか処理では、画素の中心が三角形の外でも塗る。細い三角形では、外へ延ばした法線が逆を向くので、中の点で補間する
 const VS = `#version 300 es
-in vec3 aPos; in vec3 aNor; in float aFace; in vec3 aCol;
+in vec3 aPos; in vec3 aNor; in float aFace; in vec4 aCol;              // aCol.a = 仕上げの番号（scene.js）
 in vec4 aRow0; in vec4 aRow1; in vec4 aRow2; in float aFirst;          // 部品の姿勢と、最初の面の番号（scene.js）
 uniform mat4 uMVP; uniform mat4 uView;
-centroid out vec3 vN; out float vFace; out vec3 vW; out vec3 vCol;
+centroid out vec3 vN; out float vFace; out vec3 vW; out vec3 vCol; flat out float vFin;
 void main() {
   vec4 p = vec4(aPos, 1.0);
   vN = mat3(uView) * vec3(dot(aRow0.xyz, aNor), dot(aRow1.xyz, aNor), dot(aRow2.xyz, aNor));
-  vFace = aFirst + aFace; vCol = aCol; vW = vec3(dot(aRow0, p), dot(aRow1, p), dot(aRow2, p));
+  vFace = aFirst + aFace; vCol = aCol.rgb; vFin = floor(aCol.a * 255.0 + 0.5); vW = vec3(dot(aRow0, p), dot(aRow1, p), dot(aRow2, p));
   gl_Position = uMVP * vec4(vW, 1.0);
 }`;
 
@@ -42,7 +42,7 @@ uniform vec4 uClip;
 
 const FS = `#version 300 es
 precision highp float;
-centroid in vec3 vN; in float vFace; in vec3 vW; in vec3 vCol;
+centroid in vec3 vN; in float vFace; in vec3 vW; in vec3 vCol; flat in float vFin;
 uniform float uHover; uniform float uSel; uniform float uSel2; uniform float uFlat;
 ${CLIP}
 out vec4 o;
@@ -52,13 +52,14 @@ void main() {
   if (!gl_FrontFacing) n = -n;
   vec3 L1 = normalize(vec3(0.2, 0.4, 1.0)), L2 = normalize(vec3(-0.6, -0.3, 0.4));
   float d = 0.42 + 0.5 * max(dot(n, L1), 0.0) + 0.15 * max(dot(n, L2), 0.0);
-  float s = pow(max(dot(n, normalize(L1 + vec3(0, 0, 1))), 0.0), 40.0) * 0.25;
+  float s = pow(max(dot(n, normalize(L1 + vec3(0, 0, 1))), 0.0), 40.0) * (vFin == 1.0 ? 0.0 : vFin == 2.0 || vFin == 3.0 ? 0.5 : 0.25);
   vec3 c = vCol;                                    // 面の色（外観。D69）
   float f = floor(vFace + 0.5);
   if (f == uSel || f == uSel2) c = vec3(0.30, 0.56, 0.98);
   else if (f == uHover) c = mix(vCol, vec3(1.0, 0.75, 0.25), 0.55);
   if (uFlat > 0.5) { o = vec4(mix(vec3(0.985), c, (f == uSel || f == uSel2 || f == uHover) ? 0.45 : 0.0), 1.0); return; }
-  o = vec4(c * d + s, 1.0);
+  if (vFin == 3.0) d *= 0.8 + 0.35 * n.y * n.y;          // 金属: 上下を向いた面が明るい（写り込みの代わり）
+  o = vec4(c * d + s, vFin == 4.0 ? 0.18 + 0.4 * (1.0 - abs(n.z)) : 1.0);
 }`;
 
 const PICK_FS = `#version 300 es
@@ -632,7 +633,8 @@ export class Viewer {
       gl.uniform1f(this._u(p, "uSel"), this.sel);
       gl.uniform1f(this._u(p, "uSel2"), this.sel2 ?? -1);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
-      this.scene.drawFaces();
+      const clear = st !== "hlr";                                        // 隠線消去では、ガラスも紙のように後ろを隠す
+      this.scene.drawFaces(clear ? "solid" : "all"); if (clear) this.scene.drawGlass();
       gl.disable(gl.POLYGON_OFFSET_FILL);
       if (this.section) this._drawCaps(cam);
     }

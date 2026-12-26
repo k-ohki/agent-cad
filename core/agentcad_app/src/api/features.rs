@@ -18,7 +18,7 @@ use crate::frame::{FrameFeature, SOLID};
 use crate::geom::P3;
 use crate::history::Undoable;
 use crate::naming::Topo;
-use crate::part::appearance::normalized_color;
+use crate::part::appearance::normalized_paint;
 use crate::part::features::{
     ChamferFeature, CircularPatternFeature, DraftFeature, ExtrudeFeature, FilletFeature, HoleEnd,
     HoleFeature, LinearPatternFeature, LoftFeature, MirrorFeature, PlaneFeature, RevolveFeature, RibFeature,
@@ -951,10 +951,10 @@ impl Api {
     }
 
     // ------------------------------------------------------------ 外観
-    /// 外観（色。D69）。優先は 面 > フィーチャー > パート。
+    /// 外観（色と仕上げ。D69・D174）。優先は 面 > フィーチャー > パート。
     pub(super) fn appearance_set(&mut self, p: SetColor) -> Result<Reply<'_>> {
         let d = self.ws.part_mut(&p.doc)?;
-        let color = normalized_color(&p.color)?;
+        let color = normalized_paint(&p.color)?;
         let faces: Vec<String> = p.faces.into_iter().flatten().chain(p.face).collect();
         let features: Vec<String> = p.features.into_iter().flatten().chain(p.feature).collect();
         features.iter().try_for_each(|id| d.index(id).map(|_| ()))?;

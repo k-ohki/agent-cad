@@ -12,6 +12,7 @@ use encoding_rs::SHIFT_JIS;
 use indexmap::IndexSet;
 use serde::Serialize;
 
+use crate::cadscene;
 use crate::error::{fail, Error, Result};
 use crate::geom::{cross, dot, Mat3};
 use crate::kernel::meshbody::Triangles;
@@ -271,8 +272,19 @@ impl Workspace {
         if objects.is_empty() {
             fail!("アセンブリに部品がありません");
         }
+        let files = if extension(&path) == cadscene::EXTENSION {
+            let name = self.entry(id)?.name.clone();
+            let motions = match self.entry(id)?.doc {
+                Document::Assembly(_) => Some(&*self.assembly(id)?),
+                _ => None,
+            };
+            write_file(&path, cadscene::written(&name, &objects, motions)?)?;
+            vec![path.clone()]
+        } else {
+            meshio::write(&path, &objects)?
+        };
         Ok(Exported {
-            files: meshio::write(&path, &objects)?,
+            files,
             path,
             objects: objects.len(),
             triangles: objects.iter().map(|o| o.tri.len()).sum(),

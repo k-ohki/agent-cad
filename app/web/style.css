@@ -177,6 +177,7 @@ ol.list li button { padding: 0 6px; font-size: 11px; }
 .menu-wrap { position: relative; }
 .menu { position: absolute; top: 100%; left: 0; z-index: 40; min-width: 190px; background: #fff; border: 1px solid var(--line);
   border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.16); padding: 4px; display: flex; flex-direction: column; }
+.menu.right { left: auto; right: 0; }
 .menu[hidden] { display: none; }
 .menu button { border: 0; border-radius: 4px; text-align: left; padding: 5px 10px; display: flex; justify-content: space-between; gap: 18px; white-space: nowrap; }
 .menu kbd { font: inherit; font-size: 11px; color: var(--muted); }
@@ -223,7 +224,8 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 button.primary:hover:not(:disabled) { background: #245fc7; border-color: #245fc7; }
 #toolbar .bar + .bar { min-height: 37px; }
 
-/* スケッチの使い方 */
+/* 操作の説明（ヘルプのメニューで消せる。D176） */
+body.no-howto .howto { display: none; }
 #prop ol.howto { margin: 4px 0 6px; padding-left: 20px; font-size: 12px; line-height: 1.6; }
 #prop ol.howto kbd, .hint kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; background: #fff; }
 
@@ -234,6 +236,13 @@ button.primary:hover:not(:disabled) { background: #245fc7; border-color: #245fc7
 #prop ul.facelist li.tape-stop { display: block; padding: 6px 0; border-top: 1px solid var(--line); }
 #prop .tape-stop .row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
 #prop .tape-stop .row label { flex: none; }
+#prop ul.facelist li.motion { display: block; padding: 6px 0; border-top: 1px solid var(--line); }
+#prop .motion .row, #prop .param .row:has(.motion-try) { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+#prop .motion .row .name { flex: 1; }
+#prop .motion-try { flex: 1; min-width: 0; }
+#prop .motion-lamp { flex: none; width: 10px; height: 10px; border: 2px solid; border-radius: 50%; }
+#prop .motion-pick { margin: 8px 0; padding-left: 6px; border-left: 3px solid var(--line); }
+#prop .motion-pick.on { border-left-color: #e0701a; }
 #prop .tape-run { display: flex; align-items: center; gap: 6px; }
 #prop .tape-run span { flex: 1; text-align: right; }
 #prop #tape-by { width: 100%; }
@@ -349,6 +358,9 @@ body.drafting #overlay { z-index: 6; }
 #ctx-menu .pal-sw:hover { outline: 2px solid #1e6fff; }
 #ctx-menu .pal-sw.on { outline: 2px solid #1e6fff; outline-offset: 1px; }
 #ctx-menu .pal-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+#ctx-menu .pal-finish { display: flex; gap: 2px; padding: 4px 6px; }
+#ctx-menu .pal-finish button { width: auto; padding: 3px 5px; font-size: 11px; border: 1px solid var(--line); border-radius: 4px; }
+#ctx-menu .pal-finish button.on { border-color: #1e6fff; color: #1e6fff; }
 #ctx-menu .pal-native { width: 28px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; }
 
 /* 進み具合（ファイルを開く。D69） */

@@ -25,6 +25,7 @@ export const ICONS = {
   save: S(`<path ${F} d="M4 4h13l3 3v13H4z"/><path ${N} d="M7 4v5h9V4M7 20v-6h10v6"/>`),
   undo: S(`<path ${N} stroke-width="2" d="M9 7L4 12l5 5"/><path ${N} stroke-width="2" d="M4 12h10a6 6 0 0 1 0 12"/>`),
   redo: S(`<path ${N} stroke-width="2" d="M15 7l5 5-5 5"/><path ${N} stroke-width="2" d="M20 12H10a6 6 0 0 0 0 12"/>`),
+  help: S(`<circle ${F} cx="12" cy="12" r="8.5"/><path ${N} stroke-width="1.8" d="M9.3 9.8a2.7 2.7 0 1 1 4 2.4c-.9.5-1.3 1-1.3 2M12 16.6v.4"/>`),
   window: S(`<rect ${F} x="3" y="5" width="12" height="10" rx="1"/><rect ${F} x="9" y="9" width="12" height="10" rx="1"/><path ${N} d="M9 12h12"/>`),
   // スケッチ
   rebuild: S(`<path ${N} stroke-width="2" d="M19 12a7 7 0 1 1-2.2-5.1"/><path fill="currentColor" d="M20 3v6h-6z"/>`),
@@ -75,6 +76,7 @@ export const ICONS = {
   // アセンブリ
   wire: S(`<path ${N} stroke-width="1.6" d="M4 8h11v12H4zM9 4h11v12h-5M4 8l5-4M15 8l5-4M15 20l5-4"/><g fill="#1e6fff"><circle cx="4" cy="8" r="1.7"/><circle cx="15" cy="8" r="1.7"/><circle cx="20" cy="4" r="1.7"/><circle cx="15" cy="20" r="1.7"/></g>`),
   frame: S(`<path ${F} d="M3 7h3v14H3zM15 7h3v14h-3zM6 7h9v3H6zM6 16h9v3H6z"/><path ${N} d="M6 7l3-4h12l-3 4M21 3v13l-3 5"/>`),
+  motions: S(`<path ${F} d="M4 3h9v18H4z"/><path ${N} stroke-width="1.6" d="M13 3l7 3v18l-7-3"/><circle cx="17.5" cy="14" r="1.2" fill="currentColor"/><path stroke="#e0701a" stroke-width="2" fill="none" d="M6.5 12h4M8.5 9.8l2.3 2.2-2.3 2.2"/>`),
   tape: S(`<circle cx="6.5" cy="15" r="4.5" ${F}/><circle cx="18" cy="7" r="3" ${F}/><path stroke="#e0701a" stroke-width="2" fill="none" d="M3.5 10.5L16 3.2A4.3 4.3 0 0 1 22.3 7V21"/>`),
   place: S(`<path ${F} d="M7 13l5-2.5 5 2.5v5l-5 2.5L7 18z"/><path stroke="#26a243" stroke-width="2" fill="none" d="M12 13V3M9.5 5.5L12 3l2.5 2.5"/><path stroke="#d93636" stroke-width="2" fill="none" d="M12 13l9 4"/><path stroke="#2f62e6" stroke-width="2" fill="none" d="M12 13l-9 4"/>`),
   mate: S(`<path ${N} stroke-width="1.8" d="M9 15l6-6"/><path ${N} stroke-width="1.8" d="M8 11l-3 3a3.5 3.5 0 0 0 5 5l3-3M16 13l3-3a3.5 3.5 0 0 0-5-5l-3 3"/>`),
@@ -222,6 +224,7 @@ const ASSEMBLY = [
   sep,
   big("btn-interference", "interference", "干渉<br>チェック", "部品どうしの食い込みを調べる"),
   big("btn-asm-motion", "motion", "動かして<br>みる", "動かしてみる: 部品をドラッグで、合致が残している向きに動かす（同心なら軸のまわりに回る、平面だけなら直線に滑る）。当たりは無視し、やめると元に戻る"),
+  big("btn-motions", "motions", "動きの<br>設定", "動きの設定: 扉・引き出し・ボタンの動きと、光る部品を決める。つまみで試せる。書き出すと、Vision Pro で手で動かせる"),
 ].join("");
 
 const DRAWING = [
@@ -321,6 +324,8 @@ const STANDARD = `
         <button data-export="3mf" title="3D プリンタ（PrusaSlicer・Bambu Studio・Cura など）向け。部品ごと・色つき">3MF で書き出し…<kbd>3D プリンタ・色</kbd></button>
         <button data-export="glb" title="Blender でのレンダリング向け（glTF）。部品ごと・色つき、曲面はなめらか・稜線は角を立てた法線つき">GLB で書き出し…<kbd>Blender・レンダリング</kbd></button>
         <button data-export="obj" title="ほかのソフト向け。部品ごと・色つき（.mtl も書く）">OBJ で書き出し…<kbd>汎用</kbd></button>
+        <button data-export="usdz" title="iPhone・iPad・Mac・Vision Pro で、そのまま開ける。部品ごと・色つき。動きは入らない">USDZ で書き出し…<kbd>Apple の機器</kbd></button>
+        <button data-export="cadscene" title="Vision Pro のアプリ（vision/）で部屋に実寸で置き、「動きの設定」で付けた扉・引き出し・ボタンを手で動かす">Vision Pro（cadscene）で書き出し…<kbd>手で動かす</kbd></button>
         <button data-export="exe" hidden title="部屋や建物のアセンブリを、開くだけで中を歩けて、固定していない家具を動かせる 1 つの exe にする。AgentCAD の無い PC でも開ける">ウォークスルー（exe）で書き出し…<kbd>部屋・建物</kbd></button>
         <button id="menu-layout" hidden title="ウォークスルーの「配置を保存…」で作ったファイル（.layout）を、書き出した元のアセンブリに読み込む。家具の移動・複製・片付けを、元に戻す 1 回分で反映する">ウォークスルーの配置を読み込む…<kbd>部屋・建物</kbd></button>
         <hr>
@@ -351,7 +356,13 @@ const STANDARD = `
   <div class="group" id="plugin-buttons"></div>
   <div class="spacer"></div>
   <div id="doc-title"></div>
-  <div id="kernel" title="形状カーネル"></div>`;
+  <div id="kernel" title="形状カーネル"></div>
+  <div class="menu-wrap">
+    <button id="btn-help" class="tb" title="ヘルプ">${icon("help")}<span class="caret">▾</span></button>
+    <div id="help-menu" class="menu right" hidden>
+      <button id="menu-howto" title="右のパネルなどに出る、操作のしかたの説明。慣れたら消せる">操作の説明を表示</button>
+    </div>
+  </div>`;
 
 /** ツールバーとヘッドアップ ツールバーを組み立てる。 */
 function build() {

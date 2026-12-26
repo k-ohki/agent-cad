@@ -59,7 +59,7 @@ function build() {
       el("button", { id: "ai-gear", title: "設定（API キー・モデル）", onclick: () => toggleSettings() }, "⚙"),
       el("button", { title: "閉じる", onclick: closeAgent }, "×")),
     el("form", { id: "ai-settings", hidden: true, autocomplete: "off", onsubmit: (e) => { e.preventDefault(); saveSettings(); } }),
-    el("div", { id: "ai-log" }, el("div", { class: "ai-empty" },
+    el("div", { id: "ai-log" }, el("div", { class: "ai-empty howto" },
       "AI に、自然な言葉で頼めます。例:", el("ul", {},
         el("li", {}, "幅 300 の 2 階建ての家を作って"), el("li", {}, "この部品の図面を書いて"),
         el("li", {}, "中央で断面を表示して"), el("li", {}, "（画像を付けて）この建物を作って")))),

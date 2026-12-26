@@ -86,7 +86,7 @@ fn matrix(m: &Pose) -> String {
 }
 
 /// prim に使える名前（英数字と _、先頭は数字以外）。重なったら _2, _3…
-fn prim_name(name: &str, used: &mut HashSet<String>) -> String {
+pub(crate) fn prim_name(name: &str, used: &mut HashSet<String>) -> String {
     let allowed = |c: char| if c.is_ascii_alphanumeric() { c } else { '_' };
     let plain: String = name.chars().map(allowed).collect();
     let mut base = plain.trim_matches('_').to_owned();

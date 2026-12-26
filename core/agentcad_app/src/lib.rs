@@ -13,10 +13,12 @@
 //! - [`part`] … パート（フィーチャーツリーと再生成）
 //! - [`assembly`] … アセンブリと合致
 //! - [`wire`]・[`frame`] … 3D スケッチと、それに沿って組むフレーム（計算は別のクレート `agentcad_frame`）
+//! - [`cadscene`] … Vision Pro のアプリで手で動かすためのファイル
 //! - [`tape`] … プーリーに掛けたテープ（計算は別のクレート `agentcad_tape`）
 //! - [`quat`] … 回転
 //! - [`sketch`] … スケッチ（要素・拘束・作図と編集の操作）
 //! - [`workspace`] … 開いている CAD データと、開く・保存（[`usd`]・[`paths`]）
+//! - [`preferences`] … 画面の設定を残すファイル
 //! - [`recovery`] … 自動の回復用の保存
 //! - [`display`] … 表示用のメッシュ
 //! - [`drawing`] … 2 次元図面
@@ -24,6 +26,7 @@
 
 pub mod api;
 pub mod assembly;
+pub mod cadscene;
 pub mod curves2;
 pub mod display;
 pub mod drawing;
@@ -41,6 +44,7 @@ pub mod naming;
 pub mod part;
 pub mod paths;
 pub mod plugins;
+pub mod preferences;
 pub mod quat;
 pub mod recovery;
 pub mod server;

@@ -308,11 +308,15 @@ UI・通信は `api` より内側に入れない。どのクレートもリポ�
 - 部品の元はパートかアセンブリ（D109）。サブアセンブリは 1 つの剛体で、中の面は `<中の部品 ID>/<面の名前>`。循環は断る
 - 距離・角度の値は式でもよい（`expr`。D110）。部品は隠せる（`hidden`。表示だけ。D112）
 - 「動かしてみる」の動き（`joints`。D111）: 部品ごとに、合致が残している回転・直線の向き
+- 手で動かすときの動き（`motions`。D173）: 扉（回る）・引き出し（滑る）・ボタン（押す）。動く部品、軸、範囲（今の位置が 0）、載っている相手、光る部品、ボタンで開け閉めする相手を持つ。
+  軸は面で決める: 円筒 1 つ = その軸、平面 1 つ = 法線（ボタンは奥向き）、平面 2 つ = 交わる線。面が無ければ合致が残している動き。部品の姿勢・合致には影響しない
 
 ## 8. 保存形式（usd.rs、S）
 USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読む（D32）。単位 mm（`metersPerUnit = 0.001`）、`upAxis = "Y"`。
 `customLayerData` の `agentcad:format` に `agentcad.part/2` / `agentcad.assembly/2`（図面は `agentcad.drawing/2`）。版 2 は、面・エッジの名前を条件で見分ける（5 章）。版 1 も開ける。
 
+- 手順（`sequence`）と自由な部品（`loose`。部品 → 密度 g/cm³）（D175）: 手順は `press`・`hold`・`move`・`wait` を上から順に進み、最後まで行くと初めに戻る。動きには、ひとりでに動く速さ `speed` と、
+  扉だけに付く力の上限 `force`（N·mm）も持てる。動きや部品を消すと、それを使う手順・自由な部品も消える
 - パート `名前.usda`（defaultPrim `/Part`, kind=component）
   - `/Part/FeatureTree.agentcad:definition`: `PartDocument.to_dict()` の JSON 文字列。**開くときはこれだけを読む**（形状は再生成）
   - `/Part/Display`（Mesh）: 表示メッシュ。`primvars:agentcad:faceIndex`（uniform、三角形 → 面番号）、`agentcad:faceNames`（面の永続名）、`primvars:displayColor`（uniform、外観の色。D69）。
@@ -338,6 +342,8 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 | 3MF | 単位 mm、部品ごとの object、色は basematerials（三角形ごと） | unit を mm に直す。build の item・components の transform を反映 |
 | OBJ | 部品ごとの `o`、色ごとの `usemtl`、同じ名前の `.mtl`（Kd） | v / f（多角形は扇形に分割、負の番号も可）、o / g ごとに分ける |
 | GLB | glTF 2.0 のバイナリ。単位 m・+Y が上。部品ごとのノード、色ごとのプリミティブと PBR マテリアル、面ごとになめらかな法線（D74） | 読まない |
+| USDZ | .usda 1 つを入れた、圧縮しない zip。単位 m・+Y が上。部品ごとの Mesh、色ごとの UsdPreviewSurface、面ごとになめらかな法線（D173） | 読まない |
+| cadscene | 圧縮しない zip に、形の `model.usdz` と動きの `motion.json`（書き方は `vision/README.md`）。Vision Pro のアプリ用（D173） | 読まない |
 | STEP（`.step` / `.stp`。D89） | AP242。曲面のまま、部品の共有・配置・色つき | 部品が 1 つならパート、いくつもあればアセンブリ。形を変えられる立体になる |
 | exe | 部屋のウォークスルー（Windows のデスクトップ版だけ。`walk/README.md`。D164） | 読まない |
 | layout | ウォークスルーの exe が保存する | 開いているアセンブリに家具の配置を反映（デスクトップ版だけ。D166） |
@@ -364,14 +370,15 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `doc.list / new / demo / open / save / close` | CAD データの操作。`doc.list` は `modified` も返す |
 | `doc.faces {doc}` | パートの面の形（平面の原点と法線、円筒の軸と半径。カーネルの正確な値） |
 | `ui.settings {show_volume?}` | 表示の設定を変えて全部を返す。show_volume = 状態に体積を載せるか（既定 false。D66） |
+| `ui.preferences {change?}` | 画面の設定（操作の説明を出すか、描画モードなど）を変えて全部を返す。null は消す。利用者ごとのファイルに残る（D176） |
 | `agent.settings {provider?, api_key?, model?, base_url?, effort?, web_search?, max_steps?}` | AI の設定を変えて返す（キーは末尾だけ。D67）。`agent.*` はプラグインが受け持つ（9.5 節） |
 | `agent.chat {text, images?, doc?}` / `agent.poll {since, wait?, talk?}` / `agent.stop` / `agent.reset` | AI に依頼（裏で動く）/ 経過のイベント（ロックの外で最大 wait 秒待つ。`talk` は会話の番号で、替わっていたら最初から返す）/ 止める / 新しい会話（D67） |
 | `doc.demo {kind?}` | デモ部品を作る。kind = plate（板・ボス・穴・フィレット。既定）/ car（車。D63） |
 | `doc.open {path}` | `.usda`（旧形式も可）を開く。アセンブリなら部品のパートも開く。`.stl / .3mf / .obj` は取り込んだパートにする（D71）。`.step / .stp` はパートかアセンブリにする（D89）。`warnings` = 読めなかったもの |
-| `doc.export {doc, path, quality?}` | パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式。quality = coarse / standard / fine）。戻り値 `{path, files, objects, triangles}`（D71） |
+| `doc.export {doc, path, quality?}` | パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ / cadscene に書き出す（拡張子で形式。quality = coarse / standard / fine）。戻り値 `{path, files, objects, triangles}`（D71） |
 | `asm.joints {doc}` | 「動かしてみる」の回転軸: 固定でない部品ごとに同心円の合致の相手の軸 `[{comp, origin, dir}]`（世界座標。CAD データは変えない。D70） |
 | `ui.progress` | 開いている途中の進み具合 `{title, step, done, total}` か null（HTTP のロックの外。D69） |
-| `appearance.set {doc, color, feature?/features?/face?/faces?}` | 外観（色 "#rrggbb"、null で解除）。対象なしはパート全体。面 > フィーチャー > パート（D69） |
+| `appearance.set {doc, color, feature?/features?/face?/faces?}` | 外観（色 "#rrggbb"、仕上げを付けるなら "#rrggbb/metal" のように matte・gloss・metal・glass（D174）。null で解除）。対象なしはパート全体。面 > フィーチャー > パート（D69） |
 | `doc.save {doc, path?}` | USD で保存。戻り値 `{path, saved（書いたファイル）}` |
 | `doc.unsaved {doc?}` | 閉じる前に保存するか聞く CAD データ `[{doc, name, path, kind}]`（アセンブリ → 図面 → パートの順。作っただけの CAD データは入らない。D86） |
 | `doc.dont_ask {docs}` | 「保存しない」とした CAD データ。次に変更するまで `doc.unsaved` に入れない（D86） |
@@ -446,6 +453,8 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `asm.interference {doc}` / `asm.copy {doc, comp, offset?}` / `asm.pattern {doc, comp, kind, ref? \| axis?, count, spacing, angle, flip}` | 干渉チェック（近似）・部品の複製・部品のパターン（種にロック。D56） |
 | `asm.tape {doc, id?, stops, width?, thickness?}` / `asm.tape_try {…}` | プーリーに掛けたテープを作る・変える / 何も変えずに試す（D168）。stops = 通る順の円筒の面 `[{comp, face, side?, turns?, flip?, wound?}]`（両端がリール）。詳しくは `core/agentcad_tape/README.md` |
 | `asm.tape_run {doc, id, by}` | テープ `id` を `by`（mm。負なら逆）だけ送った様子: 送れる範囲 `range`、両端の巻いた長さ `wound`、軸ごとの回転 `turns`、テープの形 `mesh`。CAD データは変えない（D169） |
+| `asm.motion {doc, kind, parts, name?, axis?, flip?, min?, max?, speed?, force?, on?, latching?, lamps?, drives?, id?}` / `asm.motion_try {…}` | 手で動かすときの動きを付ける・変える（消すのは `asm.delete`）/ 軸だけを調べる `{origin, dir, error}`。状態の `motions` に、内容と軸（D173） |
+| `asm.sequence {doc, steps}` / `asm.loose {doc, parts, density}` | 手順を入れ替える（空で無くす）/ 部品を自由にする（g/cm³。null で戻す）。状態の `sequence`・`loose`（D175） |
 | `asm.mate_options {doc, a, b}` | 付けられる合致の種類と既定の種類、今の距離・角度（D51） |
 | `asm.mate {…, pending: true}` / `asm.mate_set {doc, id, type, a, b, value?, expr?, aligned?}` / `asm.mate_cancel {doc, id}` | 合致の PropertyManager: 付けて見せる / 種類・値・整列を変える（Undo は作成とまとめて 1 つ）/ 取り消す（部品も元の位置へ） |
 | `asm.fix {doc, comp, value}` / `asm.delete {doc, ids}` | 固定の切り替え / 部品・合致の削除（部品を消すと関係する合致も消える） |
@@ -499,11 +508,13 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
   別のウィンドウに出す。小窓側のつなぎは `inner.js`、描画の共有は `gpu.js`。並びは sessionStorage に覚え、読み直すと戻る
 - アセンブリの更新（D163）: 部品がほかの小窓で変わったら `app.stale`。戻ったとき（`windows.js` の `arrive`）に聞くか、設定 `asm_update`（ask / always / never）に従う
 - ツールバーは `overflow` を付けない（付けるとドロップダウンのメニューが切れる。WebView2 で起きた）
-- ツールバー（D53。`toolbar.js` が組み立てる）: 標準ツールバー（新規 ▾・開く・保存・元に戻す・やり直し・再構築・CAD データ・別ウィンドウ。アイコンだけ）、
+- ツールバー（D53。`toolbar.js` が組み立てる）: 標準ツールバー（新規 ▾・開く・保存・元に戻す・やり直し・再構築・CAD データ・別ウィンドウ・右端にヘルプ ▾。アイコンだけ）、
   CommandManager（タブ: フィーチャー = 押し出し・回転・カット・スイープ・ロフト・穴ウィザード・フィレット / 面取り・シェル / リブ・抜き勾配・直線パターン / 円形パターン・ミラー・参照平面・3D スケッチ・フレーム（D170）、
   スケッチ = スケッチ（中は終了）・スマート寸法・作図ツール・スケッチのフィレット / 面取り・エンティティ変換・オフセット・トリム・延長・ミラー・直線 / 円形スケッチパターン（D61）、
   アセンブリ = 部品の挿入・合致）。スケッチを始める / 終えるとタブが切り替わる。表示はヘッドアップ ツールバー
   （3D ビューの上の中央: 選択フィルタ ▾・全体表示・正対・断面表示（D62）・表示方向 ▾・表示スタイル ▾・透視）。評価のタブ = 計測・質量特性（D55、select.js）
+- ヘルプ ▾（D176）: 「操作の説明を表示」を外すと、右のパネルなどの操作の説明（`class="howto"`）が消える。値・状態・注意は残る
+- 画面の設定（D176）: 利用者ごとのデータのフォルダの `preferences.json`（回復用の保存の隣。環境変数 `AGENTCAD_PREFERENCES` で変えられる）。スクリプトから起動したときは残さない
 - 左: フィーチャーツリー。原点、基準面（正面 / 平面 / 右側面）、フィーチャー（状態の色・アイコン、エラー文）、ロールバックバー、グローバル変数
   - 平面をクリックで選ぶと 3D に半透明の四角で出る。選んで「スケッチ」でその平面に描く（ダブルクリックでも）
   - 右クリックメニュー: スケッチを編集 / フィーチャーを編集 / 名前を変更（F2）/ 抑制 / ここまでロールバック / 上へ・下へ移動 / 削除（Del）
@@ -534,8 +545,8 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
 - ツリー: スケッチは最初に使うフィーチャーの下に折りたたむ（▸ で開く）。行のドラッグで順番を入れ替える（スケッチごと。D102）
 - 保存・開く: OS のファイルダイアログ（`ui.pick_path`）。出せない環境では画面内のパスの入力欄。保存先が未定か旧形式なら聞く。
   題名に変更ありの印（*）、未保存なら「（未保存）」
-- 書き出し（D71）: 保存の横の ▾ のメニュー（名前を付けて保存・STEP / STL / 3MF / GLB / OBJ で書き出し・細かさ）。細かさは選んだものを覚える
-  （localStorage）。開くのダイアログはメッシュのファイルも選べる
+- 書き出し（D71）: 保存の横の ▾ のメニュー（名前を付けて保存・STEP / STL / 3MF / GLB / OBJ / USDZ / cadscene で書き出し・細かさ）。細かさは選んだものを覚える
+  （画面の設定）。開くのダイアログはメッシュのファイルも選べる
 - 押し出し・カット・回転の対象: 編集中のスケッチ → ツリーで選択中のスケッチ → ツリー末尾の未使用スケッチ（編集中のまま押せる）
 - スケッチ編集（app/web/sketch.js。寸法の形は sketch_dims.js、ツールの表と下描きは sketch_tools.js）
   - 平面に正対し、2D オーバーレイに描く。色は定義状態（青=未定義、黒=完全定義、赤=過剰・矛盾）、作図線は破線
@@ -569,6 +580,8 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
   - 部品のメッシュに変換をかけて 1 つにまとめて表示（面番号 → [部品, 面の永続名]）
   - 左: 部品（固定 / 自由度、隠す・出す、固定の切り替え、削除）、部品を追加（開いている CAD データかファイル）、合致の一覧（状態、値か式の変更、向きの反転、抑制、削除）、グローバル変数
   - Tab でカーソルの下の部品を隠し、Shift+Tab で全部出す（D112）。「動かしてみる」はドラッグで回転か直線（Alt で別の動き。D111）
+  - 動きの設定（D173）: 扉・引き出し・ボタンを足し、動く部品と軸の面を 3D で選ぶ。一覧のつまみ・ボタンで試せる（画面の中だけ。終わると元の姿勢）。軸は橙の線・矢印
+    同じパネルに、手順（足す・並べ替える・値を変える）と自由な部品（3D でクリックし、密度を入れる）の欄（D175）。画面の試しでは手順と物理は動かない
   - 面をクリックで選択（2 つまで。別々の部品）→ 右パネルの合致ボタン。距離・角度は値の欄から
   - 配置モード（D162）: 部品を選ぶとピボットに矢印と輪が出る。部品かピボットの丸をドラッグ = 床・台・壁に沿って置く、矢印 = 軸に沿って動かす、輪 = 回す（15° きざみ）、
     R / Shift+R = 90° 回す、Alt = スナップなし、Esc = やめる、Enter = 終了。右のパネルで位置の数値・ピボットの場所・きざみ・下に載せる

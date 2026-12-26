@@ -28,7 +28,8 @@ doc.close(doc: str, keep: list[str] = null)
     keep（画面に出したままの CAD データ）を付けると、doc だけが使っていた部品も一緒に閉じ、ほかの CAD データが使っている間は doc も閉じない。
 
 doc.export(doc: str, path: str, quality: str = "standard")
-    パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式を決める）。
+    パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ に書き出す（拡張子で形式を決める）。
+    .cadscene は、Vision Pro のアプリで部屋に置いて手で動かすためのファイル（形と、asm.motion で付けた動き）。
     Windows のデスクトップ版では、部屋のアセンブリを .exe（ウォークスルー）にも書き出せる。
     quality: coarse / standard / fine（STEP は曲面のまま書くので関係ない）。
     戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）}。
@@ -78,6 +79,10 @@ ui.save_picture(path: str, png: str)
 
 ui.settings(show_volume: bool = null)
     表示の設定を変えて、全部の設定を返す（引数なしなら読むだけ）。show_volume: 状態に体積を載せるか。
+
+ui.preferences(change: dict = {})
+    画面が覚えておく設定（操作の説明を出すか、描画モードなど）を変えて、全部を返す（引数なしなら読むだけ）。
+    change にあるものだけを変え、null は消す。利用者ごとのファイルに残り、次の起動でも使う。
 
 variable.set(doc: str, name: str, expr: str = null)
     変数（パート・アセンブリ）を作る・式を変える。expr を省くか空なら消す。
@@ -204,7 +209,7 @@ view.rollback(doc: str, id: str = null)
     （後のフィーチャーが面を分けると名前が変わるため。一般的な 3D CAD のフィーチャー編集と同じ見せ方）。
 
 appearance.set(doc: str, color = null, feature: str = null, face: str = null, faces: list = null, features: list = null)
-    外観（色）。color: "#rrggbb"（null で外す）。対象: faces / face（面の永続名）> features / feature（ID）> 省略でパート全体。
+    外観（色と仕上げ）。color: "#rrggbb" か、仕上げを付けた "#rrggbb/metal"（matte つや消し・gloss つやあり・metal 金属・glass ガラス。null で外す）。対象: faces / face（面の永続名）> features / feature（ID）> 省略でパート全体。
     優先は 面 > フィーチャー > パート。パターン・ミラーの複製は、自身に色が無ければ元の色を引き継ぐ。
 
 drw.new(model: str = null, size: str = "A3", landscape: bool = true, scale = null, standard: bool = true)
@@ -426,6 +431,28 @@ asm.tape_run(doc: str, id: str, by: float = 0)
     テープの部品 id を、最初のリールから最後のリールへ by（mm。負なら逆）だけ送った様子（「動かしてみる」）。CAD データは変えない。
     {range: 送れる長さ [最小, 最大], wound: 両端のリールに巻いてある長さ, length: リールの間の長さ, mesh: テープの形,
     turns: 通る順の [{comp, origin, dir, radius: 外側の半径, angle: 回った角度, pace: 1 mm 送るごとの角度}]（ラジアン。dir のまわり）}。
+
+asm.motion(doc: str, kind: str, parts: list[str], name: str = null, axis: list = [], flip: bool = false, min: float = 0, max: float = null, on: str = null, speed: float = null, force: float = null, latching: bool = false, lamps: list = [], drives: list[str] = [], id: str = null)
+    手で動かすときの動きを付ける（id = 付いている動きを渡すと変える。消すのは asm.delete）。今の位置が 0 で、部品の位置は変わらない。
+    kind: hinge（軸のまわりに回る扉。度）/ slide（引き出し。mm）/ button（max まで押し込める。離すと戻る）。parts = いっしょに動く部品。
+    axis = 軸を決める面 [[部品, 面], ...]: 円筒 1 つ（その軸）、平面 1 つ（slide は面の向く方、button はその逆）、平面 2 つ（交わる線）。
+    空なら、合致が残している動き。flip で逆向き。min ≦ 0 < max。on = 載っている相手の動き（扉に付いたボタンなら、その扉）。
+    latching: 押すたびに入・切が替わる（button だけ）。lamps = 光る部品 [{part, color}]（入っている / 開いている間）。drives = ボタンで開け閉めする動き。
+    speed = ひとりでに動く速さ（1 秒に進む量）。force = 押しつける力の上限（N·mm。hinge だけ）: 付けると力で動き、物に当たると止まる（つかむ爪）。
+    状態の motions = [{id, …, origin, dir（世界座標）, error（軸が決まらない理由）}]。
+
+asm.sequence(doc: str, steps: list)
+    手順を入れ替える（空で無くす）。上から順に進み、最後まで行くと初めに戻る。クレーンゲームや装置の運転など。
+    {do: "press", button} 押されるのを待つ / {do: "hold", button, motion} 押している間だけ最大へ動かし、離すか端に着くと次へ /
+    {do: "move", to: {動きの ID: 値, …}} 同時に動かし、全部着くまで待つ / {do: "wait", seconds}。
+    手順で待つボタンのランプは、押す番のときに光る。画面の試しでは動かず、Vision Pro のアプリで動く。
+
+asm.loose(doc: str, parts: list[str], density: float = null)
+    部品を自由にする: Vision Pro で、物理で転がり、手で持てる。density は g/cm³（重さ = 体積 × 密度）。null で元に戻す。
+    ぶつかる形は、部品の凸包（へこみは埋まる）。
+
+asm.motion_try(doc: str, kind: str, parts: list[str], ...)
+    asm.motion と同じ引数で、軸 {origin, dir, error} だけを調べる。何も変えない。
 
 asm.pattern(doc: str, comp: str, kind: str, ref: list = null, axis: str = null, count: int = 3, spacing: float = 20.0, angle: float = 360.0, flip: bool = false)
     部品のパターン（一般的な 3D CAD の直線 / 円形パターン（部品））。種の部品と同じパートを count - 1 個置き、

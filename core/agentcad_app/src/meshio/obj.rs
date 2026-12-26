@@ -4,12 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{short, MeshObject};
 use crate::error::{Error, Result};
-use crate::part::appearance::rgb;
+use crate::part::appearance::{rgb, Finish};
 use crate::paths::{file_name, without_extension};
 use crate::usd::write_file;
 
 pub(super) fn material_name(color: &str) -> String {
-    format!("color_{}", color.trim_start_matches('#'))
+    format!("color_{}", color.trim_start_matches('#').replace('/', "_"))
 }
 
 /// 物体ごとに `o`、色ごとに `usemtl`。
@@ -51,7 +51,13 @@ pub fn write(path: &str, objects: &[MeshObject]) -> Result<Vec<String>> {
     }
     let material = |c: &&str| {
         let [r, g, b] = rgb(c);
-        format!("newmtl {}\nKd {r:.4} {g:.4} {b:.4}\n\n", material_name(c))
+        let opacity = Finish::of(c).opacity();
+        let clear = if opacity < 1.0 {
+            format!("d {opacity}\n")
+        } else {
+            String::new()
+        };
+        format!("newmtl {}\nKd {r:.4} {g:.4} {b:.4}\n{clear}\n", material_name(c))
     };
     write_file(&library, colors.iter().map(material).collect::<String>())?;
     Ok(vec![path.into(), library])

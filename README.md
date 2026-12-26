@@ -235,7 +235,9 @@ Several models and drawings in one window, with a shared menu, cascading and til
 **Limitations**: No editing of a part inside its assembly, and no simultaneous editing by several people.
 
 ### Export and rendering
-Export to STEP, STL, 3MF, GLB and OBJ. For rooms as an exe, see [Walkthrough](#walkthrough).
+Export to STEP, STL, 3MF, GLB, OBJ and USDZ. For rooms as an exe, see [Walkthrough](#walkthrough).
+
+**Apple Vision Pro**: 「動きの設定」 (Motions) on the Assembly tab gives doors, drawers and buttons their hinge, direction, range and lamps. Exported as .cadscene, the model stands in the room at full size and is worked by hand. Steps, free parts and force-limited motions make things like a claw machine playable, with physics. The app is built with Xcode on a Mac ([details](vision/README.md), in Japanese)
 
 <table>
 <tr>
@@ -443,6 +445,7 @@ In a browser, Ctrl+1–8 may be taken by tab switching.
 | Tolerances, added text | Select a dimension → right panel |
 | Switch between open files | Tabs, or Ctrl+Tab (Ctrl+F6 in a browser) |
 | Tile / separate window | Buttons at the right end of the tabs / 「⧉」 |
+| Hide the how-to texts | Help ▾ at the top right → clear 「操作の説明を表示」 (Show how-to texts) |
 
 ## AI assistant
 Opens from 「AI」 on the toolbar. Models by writing Python and checks its work on rendered images. Each run is a single undo step.
@@ -464,6 +467,8 @@ pip install -r plugins\ai\requirements.txt
 | STEP | ○ | ○ | AP242 with surfaces, placements and colours. No history or subassembly levels |
 | STL, 3MF, OBJ | ○ | ○ | Imported shapes cannot be modified, but can be displayed, measured, mated and used in drawings |
 | GLB | – | ○ | For Blender; units in metres |
+| USDZ | – | ○ | Opens on iPhone, iPad, Mac and Vision Pro. No motions |
+| cadscene | – | ○ | For the Vision Pro app: the shape and its motions |
 | PDF, DXF | – | ○ | Drawings |
 | exe | – | ○ | Walkthrough. Windows desktop version only |
 
