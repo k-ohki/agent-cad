@@ -275,6 +275,7 @@ const HUD = `
       <button data-style="hlr">${icon("hlr")}隠線なし</button>
       <button data-style="wire">${icon("wire")}ワイヤーフレーム</button>
       <button data-style="render" title="柔らかい光と影で描く。視点を止めると、少しずつ仕上がる">${icon("render")}簡易レンダリング</button>
+      <button id="menu-shadow" title="簡易レンダリングに影を付ける。外すと、床の影も物の影も描かない">影を付ける<kbd>簡易レンダリング</kbd></button>
       <button id="menu-picture" title="今の視点の簡易レンダリングを、画面の 2 倍の細かさの PNG に保存する">${icon("picture")}レンダリング画像を保存…</button>
       <hr>
       <div class="menu-title">描画モード</div>

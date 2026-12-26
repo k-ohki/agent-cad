@@ -4,8 +4,8 @@
 // ずらすので、輪郭もなめらかになる。視点が動いている間は主光源だけの 1 枚を見せ、止まったら 1 コマに 1 枚ずつ重ねて仕上げる。
 // 前もっての計算が無いので、編集の途中でも、小さな部品でも建物でも、同じように使える。物どうしの光の跳ね返りは計算しない。
 
-/** 重ねる枚数と、影の絵の細かさ。 */
-export const SAMPLES = 128;
+/** 重ねる枚数（影なしなら、輪郭をなめらかにする分だけ）と、影の絵の細かさ。 */
+const SAMPLES = 128, PLAIN = 16;
 const SHADOW = 2048;
 /** 動いている間の絵を、重ね始めの何枚ぶんとみなすか（重ねるにつれて消す）。 */
 const FIRST = 8;
@@ -95,10 +95,13 @@ void main() {
 const BACK = [0.8, 0.815, 0.84];
 
 export class Render {
-  constructor(viewer) {
+  constructor(viewer, shadows = true) {
+    this.shadows = shadows;     // 影を付けるか。付けなければ、空の光は面の向きだけで決め、床も描かない
     this.v = viewer; this.gl = viewer.gl; this.count = 0; this.key = null;
     this.ok = !!this.gl.getExtension("EXT_color_buffer_float");                    // 無い GPU では使えない（普通のシェイディングで描く）
   }
+
+  get samples() { return this.shadows ? SAMPLES : PLAIN; }
 
   _setup() {
     if (this.main) return;
@@ -158,19 +161,20 @@ export class Render {
 
   _shadow(map, view) {
     const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, map.f); gl.viewport(0, 0, SHADOW, SHADOW); gl.clear(gl.DEPTH_BUFFER_BIT);
+    if (!this.shadows) return;                                                    // 空の絵 = どこにも影が無い
     this.v._use(this.depth, view); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); this.v.scene.drawFaces(); gl.disable(gl.POLYGON_OFFSET_FILL);
   }
 
   /** 1 枚描く。i = 何枚目か（0 = 動いている間の絵）。 */
   _one(cam, to, i) {
-    const gl = this.gl, v = this.v, quick = i === 0, r = [2, 3, 5, 7, 11, 13].map((b) => spread(i, b));
+    const gl = this.gl, v = this.v, first = i === 0, quick = first || !this.shadows, r = [2, 3, 5, 7, 11, 13].map((b) => spread(i, b));
     // 主光源は約 4° の広がり、空は半球の全体から
     const side = unit(cross([0, 1, 0], KEY)), lift = cross(KEY, side), wide = quick ? 0 : 0.07 * Math.sqrt(r[0]), turn = 2 * Math.PI * r[1];
     const key = unit(KEY.map((k, a) => k + wide * (Math.cos(turn) * side[a] + Math.sin(turn) * lift[a])));
     const y = Math.max(0.03, r[2]), flat = Math.sqrt(1 - y * y), a = 2 * Math.PI * r[3], sky = [flat * Math.cos(a), y, flat * Math.sin(a)];
     const views = [this._lamp(key), this._lamp(sky)];
     this._shadow(this.maps[0], views[0]); if (!quick) this._shadow(this.maps[1], views[1]);
-    const mvp = cam.mvp.slice(), dx = quick ? 0 : (2 * r[4] - 1) / this.w, dy = quick ? 0 : (2 * r[5] - 1) / this.h;
+    const mvp = cam.mvp.slice(), dx = first ? 0 : (2 * r[4] - 1) / this.w, dy = first ? 0 : (2 * r[5] - 1) / this.h;
     for (let c = 0; c < 4; c++) { mvp[4 * c] += dx * mvp[4 * c + 3]; mvp[4 * c + 1] += dy * mvp[4 * c + 3]; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, this.w, this.h); gl.clearColor(...BACK, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const light = (p) => {
@@ -184,7 +188,7 @@ export class Render {
     gl.uniform3fv(u("uEye"), cam.eye); gl.uniform3fv(u("uAhead"), cam.fwd); gl.uniform1f(u("uOrtho"), cam.dist ? 0 : 1); gl.uniform1f(u("uSel"), v.sel); gl.uniform1f(u("uSel2"), v.sel2 ?? -1);
     v.scene.drawFaces();
     if (v.section) v._drawCaps({ ...cam, mvp }, this.cap);
-    if (cam.fwd[1] < -0.02) {                                                      // 床は、上から見ているときだけ（下からは、モデルを隠してしまう）
+    if (this.shadows && cam.fwd[1] < -0.02) {                                                      // 床は、上から見ているときだけ（下からは、モデルを隠してしまう）
       gl.useProgram(this.floor); const f = light(this.floor), [lo] = v.bbox, wide = 6 * v.radius;
       gl.uniformMatrix4fv(f("uMVP"), false, mvp); gl.uniform4f(f("uFloor"), v.center[0], lo[1] - 1e-3 * v.radius, v.center[2], wide); gl.uniform3fv(f("uBack"), BACK);
       gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -206,17 +210,17 @@ export class Render {
     if (this.key !== key) {
       this.key = key; this.count = 0; this._one(cam, this.to.quick, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.to.sum); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    } else if (this.count < SAMPLES) {
+    } else if (this.count < this.samples) {
       this._one(cam, this.to.one, ++this.count);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.to.sum); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); this._screen(this.add, { uFrom: this.pics.one }); gl.disable(gl.BLEND);
     }
     gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return this.count < SAMPLES;
+    return this.count < this.samples;
   }
 
   /** ここまでの平均を、今の描く先に出す。 */
   present() {
-    const gl = this.gl, first = this.count ? Math.max(0, FIRST * (1 - this.count / 48)) : 1;
+    const gl = this.gl, first = this.count ? Math.max(0, FIRST * (1 - this.count / (0.375 * this.samples))) : 1;
     gl.viewport(0, 0, this.w, this.h); gl.useProgram(this.show); gl.uniform2f(this.v._u(this.show, "uWeight"), first, first + this.count);
     this._screen(this.show, { uSum: this.pics.sum, uQuickly: this.pics.quick }); gl.bindVertexArray(null);
   }

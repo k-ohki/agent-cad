@@ -1463,6 +1463,25 @@ def scenario_render(pg, api, shot):
     shot("ui_render_section", pg)
     pg.evaluate("() => window.__agentcad.viewer.setSection(null)")
 
+    # 影なし: 影のあった所も背景と同じ明るさになり、選んだことは次に開いたときも続く
+    pg.click("#btn-style")
+    assert "on" in pg.get_attribute("#menu-shadow", "class")  # 既定は影あり
+    pg.click("#menu-shadow")
+    pg.click("#btn-style")
+    plain = (
+        "() => { const v = window.__agentcad.viewer; return !v.render.shadows && v.render.count === 16 && !v._dirty; }"
+    )
+    pg.wait_for_function(plain, timeout=90000)
+    here, there = light([[10 + k * tip[0], 0, 10 + k * tip[1]] for k in (0.5, 1.4)])
+    assert here == there > 0.72, (here, there)
+    shot("ui_render_plain", pg)
+    pg.reload()
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh && document.body.dataset.ready === '1'", timeout=60000)
+    assert not pg.evaluate("() => window.__agentcad.viewer.render.shadows")
+    pg.click("#btn-style")
+    pg.click("#menu-shadow")
+    pg.click("#btn-style")
+
     # 画像の保存: 画面の 2 倍の細かさの PNG
     path = os.path.join(tempfile.mkdtemp(), "pillar")
     pg.click("#btn-style")

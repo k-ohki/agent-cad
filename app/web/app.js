@@ -706,6 +706,8 @@ document.querySelectorAll("#style-menu [data-style]").forEach((b) => (b.onclick 
 $("#style-menu [data-style=shaded_edges]").classList.add("on");
 $("#style-menu [data-style=render]").disabled = $("#menu-picture").disabled = !viewer.render.ok;
 $("#menu-picture").onclick = savePicture;
+$("#menu-shadow").onclick = (e) => { e.stopPropagation(); setShadows(!viewer.render.shadows); saveSettings({ render_shadows: viewer.render.shadows }); };
+function setShadows(on) { viewer.setShadows(on); $("#menu-shadow").classList.toggle("on", on); }
 document.querySelectorAll("#style-menu [data-mode]").forEach((b) => (b.onclick = () => { setRenderMode(b.dataset.mode); saveSettings({ render_mode: b.dataset.mode }); }));
 /** 描画モード（D161）。PC の性能で変わるので、CAD データでなくブラウザに覚えておく。 */
 function setRenderMode(mode) {
@@ -1031,6 +1033,7 @@ async function showVolume(on) {
 }
 $("#show-volume").onchange = (e) => { saveSettings({ show_volume: e.target.checked }); showVolume(e.target.checked); };
 onSettings((s) => {
+  if ((s.render_shadows !== false) !== viewer.render.shadows) setShadows(s.render_shadows !== false);
   if ((s.render_mode || "auto") !== viewer.mode) setRenderMode(s.render_mode);
   if (!!s.show_volume !== $("#show-volume").checked) showVolume(!!s.show_volume).catch(() => {});
 });
@@ -1100,7 +1103,7 @@ async function loadPlugins() {
     for (const ext of info.exporters) $(`#save-menu [data-export=${ext}]`).hidden = false;
     const saved = loadSettings();
     $("#show-volume").checked = !!saved.show_volume;
-    setRenderMode(saved.render_mode);
+    setRenderMode(saved.render_mode); setShadows(saved.render_shadows !== false);
     await rpcRaw("ui.settings", { show_volume: !!saved.show_volume });
     const docs = await rpcRaw("doc.list");
     const want = new URLSearchParams(location.search).get("doc");      // ?doc=…: その CAD データのウィンドウ
