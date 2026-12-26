@@ -420,6 +420,28 @@ def mansion_modes(s):
     s.ui.locator("#btn-style").click()
 
 
+@scene("SportsCar", ["Car_asm"])
+def car_render(s):
+    s.at("Car_asm").view(35, 16, 1.5)
+    rendered(s)
+
+
+@scene("Unit", ["Layout_asm"])
+def unit_render(s):
+    s.at("Layout_asm").view(20, 58, 1.3)
+    rendered(s)
+
+
+def rendered(s):
+    """簡易レンダリングに替え、仕上がるまで待つ。"""
+    s.js("document.querySelector('#style-menu [data-style=render]').click();")
+    for _ in range(120):
+        s.wait(0.5)
+        if s.js("return v.render.count === v.render.samples && !v._dirty && !v._fetching && !v.scene.missing.size;"):
+            return
+    raise TimeoutError("簡易レンダリングが仕上がりません")
+
+
 @scene("Mansion", ["Mansion_drawing"])
 def mansion_drawing(s):
     s.at("Mansion_drawing")

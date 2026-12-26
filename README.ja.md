@@ -127,13 +127,14 @@
 - **書き出し**：保存ボタン右の ▾ →「ウォークスルー（exe）で書き出し…」。実行する PC に AgentCAD は不要
 - **移動**：W A S D で歩行、ドラッグで視点の回転、Tab で見取り図との切り替え。ドアは接近で開閉
 - **家具の移動**：クリックで選択、ドラッグで移動、R で 15°・T で 90° 回転、C で複製、Delete で片付け。配置は 3 案まで保存
+- **配置の受け取り**：「配置を保存…」で作成したファイル（.layout）を、保存ボタン右の ▾ →「ウォークスルーの配置を読み込む…」で元のアセンブリに反映
 - **例**：`Data/Unit/Layout_asm.usda`（4LDK と家具 12 点）
 - **決まり**：固定していない部品が家具、ドア・ガラス・照明・床材はフィーチャー名で判別（[詳細](walk/README.md)）
 
-**制限**：光は書き出し時の計算で固定。日光・家具の影の移動・鏡の像なし。家具どうしの重なりは許容。変更した配置を AgentCAD へ戻す機能なし。署名なしのため、別の PC では SmartScreen の警告が出る場合あり。
+**制限**：光は書き出し時の計算で固定。日光・家具の影の移動・鏡の像なし。家具どうしの重なりは許容。署名なしのため、別の PC では SmartScreen の警告が出る場合あり。
 
 ### 評価と表示
-断面表示、干渉チェック、計測、質量特性、表示スタイル、描画モード。
+断面表示、干渉チェック、計測、質量特性、表示スタイル、簡易レンダリング、描画モード。
 
 <table>
 <tr>
@@ -201,12 +202,18 @@ STEP・STL・3MF・GLB・OBJ の書き出し。部屋の exe への書き出し�
 
 <table>
 <tr>
+<td valign="top" width="50%"><a href="docs/images/features/car_render.webp"><img src="docs/images/thumbs/car_render.webp" width="400" loading="lazy" alt="簡易レンダリング：柔らかい光と影による表示"></a><br><b>簡易レンダリング</b><br>柔らかい光と影による表示</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_render.webp"><img src="docs/images/thumbs/unit_render.webp" width="400" loading="lazy" alt="簡易レンダリング（4LDK）：視点の停止後に自動で仕上げ"></a><br><b>簡易レンダリング（4LDK）</b><br>視点の停止後に自動で仕上げ</td>
+</tr>
+<tr>
 <td valign="top" width="50%"><a href="docs/images/features/unit_export.webp"><img src="docs/images/thumbs/unit_export.webp" width="400" loading="lazy" alt="書き出し：STEP・STL・3MF・GLB・OBJ"></a><br><b>書き出し</b><br>STEP・STL・3MF・GLB・OBJ</td>
 <td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g1_hero.jpg"><img src="docs/images/thumbs/gearbox_g1_hero.webp" width="400" loading="lazy" alt="Blender でのレンダリング：GLB を Cycles で描画"></a><br><b>Blender でのレンダリング</b><br>GLB を Cycles で描画</td>
 </tr>
 </table>
 
-**制限**：レンダリング機能は非搭載。写真のような画像の作成には [Blender](https://www.blender.org/) が必要。
+**簡易レンダリング**：表示スタイルのメニューから選択。影の有無の切り替え、画面の 2 倍の細かさの PNG 保存に対応。
+
+**制限**：簡易レンダリングは光の跳ね返り・写り込み・透明な材質に非対応。写真のような画像の作成には [Blender](https://www.blender.org/) が必要。
 
 ## 作例
 `Data/` に収録した 13 点。モデル・図面・生成スクリプト付き。画像は Blender（Cycles）によるレンダリング。

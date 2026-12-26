@@ -129,10 +129,11 @@ Export of a room or building assembly as a single exe to walk through. Windows d
 - **Export**: ▾ beside the save button → 「ウォークスルー（exe）で書き出し…」. AgentCAD not needed on the PC that runs it
 - **Moving about**: W A S D to walk, drag to look around, Tab for the overview. Doors open on approach
 - **Furniture**: click to select, drag to move, R for 15° and T for 90°, C to copy, Delete to put away. Up to three arrangements are remembered
+- **Receiving a layout**: 「配置を保存…」 (Save layout) in the exe writes a .layout file; ▾ beside the save button → 「ウォークスルーの配置を読み込む…」 applies it to the original assembly
 - **Example**: `Data/Unit/Layout_asm.usda` (a four-bedroom flat and 12 pieces of furniture)
 - **Rules**: components that are not fixed are furniture; doors, glass, lamps and flooring are recognised by feature name ([details](walk/README.md), in Japanese)
 
-**Limitations**: Lighting is computed once at export. No sunlight, no moving furniture shadows, no mirror images. Pieces of furniture may overlap. New arrangements cannot be brought back into AgentCAD. The exe is unsigned, so SmartScreen may warn on another PC. Japanese interface only.
+**Limitations**: Lighting is computed once at export. No sunlight, no moving furniture shadows, no mirror images. Pieces of furniture may overlap. The exe is unsigned, so SmartScreen may warn on another PC. Japanese interface only.
 
 ### Evaluation and display
 Section view, interference check, measurement, mass properties, display styles and drawing modes.
@@ -203,12 +204,18 @@ Export to STEP, STL, 3MF, GLB and OBJ. For rooms as an exe, see [Walkthrough](#w
 
 <table>
 <tr>
+<td valign="top" width="50%"><a href="docs/images/features/car_render.webp"><img src="docs/images/thumbs/car_render.webp" width="400" loading="lazy" alt="Simple rendering: Soft light and shadows in the 3D view"></a><br><b>Simple rendering</b><br>Soft light and shadows in the 3D view</td>
+<td valign="top" width="50%"><a href="docs/images/features/unit_render.webp"><img src="docs/images/thumbs/unit_render.webp" width="400" loading="lazy" alt="Simple rendering (flat): Refined automatically once the view is still"></a><br><b>Simple rendering (flat)</b><br>Refined automatically once the view is still</td>
+</tr>
+<tr>
 <td valign="top" width="50%"><a href="docs/images/features/unit_export.webp"><img src="docs/images/thumbs/unit_export.webp" width="400" loading="lazy" alt="Export: STEP, STL, 3MF, GLB and OBJ"></a><br><b>Export</b><br>STEP, STL, 3MF, GLB and OBJ</td>
 <td valign="top" width="50%"><a href="Data/Gearbox/screenshots/g1_hero.jpg"><img src="docs/images/thumbs/gearbox_g1_hero.webp" width="400" loading="lazy" alt="Rendered in Blender: A GLB file drawn with Cycles"></a><br><b>Rendered in Blender</b><br>A GLB file drawn with Cycles</td>
 </tr>
 </table>
 
-**Limitations**: No built-in renderer. Photo-like pictures require [Blender](https://www.blender.org/).
+**Simple rendering**: chosen from the display style menu 「簡易レンダリング」, with or without shadows. Saves a PNG at twice the screen resolution.
+
+**Limitations**: Simple rendering has no bounced light, reflections of other parts or transparent materials. Photo-like pictures require [Blender](https://www.blender.org/).
 
 ## Examples
 Thirteen examples in `Data/`, with models, drawings and build scripts. Pictures rendered in Blender (Cycles).
