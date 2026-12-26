@@ -24,7 +24,7 @@
   テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
   - D175（仕上げ・手順・物理）まで: core・brep・app・tape・frame・walk の `cargo test`（432 件）・`core/tests`（237 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
-    `vision/Motion` の `swift test`（26 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 40 シナリオ。画像は、手順と仕上げの 4 枚を見た）・殻のビルド・visionOS のアプリのビルド。
+    `vision/Motion` の `swift test`（34 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 40 シナリオ。画像は、手順と仕上げの 4 枚を見た）・殻のビルド・visionOS のアプリのビルド。
     シミュレータで冷蔵庫の操作パネルと、クレーンゲームが部屋に出ることを見た。`bench_regen.py` は車の作成 0.019 秒・再生成 0.019 秒・板 0.001 秒。318 個の CAD データの結果は D171 の版と同じ。
     **Vision Pro の実機（手の操作・物理・見え方）、デスクトップ版の画面、Windows、`pnpm release` は未確認**
   - `21dc78e`（D171 まで）: core・brep・app・tape・frame・walk の `cargo test`（427 件。Windows より、unix だけの `paths.rs` の 2 件多い）・`core/tests`（227 件）・`-m slow`（25 件）・

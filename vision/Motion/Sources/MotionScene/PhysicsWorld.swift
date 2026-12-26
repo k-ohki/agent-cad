@@ -29,8 +29,17 @@ final class PhysicsWorld {
         static let touch = CollisionGroup(rawValue: 16)
     }
 
-    /// 手に持ったものが、手を追う速さ（1 秒あたりの割合）と、その上限（m/s）。
-    private static let pull: Float = 20, fastest: Float = 4
+    /// 手 1 つが持っているもの。座標はモデルのもの（m）。
+    private struct Hold {
+        let body: Int
+        /// 手の位置と向き。向きが分からない間は nil
+        var point: SIMD3<Float>, turn: simd_quatf?
+        /// 手から見た物の中心の位置と、物の向き。手首を回すと、いっしょに回る
+        var offset: SIMD3<Float>, facing: simd_quatf
+    }
+
+    /// 手に持ったものが、手を追う速さ（1 秒あたりの割合）と、その上限（m/s、rad/s）。
+    private static let pull: Float = 20, fastest: Float = 4, fastestTurn: Float = 20
     /// 摩擦の係数。爪は、先にゴムの付いたものとみなす。
     private static let friction: Float = 0.8, grip: Float = 1.2
 
@@ -38,7 +47,7 @@ final class PhysicsWorld {
     private var arms: [Arm] = []
     private var loose: [Loose] = []
     private var bodyOfPart: [String: Int] = [:]
-    private var hand: (body: Int, target: SIMD3<Float>, offset: SIMD3<Float>)?
+    private var holds: [Hand: Hold] = [:]
 
     /// `parts` は、触れるようにしたあと（当たり判定の形が付いたあと）のもの。
     init(root: Entity, model: Entity, file: MotionFile, parts: [String: Entity]) async throws {
@@ -176,37 +185,63 @@ final class PhysicsWorld {
             let axis = arm.carrier.orientation.act(SIMD3<Float>(arm.joint.direction))
             arm.entity.addTorque(axis * Float(machine.torque(of: arm.joint.id) / MachineScene.millimetres), relativeTo: model)
         }
-        if let hand {
-            let entity = loose[hand.body].entity
-            var velocity = (hand.target + hand.offset - entity.position) * Self.pull
-            let speed = simd_length(velocity)
-            if speed > Self.fastest { velocity *= Self.fastest / speed }
-            entity.components.set(PhysicsMotionComponent(linearVelocity: velocity, angularVelocity: .zero))
+        for hold in holds.values {
+            let entity = loose[hold.body].entity
+            entity.components.set(
+                PhysicsMotionComponent(
+                    linearVelocity: Self.chase(hold.point + hold.offset - entity.position, upTo: Self.fastest),
+                    angularVelocity: Self.chase(Self.turn(from: entity.orientation, to: hold.facing), upTo: Self.fastestTurn)))
         }
+    }
+
+    /// 残りの差を縮める速さ。
+    private static func chase(_ gap: SIMD3<Float>, upTo limit: Float) -> SIMD3<Float> {
+        let velocity = gap * pull, speed = simd_length(velocity)
+        return speed > limit ? velocity * (limit / speed) : velocity
+    }
+
+    /// 近いほうに回る、軸 × 角度（rad）。
+    private static func turn(from: simd_quatf, to: simd_quatf) -> SIMD3<Float> {
+        var q = (to * from.inverse).normalized
+        if q.real < 0 { q = simd_quatf(vector: -q.vector) }
+        let sine = simd_length(q.imag)
+        return sine < 1e-6 ? .zero : q.imag / sine * (2 * atan2(sine, q.real))
     }
 
     // MARK: 手
 
-    /// 自由な部品なら、手に持つ（`point` は m、モデルの座標）。
-    func take(_ touched: Entity, at point: SIMD3<Float>) -> Bool {
+    /// 自由な部品なら、手に持つ（`point` は m、モデルの座標）。もう片方の手が持っていれば、持ち替える。
+    func take(_ touched: Entity, at point: SIMD3<Float>, turn: simd_quatf?, by hand: Hand) -> Bool {
         guard let body = loose.firstIndex(where: { $0.entity === touched }) else { return false }
         let entity = loose[body].entity
-        hand = (body, point, entity.position - point)
+        for (other, hold) in holds where hold.body == body { holds[other] = nil }
+        holds[hand] = Hold(body: body, point: point, turn: turn, offset: entity.position - point, facing: entity.orientation)
         entity.components[PhysicsBodyComponent.self]?.isAffectedByGravity = false
         return true
     }
 
-    func carry(to point: SIMD3<Float>) { hand?.target = point }
+    func carry(to point: SIMD3<Float>, turn: simd_quatf?, by hand: Hand) {
+        guard var hold = holds[hand] else { return }
+        hold.point = point
+        if let turn {
+            if let last = hold.turn {
+                let change = (turn * last.inverse).normalized
+                hold.offset = change.act(hold.offset)
+                hold.facing = (change * hold.facing).normalized
+            }
+            hold.turn = turn
+        }
+        holds[hand] = hold
+    }
 
-    /// 離す。動いていた速さのまま飛ぶ。
-    func drop() {
-        guard let body = hand?.body else { return }
-        loose[body].entity.components[PhysicsBodyComponent.self]?.isAffectedByGravity = true
-        hand = nil
+    /// 離す。動いていた速さと回る速さのまま飛ぶ。
+    func drop(by hand: Hand) {
+        guard let hold = holds.removeValue(forKey: hand) else { return }
+        loose[hold.body].entity.components[PhysicsBodyComponent.self]?.isAffectedByGravity = true
     }
 
     func reset() {
-        drop()
+        for hand in Array(holds.keys) { drop(by: hand) }
         for body in loose {
             body.entity.transform = body.rest
             body.entity.components.set(PhysicsMotionComponent())

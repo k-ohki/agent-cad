@@ -5,6 +5,9 @@ import Observation
 import RealityKit
 import simd
 
+/// つまんでいる手を見分ける値。同じ動作の間は同じ値にする。
+public typealias Hand = AnyHashable
+
 /// 書き出したもの 1 つ（`.cadscene`）を RealityKit の物体にし、手の動きを `Machine` に伝えて、結果を物体に写す。
 /// 状態は `machine` だけにあり、物体は毎回それに合わせる。
 @MainActor
@@ -22,7 +25,7 @@ public final class MachineScene {
 
     @ObservationIgnored private let model: Entity
     @ObservationIgnored private var parts: [String: Part] = [:]
-    @ObservationIgnored private var held: Held?
+    @ObservationIgnored private var held: [Hand: Held] = [:]
     /// 自由な部品か、力で動くものがあるときだけ使う
     @ObservationIgnored private var world: PhysicsWorld?
     @ObservationIgnored private var beats: (any Cancellable)?
@@ -34,7 +37,7 @@ public final class MachineScene {
         var isLit = false
     }
 
-    /// 手がつかんでいるもの。
+    /// 1 つの手がつかんでいるもの。
     private enum Held {
         case joint(String)
         case button(String)
@@ -97,47 +100,66 @@ public final class MachineScene {
 
     // MARK: 手
 
-    /// 手が `entity` をつまんで（触れて）いて、今 `point`（部屋の座標、m）にある。同じ動作の間、続けて呼ぶ。
-    public func touch(_ entity: Entity, at point: SIMD3<Float>) {
+    /// 手 `hand` が `entity` をつまんで（触れて）いて、今 `point`（m）にあり、`turn` を向いている（どちらも部屋の座標。
+    /// 向きが分からなければ nil）。同じ動作の間、続けて呼ぶ。
+    public func touch(_ entity: Entity, at point: SIMD3<Float>, turn: simd_quatf? = nil, by hand: Hand = 0) {
         let near = model.convert(position: point, from: nil)
-        let hand = SIMD3<Double>(near) * Self.millimetres
-        switch held {
+        let facing = turn.map { model.orientation(relativeTo: nil).inverse * $0 }
+        switch held[hand] {
         case nil:
-            held = begin(entity, at: hand, near: near, world: point)
+            held[hand] = begin(entity, at: near, turn: facing, world: point, by: hand)
         case .joint(let id):
-            machine.drag(id, to: hand)
+            machine.drag(id, to: SIMD3(near) * Self.millimetres)
         case .whole(let last):
             root.position += SIMD3(point.x - last.x, 0, point.z - last.z)
-            held = .whole(last: point)
+            held[hand] = .whole(last: point)
         case .loose:
-            world?.carry(to: near)
+            world?.carry(to: near, turn: facing, by: hand)
         case .button, .nothing:
             break
         }
         show()
     }
 
-    private func begin(_ entity: Entity, at hand: SIMD3<Double>, near: SIMD3<Float>, world point: SIMD3<Float>) -> Held {
-        if isPlacing { return .whole(last: point) }
-        if world?.take(entity, at: near) == true { return .loose }
-        guard let joint = partName(of: entity).flatMap(machine.joint(of:)) else { return .nothing }
+    private func begin(_ entity: Entity, at near: SIMD3<Float>, turn: simd_quatf?, world point: SIMD3<Float>, by hand: Hand) -> Held {
+        if isPlacing { return isWholeHeld ? .nothing : .whole(last: point) }
+        if world?.take(entity, at: near, turn: turn, by: hand) == true { return .loose }
+        // 扉やボタンは、先に触れた手だけが動かす
+        guard let joint = partName(of: entity).flatMap(machine.joint(of:)), !isHeld(joint.id) else { return .nothing }
         if joint.kind == .button {
             machine.press(joint.id)
             return .button(joint.id)
         }
-        machine.grab(joint.id, at: hand)
+        machine.grab(joint.id, at: SIMD3(near) * Self.millimetres)
         return .joint(joint.id)
     }
 
-    /// 手を離した。
+    private var isWholeHeld: Bool {
+        held.values.contains { if case .whole = $0 { true } else { false } }
+    }
+
+    private func isHeld(_ joint: String) -> Bool {
+        held.values.contains {
+            switch $0 {
+            case .joint(let id), .button(let id): id == joint
+            case .loose, .whole, .nothing: false
+            }
+        }
+    }
+
+    /// 全部の手を離した。
     public func letGo() {
-        switch held {
+        for hand in Array(held.keys) { letGo(by: hand) }
+    }
+
+    /// 手 `hand` を離した。
+    public func letGo(by hand: Hand) {
+        switch held.removeValue(forKey: hand) {
         case .joint(let id): machine.release(id)
         case .button(let id): machine.unpress(id)
-        case .loose: world?.drop()
+        case .loose: world?.drop(by: hand)
         case .whole, .nothing, nil: break
         }
-        held = nil
     }
 
     /// 当たったのは部品の中の物体かもしれないので、上へたどる。
@@ -173,7 +195,7 @@ public final class MachineScene {
     }
 
     public func reset() {
-        held = nil
+        held = [:]
         machine.reset()
         world?.reset()
         show()
