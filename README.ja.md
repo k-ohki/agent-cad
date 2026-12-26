@@ -431,10 +431,10 @@ ruff check .. && ruff format --check ..
 ## 謝辞
 
 ### Blender
-掲載したレンダリング画像は、すべて [Blender](https://www.blender.org/) の Cycles によるもの。優れた制作環境を自由に使える形で提供し続ける Blender の開発者、Blender Foundation、コミュニティの皆様に深く感謝。
+掲載したレンダリング画像は、すべて [Blender](https://www.blender.org/) の Cycles によるもの。優れた制作環境を自由に使える形で提供し続ける Blender の開発者、Blender Foundation、コミュニティの皆様に、深く感謝します。
 
 ### 参考にしたソフトウェアと文献
-設計と検証の参考にした以下のプロジェクトと著者に感謝。
+設計と検証の参考にした以下のプロジェクトと著者の皆様に、心より感謝します。
 
 | 名称 | 参考にした内容 |
 |---|---|

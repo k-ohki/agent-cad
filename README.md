@@ -433,10 +433,10 @@ UI test: `python scripts\ui_smoke.py <output folder>` (playwright and Chrome). B
 ## Acknowledgements
 
 ### Blender
-All rendered pictures here were made with Cycles in [Blender](https://www.blender.org/). Sincere thanks to the Blender developers, the Blender Foundation and the community for keeping such an excellent tool free for everyone.
+All rendered pictures here were made with Cycles in [Blender](https://www.blender.org/). We sincerely thank the Blender developers, the Blender Foundation and the community for keeping such an excellent tool free for everyone.
 
 ### Software and papers
-Thanks to the following projects and authors, whose work informed the design and testing.
+We sincerely thank the following projects and authors, whose work informed the design and testing.
 
 | Name | Reference for |
 |---|---|
