@@ -73,6 +73,7 @@ export const ICONS = {
   cpattern: S(`<circle ${N} stroke-dasharray="2 2" cx="12" cy="12" r="7"/><circle ${F} cx="12" cy="5" r="2.4"/><circle ${F} cx="19" cy="12" r="2.4"/><circle ${F} cx="12" cy="19" r="2.4"/><circle ${F} cx="5" cy="12" r="2.4"/>`),
   mirror: S(`<path stroke="#b7791f" stroke-dasharray="3 2" d="M12 2v20"/><path ${F} d="M3 7h6v10H3z"/><path fill="#e8eef7" stroke="currentColor" stroke-dasharray="2 1.5" d="M15 7h6v10h-6z"/>`),
   // アセンブリ
+  tape: S(`<circle cx="6.5" cy="15" r="4.5" ${F}/><circle cx="18" cy="7" r="3" ${F}/><path stroke="#e0701a" stroke-width="2" fill="none" d="M3.5 10.5L16 3.2A4.3 4.3 0 0 1 22.3 7V21"/>`),
   place: S(`<path ${F} d="M7 13l5-2.5 5 2.5v5l-5 2.5L7 18z"/><path stroke="#26a243" stroke-width="2" fill="none" d="M12 13V3M9.5 5.5L12 3l2.5 2.5"/><path stroke="#d93636" stroke-width="2" fill="none" d="M12 13l9 4"/><path stroke="#2f62e6" stroke-width="2" fill="none" d="M12 13l-9 4"/>`),
   mate: S(`<path ${N} stroke-width="1.8" d="M9 15l6-6"/><path ${N} stroke-width="1.8" d="M8 11l-3 3a3.5 3.5 0 0 0 5 5l3-3M16 13l3-3a3.5 3.5 0 0 0-5-5l-3 3"/>`),
   insert: S(`<path ${F} d="M3 9l7-3.5L17 9v7l-7 3.5L3 16z"/><path stroke="#1e8e3e" stroke-width="2" d="M19 3v6M16 6h6"/>`),
@@ -210,6 +211,7 @@ const ASSEMBLY = [
   big("btn-insert", "insert", "部品の<br>挿入", "部品の挿入: 開いているパートかアセンブリ、またはファイルを部品として置く（左の「部品を追加」）"),
   big("btn-place", "place", "配置", "配置: 部品をつかんで、床・台・壁に沿って置く。矢印と輪で、ずらす・回す。合致は付かない（家具や設備の置き場所を決めるとき）"),
   big("btn-mate", "mate", "合致", "合致: 面を 2 つ選んで合わせる（一般的な 3D CAD と同じ手順）"),
+  big("btn-tape", "tape", "テープ", "テープ: リール・プーリーの円筒の面を通る順に選んで、薄いテープを掛ける。軸が平行でなくても、ひねりやらせんで掛かる"),
   sep,
   big("btn-apattern", "apattern", "直線パターン<br>（部品）", "部品を直線上に並べる（種の部品にロックで追従）"),
   big("btn-acpattern", "acpattern", "円形パターン<br>（部品）", "部品を軸のまわりに並べる（種の部品にロックで追従）"),

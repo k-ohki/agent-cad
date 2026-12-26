@@ -257,6 +257,7 @@ impl Workspace {
         for inner in self.sources(id) {
             if self.kind(&inner).is_ok_and(|kind| kind == "assembly") {
                 self.assembly(&inner)?.settle();
+                self.follow_tapes(&inner);
             }
         }
         let model = |e: &Entry| match &e.doc {

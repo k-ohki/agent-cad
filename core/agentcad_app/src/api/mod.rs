@@ -12,6 +12,7 @@ mod features;
 mod help;
 mod sketch;
 mod state;
+mod tape;
 
 use std::collections::{HashMap, VecDeque};
 
@@ -303,6 +304,8 @@ impl Api {
             "asm.joints" => call.read(Api::asm_joints),
             "asm.interference" => call.edit(Api::asm_interference),
             "asm.copy" => call.edit(Api::asm_copy),
+            "asm.tape" => call.edit(Api::asm_tape),
+            "asm.tape_try" => call.read(Api::asm_tape_try),
             "asm.pattern" => call.edit(Api::asm_pattern),
 
             "drw.new" => call.edit(Api::drw_new),

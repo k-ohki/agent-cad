@@ -28,6 +28,7 @@ use crate::history::{History, Undoable};
 use crate::kernel::Pose;
 use crate::part::Body;
 use crate::quat::{self, Quat};
+use crate::tape::Tape;
 use geometry::{perpendicular, unit_or_zero};
 use mates::Residual;
 
@@ -52,6 +53,9 @@ pub struct Component {
     /// 画面に出さない（合致・干渉チェック・書き出しには入る）。
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// プーリーに掛けたテープなら、その通り道（D168）。形は [`crate::tape`] が作る。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tape: Option<Tape>,
 }
 
 impl Component {
@@ -72,6 +76,7 @@ impl Component {
             rotation: quat::product(self.rotation, inner.rotation),
             fixed: self.fixed,
             hidden: self.hidden || inner.hidden,
+            tape: None,
         }
     }
 
@@ -296,6 +301,7 @@ impl Assembly {
             rotation,
             fixed: fixed.unwrap_or(components.is_empty()),
             hidden: false,
+            tape: None,
         };
         components.insert(id.into(), component);
     }

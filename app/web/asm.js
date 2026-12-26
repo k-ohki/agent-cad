@@ -31,6 +31,8 @@ export class AsmEditor {
     this.mateMode = false; this.pendingMate = null; this.onMatePick = null;
     // 「動かしてみる」モード（D70）: 部品 → 動きの一覧 [{origin, dir, slides}]。合致は解かず、画面の中で軸のまわりに回すか、向きに沿って滑らせるだけ
     this.motion = null;
+    // 道具の差し込み口: 面のクリック・右のパネル・キー・重ね描きを引き受けるもの（tape.js。D168）。本体の画面は、中身を知らない
+    this.tool = null; this.editTool = null;
     this.placer = null;                                          // 配置モードの間だけ、入力を引き受ける（place.js。D162）
   }
 
@@ -174,6 +176,7 @@ export class AsmEditor {
     const d = this.drag; this.drag = null;
     if (!d || d.spin) return;
     if (!d.moved) {
+      if (this.tool) { const [comp, face] = this.faceRef[d.f]; this.tool.pick({ comp, face }); return; }
       if (this.mateMode && this.onMatePick) { const [comp, face] = this.faceRef[d.f]; this.onMatePick({ comp, face }, [d.x0, d.y0]); return; }
       this._clickFace(d.f, e.ctrlKey); return;
     }

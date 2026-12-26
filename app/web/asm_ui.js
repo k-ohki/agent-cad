@@ -40,7 +40,7 @@ export function renderAssembly(st, switching) {
   $("#btn-undo").disabled = !st.undo; $("#btn-undo").title = st.undo ? `元に戻す: ${st.undo} (Ctrl+Z)` : "元に戻す";
   $("#btn-redo").disabled = !st.redo; $("#btn-redo").title = st.redo ? `やり直し: ${st.redo} (Ctrl+Y)` : "やり直し";
   $("#kernel").textContent = `カーネル: ${st.kernel}`;
-  if (switching) { placeEnd(); asm.mateMode = false; asm.pendingMate = null; asm.editing = null; asm.patternMode = null; app.interf = null; }
+  if (switching) { placeEnd(); asm.tool?.end(); asm.mateMode = false; asm.pendingMate = null; asm.editing = null; asm.patternMode = null; app.interf = null; }
   if (asm.pendingMate && !st.mates.some((m) => m.id === asm.pendingMate)) asm.pendingMate = null;   // Undo などで消えた
   if (st.parts) setStale(false);                                   // 今の部品の形が届いた
   asm.set(st, { first: switching });
@@ -49,7 +49,8 @@ export function renderAssembly(st, switching) {
   const comps = $("#asm-comps");
   comps.replaceChildren(...st.components.map((c) => el("li", { class: c.hidden ? "hidden" : "" },
     el("span", { class: "ico", title: c.kind === "assembly" ? "サブアセンブリ" : "パート" }, c.kind === "assembly" ? "❖" : c.fixed ? "⚓" : "▣"),
-    el("span", { class: "name", title: `元の${c.kind === "assembly" ? "アセンブリ" : "パート"}: ${c.part_name}` }, c.id),
+    el("span", { class: "name", title: `元の${c.kind === "assembly" ? "アセンブリ" : "パート"}: ${c.part_name}`, ...(c.tape && { class: "name link", title: "クリックで、テープの通り道を編集", onclick: () => asm.editTool(c) }) }, c.id),
+    c.tape?.error ? el("span", { class: "tag err", title: c.tape.error }, "掛かりません") : null,
     el("span", { class: "tag", title: "残りの自由度" }, c.fixed ? "固定" : `自由度 ${c.dof ?? "?"}`),
     el("span", { class: "acts" },
       el("button", { class: "ib", "data-act": "open", title: "開く: 部品を別の窓で開いて編集（一般的な 3D CAD の「部品を開く」）", onclick: () => openDocWindow(c.source) }, "↗"),
@@ -79,7 +80,16 @@ export function renderAssembly(st, switching) {
   ui.renderVars(st);
   const s = st.solve;
   $("#status-info").textContent = st.error ? `エラー: ${st.error}` : s ? `${{ full: "完全定義", under: "未定義", over: "過剰定義" }[s.state]}（自由度 ${s.dof}）${s.status !== "ok" ? "：解けません" : ""}` : "";
+  if (asm.tool && !asm.tool.busy) asm.tool.update();
   renderAsmProps();
+}
+
+/** ほかの操作（合致・配置・パターン・動かしてみる・道具）をやめる。 */
+export async function asmIdle() {
+  if (asm.motion) asm.stopMotion();
+  $("#btn-asm-motion").classList.remove("on");
+  if (asm.mateMode) await mateExit(true);
+  placeEnd(); asm.tool?.end(); asm.patternMode = null; asm.sel = []; asm._highlight();
 }
 
 // ---------------------------------------------------------------- 合致（一般的な 3D CAD と同じ手順。D51）
@@ -90,7 +100,7 @@ const mateRefs = () => asm.sel.map((s) => [s.comp, s.face]);
 
 export function mateEnter() {
   if (app.state?.kind !== "assembly") return;
-  placeEnd();
+  placeEnd(); asm.tool?.end();
   asm.mateMode = true;
   if (asm.sel.length === 2 && asm.sel[0].comp !== asm.sel[1].comp) mateStart();    // 先に選んだ 2 面で始める
   else { asm.sel = []; asm._highlight(); }
@@ -212,6 +222,7 @@ export function renderAsmProps() {
   const box = $("#prop");
   $("#btn-place").classList.toggle("on", !!asm.placer);
   if (asm.placer) { renderPlacePM(); return; }
+  if (asm.tool) { asm.tool.render(); return; }
   if (asm.patternMode) { renderPatternPM(); return; }
   if (asm.mateMode) {                                       // 合致の PropertyManager
     $("#prop-title").textContent = asm.editing ? `合致を編集: ${asm.editing.id}` : "合致";
@@ -250,6 +261,7 @@ export async function placeToggle() {
   if (asm.motion) asm.stopMotion();
   $("#btn-asm-motion").classList.remove("on");
   const first = asm.sel[0]?.comp;
+  asm.tool?.end();
   if (asm.mateMode) await mateExit(true);
   asm.patternMode = null; asm.sel = []; asm._highlight();
   asm.placer = Object.assign(new Placer(asm, { changed: renderAsmProps, moved: showPlace }), lastPlace);
@@ -312,7 +324,7 @@ $("#btn-place").onclick = placeToggle;
 function patternStart(kind) {
   if (app.state?.kind !== "assembly" || !app.state.components.length) return;
   if (asm.mateMode) mateExit(true);
-  placeEnd();
+  placeEnd(); asm.tool?.end();
   const seed = asm.sel[0]?.comp || app.state.components.find((c) => !c.fixed)?.id || app.state.components[0].id;
   asm.patternMode = { kind, comp: seed, axis: kind === "linear" ? "x" : "z", ref: null, count: kind === "linear" ? 3 : 4,
     spacing: 20, angle: 360, flip: false };
@@ -396,7 +408,7 @@ $("#asm-add-file").onclick = async () => {
 async function motionToggle() {
   if (asm.motion) asm.stopMotion();
   else {
-    placeEnd();
+    placeEnd(); asm.tool?.end();
     try {
       const n = await asm.startMotion();
       if (!n) { asm.motion = null; toast("動かせる部品がありません（同心や一致の合致で、動く向きを決めてください）", true); }

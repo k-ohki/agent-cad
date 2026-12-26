@@ -1562,6 +1562,75 @@ def scenario_render(pg, api, shot):
     pg.close()
 
 
+def scenario_tape(pg, api, shot):
+    """テープ（D168）: リール → プーリー → リールの面を順にクリックして掛け、向きを変え、動かすと付いてくる。長さは寸法から決まる。"""
+
+    def pulley(name, radius):
+        did = api.call("doc.new", {"name": name})["doc"]
+        api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+        api.call("sketch.add", {"doc": did, "kind": "circle", "points": [[0, 0], [radius, 0]]})
+        api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": 40})
+        api.call("appearance.set", {"doc": did, "color": "#4a7fb5"})
+        return did
+
+    a = api.call("asm.new", {"name": "Line"})["doc"]
+    reel, roller = pulley("Reel", 100), pulley("Roller", 30)
+    for part, at in ((reel, [0, 0, 0]), (roller, [300, 220, 0]), (reel, [600, 0, 0])):
+        api.call("asm.add", {"doc": a, "part": part, "position": at, "fixed": False})
+    pg.goto(f"{api.url}?doc={a}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    time.sleep(0.6)
+    vb = pg.locator("#view").bounding_box()
+    made = "window.__agentcad.asm.tool?.made"
+
+    def click(x, y):
+        """プーリーの円筒の、上の面の点（奥行きの中央）をクリックする。"""
+        u, v = pg.evaluate(f"() => window.__agentcad.viewer.project([{x}, {y}, 20])")
+        pg.mouse.click(vb["x"] + u, vb["y"] + v)
+        time.sleep(0.3)
+
+    cmd(pg, "#btn-tape")
+    click(0, 100)
+    click(300, 250)
+    click(600, 100)
+    pg.wait_for_function(f"() => {made}?.passed?.length === 3")
+    # 外側どうしの共通接線 2 本と、プーリーの上の円弧
+    r, s, d, t = 100, 30.05, math.hypot(300, 220), 0.1
+    reel_r = math.sqrt(r * r + 10_000 * t / math.pi) - t / 2  # 初めの値は 10 m 巻き
+    want = lambda s, d, up: (
+        2 * math.sqrt(d * d - (reel_r - s) ** 2) + s * 2 * (math.atan2(up, 300) - math.asin((reel_r - s) / d))
+    )
+    length = pg.evaluate(f"() => {made}.length")
+    assert abs(length - want(s, d, 220)) < 1e-6, (length, want(s, d, 220))
+    shot("ui_tape_pick")
+    # 初めのリールを逆に回す（下から出す）と、プーリーに巻き付く角度が増える。もう一度で戻る
+    flip = pg.locator("#prop .tape-stop").first.locator("button", has_text="⟲")
+    wrap = pg.evaluate(f"() => {made}.passed[1].wrap")
+    flip.click()
+    pg.wait_for_function(f"() => {made}?.passed?.[1].wrap > {wrap} + 10")
+    flip.click()
+    pg.wait_for_function(f"() => Math.abs({made}?.length - {length}) < 1e-6")
+    pg.click("#btn-tape-ok")
+    pg.wait_for_function("() => window.__agentcad.app.state.components.length === 4")
+    # プーリーが動くと付いてくる
+    api.call("asm.place", {"doc": a, "comp": "Roller<1>", "shift": [0, 80, 0]})
+    row = lambda: next(c for c in api.call("doc.state", {"doc": a, "mesh": False})["components"] if c.get("tape"))
+    assert abs(row()["tape"]["length"] - want(s, math.hypot(300, 300), 300)) < 1e-6
+    time.sleep(1.5)  # 画面が、よその変更に気付くまで
+    # 名前をクリックして通り道を編集: 厚さを変える
+    pg.locator("#asm-comps .name", has_text="テープ").click()
+    pg.wait_for_selector("#tape-thickness")
+    pg.fill("#tape-thickness", "0.2")
+    pg.keyboard.press("Enter")
+    pg.wait_for_function(f"() => {made}?.thickness === 0.2")
+    pg.click("#btn-tape-ok")
+    pg.wait_for_function("() => !window.__agentcad.asm.tool")
+    assert row()["tape"]["thickness"] == 0.2
+    pg.keyboard.press("Escape")
+    time.sleep(0.4)
+    shot("ui_tape")
+
+
 def scenario_place(pg, api, shot):
     """配置（D162）: 床・台・壁に沿って置く、隣に付ける、矢印と輪、数値、つながった部品、固定、元に戻す。値は寸法から決まる。"""
 
@@ -3624,6 +3693,7 @@ def main():
             scenario_keys(pg, api, shot)
             scenario_subassembly(pg, api, shot)
             scenario_place(pg, api, shot)
+            scenario_tape(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()
     finally:

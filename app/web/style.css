@@ -231,6 +231,9 @@ button.primary:hover:not(:disabled) { background: #245fc7; border-color: #245fc7
 #prop ul.facelist li { display: flex; align-items: center; gap: 4px; padding: 1px 0; }
 #prop ul.facelist .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #prop ul.facelist button { padding: 0 6px; }
+#prop ul.facelist li.tape-stop { display: block; padding: 6px 0; border-top: 1px solid var(--line); }
+#prop .tape-stop .row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+#prop .tape-stop .row label { flex: none; }
 #prop .param .row { flex-wrap: wrap; row-gap: 4px; }
 
 /* ---------------------------------------------------------------- ツールバー（一般的な 3D CAD の配置。D53） */

@@ -360,6 +360,17 @@ asm.interference(doc: str)
 asm.copy(doc: str, comp: str, offset: list = null)
     部品を複製する（同じパートをもう 1 つ、少しずらして置く。合致は付けない）。
 
+asm.tape(doc: str, stops: list, width: float = 30, thickness: float = 0.1, id: str = null)
+    プーリーに掛けたテープを作る（id = テープの部品を渡すと、その通り道を変える）。プーリーを動かすと付いてくる。
+    stops = 通る順の円筒の面 [{comp, face, side, turns, flip, wound}, ...]。最初と最後はリール。軸は平行でなくてよい（ひねり・らせん）。
+    side: 回る向き（面の軸のまわりに 1 / -1。省くと自動）。turns: 余分に巻く回数（らせん）。flip: 手前で裏返す。
+    wound: リールに巻いてある長さ（mm）。
+    状態の components の tape = {width, thickness, stops, error, length, notes, passed}。passed は stops の順に
+    {wrap: 巻き付き角, lean: 傾き, offset: 幅の中央からのずれ [入り, 出], twist: 手前でのひねり, radius: 外側の半径}（度と mm）。
+
+asm.tape_try(doc: str, stops: list, width: float = 30, thickness: float = 0.1)
+    asm.tape と同じ計算を、何も変えずに試す。掛からないときは error に理由。rails = テープの両側の線（下見の絵）。
+
 asm.pattern(doc: str, comp: str, kind: str, ref: list = null, axis: str = null, count: int = 3, spacing: float = 20.0, angle: float = 360.0, flip: bool = false)
     部品のパターン（一般的な 3D CAD の直線 / 円形パターン（部品））。種の部品と同じパートを count - 1 個置き、
     種に「ロック」の合致でつなぐ（種を動かすとついてくる）。

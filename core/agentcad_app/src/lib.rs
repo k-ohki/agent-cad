@@ -12,6 +12,7 @@
 //! - [`naming`] … 面・エッジの永続名
 //! - [`part`] … パート（フィーチャーツリーと再生成）
 //! - [`assembly`] … アセンブリと合致
+//! - [`tape`] … プーリーに掛けたテープ（計算は別のクレート `agentcad_tape`）
 //! - [`quat`] … 回転
 //! - [`sketch`] … スケッチ（要素・拘束・作図と編集の操作）
 //! - [`workspace`] … 開いている CAD データと、開く・保存（[`usd`]・[`paths`]）
@@ -42,6 +43,7 @@ pub mod quat;
 pub mod recovery;
 pub mod server;
 pub mod sketch;
+pub mod tape;
 pub mod usd;
 pub mod workspace;
 

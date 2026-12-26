@@ -437,12 +437,13 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `asm.hide {doc, comps, value?}` / `asm.joints {doc}` | 部品を隠す・出す / 「動かしてみる」の動き `[{comp, origin, dir, slides}]` |
 | `asm.place {doc, comp, shift?, axis?, angle?, about?}` / `asm.group {doc, comp}` | 部品の配置: 点 about の軸 axis（既定は Y）のまわりに angle 度回し、shift だけ動かす。合致でつながった部品もいっしょに動く / いっしょに動く部品 `comps` と、その中の固定の部品 `fixed`（D162） |
 | `asm.interference {doc}` / `asm.copy {doc, comp, offset?}` / `asm.pattern {doc, comp, kind, ref? \| axis?, count, spacing, angle, flip}` | 干渉チェック（近似）・部品の複製・部品のパターン（種にロック。D56） |
+| `asm.tape {doc, id?, stops, width?, thickness?}` / `asm.tape_try {…}` | プーリーに掛けたテープを作る・変える / 何も変えずに試す（D168）。stops = 通る順の円筒の面 `[{comp, face, side?, turns?, flip?, wound?}]`（両端がリール）。詳しくは `core/agentcad_tape/README.md` |
 | `asm.mate_options {doc, a, b}` | 付けられる合致の種類と既定の種類、今の距離・角度（D51） |
 | `asm.mate {…, pending: true}` / `asm.mate_set {doc, id, type, a, b, value?, expr?, aligned?}` / `asm.mate_cancel {doc, id}` | 合致の PropertyManager: 付けて見せる / 種類・値・整列を変える（Undo は作成とまとめて 1 つ）/ 取り消す（部品も元の位置へ） |
 | `asm.fix {doc, comp, value}` / `asm.delete {doc, ids}` | 固定の切り替え / 部品・合致の削除（部品を消すと関係する合致も消える） |
 | `asm.drag {doc, comp, position, final}` | 部品のドラッグ。途中は各部品の変換行列だけ返し、final で 1 操作として記録 |
 
-- `doc.state`（アセンブリ）: `kind: "assembly"`, `components`（id, 元の CAD データと種類 `kind`, 固定, `hidden`, 位置, 変換行列（行優先 4×4）, 残りの自由度）,
+- `doc.state`（アセンブリ）: `kind: "assembly"`, `components`（id, 元の CAD データと種類 `kind`, 固定, `hidden`, 位置, 変換行列（行優先 4×4）, 残りの自由度、テープなら `tape`: 通り道・長さ・巻き付き角など・`error`）,
   `mates`（種類, 参照, 値, 式 `expr` と `error`, 状態: ok / conflict / redundant / flipped / suppressed）, `solve`（状態・自由度）, `variables`, `parts`（部品の元の CAD データのメッシュ）,
   `part_docs`（部品にできるパートとアセンブリ）。状態を返すたびに解き直すので、パートを編集すると部品が追従する
 - 保存: `.usda`（8 章）。パートを reference し、未保存・変更ありのパートも一緒に保存する

@@ -160,7 +160,59 @@ def block(name, w, h, depth, holes=(), extrude=True):
     return start
 
 
+def tape_line(name, items, **p):
+    """リールとプーリーを並べて、テープを掛ける。items = [(半径, 幅, 位置, 軸, 色, つば, 通り道の設定), …]。つば = 付ける側。"""
+
+    def start(api):
+        doc, stops = api.call("asm.new", {"name": name})["doc"], []
+        for i, (radius, width, at, axis, color, flanges, more) in enumerate(items):
+            part = api.call("doc.new", {"name": f"P{i + 1}"})["doc"]
+            call = lambda m, part=part, **p: api.call(m, {"doc": part, **p})
+            for k, (r, z0, z1) in enumerate([(radius, 0, width), *((radius + f, z, z + 3) for f, z in flanges)]):
+                plane = call("feature.add", type="plane", base={"plane": "Front"}, offset=abs(z0), reverse=z0 < 0)
+                call("sketch.new", plane={"feature": plane["created"][0]})
+                call("sketch.add", kind="circle", points=[[0, 0], [r, 0]])
+                sketch = call("sketch.end")["tree"][-1]["id"]
+                made = call("feature.add", type="extrude", sketch=sketch, distance=z1 - z0)["created"]
+                call("appearance.set", color=color if k == 0 else "#3d4650", features=made)
+            # Z を軸の向きに回す四元数。幅の中央が at に来るように置く
+            q = [1 + axis[2], -axis[1], axis[0], 0]
+            put = [a - d * width / 2 for a, d in zip(at, axis)]
+            st = api.call("asm.add", {"doc": doc, "part": part, "position": put, "rotation": q, "fixed": True})
+            faces = api.call("doc.faces", {"doc": part})
+            face = next(f["name"] for f in faces if f["kind"] == "cylinder" and f["name"].startswith("Extrude1/"))
+            stops.append({"comp": st["components"][-1]["id"], "face": face, **more})
+        api.call("asm.tape", {"doc": doc, "stops": stops, **p})
+        return doc
+
+    return start
+
+
+REEL, ROLL, DRUM = "#59636e", "#4a7fb5", "#8fa6b8"
+X, Z = (1, 0, 0), (0, 0, 1)
+BACK, BOTH = [(45, -3)], [(6, -3), (6, 34)]
+
 STARTS = {
+    # 90° ひねって、軸の向きを変える
+    "TwistLine": tape_line(
+        "TwistLine",
+        [
+            (40, 32, (0, 0, 0), Z, REEL, BACK, {"wound": 40_000}),
+            (20, 34, (150, 90, 0), Z, ROLL, BOTH, {}),
+            (20, 34, (270, -10, 0), Z, ROLL, BOTH, {}),
+            (20, 34, (290.1, 290, -20.1), X, ROLL, BOTH, {}),
+            (40, 32, (290.1, 200, -240), X, REEL, BACK, {"wound": 20_000}),
+        ],
+    ),
+    # ドラムにらせんに巻く
+    "HelixLine": tape_line(
+        "HelixLine",
+        [
+            (40, 32, (-280, 0, -80), Z, REEL, BACK, {"wound": 40_000}),
+            (60, 260, (0, 0, 0), Z, DRUM, [], {"turns": 3}),
+            (40, 32, (280, 0, 80), Z, REEL, BACK, {"wound": 20_000}),
+        ],
+    ),
     "Bracket": block("Bracket", 90, 50, 12, [(20, 25, 7), (68, 25, 13)], extrude=False),
     "HolePlate": block("HolePlate", 90, 55, 14),
     "Tray": block("Tray", 100, 60, 35),
@@ -521,6 +573,20 @@ def gearbox_sketch(s):
     s.at("RingGear")
     s.edit_sketch("内歯")
     s.js("v.animateTo({ target: [0, 52, 40], dist: 17 / Math.tan(v.fovy / 2) }, 0); v.redraw();")
+
+
+# ---------------------------------------------------------------- テープ
+@scene("", ["TwistLine"])
+def tape_twist(s):
+    s.at("TwistLine").view(-35, 22, 1.15)
+    s.ui.locator("#asm-comps .name", has_text="テープ").click()
+    s.wait(1)
+
+
+@scene("", ["HelixLine"])
+def tape_helix(s):
+    s.at("HelixLine").view(25, 25, 1.3)
+    rendered(s)
 
 
 def main():

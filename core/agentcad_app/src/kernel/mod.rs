@@ -515,8 +515,8 @@ impl Kernel {
 
     // ------------------------------------------------------------ 取り込み・STEP（D71・D89）
     /// 取り込んだメッシュの形。
-    pub fn imported_mesh(mesh: &Triangles) -> Result<Made> {
-        let body = mesh_body(mesh)?;
+    pub fn imported_mesh(mesh: &Triangles, smooth: bool) -> Result<Made> {
+        let body = mesh_body(mesh, smooth)?;
         let mut shape = Shape::new(Raw::Mesh(body.mesh), body.faces, body.tol, Some(body.edges));
         shape.cylinders = body.cylinders;
         Ok(Made::imported(shape))

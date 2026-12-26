@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-26（D1〜D167 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-26（D1〜D168 まで実装・確認済み。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -31,6 +31,8 @@
   - `d8b729a`（D159 まで）: `cargo test`（387 件）・`core/tests`（205 件）・`-m slow`（23 件）・AI のテスト（19 件）・ui_smoke。種を増やした検査は、下の目安と、Windows の結果のとおり
   - 長いテストの途中でスリープすると、通信が切れたり、止まったように見えたりする。`caffeinate -i -s <コマンド>` で流す
 - **Windows で確認済み**（Windows 11、Rust の MSVC、Python 3.12、Edge。2026-12-25）:
+  - D168（プーリーに掛けたテープ）まで: core・brep・app・tape・walk の `cargo test`（406 件）・`core/tests`（213 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
+    clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。**本物の内蔵 GPU、Mac、実際の装置との比較は未確認**
   - D167（簡易レンダリングの輪郭線）まで: core・brep・app・walk の `cargo test`（398 件）・`core/tests`（209 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
     clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。1 画素以上の線の太さは、画面の画素で測って指定との差が 0.1 画素以内。
     **本物の内蔵 GPU、Mac は未確認**
@@ -93,7 +95,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D167 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D168 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -160,6 +162,7 @@ app/web            UI（外部ライブラリなし）。部品: desk.html・des
                    select.js（選択・計測の計算）、toolbar.js（ツールバーの DOM とアイコン）。画面: core.js（土台: DOM・RPC・状態 app・
                    編集器の実体・ui 表）← save.js（保存と閉じる前の確認。D86）/ evaluate.js / sketch_ui.js / props.js / windows.js ← asm_ui.js・drawing_ui.js（図面。
                    キャンバスは drawing.js）・agent_ui.js（AI パネル）← app.js（パートの画面・断面のパネル・起動）。下の層から上の層の関数を呼ぶときは core.js の ui 表を通す
+core/agentcad_tape  プーリーに掛けたテープの経路と形（依存なし。D168）。本体を直すときは読まなくてよい。直すときは core/agentcad_tape/README.md から（つなぎは tape.rs・api/tape.rs・app/web/tape.js）
 walk               部屋のウォークスルーを exe に書き出す別のクレート（D164。Windows だけ）。本体を直すときは読まなくてよい。直すときは walk/README.md から
 scripts            ui_smoke.py（ヘッドレス Chrome で UI を操作して検証）、agentcad.py（本体を起動して API を呼ぶ。テスト・作例で共用）、bench_regen.py（性能）、
                    *_probe_*.py（カーネルの調査。以前のカーネル・Python 版の記録で、今は動かない）
@@ -183,6 +186,7 @@ run.bat            利用者用の起動（cargo run --release --）
   - `cargo build` してから `cd core && python -m pytest -q`（作例をすべて開くのは `-m slow`。作例ごとに `-k Orrery` のように分けて並列に流す）。
     使う実行ファイルは Cargo の出力先（`cargo metadata` に聞く）の release と debug の新しいほう（環境変数 `AGENTCAD_EXE` で選べる）
   - AI: `python -m pytest -q plugins/ai/tests`
+  - テープ（D168）: `cargo test -p agentcad-tape`、`core/tests/test_tape.py`
   - ウォークスルー（`walk/` か、書き出しの口を変えたとき）: `cargo test -p agentcad-walk`、`cargo build -p agentcad-walk --example unpack` してから `python -m pytest -q walk/tests`
   - `ruff format . && ruff check .`（設定は `pyproject.toml`。D79）
   - `python scripts/ui_smoke.py <出力先>`（画面操作の検証と撮影。撮った画像は目で見て確かめる）

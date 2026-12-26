@@ -114,7 +114,16 @@ Steps for `Data/Unit/Layout_asm.usda`:
 3. R for 90°, rings for 15° steps, arrows for one direction
 4. Ctrl+Z to undo one move at a time
 
-**Limitations**: No gear, cam or limit mates. Components inside a subassembly are fixed. No collision detection or force calculation in the motion preview. Placement of one component at a time.
+**Tape**: a thin tape threaded over reels and pulleys, selected in order by their cylindrical faces. Twists between non-parallel axes and helical wraps around a drum. The tape follows its pulleys; length, wrap angles, roll diameters and offsets from centre are shown.
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/tape_twist.webp"><img src="docs/images/thumbs/tape_twist.webp" width="400" loading="lazy" alt="Twist: Axes at 90°, with the order, directions and wound lengths in the side panel"></a><br><b>Twist</b><br>Axes at 90°, with the order, directions and wound lengths in the side panel</td>
+<td valign="top" width="50%"><a href="docs/images/features/tape_helix.webp"><img src="docs/images/thumbs/tape_helix.webp" width="400" loading="lazy" alt="Helical wrap: Three extra turns around a drum (simple rendering)"></a><br><b>Helical wrap</b><br>Three extra turns around a drum (simple rendering)</td>
+</tr>
+</table>
+
+**Limitations**: No gear, cam or limit mates. Components inside a subassembly are fixed. No collision detection or force calculation in the motion preview. Placement of one component at a time. No tension, sag or tracking for tapes, no closed belts, and no STEP export of an assembly that contains a tape.
 
 ### Walkthrough
 Export of a room or building assembly as a single exe to walk through. Windows desktop version only.

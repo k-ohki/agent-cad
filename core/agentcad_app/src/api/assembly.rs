@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::documents::Named;
 use super::state::{Header, Mesh, Reply, VariableRow};
+use super::tape::TapeRow;
 use super::{Api, Doc, Item};
 use crate::assembly::{Assembly, Component, Geometry, Mate, MateKind, Ref, Solved};
 use crate::error::{fail, Error, Result};
@@ -67,6 +68,8 @@ struct ComponentRow<'a> {
     position: P3,
     matrix: Vec<f64>,
     dof: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tape: Option<TapeRow<'a>>,
 }
 
 #[derive(Serialize)]
@@ -337,9 +340,10 @@ impl Api {
             Ok(solved) => (Some(solved), None),
             Err(e) => (None, Some(e.0)),
         };
+        let tapes = self.ws.follow_tapes(doc);
         let mut meshes = IndexMap::new();
         if with_mesh {
-            let components = &assembly.definition.components;
+            let components = &self.ws.assembly(doc)?.definition.components;
             let sources: Vec<String> = components.values().map(|c| c.source.clone()).collect();
             for source in sources {
                 if !meshes.contains_key(&source) {
@@ -365,6 +369,7 @@ impl Api {
             position: c.position,
             matrix: flat(c.matrix()),
             dof: solved.and_then(|s| s.component_dof.get(id).copied()),
+            tape: c.tape.as_ref().map(|t| TapeRow::of(t, tapes.get(id))),
         });
         let mates = assembly.definition.mates.iter().map(|(id, m)| MateRow {
             id,

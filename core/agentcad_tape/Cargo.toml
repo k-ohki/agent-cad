@@ -1,0 +1,7 @@
+[package]
+name = "agentcad-tape"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+publish = false
+description = "プーリーに掛けたテープの経路と形（本体に依存しない）"

@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 agentcad-brep = { path = "../agentcad_brep" }
 agentcad-core = { path = "../agentcad_core" }
+agentcad-tape = { path = "../agentcad_tape" }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 encoding_rs = "0.8"

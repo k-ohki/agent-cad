@@ -26,6 +26,9 @@ pub struct ImportFeature {
     pub source: String,
     /// [`Triangles::encode`] の文字列。
     pub mesh: Arc<str>,
+    /// なめらかにつながる所を、平らな所と曲がった所で面に分けない（計算で作ったメッシュ。D168）。
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub smooth: bool,
     /// 詰めた STEP（`mesh` と、どちらか一方）。メッシュだけの CAD データは、前の版でも開けるままにする。
     #[serde(skip_serializing_if = "is_empty")]
     pub step: Arc<str>,
@@ -36,6 +39,7 @@ impl ImportFeature {
         Ok(ImportFeature {
             source: source.into(),
             mesh: mesh.encode()?.into(),
+            smooth: false,
             step: "".into(),
         })
     }
@@ -44,6 +48,7 @@ impl ImportFeature {
         Ok(ImportFeature {
             source: source.into(),
             mesh: "".into(),
+            smooth: false,
             step: pack(text.as_bytes())?.into(),
         })
     }
@@ -54,7 +59,7 @@ impl ImportFeature {
     }
 
     fn mesh_body(&self) -> Result<Made> {
-        Kernel::imported_mesh(&Triangles::decode(&self.mesh)?)
+        Kernel::imported_mesh(&Triangles::decode(&self.mesh)?, self.smooth)
     }
 }
 

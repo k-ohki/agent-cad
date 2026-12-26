@@ -14,6 +14,7 @@ version = "0.1.0"
 dependencies = [
  "agentcad-brep",
  "agentcad-core",
+ "agentcad-tape",
  "base64 0.22.1",
  "chrono",
  "encoding_rs",
@@ -46,6 +47,10 @@ dependencies = [
  "tauri",
  "tauri-build",
 ]
+
+[[package]]
+name = "agentcad-tape"
+version = "0.1.0"
 
 [[package]]
 name = "agentcad-walk"

@@ -170,8 +170,8 @@ fn shared_edges(tri: &[[usize; 3]]) -> Vec<Shared> {
     pairs.collect()
 }
 
-/// 三角形ごとの面の番号（三角形の並び順で最初に現れた順）。
-fn segment(mesh: &Triangles, shared: &[Shared]) -> Vec<usize> {
+/// 三角形ごとの面の番号（三角形の並び順で最初に現れた順）。`smooth` なら、なめらかにつながる所は平らでも 1 つの面にする。
+fn segment(mesh: &Triangles, shared: &[Shared], smooth: bool) -> Vec<usize> {
     let normals: Vec<P3> = mesh
         .tri
         .iter()
@@ -205,7 +205,7 @@ fn segment(mesh: &Triangles, shared: &[Shared]) -> Vec<usize> {
     let total: f64 = area.iter().sum();
     let is_curved = |t: usize| {
         let r = region[t];
-        size[r] < TINY * total || size[r] < LARGER * beside[r]
+        smooth || size[r] < TINY * total || size[r] < LARGER * beside[r]
     };
     // 平面の面でない三角形どうしを、なめらかにつながっていればまとめる
     let mut faces = flat;
@@ -297,11 +297,11 @@ pub struct MeshBody {
     pub tol: Tolerance,
 }
 
-pub fn mesh_body(mesh: &Triangles) -> Result<MeshBody> {
+pub fn mesh_body(mesh: &Triangles, smooth: bool) -> Result<MeshBody> {
     let mesh = mesh.cleaned()?;
     let size = mesh.size().max(1e-9);
     let shared = shared_edges(&mesh.tri);
-    let face_of = segment(&mesh, &shared);
+    let face_of = segment(&mesh, &shared, smooth);
     let mut triangles = vec![Vec::new(); face_of.iter().max().map_or(0, |m| m + 1)];
     for (&t, &f) in mesh.tri.iter().zip(&face_of) {
         triangles[f].push(t);
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn a_cylinder_becomes_a_side_and_two_caps() {
-        let body = mesh_body(&cylinder_mesh(48)).unwrap();
+        let body = mesh_body(&cylinder_mesh(48), false).unwrap();
         assert_eq!(
             (body.faces.len(), body.edges.len(), body.cylinders.len()),
             (3, 2, 1)
@@ -371,7 +371,7 @@ mod tests {
 
     #[test]
     fn a_coarse_prism_keeps_its_flat_sides() {
-        assert_eq!(mesh_body(&cylinder_mesh(6)).unwrap().faces.len(), 8);
+        assert_eq!(mesh_body(&cylinder_mesh(6), false).unwrap().faces.len(), 8);
     }
 
     #[test]
