@@ -13,10 +13,11 @@ AgentCAD で作ったものを Apple Vision Pro の部屋に実寸で置き、�
 | `tools/glb_to_usdz.py` | GLB → USDZ。本体に USDZ の書き出しができるまでの橋渡し |
 
 ## 使い方
-1. Xcode で `AgentCADVision.xcodeproj` を開き、Signing & Capabilities で自分のチームを選び、Vision Pro で実行する
-2. 冷蔵庫が開いた状態で始まる。「部屋に置く」を押す
-3. 扉・引き出しは、見てつまむか、直接つまんで動かす。ボタンは、指で触れるか、見てつまむ
-4. 置き場所を変えるときは「つまんで動かす」を入にして、全体をつまむ
+1. `vision/Local.xcconfig` を作り、`DEVELOPMENT_TEAM = <自分のチーム ID>` と書く（git の対象外）。Signing & Capabilities の画面で選ぶと、ID が公開するプロジェクトのファイルに入るので、使わない
+2. Xcode で `AgentCADVision.xcodeproj` を開き、Vision Pro で実行する
+3. 冷蔵庫が開いた状態で始まる。「部屋に置く」を押す
+4. 扉・引き出しは、見てつまむか、直接つまんで動かす。ボタンは、指で触れるか、見てつまむ
+5. 置き場所を変えるときは「つまんで動かす」を入にして、全体をつまむ
 
 ほかのものは `.cadscene` を AirDrop などで送るか、フォルダのボタンから開く。
 

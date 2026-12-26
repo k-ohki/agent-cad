@@ -3,3 +3,6 @@ xcuserdata/
 *.xcworkspace/
 # xcodebuild がプロジェクトの中に置く索引
 AgentCADVision.xcodeproj/-Xcc/
+# 署名のチーム ID（Signing.xcconfig が読む）
+Local.xcconfig
+.DS_Store

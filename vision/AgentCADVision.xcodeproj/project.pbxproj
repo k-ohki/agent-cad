@@ -5,18 +5,46 @@
 	};
 	objectVersion = 77;
 	objects = {
+
+/* Begin PBXBuildFile section */
 		A10000000000000000000001 /* MotionScene in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* MotionScene */; };
 		A10000000000000000000002 /* Fridge.cadscene in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* Fridge.cadscene */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
 		A10000000000000000000020 /* AgentCADVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AgentCADVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000021 /* Fridge.cadscene */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fridge.cadscene; path = samples/Fridge/Fridge.cadscene; sourceTree = "<group>"; };
 		A10000000000000000000022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A10000000000000000000030 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		A10000000000000000000023 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A10000000000000000000030 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000051 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* MotionScene in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
 		A10000000000000000000040 = {
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000030 /* App */,
 				A10000000000000000000021 /* Fridge.cadscene */,
 				A10000000000000000000022 /* Info.plist */,
+				A10000000000000000000023 /* Signing.xcconfig */,
 				A10000000000000000000041 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -29,12 +57,12 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000050 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		A10000000000000000000051 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* MotionScene in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
-		A10000000000000000000052 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000002 /* Fridge.cadscene in Resources */, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
 		A10000000000000000000060 /* AgentCADVision */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000071;
+			buildConfigurationList = A10000000000000000000071 /* Build configuration list for PBXNativeTarget "AgentCADVision" */;
 			buildPhases = (
 				A10000000000000000000050 /* Sources */,
 				A10000000000000000000051 /* Frameworks */,
@@ -55,13 +83,16 @@
 			productReference = A10000000000000000000020 /* AgentCADVision.app */;
 			productType = "com.apple.product-type.application";
 		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
 		A10000000000000000000061 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 2730;
 			};
-			buildConfigurationList = A10000000000000000000070;
+			buildConfigurationList = A10000000000000000000070 /* Build configuration list for PBXProject "AgentCADVision" */;
 			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -81,12 +112,33 @@
 				A10000000000000000000060 /* AgentCADVision */,
 			);
 		};
-		A10000000000000000000011 /* XCLocalSwiftPackageReference "Motion" */ = {isa = XCLocalSwiftPackageReference; relativePath = Motion; };
-		A10000000000000000000012 /* MotionScene */ = {isa = XCSwiftPackageProductDependency; productName = MotionScene; };
-		A10000000000000000000070 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000080 /* Debug */, A10000000000000000000081 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		A10000000000000000000071 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000082 /* Debug */, A10000000000000000000083 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000052 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000002 /* Fridge.cadscene in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000050 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
 		A10000000000000000000080 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000023 /* Signing.xcconfig */;
 			buildSettings = {
 				ENABLE_TESTABILITY = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -100,6 +152,7 @@
 		};
 		A10000000000000000000081 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000023 /* Signing.xcconfig */;
 			buildSettings = {
 				SDKROOT = xros;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -141,6 +194,42 @@
 			};
 			name = Release;
 		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000070 /* Build configuration list for PBXProject "AgentCADVision" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000080 /* Debug */,
+				A10000000000000000000081 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000071 /* Build configuration list for PBXNativeTarget "AgentCADVision" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000082 /* Debug */,
+				A10000000000000000000083 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A10000000000000000000011 /* XCLocalSwiftPackageReference "Motion" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Motion;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000012 /* MotionScene */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MotionScene;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A10000000000000000000061 /* Project object */;
 }

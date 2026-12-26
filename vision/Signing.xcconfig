@@ -1,0 +1,3 @@
+// 署名のチーム ID は公開しないので、git の対象外の Local.xcconfig に書く（無くても、シミュレータ用のビルドは通る）。
+//   DEVELOPMENT_TEAM = <チーム ID>
+#include? "Local.xcconfig"
