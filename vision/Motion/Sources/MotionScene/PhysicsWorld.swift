@@ -16,6 +16,15 @@ final class PhysicsWorld {
         /// 載っている相手と同じに動く、見えない土台
         let carrier: Entity
         let rest: simd_float4x4
+
+        /// 付け根とのつなぎ。一度使ったものは、部屋に出し直すと効かないので、つなぐたびに作る。
+        @MainActor func hinge() -> PhysicsRevoluteJoint {
+            let turn = simd_quatf(from: [1, 0, 0], to: SIMD3<Float>(joint.direction))  // 回転のジョイントは、ピンの X のまわりに回る
+            return PhysicsRevoluteJoint(
+                pin0: carrier.pins.set(named: "base", position: .zero, orientation: turn),
+                pin1: entity.pins.set(named: "arm", position: .zero, orientation: turn),
+                angularLimit: Float(joint.min * .pi / 180)...Float(joint.max * .pi / 180))
+        }
     }
 
     private struct Loose {
@@ -45,6 +54,10 @@ final class PhysicsWorld {
 
     private let model: Entity
     private var arms: [Arm] = []
+    /// ジョイントを受け持っている物体（RealityKit が決める）
+    private var joined: [Entity] = []
+    /// 爪を外してから、付け根が 1 回の計算の間とどまったか
+    private var isSettled = false
     private var loose: [Loose] = []
     private var bodyOfPart: [String: Int] = [:]
     private var holds: [Hand: Hold] = [:]
@@ -144,12 +157,6 @@ final class PhysicsWorld {
         carrier.components.set(PhysicsBodyComponent(shapes: [dot], mass: 1, mode: .kinematic))
         model.addChild(carrier)
 
-        let turn = simd_quatf(from: [1, 0, 0], to: axis)  // 回転のジョイントは、ピンの X のまわりに回る
-        let limits = Float(joint.min * .pi / 180)...Float(joint.max * .pi / 180)
-        let hinge = PhysicsRevoluteJoint(
-            pin0: carrier.pins.set(named: "base", position: .zero, orientation: turn),
-            pin1: entity.pins.set(named: "arm", position: .zero, orientation: turn), angularLimit: limits)
-        try hinge.addToSimulation()
         arms.append(Arm(joint: joint, entity: entity, carrier: carrier, rest: carrier.transform.matrix))
     }
 
@@ -165,6 +172,35 @@ final class PhysicsWorld {
         out.mass *= ratio
         out.inertia *= ratio
         return out
+    }
+
+    // MARK: 爪をつなぐ
+
+    /// 爪が付け根からこれより離れたら、外れたとみなす（m）。
+    private static let slack: Float = 0.01
+
+    /// 爪を付け根から外す。次の計算から `connect` がつなぎ直す。
+    ///
+    /// - RealityKit は、物体を部屋から出すとジョイントを捨てる。部屋に出すたびに呼ぶ
+    /// - 付け根が離れた所へ一度に移るときも、先に呼ぶ。つないだままだと、移った速さで爪がはじき飛ぶ
+    func detach() {
+        joined.forEach { $0.components.remove(PhysicsJointsComponent.self) }
+        joined = []
+        isSettled = false
+    }
+
+    /// 外れた爪があれば、`machine` の値の角度で付け根に置き、付け根が落ち着いた次の計算でつなぐ。
+    private func connect(_ machine: Machine) {
+        if arms.contains(where: { simd_distance($0.entity.position, $0.carrier.position) > Self.slack }) { detach() }
+        guard joined.count < arms.count else { return }
+        for arm in arms {
+            let angle = Float(machine.value(arm.joint.id) * .pi / 180)
+            arm.entity.position = arm.carrier.position
+            arm.entity.orientation = arm.carrier.orientation * simd_quatf(angle: angle, axis: SIMD3<Float>(arm.joint.direction))
+            arm.entity.components.set(PhysicsMotionComponent())
+        }
+        guard isSettled else { return isSettled = true }
+        do { joined = try arms.map { try $0.hinge().addToSimulation() } } catch { print("爪をつなげません: \(error)") }
     }
 
     // MARK: 1 コマごと
@@ -185,6 +221,7 @@ final class PhysicsWorld {
             let axis = arm.carrier.orientation.act(SIMD3<Float>(arm.joint.direction))
             arm.entity.addTorque(axis * Float(machine.torque(of: arm.joint.id) / MachineScene.millimetres), relativeTo: model)
         }
+        connect(machine)
         for hold in holds.values {
             let entity = loose[hold.body].entity
             entity.components.set(
@@ -241,12 +278,15 @@ final class PhysicsWorld {
     }
 
     func reset() {
+        detach()
         for hand in Array(holds.keys) { drop(by: hand) }
         for body in loose {
             body.entity.transform = body.rest
             body.entity.components.set(PhysicsMotionComponent())
         }
     }
+
+    func isLoose(_ entity: Entity) -> Bool { loose.contains { $0.entity === entity } }
 
     /// 自由な部品の、今の物体。
     func body(of part: String) -> Entity? { bodyOfPart[part].map { loose[$0].entity } }

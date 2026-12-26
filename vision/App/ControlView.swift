@@ -15,7 +15,7 @@ struct ControlView: View {
         NavigationStack {
             Group {
                 if let scene = model.scene {
-                    MachineControls(scene: scene)
+                    MachineControls(model: model, scene: scene)
                 } else {
                     ProgressView()
                 }
@@ -64,11 +64,16 @@ struct ControlView: View {
 }
 
 private struct MachineControls: View {
+    @Bindable var model: AppModel
     @Bindable var scene: MachineScene
 
     var body: some View {
         Form {
             Section("置き場所") {
+                Button("目の前に置き直す", systemImage: "figure.stand") { model.bringInFront() }.disabled(!model.isInRoom)
+                Stepper(value: $model.lift, in: -1...1, step: 0.01) {
+                    LabeledContent("高さ") { Text("\(model.lift * 100, format: .number.precision(.fractionLength(0))) cm") }
+                }
                 Toggle("つまんで動かす", isOn: $scene.isPlacing)
                 HStack {
                     Button("左へ回す", systemImage: "rotate.left") { scene.turn(degrees: 15) }
@@ -77,6 +82,7 @@ private struct MachineControls: View {
                 .buttonStyle(.bordered)  // 付けないと、行を押したときに両方が効く
             }
             Section("動かす") {
+                if scene.machine.takesCoins { LabeledContent("クレジット", value: scene.machine.credits, format: .number) }
                 // 手順や力で動くものは、つまみでは動かせないので出さない
                 ForEach(scene.machine.file.joints.filter { $0.kind == .button || scene.machine.isManual($0.id) }) {
                     JointRow(scene: scene, joint: $0)

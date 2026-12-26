@@ -28,7 +28,7 @@ struct HandTests {
     }
 
     /// モデルの座標で表した手の位置と向きで、つまむ。
-    private func hold(_ play: Play, _ body: Entity, _ point: SIMD3<Float>, _ turn: simd_quatf? = nil, by hand: Hand = 0) {
+    private func hold(_ play: Play, _ body: Entity, _ point: SIMD3<Float>, _ turn: simd_quatf? = nil, by hand: Hand = Hand(0)) {
         let root = play.scene.root
         play.scene.touch(
             body, at: root.convert(position: point, to: nil), turn: turn.map { root.orientation(relativeTo: nil) * $0 }, by: hand)
@@ -107,13 +107,13 @@ struct HandTests {
         let milk = try bring(play, "Milk_1", to: a), lettuce = try bring(play, "Lettuce_1", to: b)
         for i in 0...60 {
             let up = SIMD3<Float>(0, 0.2 * min(1, Float(i) / 30), 0)
-            hold(play, milk, a + up, by: "left")
-            hold(play, lettuce, b - up, by: "right")
+            hold(play, milk, a + up, by: Hand("left"))
+            hold(play, lettuce, b - up, by: Hand("right"))
             try play.run(1.0 / 60)
         }
         #expect(simd_distance(milk.position, a + [0, 0.2, 0]) < 0.01)
         #expect(simd_distance(lettuce.position, b - [0, 0.2, 0]) < 0.01)
-        play.scene.letGo(by: "left")
+        play.scene.letGo(by: Hand("left"))
         try play.run(0.3)
         #expect(milk.position.y < a.y - 0.1)
         #expect(simd_distance(lettuce.position, b - [0, 0.2, 0]) < 0.01)
@@ -123,13 +123,13 @@ struct HandTests {
     @Test func aThingPassesFromHandToHand() async throws {
         let play = try await open(), start = SIMD3<Float>(0, 1.2, 1.5)
         let milk = try bring(play, "Milk_1", to: start)
-        hold(play, milk, start, by: "left")
+        hold(play, milk, start, by: Hand("left"))
         try play.run(0.2)
-        hold(play, milk, start, by: "right")
-        play.scene.letGo(by: "left")
+        hold(play, milk, start, by: Hand("right"))
+        play.scene.letGo(by: Hand("left"))
         try play.run(0.5)
         #expect(simd_distance(milk.position, start) < 0.01)
-        play.scene.letGo(by: "right")
+        play.scene.letGo(by: Hand("right"))
         try play.run(0.3)
         #expect(milk.position.y < start.y - 0.3)
     }
@@ -140,9 +140,9 @@ struct HandTests {
         let milk = try bring(play, "Milk_1", to: start)
         for i in 0...60 {
             let q = simd_quatf(angle: -Float(i) * .pi / 180, axis: [0, 1, 0])
-            hold(play, grip, FridgeTests.pivot + q.act(FridgeTests.arm), by: "left")
-            hold(play, milk, start, by: "right")
-            hold(play, grip, [0, 1, 1], by: "third")
+            hold(play, grip, FridgeTests.pivot + q.act(FridgeTests.arm), by: Hand("left"))
+            hold(play, milk, start, by: Hand("right"))
+            hold(play, grip, [0, 1, 1], by: Hand("third"))
             try play.run(1.0 / 60)
         }
         #expect(try abs(play.value("左の扉") - 60) < 1e-3)

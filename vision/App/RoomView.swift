@@ -11,31 +11,32 @@ struct RoomView: View {
     /// 手の座標を、部屋の座標に直すためのもの
     @State private var space: RealityViewContent?
     @GestureState private var isTouching = false
+    /// 今の動作で動かしている手
+    @State private var touching: Set<Hand> = []
 
     var body: some View {
         RealityView { content in
             show(in: content)
             space = content
             frames = content.subscribe(to: SceneEvents.Update.self) { event in
-                model.scene?.advance(event.deltaTime)
+                model.advance(event.deltaTime)
             }
         } update: { content in
             show(in: content)
         }
         .gesture(hands)
         // 動作が途中で取り消されたときも、必ず離す
-        .onChange(of: isTouching) { _, touching in if !touching { model.scene?.letGo() } }
-        .onAppear { model.isInRoom = true }
-        .onDisappear {
-            model.scene?.letGo()
-            model.isInRoom = false
-        }
+        .onChange(of: isTouching) { _, isOn in if !isOn { touching.forEach(letGo) } }
+        .onChange(of: model.sensing?.floor) { model.stand() }
+        .task { await model.stayInRoom() }
+        .onDisappear { model.leaveRoom() }
     }
 
     private func show(in content: RealityViewContent) {
-        guard let root = model.scene?.root, root.scene == nil else { return }
+        guard let scene = model.scene, scene.root.scene == nil else { return }
         for old in Array(content.entities) { content.remove(old) }
-        content.add(root)
+        content.add(scene.root)
+        scene.entered()
     }
 
     /// 触れた瞬間から始まる（ボタンは、触れたら押し込まれる）。指で直接触れても、見てつまんでもよい。両手の動きが、手ごとに届く。
@@ -49,14 +50,23 @@ struct RoomView: View {
     private func follow(_ events: SpatialEventCollection) {
         guard let scene = model.scene, let space else { return }
         for event in events {
+            let hand = Hand(event.id, side: event.chirality.map { $0 == .left ? .left : .right })
             guard event.phase == .active else {
-                scene.letGo(by: event.id)
+                letGo(hand)
                 continue
             }
             guard let entity = event.targetedEntity else { continue }
+            // 指の関節が見えていれば、ボタンに触れたことは `MachineScene.follow` が決める。ここでも受けると、2 度押したことになる
+            if model.sensing?.seesHands == true, event.kind != .indirectPinch, scene.isKey(entity) { continue }
+            touching.insert(hand)
             scene.touch(
                 entity, at: space.convert(event.location3D, from: .local, to: .scene),
-                turn: event.inputDevicePose.map { space.convert($0.pose3D.rotation, from: .local, to: .scene) }, by: event.id)
+                turn: event.inputDevicePose.map { space.convert($0.pose3D.rotation, from: .local, to: .scene) }, by: hand)
         }
+    }
+
+    private func letGo(_ hand: Hand) {
+        touching.remove(hand)
+        model.scene?.letGo(by: hand)
     }
 }

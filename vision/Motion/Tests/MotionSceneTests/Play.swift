@@ -21,6 +21,7 @@ final class Play {
         let renderer = try RealityRenderer()
         renderer.entities.append(scene.root)
         studio = try Studio(renderer)
+        scene.entered()
         loose = (scene.machine.file.bodies ?? []).flatMap(\.parts)
         ids = Dictionary(uniqueKeysWithValues: scene.machine.file.joints.map { ($0.name, $0.id) })
     }
@@ -38,6 +39,15 @@ final class Play {
             try studio.renderer.update(1.0 / 60)
             seconds += 1.0 / 60
         }
+    }
+
+    /// 部屋の表示を閉じて、`seconds` 後に出し直す（着けている人が替わったとき）。
+    func leaveAndReturn(after seconds: Double) throws {
+        scene.root.removeFromParent()
+        studio.renderer.entities.removeAll { $0 === scene.root }
+        try run(seconds)
+        studio.renderer.entities.append(scene.root)
+        scene.entered()
     }
 
     /// 条件が成り立つまで進める。
