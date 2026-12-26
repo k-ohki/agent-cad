@@ -1428,6 +1428,10 @@ def scenario_render(pg, api, shot):
     pg.click("#btn-style")
     time.sleep(0.2)
     assert_menu_visible(pg, "#style-menu")
+    # 輪郭線の初期値は「普通」= 0.5 画素（D167）。先に、線なしで光と影を確かめる
+    assert pg.evaluate("() => window.__agentcad.viewer.render.lines") == 0.5 and pg.input_value("#line-width") == "0.5"
+    assert pg.inner_text("#menu-lines button.on") == "普通"
+    pg.click("#menu-lines [data-lines='0']")
     pg.click("#style-menu [data-style=render]")
     done = "() => { const v = window.__agentcad.viewer; return v.render.count === 128 && !v._dirty; }"
     pg.wait_for_function(done, timeout=90000)
@@ -1504,8 +1508,8 @@ def scenario_render(pg, api, shot):
     # 数値の欄: 0.1 刻み。細かすぎる値は丸め、範囲の外は端の値にする
     pg.click("#btn-style")
     lines = "() => window.__agentcad.viewer.render.lines"
-    pg.click("#menu-lines [data-lines='3.5']")
-    assert pg.evaluate(lines) == 3.5 and pg.input_value("#line-width") == "3.5" and pg.is_visible("#style-menu")
+    pg.click("#menu-lines [data-lines='2']")
+    assert pg.evaluate(lines) == 2 and pg.input_value("#line-width") == "2" and pg.is_visible("#style-menu")
     for typed, used in (("1.3", 1.3), ("2.46", 2.5), ("-1", 0), ("99", 20), ("2.7", 2.7)):
         pg.fill("#line-width", typed)
         pg.keyboard.press("Tab")

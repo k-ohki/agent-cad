@@ -27,7 +27,7 @@
   種を増やした検査（`draft` 3000・`blend_round` 600・`boolean` 40）は、下の目安と、Windows の結果のとおり。デスクトップ版の起動は、この版では試していない
 - **Windows で確認済み**（Windows 11、Rust の MSVC、Python 3.12、Edge。2026-12-25）:
   - D167（簡易レンダリングの輪郭線）まで: core・brep・app・walk の `cargo test`（398 件）・`core/tests`（209 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
-    clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。線の太さは、画面の画素で測って指定との差が 0.1 画素以内。
+    clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。1 画素以上の線の太さは、画面の画素で測って指定との差が 0.1 画素以内。
     **本物の内蔵 GPU、Mac は未確認**
   - D166（簡易レンダリング、配置のファイル）まで: core・brep・app・walk の `cargo test`（398 件）・`core/tests`（209 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
     clippy（警告なし）・ruff・`cargo fmt`・ui_smoke・`pnpm release`。できたデスクトップ版で、書き出し → exe で家具を動かして保存 → 読み込み、の往復を通した。
