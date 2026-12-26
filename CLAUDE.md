@@ -25,7 +25,7 @@
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
   - D177（指・手・コイン）まで: core・app の `cargo test`・`core/tests`（240 件）・`-m slow`（25 件）・AI のテスト（19 件）・`vision/Motion` の `swift test`（44 件）・clippy（警告なし）・ruff・`cargo fmt`・
     ui_smoke の scenario_motions と scenario_howto・殻のビルド・visionOS のアプリのビルドと、シミュレータでクレーンゲームが部屋に出ること。カーネルは変えていない。
-    **指で押す・手でつかむ・床の高さ・目の前に置くのは、実機では未確認**（シミュレータでは読めない）
+    Vision Pro の実機では、利用者が、前の版の指摘（ボタン・つかむ・爪・置き場所と高さ・コイン）が改善したことを確認した（2026-12-27。項目ごとの細かい記録は無い）
   - D175（仕上げ・手順・物理）まで: core・brep・app・tape・frame・walk の `cargo test`（432 件）・`core/tests`（237 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（8 件）・
     `vision/Motion` の `swift test`（34 件）・clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 40 シナリオ。画像は、手順と仕上げの 4 枚を見た）・殻のビルド・visionOS のアプリのビルド。
     シミュレータで冷蔵庫の操作パネルと、クレーンゲームが部屋に出ることを見た。`bench_regen.py` は車の作成 0.019 秒・再生成 0.019 秒・板 0.001 秒。318 個の CAD データの結果は D171 の版と同じ。
