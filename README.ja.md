@@ -203,6 +203,10 @@ STEP・STL・3MF・GLB・OBJ の書き出し。部屋の exe への書き出し�
 <table>
 <tr>
 <td valign="top" width="50%"><a href="docs/images/features/car_render.webp"><img src="docs/images/thumbs/car_render.webp" width="400" loading="lazy" alt="簡易レンダリング：柔らかい光と影による表示"></a><br><b>簡易レンダリング</b><br>柔らかい光と影による表示</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_lines.webp"><img src="docs/images/thumbs/car_lines.webp" width="400" loading="lazy" alt="輪郭線：影なしと輪郭線の組み合わせ"></a><br><b>輪郭線</b><br>影なしと輪郭線の組み合わせ</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_lines.webp"><img src="docs/images/thumbs/gearbox_lines.webp" width="400" loading="lazy" alt="輪郭線と影：外形・折れ目・部品の境目への線"></a><br><b>輪郭線と影</b><br>外形・折れ目・部品の境目への線</td>
 <td valign="top" width="50%"><a href="docs/images/features/unit_render.webp"><img src="docs/images/thumbs/unit_render.webp" width="400" loading="lazy" alt="簡易レンダリング（4LDK）：視点の停止後に自動で仕上げ"></a><br><b>簡易レンダリング（4LDK）</b><br>視点の停止後に自動で仕上げ</td>
 </tr>
 <tr>
@@ -211,7 +215,7 @@ STEP・STL・3MF・GLB・OBJ の書き出し。部屋の exe への書き出し�
 </tr>
 </table>
 
-**簡易レンダリング**：表示スタイルのメニューから選択。影の有無の切り替え、画面の 2 倍の細かさの PNG 保存に対応。
+**簡易レンダリング**：表示スタイルのメニューから選択。影の有無、アニメ調の輪郭線（太さは 0.1 画素刻み）、画面の 2 倍の細かさの PNG 保存に対応。
 
 **制限**：簡易レンダリングは光の跳ね返り・写り込み・透明な材質に非対応。写真のような画像の作成には [Blender](https://www.blender.org/) が必要。
 

@@ -205,6 +205,10 @@ Export to STEP, STL, 3MF, GLB and OBJ. For rooms as an exe, see [Walkthrough](#w
 <table>
 <tr>
 <td valign="top" width="50%"><a href="docs/images/features/car_render.webp"><img src="docs/images/thumbs/car_render.webp" width="400" loading="lazy" alt="Simple rendering: Soft light and shadows in the 3D view"></a><br><b>Simple rendering</b><br>Soft light and shadows in the 3D view</td>
+<td valign="top" width="50%"><a href="docs/images/features/car_lines.webp"><img src="docs/images/thumbs/car_lines.webp" width="400" loading="lazy" alt="Outlines: Cartoon-style lines without shadows"></a><br><b>Outlines</b><br>Cartoon-style lines without shadows</td>
+</tr>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/gearbox_lines.webp"><img src="docs/images/thumbs/gearbox_lines.webp" width="400" loading="lazy" alt="Outlines with shadows: Lines along silhouettes, creases and part boundaries"></a><br><b>Outlines with shadows</b><br>Lines along silhouettes, creases and part boundaries</td>
 <td valign="top" width="50%"><a href="docs/images/features/unit_render.webp"><img src="docs/images/thumbs/unit_render.webp" width="400" loading="lazy" alt="Simple rendering (flat): Refined automatically once the view is still"></a><br><b>Simple rendering (flat)</b><br>Refined automatically once the view is still</td>
 </tr>
 <tr>
@@ -213,7 +217,7 @@ Export to STEP, STL, 3MF, GLB and OBJ. For rooms as an exe, see [Walkthrough](#w
 </tr>
 </table>
 
-**Simple rendering**: chosen from the display style menu 「簡易レンダリング」, with or without shadows. Saves a PNG at twice the screen resolution.
+**Simple rendering**: chosen from the display style menu 「簡易レンダリング」, with or without shadows and with optional cartoon-style outlines, adjustable in 0.1-pixel steps. Saves a PNG at twice the screen resolution.
 
 **Limitations**: Simple rendering has no bounced light, reflections of other parts or transparent materials. Photo-like pictures require [Blender](https://www.blender.org/).
 

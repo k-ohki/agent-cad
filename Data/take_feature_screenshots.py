@@ -432,6 +432,22 @@ def unit_render(s):
     rendered(s)
 
 
+@scene("SportsCar", ["Car_asm"])
+def car_lines(s):
+    s.at("Car_asm").view(35, 16, 1.5)
+    s.js(
+        "document.querySelector('#menu-lines [data-lines=\"2\"]').click(); document.querySelector('#menu-shadow').click();"
+    )
+    rendered(s)
+
+
+@scene("Gearbox", ["Gearbox_asm"])
+def gearbox_lines(s):
+    s.at("Gearbox_asm").view(40, 25, 1.2)
+    s.js("document.querySelector('#menu-lines [data-lines=\"2\"]').click();")
+    rendered(s)
+
+
 def rendered(s):
     """簡易レンダリングに替え、仕上がるまで待つ。"""
     s.js("document.querySelector('#style-menu [data-style=render]').click();")
