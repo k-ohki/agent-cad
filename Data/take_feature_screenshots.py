@@ -423,28 +423,27 @@ def mansion_modes(s):
 @scene("SportsCar", ["Car_asm"])
 def car_render(s):
     s.at("Car_asm").view(35, 16, 1.5)
+    s.js("document.querySelector('#menu-lines [data-lines=\"0\"]').click();")
     rendered(s)
 
 
 @scene("Unit", ["Layout_asm"])
 def unit_render(s):
     s.at("Layout_asm").view(20, 58, 1.3)
+    s.js("document.querySelector('#menu-lines [data-lines=\"0\"]').click();")
     rendered(s)
 
 
 @scene("SportsCar", ["Car_asm"])
 def car_lines(s):
     s.at("Car_asm").view(35, 16, 1.5)
-    s.js(
-        "document.querySelector('#menu-lines [data-lines=\"2\"]').click(); document.querySelector('#menu-shadow').click();"
-    )
+    s.js("document.querySelector('#menu-shadow').click();")
     rendered(s)
 
 
 @scene("Gearbox", ["Gearbox_asm"])
 def gearbox_lines(s):
     s.at("Gearbox_asm").view(40, 25, 1.2)
-    s.js("document.querySelector('#menu-lines [data-lines=\"2\"]').click();")
     rendered(s)
 
 
