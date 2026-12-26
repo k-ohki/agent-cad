@@ -1879,6 +1879,7 @@ def scenario_frame(pg, api, shot):
     notched = lambda: api.call("frame.state", {"doc": d4, "id": "Frame1"})
     assert notched()["error"] and not notched()["members"]
     pg.wait_for_selector("[data-line]")
+    time.sleep(0.6)  # 開いた直後の、視点の動きが終わるまで
     pg.hover("[data-line]")
     shot("ui_frame_trouble")
     near = lambda p: p[0] >= 590 and p[1] >= 790
