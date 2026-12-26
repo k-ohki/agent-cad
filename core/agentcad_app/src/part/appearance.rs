@@ -1,7 +1,9 @@
-//! 外観（色）。一般的な 3D CAD の「外観」と同じく、面 > フィーチャー > パート の順に優先する（D69）。
+//! 外観（色と仕上げ）。一般的な 3D CAD の「外観」と同じく、面 > フィーチャー > パート の順に優先する（D69）。
 //!
 //! 面の永続名は `<フィーチャー ID>/...`（パターンの複製は `<ID>~<n>/...`）なので、名前の先頭でフィーチャーの色を引く。
 //! パターン・ミラーの複製は、パターン自身に色が無ければ元の色を引き継ぐ。
+//!
+//! 仕上げ（D174）は、色の後ろに付けて 1 つの文字列で持つ: "#9aa3ab"・"#9aa3ab/metal"。面ごとの色の表・書き出しの色分けに、そのまま通る。
 
 use std::sync::Arc;
 
@@ -16,7 +18,7 @@ use crate::naming::{base_name, TopoNames};
 /// 色を付けていない部品の色（viewer.js の BASE と同じ）。
 pub const DEFAULT_PART: &str = "#b8c2d4";
 
-/// 色は "#rrggbb"（小文字）。
+/// 色は "#rrggbb"（小文字）か、仕上げの付いた "#rrggbb/metal"。
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Appearance {
@@ -31,6 +33,75 @@ fn hex(rgb: [f64; 3]) -> String {
     let part = |v: f64| (v * 255.0).round_ties_even().clamp(0.0, 255.0) as u8;
     let [r, g, b] = rgb.map(part);
     format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// 表面の仕上げ。レンダリング用の形式（GLB・USDZ）では材質になり、画面では透明さと映り込みになる。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Finish {
+    /// 樹脂や塗装。
+    #[default]
+    Standard,
+    Matte,
+    Gloss,
+    Metal,
+    Glass,
+}
+
+impl Finish {
+    /// 画面（app/web/scene.js の FINISHES）と同じ名前。
+    const NAMED: [(&'static str, Finish); 4] = [
+        ("matte", Finish::Matte),
+        ("gloss", Finish::Gloss),
+        ("metal", Finish::Metal),
+        ("glass", Finish::Glass),
+    ];
+
+    /// 色の文字列に付いた仕上げ。
+    pub fn of(color: &str) -> Finish {
+        let name = color.split_once('/').map_or("", |(_, name)| name);
+        let found = Finish::NAMED.iter().find(|(n, _)| *n == name);
+        found.map_or(Finish::Standard, |f| f.1)
+    }
+
+    /// 表面の粗さ（0 = 鏡、1 = つや消し）。
+    pub fn roughness(self) -> f64 {
+        match self {
+            Finish::Standard => 0.5,
+            Finish::Matte => 0.9,
+            Finish::Gloss => 0.12,
+            Finish::Metal => 0.32,
+            Finish::Glass => 0.04,
+        }
+    }
+
+    pub fn metallic(self) -> f64 {
+        f64::from(u8::from(self == Finish::Metal))
+    }
+
+    pub fn opacity(self) -> f64 {
+        if self == Finish::Glass {
+            0.22
+        } else {
+            1.0
+        }
+    }
+}
+
+/// 色か、仕上げの付いた色（"#fa0/metal"）を、決まった書き方に。
+pub fn normalized_paint(paint: &Value) -> Result<Option<String>> {
+    let split = paint.as_str().and_then(|s| s.split_once('/'));
+    let Some((color, finish)) = split else {
+        return normalized_color(paint);
+    };
+    let finish = finish.trim().to_lowercase();
+    if !Finish::NAMED.iter().any(|(name, _)| *name == finish) {
+        let names = Finish::NAMED.map(|(name, _)| name).join("・");
+        fail!("仕上げは {names} のどれかにしてください: {finish}");
+    }
+    match normalized_color(&Value::from(color))? {
+        Some(color) => Ok(Some(format!("{color}/{finish}"))),
+        None => fail!("仕上げを付けるときは、色も指定してください"),
+    }
 }
 
 /// "#rrggbb" / "#rgb" / [r, g, b]（0〜1）/ null を、"#rrggbb"（小文字）か `None` に。
@@ -118,5 +189,27 @@ mod tests {
         assert_eq!(of(json!([1, 0.5, 2])).as_deref(), Some("#ff80ff"));
         assert_eq!((of(json!(null)), of(json!(""))), (None, None));
         assert!(normalized_color(&json!("red")).is_err());
+    }
+
+    #[test]
+    fn a_finish_follows_the_colour() {
+        let of = |v| normalized_paint(&v).unwrap();
+        assert_eq!(of(json!("#FA0 / Metal")).as_deref(), Some("#ffaa00/metal"));
+        assert_eq!(
+            (of(json!("#FA0")).as_deref(), of(json!(null))),
+            (Some("#ffaa00"), None)
+        );
+        assert_eq!(
+            (Finish::of("#ffaa00/metal"), Finish::of("#ffaa00")),
+            (Finish::Metal, Finish::Standard)
+        );
+        assert_eq!(rgb("#ff0000/glass"), [1.0, 0.0, 0.0]);
+        assert!(
+            normalized_paint(&json!("#fa0/wood")).is_err() && normalized_paint(&json!("/metal")).is_err()
+        );
+        assert!(
+            normalized_color(&json!("#fa0/metal")).is_err(),
+            "ランプの色には付けられない"
+        );
     }
 }

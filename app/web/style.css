@@ -356,6 +356,9 @@ body.drafting #overlay { z-index: 6; }
 #ctx-menu .pal-sw:hover { outline: 2px solid #1e6fff; }
 #ctx-menu .pal-sw.on { outline: 2px solid #1e6fff; outline-offset: 1px; }
 #ctx-menu .pal-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+#ctx-menu .pal-finish { display: flex; gap: 2px; padding: 4px 6px; }
+#ctx-menu .pal-finish button { width: auto; padding: 3px 5px; font-size: 11px; border: 1px solid var(--line); border-radius: 4px; }
+#ctx-menu .pal-finish button.on { border-color: #1e6fff; color: #1e6fff; }
 #ctx-menu .pal-native { width: 28px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; }
 
 /* 進み具合（ファイルを開く。D69） */

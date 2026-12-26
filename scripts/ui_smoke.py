@@ -1656,6 +1656,59 @@ def scenario_tape(pg, api, shot):
     assert pg.evaluate(spun) == still and json.dumps(row(), sort_keys=True) == before
 
 
+def scenario_finish(pg, api, shot):
+    """仕上げ（D174）: ガラスの箱の中の赤い箱が透けて見え、隠れた部品として省かれない。クリックでは手前のガラスが取れる。"""
+
+    def block(name, size, color):
+        did = api.call("doc.new", {"name": name})["doc"]
+        api.call("sketch.new", {"doc": did, "plane": {"plane": "Front"}})
+        api.call("sketch.add", {"doc": did, "kind": "rect", "points": [[-size / 2, -size / 2], [size / 2, size / 2]]})
+        api.call("feature.add", {"doc": did, "type": "extrude", "sketch": "Sketch1", "distance": size})
+        api.call("appearance.set", {"doc": did, "color": color})
+        return did
+
+    a = api.call("asm.new", {"name": "Showcase"})["doc"]
+    glass = block("Glass", 100, "#dfeff5/glass")
+    for part, at in (
+        (glass, [0, 0, 0]),
+        (block("Red", 50, "#e01010"), [0, 0, 25]),
+        (block("Steel", 60, "#9aa3ab/metal"), [100, 0, 0]),
+        (block("Paint", 60, "#2050c0/gloss"), [-100, 0, 0]),
+    ):
+        api.call("asm.add", {"doc": a, "part": part, "position": at, "fixed": True})
+    pg.goto(f"{api.url}?doc={a}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    pg.evaluate("() => window.__agentcad.viewer.setView('front')")
+    time.sleep(0.8)
+    middle = """() => { const v = window.__agentcad.viewer, gl = v.gl, px = new Uint8Array(4), c = v._camera();
+      v._draw(); const [x, y] = v.project([0, 0, 100]), k = c.w / c.cw;
+      gl.readPixels(Math.round(x * k), Math.round(c.h - y * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px]; }"""
+    r, g, b, _ = pg.evaluate(middle)
+    assert r > 1.8 * g and r > 1.8 * b, (r, g, b)
+    hit = pg.evaluate("() => { const v = window.__agentcad.viewer; return v.pick(...v.project([0, 0, 100])); }")
+    assert 0 <= hit < 6, hit  # 1 つ目の部品（ガラス）の面
+    pg.evaluate("() => window.__agentcad.viewer.setView('iso')")
+    time.sleep(0.8)
+    assert not pg.evaluate("() => window.__agentcad.viewer.scene.items.some((x) => x.occ.hidden)")
+    shot("ui_finish")
+    pg.evaluate("() => window.__agentcad.viewer.setStyle('render')")
+    pg.wait_for_function(
+        "() => { const r = window.__agentcad.viewer.render; return r.count >= r.samples; }", timeout=60000
+    )
+    shot("ui_finish_render")
+    pg.evaluate("() => window.__agentcad.viewer.setStyle('shaded_edges')")
+    # パレットの仕上げ: 色はそのままで、金属に替わる
+    pg.goto(f"{api.url}?doc={glass}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    vb = pg.locator("#view").bounding_box()
+    pg.mouse.click(vb["x"] + 30, vb["y"] + vb["height"] - 30, button="right")
+    pg.click("#ctx-menu button:has-text('パートの色')")
+    assert pg.inner_text("#ctx-menu .pal-finish .on") == "ガラス"
+    shot("ui_finish_palette")
+    pg.click("#ctx-menu .pal-finish button:has-text('金属')")
+    pg.wait_for_function("() => window.__agentcad.app.mesh.partColor === '#dfeff5/metal'", timeout=5000)
+
+
 def scenario_motions(pg, api, shot):
     """手で動かすときの動き（D173）: 扉とボタンに動きを付け、つまみとボタンで試す。姿勢は画面の中だけで動き、終わると元に戻る。"""
 
@@ -4040,6 +4093,7 @@ def main():
             scenario_place(pg, api, shot)
             scenario_tape(pg, api, shot)
             scenario_motions(pg, api, shot)
+            scenario_finish(pg, api, shot)
             scenario_frame(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()

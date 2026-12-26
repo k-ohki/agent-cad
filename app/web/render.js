@@ -29,11 +29,11 @@ uniform vec4 uClip;
 #endif`;
 
 const VS = `#version 300 es
-in vec3 aPos; in vec3 aNor; in float aFace; in vec3 aCol; in vec4 aRow0; in vec4 aRow1; in vec4 aRow2; in float aFirst;
-uniform mat4 uMVP; centroid out vec3 vN; out vec3 vW; out vec3 vCol; flat out float vFace; flat out float vPart;
+in vec3 aPos; in vec3 aNor; in float aFace; in vec4 aCol; in vec4 aRow0; in vec4 aRow1; in vec4 aRow2; in float aFirst;
+uniform mat4 uMVP; centroid out vec3 vN; out vec3 vW; out vec3 vCol; flat out float vFace; flat out float vPart; flat out float vFin;
 void main() {
   vec4 p = vec4(aPos, 1.); vW = vec3(dot(aRow0, p), dot(aRow1, p), dot(aRow2, p));
-  vN = vec3(dot(aRow0.xyz, aNor), dot(aRow1.xyz, aNor), dot(aRow2.xyz, aNor)); vCol = aCol; vFace = aFirst + aFace; vPart = aFirst; gl_Position = uMVP * vec4(vW, 1.);
+  vN = vec3(dot(aRow0.xyz, aNor), dot(aRow1.xyz, aNor), dot(aRow2.xyz, aNor)); vCol = aCol.rgb; vFin = floor(aCol.a * 255. + .5); vFace = aFirst + aFace; vPart = aFirst; gl_Position = uMVP * vec4(vW, 1.);
 }`;
 const DEPTH_FS = `#version 300 es
 precision highp float; in vec3 vW;
@@ -50,7 +50,7 @@ float seen(sampler2DShadow map, mat4 view, vec3 p, vec3 n, vec3 l) {
 const surface = (ink) => `#version 300 es
 ${ink ? "#define INK" : ""}
 ${LIGHT}
-centroid in vec3 vN; in vec3 vW; in vec3 vCol; flat in float vFace; flat in float vPart; layout(location = 0) out vec4 o;
+centroid in vec3 vN; in vec3 vW; in vec3 vCol; flat in float vFace; flat in float vPart; flat in float vFin; layout(location = 0) out vec4 o;
 #ifdef INK
 layout(location = 1) out vec4 oPlace; layout(location = 2) out vec4 oNormal;
 #endif
@@ -67,9 +67,12 @@ void main() {
   if (uQuick > .5) { sky = .72 * up; open = .8; }                                 // 動いている間: 空の光は、影を調べずに見積もる
   else { float d = dot(n, uSky); open = d > 0. ? seen(uSkyMap, uSkyView, vW, n, uSky) : 0.; sky = 2. * max(d, 0.) * open; open = d > 0. ? open : .5; }
   vec3 lit = c * (1.05 * key + .62 * sky + .1 + .12 * (1. - up));
-  float f = .04 + .5 * pow(1. - max(dot(n, v), 0.), 5.);
-  vec3 h = normalize(uKey + v); lit += f * around(reflect(-v, n)) * open + .16 * pow(max(dot(n, h), 0.), 70.) * step(.001, key);
-  o = vec4(lit, 1.);
+  // 仕上げ: 1 = つや消し、2 = つやあり、3 = 金属（自分の色で写り込む）、4 = ガラス
+  bool metal = vFin == 3.; float edge = pow(1. - max(dot(n, v), 0.), 5.), f = vFin == 1. ? .01 : vFin >= 2. ? .06 + .75 * edge : .04 + .5 * edge;
+  vec3 h = normalize(uKey + v), glow = around(reflect(-v, n)) * open; float shine = pow(max(dot(n, h), 0.), 70.) * step(.001, key);
+  if (metal) lit = .3 * lit + mix(c, vec3(1.), edge) * (.85 * glow + 1.2 * shine);
+  else lit += f * glow + (vFin == 1. ? 0. : vFin >= 2. ? .4 : .16) * shine;
+  o = vec4(lit, vFin == 4. ? clamp(.12 + .8 * edge + shine, 0., 1.) : 1.);
 #ifdef INK
   oPlace = vec4(vW, vPart); oNormal = vec4(n, 0.);
 #endif
@@ -196,7 +199,7 @@ export class Render {
   _shadow(map, view) {
     const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, map.f); gl.viewport(0, 0, SHADOW, SHADOW); gl.clear(gl.DEPTH_BUFFER_BIT);
     if (!this.shadows) return;                                                    // 空の絵 = どこにも影が無い
-    this.v._use(this.depth, view); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); this.v.scene.drawFaces(); gl.disable(gl.POLYGON_OFFSET_FILL);
+    this.v._use(this.depth, view); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); this.v.scene.drawFaces("solid"); gl.disable(gl.POLYGON_OFFSET_FILL);
   }
 
   /** 1 枚描く。i = 何枚目か（0 = 動いている間の絵）。 */
@@ -221,7 +224,7 @@ export class Render {
     };
     const u = light(v._use(this.main[+this.inked], mvp));
     gl.uniform3fv(u("uEye"), cam.eye); gl.uniform3fv(u("uAhead"), cam.fwd); gl.uniform1f(u("uOrtho"), cam.dist ? 0 : 1); gl.uniform1f(u("uSel"), v.sel); gl.uniform1f(u("uSel2"), v.sel2 ?? -1);
-    v.scene.drawFaces();
+    v.scene.drawFaces("solid");
     if (v.section) {
       const cap = this.cap[+this.inked];
       if (this.inked) { gl.useProgram(cap[0]); gl.uniform3fv(v._u(cap[0], "uCut"), v.section.normal); }
@@ -234,6 +237,9 @@ export class Render {
       gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (this.inked) gl.drawBuffers([0, 1, 2].map((k) => gl.COLOR_ATTACHMENT0 + k));
     }
+    if (this.inked) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE]);                       // ガラスは、輪郭線の元になる位置と向きを残さない
+    v._use(this.main[+this.inked], mvp); v.scene.drawGlass();
+    if (this.inked) gl.drawBuffers([0, 1, 2].map((k) => gl.COLOR_ATTACHMENT0 + k));
   }
 
   /** i 枚目を描いて to に出す（add: 前の分に足す）。 */

@@ -120,7 +120,7 @@ d.dim(ビュー, dict(x=…, y=…), dict(…), "h"|"v", 寸法線の位置)、d
    エッジは "E[<面a>|<面b>]"（2 つの面の境目）。状態の要約の face_names に今ある面の名前が並ぶ。
    溝などで分かれると "<名前>{<接する面>}" のように条件が付く。条件を付けない名前は、分かれた全部を指す
    ID・名前・位置を確かめるには、run_python で p.face(x, y, z)・p.edges(条件) を使う
-6. 外観（色）: appearance.set {color: "#rrggbb"（null で解除）, feature | features: [ID…] | face | faces: [面の名前…]}。
+6. 外観（色）: appearance.set {color: "#rrggbb" か "#rrggbb/metal"（仕上げ: matte・gloss・metal・glass。null で解除）, feature | features: [ID…] | face | faces: [面の名前…]}。
    対象を省くとパート全体。優先は 面 > フィーチャー > パート。パターン・ミラーの複製は元のフィーチャーの色を引き継ぐ。
    写真から作るときや色を頼まれたときは、部品ごとに実物に近い色を付ける（render_view の画像にも色が出る）
 7. 変数: variable.set {name, expr} と feature.edit {id, key, expr} で寸法を式にできる（「幅を変えられるように」など）

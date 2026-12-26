@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use crate::error::{fail, Error, Result};
-use crate::geom::{add, cross, norm, scale, sub, P3};
+use crate::geom::{add, cross, dot, norm, scale, sub, P3};
 use crate::part::appearance::{rgb, DEFAULT_PART};
 use crate::paths::{extension, file_name};
 use crate::usd::write_file;
@@ -36,7 +36,7 @@ pub struct MeshObject {
     pub tri: Vec<[usize; 3]>,
     /// 三角形ごとの `palette` の番号。空なら色なし。
     pub colors: Vec<usize>,
-    /// "#rrggbb"（小文字）
+    /// "#rrggbb"（小文字）か、仕上げの付いた "#rrggbb/metal"
     pub palette: Vec<String>,
     /// 三角形ごとの CAD の面の番号（GLB・USDZ の法線を、面ごとになめらかにする）。空なら三角形ごとに別の面。
     pub faces: Vec<usize>,
@@ -45,6 +45,15 @@ pub struct MeshObject {
 impl MeshObject {
     fn corners(&self, t: [usize; 3]) -> [P3; 3] {
         t.map(|i| self.pos[i])
+    }
+
+    /// 囲んでいる体積（mm³）。
+    pub fn volume(&self) -> f64 {
+        let six = |t: &[usize; 3]| {
+            let [a, b, c] = self.corners(*t);
+            dot(a, cross(b, c))
+        };
+        self.tri.iter().map(six).sum::<f64>() / 6.0
     }
 
     /// 三角形の色。

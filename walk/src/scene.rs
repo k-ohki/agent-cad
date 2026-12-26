@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use agentcad_app::display::DisplayMesh;
 use agentcad_app::error::{Error, Result};
 use agentcad_app::geom::{cross, dot, norm, sub, P3};
-use agentcad_app::part::appearance::feature_of_face;
+use agentcad_app::part::appearance::{feature_of_face, Finish};
 use agentcad_app::part::PartDocument;
 use agentcad_app::quat::Quat;
 use agentcad_app::workspace::{Document, Workspace};
@@ -125,8 +125,11 @@ fn grouped(
         .collect()
 }
 
-/// 名前から、光を通すもの・光るものを見分ける。
-fn stuff_of(name: &str) -> Stuff {
+/// 仕上げと名前から、光を通すもの・光るものを見分ける。
+fn stuff_of(name: &str, color: &str) -> Stuff {
+    if Finish::of(color) == Finish::Glass {
+        return Stuff::Glass;
+    }
     let name = name.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| name.contains(w));
     let lamp = [
@@ -232,7 +235,7 @@ pub fn of_assembly(ws: &mut Workspace, doc: &str) -> Result<Scene> {
                     for (name, color, t) in grouped(&mesh, ws.part(&leaf.source)?, &colors) {
                         let numbers = t.iter().flatten().flat_map(|&i| (i + count).to_le_bytes());
                         groups.push(Group {
-                            stuff: match stuff_of(&name) {
+                            stuff: match stuff_of(&name, &color) {
                                 Stuff::Plain => None,
                                 Stuff::Glass => Some("glass"),
                                 Stuff::Lamp => Some("lamp"),
@@ -276,7 +279,7 @@ pub fn of_assembly(ws: &mut Workspace, doc: &str) -> Result<Scene> {
             if let Some(mesh) = ws.mesh(&leaf.source) {
                 let colors = ws.face_colors(&leaf.source);
                 for (name, color, t) in grouped(&mesh, ws.part(&leaf.source)?, &colors) {
-                    let (color, stuff) = (linear(&color), stuff_of(&name));
+                    let (color, stuff) = (linear(&color), stuff_of(&name, &color));
                     let at = |i: u32| leaf.place(mesh.positions[i as usize]).map(|v| v * 1e-3);
                     fixed.extend(t.iter().map(|t| Triangle {
                         at: t.map(at),

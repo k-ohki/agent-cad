@@ -156,16 +156,22 @@ document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#ctx-me
 export const SWATCHES = ["#c9ced6", "#9aa3ad", "#5b6470", "#2b2f36", "#f2f2f0", "#d9b26f", "#c87533", "#b33a3a",
   "#e0663a", "#e8c547", "#5d9b4f", "#3f7fbf", "#2f4f8f", "#7a55a6", "#3aa6a0", "#8a6a4f"];
 
-/** 色を選ぶ小さなパレット（右クリックメニューの場所に出す）。onPick(色 "#rrggbb" | null = 解除)。 */
-export function showPalette(x, y, title, current, onPick) {
-  const m = $("#ctx-menu");
-  const done = (c) => { m.hidden = true; onPick(c); };
+/** 仕上げ（D174）。色の後ろに "#9aa3ab/metal" の形で付ける。 */
+const FINISHES = [["", "標準"], ["matte", "つや消し"], ["gloss", "つやあり"], ["metal", "金属"], ["glass", "ガラス"]];
+
+/** 色と仕上げを選ぶ小さなパレット（右クリックメニューの場所に出す）。onPick(色 "#rrggbb"・"#rrggbb/metal" | null = 解除)。 */
+export function showPalette(x, y, title, paint, onPick) {
+  const m = $("#ctx-menu"), [current, finish = ""] = (paint || "").split("/");
+  const set = (color, end) => { m.hidden = true; onPick(color && end ? `${color}/${end}` : color); };
+  const done = (color) => set(color, finish);
   const other = el("input", { type: "color", value: current || "#b8c2d4", class: "pal-native",
     onchange: (e) => done(e.target.value) });
   m.replaceChildren(el("div", { class: "pal-title" }, title),
     el("div", { class: "pal-grid" }, ...SWATCHES.map((c) => el("button", {
       class: `pal-sw${c === current ? " on" : ""}`, title: c, style: `background:${c}`, onclick: () => done(c) }))),
     el("label", { class: "pal-more" }, "その他の色…", other),
+    el("div", { class: "pal-finish" }, ...FINISHES.map(([id, label]) => el("button", {
+      class: id === finish ? "on" : "", onclick: () => set(current || "#b8c2d4", id) }, label))),
     el("hr"),
     el("button", { disabled: !current, onclick: () => done(null) }, el("span", {}, "色を解除")));
   m.hidden = false;

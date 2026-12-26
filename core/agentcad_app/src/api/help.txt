@@ -205,7 +205,7 @@ view.rollback(doc: str, id: str = null)
     （後のフィーチャーが面を分けると名前が変わるため。一般的な 3D CAD のフィーチャー編集と同じ見せ方）。
 
 appearance.set(doc: str, color = null, feature: str = null, face: str = null, faces: list = null, features: list = null)
-    外観（色）。color: "#rrggbb"（null で外す）。対象: faces / face（面の永続名）> features / feature（ID）> 省略でパート全体。
+    外観（色と仕上げ）。color: "#rrggbb" か、仕上げを付けた "#rrggbb/metal"（matte つや消し・gloss つやあり・metal 金属・glass ガラス。null で外す）。対象: faces / face（面の永続名）> features / feature（ID）> 省略でパート全体。
     優先は 面 > フィーチャー > パート。パターン・ミラーの複製は、自身に色が無ければ元の色を引き継ぐ。
 
 drw.new(model: str = null, size: str = "A3", landscape: bool = true, scale = null, standard: bool = true)

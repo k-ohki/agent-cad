@@ -1,6 +1,6 @@
 //! glTF 2.0 のバイナリ（.glb）。Blender などでレンダリングするため（D74）。
 //!
-//! - 物体ごとにノード、色ごとにプリミティブ。色は PBR のマテリアル（金属でない・粗さ 0.5。質感は Blender で変える）
+//! - 物体ごとにノード、色ごとにプリミティブ。色は PBR のマテリアル（粗さと金属・ガラスは仕上げから。D174）
 //! - 頂点と法線は CAD の面ごと（[`MeshObject::surfaces`]）
 //! - 単位はメートル、上は +Y（glTF の決まり。AgentCAD の座標も +Y が上なので、軸はそのまま）
 
@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use super::obj::material_name;
 use super::{linear, MeshObject};
 use crate::error::{Error, Result};
+use crate::part::appearance::Finish;
 
 const VERTICES: u32 = 34962;
 const INDICES: u32 = 34963;
@@ -56,12 +57,18 @@ impl Buffer {
 
 fn material(color: &str) -> Value {
     let [r, g, b] = linear(color);
-    json!({
+    let finish = Finish::of(color);
+    let mut material = json!({
         "name": material_name(color),
         "pbrMetallicRoughness": {
-            "baseColorFactor": [r, g, b, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.5,
+            "baseColorFactor": [r, g, b, finish.opacity()],
+            "metallicFactor": finish.metallic(), "roughnessFactor": finish.roughness(),
         },
-    })
+    });
+    if finish.opacity() < 1.0 {
+        material["alphaMode"] = json!("BLEND");
+    }
+    material
 }
 
 fn padded(mut bytes: Vec<u8>, with: u8) -> Vec<u8> {

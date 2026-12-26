@@ -375,7 +375,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `doc.export {doc, path, quality?}` | パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ / cadscene に書き出す（拡張子で形式。quality = coarse / standard / fine）。戻り値 `{path, files, objects, triangles}`（D71） |
 | `asm.joints {doc}` | 「動かしてみる」の回転軸: 固定でない部品ごとに同心円の合致の相手の軸 `[{comp, origin, dir}]`（世界座標。CAD データは変えない。D70） |
 | `ui.progress` | 開いている途中の進み具合 `{title, step, done, total}` か null（HTTP のロックの外。D69） |
-| `appearance.set {doc, color, feature?/features?/face?/faces?}` | 外観（色 "#rrggbb"、null で解除）。対象なしはパート全体。面 > フィーチャー > パート（D69） |
+| `appearance.set {doc, color, feature?/features?/face?/faces?}` | 外観（色 "#rrggbb"、仕上げを付けるなら "#rrggbb/metal" のように matte・gloss・metal・glass（D174）。null で解除）。対象なしはパート全体。面 > フィーチャー > パート（D69） |
 | `doc.save {doc, path?}` | USD で保存。戻り値 `{path, saved（書いたファイル）}` |
 | `doc.unsaved {doc?}` | 閉じる前に保存するか聞く CAD データ `[{doc, name, path, kind}]`（アセンブリ → 図面 → パートの順。作っただけの CAD データは入らない。D86） |
 | `doc.dont_ask {docs}` | 「保存しない」とした CAD データ。次に変更するまで `doc.unsaved` に入れない（D86） |

@@ -8,8 +8,11 @@ const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 const VERTEX = 24;       // 頂点 1 つのバイト数: 位置 12・法線 4・色 4・面の番号 4
 const INSTANCE = 13;     // 部品 1 つの数: 姿勢 3 行・最初の面の番号
 
-/** "#rrggbb" → [r, g, b]（0〜255） */
-const bytes = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** 仕上げ（D174）。色の後ろに "#9aa3ab/metal" の形で付く。番号（1〜）を頂点に持たせ、色のプログラムが見え方を変える。名前は本体の Finish と同じ。 */
+const FINISHES = ["matte", "gloss", "metal", "glass"], GLASS = FINISHES.indexOf("glass") + 1;
+
+/** "#rrggbb"・"#rrggbb/metal" → [r, g, b, 仕上げの番号]（0〜255） */
+const bytes = (h) => [...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), FINISHES.indexOf(h.slice(8)) + 1];
 
 /** 形の細かさごとの、本当の形からのずれ（部品の大きさに対する比）。standard のほかは、要るときに本体から受け取る。本体の Detail と同じ比にすること。 */
 const LEVELS = { far: 8e-3, rough: 2e-3, standard: 1e-3, fine: 2e-4 };
@@ -28,8 +31,8 @@ class Shape {
       const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
       for (let k = 0; k < 3; k++) { const v = I[t + k]; N[3 * v] += x; N[3 * v + 1] += y; N[3 * v + 2] += z; face[v] = f; }
     }
-    // 面の色（外観。D69）: faceColors（面ごとの "#rrggbb"）が無ければ部品の既定の色
-    const own = m.partColor ? bytes(m.partColor) : base, colors = (m.faceColors || []).map((c) => (c ? bytes(c) : own));
+    // 面の色（外観。D69）: faceColors（面ごとの色）が無ければ部品の既定の色
+    const own = m.partColor ? bytes(m.partColor) : [...base, 0], colors = (m.faceColors || []).map((c) => (c ? bytes(c) : own));
     const data = new ArrayBuffer(nv * VERTEX), f32 = new Float32Array(data), i32 = new Int32Array(data), u8 = new Uint8Array(data);
     for (let v = 0; v < nv; v++) {
       const x = N[3 * v], y = N[3 * v + 1], z = N[3 * v + 2], s = 511 / (Math.hypot(x, y, z) || 1), at = v * VERTEX / 4;
@@ -37,17 +40,21 @@ class Shape {
       i32[at + 3] = (Math.round(x * s) & 1023) | (Math.round(y * s) & 1023) << 10 | (Math.round(z * s) & 1023) << 20;
       u8.set(colors[face[v]] || own, 4 * at + 16); f32[at + 5] = face[v];
     }
-    this.count = I.length;
+    // ガラスの三角形は後ろにまとめる（向こうが透けるので、ほかを全部描いたあとに重ねる）
+    const isGlass = (t) => (colors[F[t]] || own)[3] === GLASS, order = [], clear = [];
+    for (let t = 0; t < F.length; t++) (isGlass(t) ? clear : order).push(t);
+    const all = order.concat(clear), sorted = clear.length ? I.map((_, i) => I[3 * all[(i / 3) | 0] + i % 3]) : I;
+    this.solid = 3 * order.length; this.count = I.length;
     this.faces = this._vao(data, () => {
       gl.vertexAttribPointer(ATTR.aPos, 3, gl.FLOAT, false, VERTEX, 0);
       gl.vertexAttribPointer(ATTR.aNor, 4, gl.INT_2_10_10_10_REV, true, VERTEX, 12);
-      gl.vertexAttribPointer(ATTR.aCol, 3, gl.UNSIGNED_BYTE, true, VERTEX, 16);
+      gl.vertexAttribPointer(ATTR.aCol, 4, gl.UNSIGNED_BYTE, true, VERTEX, 16);
       gl.vertexAttribPointer(ATTR.aFace, 1, gl.FLOAT, false, VERTEX, 20);
       for (const k of [ATTR.aPos, ATTR.aNor, ATTR.aCol, ATTR.aFace]) gl.enableVertexAttribArray(k);
       const ib = gl.createBuffer(); this.bufs.push(ib);
       this.indexType = nv < 65536 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, nv < 65536 ? new Uint16Array(I) : I, gl.STATIC_DRAW);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, nv < 65536 ? new Uint16Array(sorted) : sorted, gl.STATIC_DRAW);
     });
     this.points = m.edges ? m.edges.length / 3 : 0;
     this.edges = this.points ? this._vao(m.edges, () => {
@@ -183,15 +190,27 @@ export class Scene {
     gl.vertexAttribPointer(ATTR.aFirst, 1, gl.FLOAT, false, step, at + 48);
   }
 
-  /** prepare() で選んだ部品の面を描く。閉じた立体の裏を向いた面は、手前の面に必ず隠れるので描かない（断面で切ったときは見える）。 */
-  drawFaces() {
+  /** prepare() で選んだ部品の面を描く。閉じた立体の裏を向いた面は、手前の面に必ず隠れるので描かない（断面で切ったときは見える）。
+   *  which: "all" = 全部、"solid" = 透けない面、"glass" = ガラスの面。 */
+  drawFaces(which = "all") {
     const gl = this.gl;
     for (const { shape, first, count, closed } of this.runs) {
+      const from = which === "glass" ? shape.solid : 0, to = which === "solid" ? shape.solid : shape.count;
+      if (from === to) continue;
       if (closed) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
       gl.bindVertexArray(shape.faces); this._place(first);
-      gl.drawElementsInstanced(gl.TRIANGLES, shape.count, shape.indexType, 0, count);
+      gl.drawElementsInstanced(gl.TRIANGLES, to - from, shape.indexType, from * (shape.indexType === gl.UNSIGNED_SHORT ? 2 : 4), count);
     }
     gl.disable(gl.CULL_FACE);
+  }
+
+  /** ガラスの面を、描いた絵に重ねる。奥行きは書かない（ガラスの向こうのものを、あとから描いても消さない）。 */
+  drawGlass() {
+    const gl = this.gl;
+    if (this.runs.every(({ shape }) => shape.solid === shape.count)) return;
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    this.drawFaces("glass");
+    gl.depthMask(true); gl.disable(gl.BLEND);
   }
 
   /** prepare() で選んだ部品のエッジを描く。 */

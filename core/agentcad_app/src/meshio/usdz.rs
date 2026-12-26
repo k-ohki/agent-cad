@@ -15,6 +15,7 @@ use zip::{CompressionMethod, ZipWriter};
 use super::{linear, short, MeshObject};
 use crate::error::{Error, Result};
 use crate::geom::P3;
+use crate::part::appearance::Finish;
 use crate::usd::prim_name;
 
 /// 材質の入れ物の名前。物体の名前には使わない。
@@ -85,6 +86,7 @@ fn mesh<'a>(name: &str, o: &'a MeshObject, colors: &mut IndexSet<&'a str>) -> St
 }
 
 fn material(index: usize, color: &str) -> String {
+    let finish = Finish::of(color);
     format!(
         r#"
         def Material "M{index}"
@@ -95,13 +97,17 @@ fn material(index: usize, color: &str) -> String {
             {{
                 uniform token info:id = "UsdPreviewSurface"
                 color3f inputs:diffuseColor = {}
-                float inputs:metallic = 0
-                float inputs:roughness = 0.5
+                float inputs:metallic = {}
+                float inputs:opacity = {}
+                float inputs:roughness = {}
                 token outputs:surface
             }}
         }}
 "#,
-        tuple(linear(color))
+        tuple(linear(color)),
+        finish.metallic(),
+        finish.opacity(),
+        finish.roughness()
     )
 }
 
@@ -147,7 +153,7 @@ mod tests {
             pos: vec![[0.0; 3], [1000.0, 0.0, 0.0], [0.0, 500.0, 0.0]],
             tri: vec![[0, 1, 2], [2, 1, 0]],
             colors: vec![0, 1],
-            palette: vec!["#ff0000".into(), "#00ff00".into()],
+            palette: vec!["#ff0000".into(), "#00ff00/glass".into()],
             faces: vec![0, 1],
         }
     }
@@ -168,6 +174,7 @@ mod tests {
             text.contains("inputs:diffuseColor = (1, 0, 0)")
                 && text.contains("inputs:diffuseColor = (0, 1, 0)")
         );
+        assert_eq!(text.matches("inputs:opacity = 0.22").count(), 1, "ガラスは緑だけ");
         assert!(
             text.contains("(0, 0, 1)") && text.contains("(0, 0, -1)"),
             "面ごとの法線"
