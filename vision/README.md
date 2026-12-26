@@ -7,8 +7,8 @@ AgentCAD で作ったものを Apple Vision Pro の部屋に実寸で置き、�
 | 場所 | 内容 |
 |---|---|
 | `Motion/Sources/Motion` | `.cadscene` と `motion.json` の読み取りと検査（`CadScene`・`MotionFile`）、開き具合・ボタンの状態とその変わり方（`Machine`）。画面に依存しない |
-| `Motion/Sources/MotionScene` | RealityKit の物体とのつなぎ（`MachineScene`）、物理（`PhysicsWorld`）、動く部品の当たり判定（`Plates`）、指で押す・手でつかむ判定（`Hand`）、クレジットの表示（`CreditDisplay`）、置き場所（`Placement`）。Mac の RealityKit でも動く |
-| `App`・`AgentCADVision.xcodeproj` | visionOS のアプリ。手の動きを `MachineScene` に渡し、頭・手の関節・床を ARKit から読む（`RoomSensing`）だけ |
+| `Motion/Sources/MotionScene` | RealityKit の物体とのつなぎ（`MachineScene`）、物理（`PhysicsWorld`）、動く部品の当たり判定（`Plates`）、指で押す・手でつかむ判定（`Hand`）、クレジットの表示（`CreditDisplay`）。Mac の RealityKit でも動く |
+| `App`・`AgentCADVision.xcodeproj` | visionOS のアプリ。手の動きを `MachineScene` に渡し、手の関節・床を ARKit から読む（`RoomSensing`）だけ |
 | `samples/Fridge` | 作例の冷蔵庫（6 ドア。食べ物は手で取り出せる）。CAD データを作る `build_fridge.py` と、アプリで開く `Fridge.cadscene` |
 | `samples/Crane` | 作例のクレーンゲーム。`build_crane.py` と `Crane.cadscene` |
 | `samples/motions.py` | 作例で、アセンブリに動きを付ける道具 |
@@ -16,11 +16,11 @@ AgentCAD で作ったものを Apple Vision Pro の部屋に実寸で置き、�
 ## 使い方
 1. `vision/Local.xcconfig` を作り、`DEVELOPMENT_TEAM = <自分のチーム ID>` と書く（git の対象外）。Signing & Capabilities の画面で選ぶと、ID が公開するプロジェクトのファイルに入るので、使わない
 2. Xcode で `AgentCADVision.xcodeproj` を開き、Vision Pro で実行する
-3. 冷蔵庫を読み込んだ状態で始まる（左上の「作例」でクレーンゲームに替えられる）。「部屋に置く」を押すと、そのとき着けている人の真正面（手前の端まで 35 cm。ボタンに手が届く近さ）に出る。ウィンドウは閉じ、操作パネルが左手側に出る。部屋に出したまま別のものに替えても、真正面に出る。「片付ける」とウィンドウに戻る。初めてのときに出る、手と部屋の認識の許可は「許可」にする（しなくても、つまむ操作で使える）
+3. 冷蔵庫を読み込んだ状態で始まる（左上の「作例」でクレーンゲームに替えられる）。「部屋に置く」を押すと、ウィンドウの右に出る。まず全体をつまんで好きな所へ動かし、置けたら「つまんで配置」を切る（切るまで、扉やボタンは動かない）。初めてのときに出る、手と部屋の認識の許可は「許可」にする（しなくても、つまむ操作で使える）
 4. ボタンは指で押す。指を上げるまで押したままになる。扉・引き出し・食べ物・景品は、親指とほかの指で挟むように握るとつかめ、開くと離れる。どれも、離れた所から見てつまんでもよい。手首を回すと物も回り、動かしながら離すと、その速さのまま飛ぶ（秒速 4 m まで）。
    両手で別々のものを持つことも、片手で扉を開けたまま物を取ることも、もう片方の手に持ち替えることもできる
    - クレーンゲーム: 投入口のボタンを押すと、コインが 1 枚入る（1 枚で 1 回。続けて押すと 99 まで貯まる）。あとは光っているボタンを押し続ける。① で右へ、② で奥へ動き、離すと爪が下りてつかみ、取り出し口まで運ぶ
-5. 置き場所を変えるときは「つまんで動かす」を入にして、全体をつまむ。人が替わったときや見失ったときは「目の前に置き直す」。床に埋まる・浮くときは「高さ」で直す（床を読めれば、床の高さには自動で合う）
+5. 置き場所を変えるときは、また「つまんで配置」を入にする。床に埋まる・浮くときは「高さ」で直す（床を読めれば、床の高さには自動で合う）。「リセット」は、ファイルを読み直して、置き場所も含めて初めからにする
 
 ほかのものは `.cadscene` を AirDrop や iCloud Drive などで送り、開くか、アプリのフォルダのボタンで選ぶ。
 

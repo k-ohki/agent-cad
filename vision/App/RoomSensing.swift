@@ -1,10 +1,9 @@
 import ARKit
 import MotionScene
 import Observation
-import QuartzCore
 import simd
 
-/// 着けている人の頭と手、部屋の床を、ARKit から読む。一度止めたものは動かし直せないので、部屋に出すたびに新しく作る。
+/// 着けている人の手と、部屋の床を、ARKit から読む。一度止めたものは動かし直せないので、部屋に出すたびに新しく作る。
 ///
 /// 手と床は、許可されたときだけ読む。許可が無い・シミュレータで動いているときは、見てつまむ操作だけになる。
 @MainActor
@@ -16,7 +15,6 @@ final class RoomSensing {
     var seesHands: Bool { hands.state == .running }
 
     @ObservationIgnored private let session = ARKitSession()
-    @ObservationIgnored private let world = WorldTrackingProvider()
     @ObservationIgnored private let hands = HandTrackingProvider()
     @ObservationIgnored private let planes = PlaneDetectionProvider(alignments: [.horizontal])
     /// 床に分類された面の、高さと広さ
@@ -25,7 +23,7 @@ final class RoomSensing {
     /// 読み続ける。呼んだタスクが取り消されるまで戻らない。
     func run() async {
         let allowed = await session.requestAuthorization(for: [.handTracking, .worldSensing])
-        var providers: [any DataProvider] = WorldTrackingProvider.isSupported ? [world] : []
+        var providers: [any DataProvider] = []
         if HandTrackingProvider.isSupported, allowed[.handTracking] == .allowed { providers.append(hands) }
         let findsFloor = PlaneDetectionProvider.isSupported && allowed[.worldSensing] == .allowed
         if findsFloor { providers.append(planes) }
@@ -48,16 +46,6 @@ final class RoomSensing {
         // 台や段差が混じっても、いちばん広い面を床とする
         guard let found = floors.values.max(by: { $0.area < $1.area })?.height else { return }
         if floor.map({ abs($0 - found) > 0.005 }) ?? true { floor = found }  // 測り直しの揺れでは動かさない
-    }
-
-    /// 頭の位置と向き（部屋の座標、m）。まだ分からなければ nil。動き出した直後は、測れていないのに原点の値が返ることがあるので、それも除く。
-    var head: simd_float4x4? {
-        guard world.state == .running, let device = world.queryDeviceAnchor(atTimestamp: CACurrentMediaTime()), device.trackingState == .tracked,
-            device.originFromAnchorTransform != matrix_identity_float4x4
-        else {
-            return nil
-        }
-        return device.originFromAnchorTransform
     }
 
     /// 左右の手の、今の形。見えていない手は nil。

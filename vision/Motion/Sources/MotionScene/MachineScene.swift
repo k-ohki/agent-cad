@@ -17,10 +17,8 @@ public final class MachineScene {
     /// 部屋に置く物体。位置と向きは、置き場所を表す
     @ObservationIgnored public let root = Entity()
     public private(set) var machine: Machine
-    /// 手前の面の真ん中（原点から、m）
-    @ObservationIgnored public let front: SIMD3<Float>
     /// true の間は、つまむと全体が床の上を動く
-    public var isPlacing = false
+    public var isPlacing = false { didSet { if isPlacing != oldValue { letGo() } } }
 
     @ObservationIgnored private let model: Entity
     @ObservationIgnored private var parts: [String: Part] = [:]
@@ -63,8 +61,6 @@ public final class MachineScene {
         let file = try MotionFile.read(scene.motion, parts: Set(entities.map(\.name)))
         self.machine = Machine(file)
         self.model = model
-        let bounds = loaded.visualBounds(relativeTo: nil)
-        front = [bounds.center.x, bounds.center.y, bounds.max.z]
         let lights = Set(file.lights.map(\.part))
         for entity in entities {
             let materials = entity.models.map { (ObjectIdentifier($0), $0.components[ModelComponent.self]!.materials) }
@@ -261,13 +257,6 @@ public final class MachineScene {
         return nil
     }
 
-    /// 置いたものの一部か。
-    public func contains(_ entity: Entity) -> Bool {
-        var next: Entity? = entity
-        while let e = next, e !== root { next = e.parent }
-        return next != nil
-    }
-
     /// 指で押すボタンか。
     public func isKey(_ entity: Entity) -> Bool { partName(of: entity).flatMap(machine.joint(of:))?.kind == .button }
 
@@ -301,13 +290,6 @@ public final class MachineScene {
 
     public func turn(degrees: Float) {
         root.orientation = simd_quatf(angle: degrees * .pi / 180, axis: [0, 1, 0]) * root.orientation
-    }
-
-    public func reset() {
-        letGo()
-        machine.reset()
-        world?.reset()
-        show()
     }
 
     // MARK: 表示

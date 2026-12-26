@@ -3,13 +3,11 @@ import MotionScene
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// ファイルを開き、部屋に出す窓。部屋に出している間は閉じ、代わりに `RoomPanel` を部屋の中に出す。
+/// ファイルを開く・部屋に出す・置き場所を決める窓。手の届かない所も、ここから動かせる。
 struct ControlView: View {
-    static let id = "controls"
-
     @Environment(AppModel.self) private var model
     @Environment(\.openImmersiveSpace) private var openRoom
-    @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.dismissImmersiveSpace) private var closeRoom
     @State private var isChoosing = false
 
     var body: some View {
@@ -30,20 +28,20 @@ struct ControlView: View {
                     Menu("作例", systemImage: "shippingbox") {
                         ForEach(Sample.allCases) { sample in Button(sample.name) { Task { await model.open(sample) } } }
                     }
-                    .disabled(model.isLoading)
+                    .disabled(model.loading != nil)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("開く…", systemImage: "folder") { isChoosing = true }.disabled(model.isLoading)
+                    Button("開く…", systemImage: "folder") { isChoosing = true }.disabled(model.loading != nil)
                 }
                 ToolbarItem(placement: .bottomOrnament) {
-                    Button("部屋に置く") { Task { await enterRoom() } }
-                    .disabled(model.scene == nil || model.isLoading)
+                    Button(model.isInRoom ? "片付ける" : "部屋に置く") {
+                        Task { if model.isInRoom { await closeRoom() } else { await enterRoom() } }
+                    }
+                    .disabled(model.scene == nil || model.loading != nil)
                 }
             }
         }
-        .onAppear { model.hasWindow = true }
-        .onDisappear { model.hasWindow = false }
-        .task { if model.scene == nil, !model.isLoading { await model.open(.fridge) } }
+        .task { if model.scene == nil, model.loading == nil { await model.open(.fridge) } }
         .onOpenURL(perform: show)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.cadScene]) { result in
             switch result {
@@ -59,35 +57,28 @@ struct ControlView: View {
 
     /// ファイルを選んだ・AirDrop などで受け取ったときは、そのまま部屋に出す。
     private func show(_ url: URL) {
-        Task { if await model.open(url) { await enterRoom() } }
+        Task { if await model.open(url), !model.isInRoom { await enterRoom() } }
     }
 
     private func enterRoom() async {
-        if !model.isInRoom {
-            switch await openRoom(id: RoomView.id) {
-            case .opened: break
-            case .userCancelled: return
-            default:
-                model.error = "部屋に出せませんでした"
-                return
-            }
-        }
-        dismissWindow(id: Self.id)
+        if case .error = await openRoom(id: RoomView.id) { model.error = "部屋に出せませんでした" }
     }
 }
 
-struct MachineControls: View {
+private struct MachineControls: View {
     @Bindable var model: AppModel
     @Bindable var scene: MachineScene
 
     var body: some View {
         Form {
             Section("置き場所") {
-                Button("目の前に置き直す", systemImage: "figure.stand") { model.bringInFront() }.disabled(!model.isInRoom)
                 Stepper(value: $model.lift, in: -1...1, step: 0.01) {
                     LabeledContent("高さ") { Text("\(model.lift * 100, format: .number.precision(.fractionLength(0))) cm") }
                 }
-                Toggle("つまんで動かす", isOn: $scene.isPlacing)
+                Toggle(isOn: $scene.isPlacing) {
+                    Text("つまんで配置")
+                    Text(scene.isPlacing ? "全体をつまんで動かせます。置けたら切ると、操作できます" : "入れると、全体をつまんで動かせます")
+                }
                 HStack {
                     Button("左へ回す", systemImage: "rotate.left") { scene.turn(degrees: 15) }
                     Button("右へ回す", systemImage: "rotate.right") { scene.turn(degrees: -15) }
@@ -100,7 +91,7 @@ struct MachineControls: View {
                 ForEach(scene.machine.file.joints.filter { $0.kind == .button || scene.machine.isManual($0.id) }) {
                     JointRow(scene: scene, joint: $0)
                 }
-                Button("全部を元に戻す", systemImage: "arrow.counterclockwise") { scene.reset() }
+                Button("リセット（読み込み直す）", systemImage: "arrow.counterclockwise") { Task { await model.reload() } }
             }
         }
     }

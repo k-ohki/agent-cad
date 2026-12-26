@@ -304,9 +304,6 @@ public struct Machine: Sendable {
         }
     }
 
-    /// 全部を書き出したときの状態に戻す。
-    public mutating func reset() { self = Machine(file) }
-
     /// 今の状態で、手順が何番目か（1 から）。手順が無ければ nil。
     public var stepNumber: Int? { step == nil ? nil : at + 1 }
 }

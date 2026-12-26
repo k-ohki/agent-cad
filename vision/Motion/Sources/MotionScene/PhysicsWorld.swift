@@ -29,7 +29,6 @@ final class PhysicsWorld {
 
     private struct Loose {
         let entity: ModelEntity
-        let rest: Transform
     }
 
     @MainActor private enum Layer {
@@ -81,7 +80,7 @@ final class PhysicsWorld {
             entity.components.set(PhysicsMotionComponent())
             entity.components.set(InputTargetComponent())
             entity.components.set(HoverEffectComponent())
-            loose.append(Loose(entity: entity, rest: entity.transform))
+            loose.append(Loose(entity: entity))
             for part in body.parts { bodyOfPart[part] = i }
         }
         for joint in file.joints where joint.force != nil {
@@ -182,7 +181,7 @@ final class PhysicsWorld {
     /// 爪を付け根から外す。次の計算から `connect` がつなぎ直す。
     ///
     /// - RealityKit は、物体を部屋から出すとジョイントを捨てる。部屋に出すたびに呼ぶ
-    /// - 付け根が離れた所へ一度に移るときも、先に呼ぶ。つないだままだと、移った速さで爪がはじき飛ぶ
+    /// - つなぐのは、付け根が落ち着いてから。離れた所へ移る途中でつなぐと、その速さで爪がはじき飛ぶ
     func detach() {
         joined.forEach { $0.components.remove(PhysicsJointsComponent.self) }
         joined = []
@@ -275,15 +274,6 @@ final class PhysicsWorld {
     func drop(by hand: Hand) {
         guard let hold = holds.removeValue(forKey: hand) else { return }
         loose[hold.body].entity.components[PhysicsBodyComponent.self]?.isAffectedByGravity = true
-    }
-
-    func reset() {
-        detach()
-        for hand in Array(holds.keys) { drop(by: hand) }
-        for body in loose {
-            body.entity.transform = body.rest
-            body.entity.components.set(PhysicsMotionComponent())
-        }
     }
 
     func isLoose(_ entity: Entity) -> Bool { loose.contains { $0.entity === entity } }

@@ -133,28 +133,4 @@ struct FingerTests {
         try close(play, [0.3, 1.17, 1.2], 0.09, 0.09)
         #expect(try play.value("左の扉") == left)
     }
-
-    /// 頭の向きによらず、床の上に、手前の面の真ん中が真正面の 35 cm 先になるように、こちらを向けて置く。原点が端にあるものでも同じ。
-    @Test func thingsStandRightInFrontOfThePerson() {
-        let looks: [(yaw: Float, pitch: Float)] = [(0, 0), (1.2, 0.5), (-2.5, -0.6), (3, -.pi / 2), (0.4, .pi / 2)]
-        let fronts: [SIMD3<Float>] = [[0, 1, 0.3], [0, 1, 0.64], [2, 1, 4], [-0.5, 1, 0], [0, 1, -1]]
-        for (look, front) in zip(looks, fronts) {
-            let turn = simd_quatf(angle: look.yaw, axis: [0, 1, 0]), eye = SIMD3<Float>(2, 1.6, -3)
-            let head = Transform(rotation: turn * simd_quatf(angle: look.pitch, axis: [1, 0, 0]), translation: eye).matrix
-            let place = Placement.inFront(of: head, floor: 0.12, front: front)
-            let middle = place.translation + place.rotation.act([front.x, 0, front.z])
-            #expect(simd_distance(middle, [2, 0.12, -3] + turn.act([0, 0, -0.35])) < 1e-4, "\(middle)")
-            #expect(simd_distance(place.rotation.act([0, 0, 1]), turn.act([0, 0, 1])) < 1e-4)
-            // パネルは左の 75°、目の高さの少し下で、こちらを向く
-            let panel = Placement.panel(of: head), seen = turn.inverse.act(panel.translation - eye), way = SIMD3<Float>(-sin(.pi * 5 / 12), 0, -cos(.pi * 5 / 12))
-            #expect(simd_distance(seen, way * 0.7 - [0, 0.25, 0]) < 1e-4, "\(seen)")
-            #expect(simd_distance(panel.rotation.act([0, 0, 1]), turn.act(-way)) < 1e-4)
-        }
-    }
-
-    /// 手前の面は、寸法どおり（操作台の先。build_crane.py の deck）。
-    @Test func theFrontIsMeasured() async throws {
-        let front = try await MachineScene(file: CraneTests.file).front
-        #expect(abs(front.z - 0.64) < 0.03 && abs(front.x) < 0.01, "\(front)")
-    }
 }

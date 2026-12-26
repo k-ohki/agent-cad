@@ -119,7 +119,7 @@ private func hand(_ degrees: Double, r: Double = 500, y: Double = 0) -> SIMD3<Do
     push()
     m.step(1)
     #expect(m.value("door") == 110)
-    m.reset()
+    m = Machine(m.file)
     #expect(m.value("door") == 0 && !m.isOn("power"))
 }
 
@@ -279,6 +279,6 @@ private func refusesStepMistakes(mistake: Mistake) throws {
     #expect(m.credits == 1 && m.awaited == "bell")  // 次の回が、続けて始まる
     for _ in 0..<120 { push("power") }
     #expect(m.credits == Machine.mostCredits)
-    m.reset()
+    m = Machine(m.file)
     #expect(m.credits == 0 && m.awaited == "power")
 }

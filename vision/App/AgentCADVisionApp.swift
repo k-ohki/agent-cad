@@ -5,7 +5,7 @@ struct AgentCADVisionApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        WindowGroup(id: ControlView.id) {
+        WindowGroup(id: "controls") {
             ControlView().environment(model)
         }
         .defaultSize(width: 480, height: 640)

@@ -25,21 +25,15 @@ final class AppModel {
     private(set) var title = "AgentCAD"
     /// 読んでいるものの題名。読んでいなければ nil
     private(set) var loading: String?
-    var isLoading: Bool { loading != nil }
     var error: String?
     private(set) var isInRoom = false
     /// 部屋に出ている間だけある
     private(set) var sensing: RoomSensing?
     /// 床からの高さを手で直した分（m）。床を読めないときや、読んだ床がずれているときに使う
     var lift: Float = 0 { didSet { stand() } }
-    /// 部屋の中の操作パネルを付ける所
-    @ObservationIgnored let panel = Entity()
-    /// ウィンドウが出ているか
-    @ObservationIgnored var hasWindow = false
+    @ObservationIgnored private var file: URL?
     /// 最後に開こうとしたもの。先に始めた読み込みが後から終わっても、上書きしない
     @ObservationIgnored private var request = 0
-    /// 頭の位置が分かり次第、目の前に置く
-    @ObservationIgnored private var awaitsHead = false
 
     /// `.cadscene` を開く。今のものは、読めたときだけ替える。戻り値は、読めたかどうか。
     @discardableResult
@@ -55,14 +49,12 @@ final class AppModel {
         do {
             let next = try await MachineScene(file: url)
             guard mine == request else { return false }
-            // 大きさが違うので、前のものと同じ所には出さない（人が中に入ることがある）
-            (scene, self.title, error) = (next, title, nil)
-            place(before: Self.standing)
-            awaitsHead = true
+            scene?.letGo()
+            (scene, file, self.title) = (next, url, title)
+            place()
             return true
         } catch {
-            // 別のものを選んだ・画面を閉じたための中断は、失敗ではない
-            if mine == request, !(error is CancellationError) { self.error = error.localizedDescription }
+            if mine == request { self.error = error.localizedDescription }
             return false
         }
     }
@@ -72,10 +64,16 @@ final class AppModel {
         await open(url, title: sample.name)
     }
 
-    /// 部屋に出している間、呼び続ける。出すたびに、そのとき着けている人の目の前に置く。
+    /// 開いたときの状態に戻す。ファイルを読み直すだけなので、置き場所も、物理も、残るものは無い。
+    func reload() async {
+        if let file { await open(file, title: title) }
+    }
+
+    /// 部屋に出している間、呼び続ける。
     func stayInRoom() async {
         let sensing = RoomSensing()
-        (self.sensing, isInRoom, awaitsHead) = (sensing, true, true)
+        (self.sensing, isInRoom) = (sensing, true)
+        place()
         await sensing.run()
     }
 
@@ -84,31 +82,18 @@ final class AppModel {
         (sensing, isInRoom) = (nil, false)
     }
 
-    /// 今いる所の目の前に、置き直す。
-    func bringInFront() { awaitsHead = true }
-
     /// 1 コマ進める。
     func advance(_ seconds: Double) {
         guard let scene else { return }
-        if let sensing {
-            if awaitsHead, let head = sensing.head {
-                awaitsHead = false
-                scene.letGo()
-                place(before: head)
-            }
-            if sensing.seesHands { for (side, pose) in sensing.poses { scene.follow(side, pose) } }
-        }
+        if let sensing, sensing.seesHands { for (side, pose) in sensing.poses { scene.follow(side, pose) } }
         scene.advance(seconds)
     }
 
-    /// 頭の位置が分かるまでの仮の値: 部屋の原点に立ち、前を向いている
-    private static let standing = Transform(translation: [0, 1.5, 0]).matrix
-
-    /// 物は真正面に、操作パネルは左手側に置く。
-    private func place(before head: simd_float4x4) {
-        guard let scene else { return }
-        scene.root.transform = Placement.inFront(of: head, floor: (sensing?.floor ?? 0) + lift, front: scene.front)
-        panel.transform = Placement.panel(of: head)
+    /// 正面のウィンドウの右、1.6 m 先に、こちらへ向けて置く。そこから、つまんで好きな所へ動かせる。
+    private func place() {
+        scene?.root.transform = Transform(rotation: simd_quatf(angle: -.pi / 6, axis: [0, 1, 0]), translation: [0.8, 0, -1.4])
+        scene?.isPlacing = true
+        stand()
     }
 
     /// 高さを、床に合わせる。

@@ -97,12 +97,12 @@ struct CraneTests {
         #expect(play.at(target).y > start.y + 0.35, "持ち上がっていない: \(play.at(target))")
     }
 
-    /// 遊びの途中で出し直しても、爪は外れない。元に戻すと、爪もクレーンも景品も初めの所へ戻る。
-    @Test func resetBringsTheClawsBack() async throws {
+    /// 遊びの途中で出し直しても、爪は外れず、クレーンに付いて動く。
+    @Test func theClawsFollowAfterTheRoomIsLeft() async throws {
         let play = try await Play(Self.file), claws = ["Left1", "Right1"]
         try play.run(0.5)
         func places() throws -> [SIMD3<Float>] { try claws.map { try play.part($0).visualBounds(relativeTo: play.scene.root).center } }
-        let before = try places(), prizes = play.loose.map(play.at)
+        let before = try places()
         try insertCoin(play)
         play.scene.press(try play.id("① 右へ"))
         try play.run(1)
@@ -117,11 +117,34 @@ struct CraneTests {
         let moved = Float(try play.value("左右") / 1000)
         #expect(moved > 0.1)
         for (now, first) in zip(try places(), before) { #expect(simd_distance(now, first + [moved, 0, 0]) < 0.005, "\(now)、初め \(first)") }
-        play.scene.reset()
+    }
+
+    /// 配置中は、どこをつまんでも（ガラスでも）全体が動く。爪も景品も崩れない。切ると、また中の部品に触れる。
+    @Test func theWholeMovesWhereverItIsPinched() async throws {
+        let play = try await Play(Self.file), s = play.scene
         try play.run(0.5)
-        for (now, first) in zip(try places(), before) { #expect(simd_distance(now, first) < 0.005, "\(now)、初め \(first)") }
+        let prizes = play.loose.map(play.at), claw = try play.part("Left1").visualBounds(relativeTo: s.root).center
+        func hit(_ x: Float, _ y: Float) throws -> Entity {
+            let from = s.root.convert(position: [x, y, 3], to: nil), to = s.root.convert(position: [x, y, 0], to: nil)
+            return try #require(s.root.scene?.raycast(from: from, to: to, query: .nearest).first?.entity)
+        }
+        s.isPlacing = true
+        try play.run(0.1)
+        for (x, y) in [(-0.4, 0.3), (0, 0.8), (0.1, 1.2), (0.4, 1.7)] as [(Float, Float)] {
+            let target = try hit(x, y), before = s.root.position
+            #expect(target.components.has(InputTargetComponent.self))
+            for i in 0...30 {  // 0.5 秒で 0.3 m
+                s.touch(target, at: before + [x, y, 0.7] + [0, 0.1, -0.3] * (Float(i) / 30), by: Hand("pinch", side: .right))
+                try play.run(1.0 / 60)
+            }
+            s.letGo()
+            #expect(simd_distance(s.root.position, before + [0, 0, -0.3]) < 1e-4)
+        }
+        s.isPlacing = false
+        try play.run(0.5)
+        #expect(try s.partName(of: hit(0.1, 1.2)) == "Glass_1")
+        #expect(try simd_distance(play.part("Left1").visualBounds(relativeTo: s.root).center, claw) < 0.005)
         for (now, first) in zip(play.loose.map(play.at), prizes) { #expect(simd_distance(now, first) < 0.02) }
-        #expect(play.scene.machine.stepNumber == 1 && play.scene.machine.credits == 0)
     }
 
     /// 何かにはじかれて付け根から外れた爪は、自分で戻る。
