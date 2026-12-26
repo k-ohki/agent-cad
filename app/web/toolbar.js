@@ -276,6 +276,9 @@ const HUD = `
       <button data-style="wire">${icon("wire")}ワイヤーフレーム</button>
       <button data-style="render" title="柔らかい光と影で描く。視点を止めると、少しずつ仕上がる">${icon("render")}簡易レンダリング</button>
       <button id="menu-shadow" title="簡易レンダリングに影を付ける。外すと、床の影も物の影も描かない">影を付ける<kbd>簡易レンダリング</kbd></button>
+      <div class="menu-row" id="menu-lines" title="簡易レンダリングに、アニメやペン画のような線を引く: 外形・手前と奥の境目・角の折れ目・部品の境目">輪郭線
+        <button data-lines="0">なし</button><button data-lines="1">細い</button><button data-lines="2">普通</button><button data-lines="3.5">太い</button><button data-lines="6">極太</button>
+        <input id="line-width" type="number" min="0" max="20" step="0.1" title="太さ（画面の画素。0〜20、0.1 刻み。0 = 引かない）"></div>
       <button id="menu-picture" title="今の視点の簡易レンダリングを、画面の 2 倍の細かさの PNG に保存する">${icon("picture")}レンダリング画像を保存…</button>
       <hr>
       <div class="menu-title">描画モード</div>

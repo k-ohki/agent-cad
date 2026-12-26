@@ -1475,9 +1475,59 @@ def scenario_render(pg, api, shot):
     here, there = light([[10 + k * tip[0], 0, 10 + k * tip[1]] for k in (0.5, 1.4)])
     assert here == there > 0.72, (here, there)
     shot("ui_render_plain", pg)
-    pg.reload()
+
+    # 輪郭線（D167）: 正面から見た柱の右の縁（x = 20）で、線の太さを測る。面の内側には線が無い
+    pg.evaluate("() => { const v = window.__agentcad.viewer; v.setView('front'); }")
+    time.sleep(0.5)
+    widths = {}
+    for px in ("1", "1.5", "2", "2.4", "3.5", "6"):
+        pg.click("#btn-style")
+        pg.fill("#line-width", px)
+        pg.click("#btn-style")
+        pg.wait_for_function(
+            f"() => {{ const v = window.__agentcad.viewer; return v.render.lines === {px} && v.render.count === 32 && !v._dirty; }}",
+            timeout=90000,
+        )
+        # 線の明るさはほぼ 0 なので、暗くなった割合を画素ごとに足すと太さになる（左右で地の明るさが違うので、縁で分ける）
+        widths[px], inner = pg.evaluate(
+            """() => { const v = window.__agentcad.viewer, gl = v.gl, dpr = window.devicePixelRatio || 1, n = 24, px = new Uint8Array(8 * n);
+            v._frame();
+            const [x, y] = v.project([20, 50, 20]).map((c) => c * dpr), x0 = Math.floor(x) - n;
+            gl.readPixels(x0, Math.round(v.cam.h - y), 2 * n, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            const c = Array.from({ length: 2 * n }, (_, i) => (px[4 * i + 1] / 255) ** 2.2), edge = x - x0;
+            const dark = c.reduce((s, l, i) => s + Math.max(0, 1 - l / (i + 0.5 < edge ? c[0] : c[2 * n - 1])), 0);
+            return [dark / dpr, c[0]]; }"""
+        )
+        assert inner > 0.3, inner
+    assert all(abs(got - float(px)) < 0.15 for px, got in widths.items()), widths
+    print("輪郭線の太さ", widths)
+    # 数値の欄: 0.1 刻み。細かすぎる値は丸め、範囲の外は端の値にする
+    pg.click("#btn-style")
+    lines = "() => window.__agentcad.viewer.render.lines"
+    pg.click("#menu-lines [data-lines='3.5']")
+    assert pg.evaluate(lines) == 3.5 and pg.input_value("#line-width") == "3.5" and pg.is_visible("#style-menu")
+    for typed, used in (("1.3", 1.3), ("2.46", 2.5), ("-1", 0), ("99", 20), ("2.7", 2.7)):
+        pg.fill("#line-width", typed)
+        pg.keyboard.press("Tab")
+        assert pg.evaluate(lines) == used and float(pg.input_value("#line-width")) == used, (typed, pg.evaluate(lines))
+    pg.focus("#line-width")
+    pg.keyboard.press("ArrowUp")
+    assert pg.evaluate(lines) == 2.8 and pg.is_visible("#style-menu")
+    pg.click("#btn-style")
+    view(pg, "iso")
+    pg.wait_for_timeout(600)
+    shot("ui_render_lines", pg)
+    pg.click("#btn-style")
+    assert_menu_visible(pg, "#style-menu")
+    shot("ui_render_menu", pg)
+    pg.click("#btn-style")
+
+    pg.reload()  # 影と線の選びは、次に開いたときも続く
     pg.wait_for_function("() => window.__agentcad?.viewer.mesh && document.body.dataset.ready === '1'", timeout=60000)
-    assert not pg.evaluate("() => window.__agentcad.viewer.render.shadows")
+    assert pg.evaluate("() => { const r = window.__agentcad.viewer.render; return [r.shadows, r.lines]; }") == [
+        False,
+        2.8,
+    ]
     pg.click("#btn-style")
     pg.click("#menu-shadow")
     pg.click("#btn-style")

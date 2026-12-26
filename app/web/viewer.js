@@ -253,6 +253,9 @@ export class Viewer {
 
   setStyle(s) { if (s !== "render") this.render.free(); this.style = s; this.redraw(); }
 
+  /** 簡易レンダリングの輪郭線の太さ（画面の画素。0 = 引かない）。 */
+  setLines(v) { this.render.lines = v; this.redraw(); }
+
   /** 簡易レンダリングに影を付けるか。 */
   setShadows(v) { this.render.shadows = v; this.redraw(); }
 
@@ -535,7 +538,7 @@ export class Viewer {
     const cam = this._camera(), s = this.section, c = this.canvas;
     this.scene.prepare(cam, s, { ...this._look(PLANS[0]), want: true, all: true });
     if (this.scene.missing.size && this.loadDetail) this._wanting = setTimeout(() => this._fetchDetail(), 200);
-    const key = [now, this.render.shadows, this.scene.looks, this.sel, this.sel2, s && [...s.normal, s.offset]].join();
+    const key = [now, this.render.shadows, this.render.lines, this.scene.looks, this.sel, this.sel2, s && [...s.normal, s.offset]].join();
     const more = this.render.step(cam, key);
     this.gpu.begin(c, cam.w, cam.h); this.render.present();
     if (s && this.sectionGizmo) this._drawGizmo(cam);
@@ -547,7 +550,7 @@ export class Viewer {
   /** 簡易レンダリングの絵（canvas）を、画面の scale 倍の大きさで作る。 */
   async picture(scale = 2) {
     const gl = this.gl, most = gl.getParameter(gl.MAX_TEXTURE_SIZE), cam = this._camera(), k = Math.min(scale, 4096 / Math.max(cam.w, cam.h), most / Math.max(cam.w, cam.h));
-    const w = Math.round(cam.w * k), h = Math.round(cam.h * k), render = new Render(this, this.render.shadows); this._taking = true;      // 途中で視点が変わっても、始めたときの視点で描く
+    const w = Math.round(cam.w * k), h = Math.round(cam.h * k), render = new Render(this, this.render.shadows, this.render.lines); this._taking = true;      // 途中で視点が変わっても、始めたときの視点で描く
     try {
       for (let more = true; more;) {
         this.scene.prepare(cam, this.section, { ...this._look(PLANS[0]), all: true });

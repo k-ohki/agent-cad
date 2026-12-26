@@ -707,6 +707,22 @@ $("#style-menu [data-style=shaded_edges]").classList.add("on");
 $("#style-menu [data-style=render]").disabled = $("#menu-picture").disabled = !viewer.render.ok;
 $("#menu-picture").onclick = savePicture;
 $("#menu-shadow").onclick = (e) => { e.stopPropagation(); setShadows(!viewer.render.shadows); saveSettings({ render_shadows: viewer.render.shadows }); };
+document.querySelectorAll("#menu-lines button").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); chooseLines(b.dataset.lines); }));
+$("#menu-lines").onclick = (e) => e.stopPropagation();                         // 数値を入れる間、メニューを閉じない
+$("#line-width").oninput = (e) => { if (e.target.value !== "" && e.target.validity.valid) chooseLines(e.target.value); };
+$("#line-width").onchange = (e) => { const v = Number(e.target.value); chooseLines(Math.round(10 * Math.min(20, Math.max(0, v))) / 10); setLines(viewer.render.lines); };
+function chooseLines(width) {
+  setLines(Number(width)); saveSettings({ render_lines: viewer.render.lines });
+  if (viewer.render.lines && viewer.style !== "render") {                      // 線を選んだら、線の出る表示に替える（メニューは開いたまま）
+    const open = !$("#style-menu").hidden; $("#style-menu [data-style=render]").onclick(); $("#style-menu").hidden = !open;
+  }
+}
+/** 簡易レンダリングの輪郭線（D167）。 */
+function setLines(width) {
+  viewer.setLines(width || 0);
+  if (Number($("#line-width").value) !== viewer.render.lines || $("#line-width").value === "") $("#line-width").value = viewer.render.lines;
+  for (const x of document.querySelectorAll("#menu-lines button")) x.classList.toggle("on", Number(x.dataset.lines) === viewer.render.lines);
+}
 function setShadows(on) { viewer.setShadows(on); $("#menu-shadow").classList.toggle("on", on); }
 $("#menu-layout").onclick = async () => {
   const path = await pickPath("open", "", "配置のファイルのパス（.layout）", "layout");
@@ -1048,6 +1064,7 @@ async function showVolume(on) {
 }
 $("#show-volume").onchange = (e) => { saveSettings({ show_volume: e.target.checked }); showVolume(e.target.checked); };
 onSettings((s) => {
+  if ((s.render_lines || 0) !== viewer.render.lines) setLines(s.render_lines);
   if ((s.render_shadows !== false) !== viewer.render.shadows) setShadows(s.render_shadows !== false);
   if ((s.render_mode || "auto") !== viewer.mode) setRenderMode(s.render_mode);
   if (!!s.show_volume !== $("#show-volume").checked) showVolume(!!s.show_volume).catch(() => {});
@@ -1118,7 +1135,7 @@ async function loadPlugins() {
     for (const ext of info.exporters) $(`#save-menu [data-export=${ext}]`).hidden = false;
     const saved = loadSettings();
     $("#show-volume").checked = !!saved.show_volume;
-    setRenderMode(saved.render_mode); setShadows(saved.render_shadows !== false);
+    setRenderMode(saved.render_mode); setShadows(saved.render_shadows !== false); setLines(saved.render_lines);
     $("#menu-layout").hidden = !info.importers.includes("layout");
     await rpcRaw("ui.settings", { show_volume: !!saved.show_volume });
     const docs = await rpcRaw("doc.list");

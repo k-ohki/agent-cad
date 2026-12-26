@@ -245,6 +245,10 @@ button.primary:hover:not(:disabled) { background: #245fc7; border-color: #245fc7
 .caret { font-size: 9px; color: var(--muted); margin-left: 1px; }
 .menu button .ic { width: 18px; height: 18px; margin-right: 6px; vertical-align: middle; }
 .menu button.on { background: #e3edfb; }
+.menu-row { display: flex; align-items: center; gap: 2px; padding: 3px 9px; white-space: nowrap; font-size: 13px; }
+.menu-row button { width: auto; padding: 3px 7px; }
+#line-width { width: 58px; margin-left: 6px; padding: 2px 4px; }
+.menu-row button:first-of-type { margin-left: auto; }
 #cm-tabs { display: flex; gap: 0; padding: 0 8px; background: #fff; border-bottom: 1px solid #d7dde6; }
 #cm-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 4px 14px; font-size: 12.5px; color: #3b4658; }
 #cm-tabs button.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
