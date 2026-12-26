@@ -202,7 +202,7 @@ class MotionTool {
       el("div", { class: "btns" }, Object.entries(KINDS).map(([kind, k]) => el("button", { "data-add-motion": kind, onclick: () => this.create(kind) }, k.label))),
       looseSection(this.picking === "loose", () => { this.picking = this.picking ? null : "loose"; this.render(); }),
       asm.st.motions.length ? sequenceSection() : null,
-      el("div", { class: "hint" }, "扉・引き出し・ボタンの動きを付けると、Vision Pro の部屋に置いて手で動かせます。保存の右の ▾ から「Vision Pro（cadscene）で書き出し…」を選びます。"
+      el("div", { class: "hint howto" }, "扉・引き出し・ボタンの動きを付けると、Vision Pro の部屋に置いて手で動かせます。保存の右の ▾ から「Vision Pro（cadscene）で書き出し…」を選びます。"
         + " つまみで試しても、部品の位置は変わりません。部品をクリックすると、その動きを編集します。"));
   }
 

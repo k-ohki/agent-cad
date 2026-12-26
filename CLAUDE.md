@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-27（D1〜D175 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-27（D1〜D176 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -117,7 +117,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D175 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D176 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -148,7 +148,7 @@
 2. `api/features.rs`: 作るときの既定値と検査、新しい設定・寸法の画面の名前（`option_label`・`dim_label`）。引数の説明は `api/help.txt`
 3. カーネルの新しい操作が要るなら `core/agentcad_brep/src/op/` に 1 ファイル足し、`kernel/brep.rs` → `kernel/mod.rs` でつなぐ。面の由来（`Origin`）も返す。
    できない形は `Unsupported` で断り、黙って違う形を返さない
-4. UI: `app/web/toolbar.js`（ボタンとアイコン）、`app.js`（押したときの `addFeature`）。右のパネルは設定から自動で出る
+4. UI: `app/web/toolbar.js`（ボタンとアイコン）、`app.js`（押したときの `addFeature`）。右のパネルは設定から自動で出る。操作のしかたの説明には `class="howto"` を付ける（ヘルプのメニューで消せるように。D176）
 5. テスト: カーネルの条件は `kernel/tests.rs`、API からの使い方は `core/tests/test_part_real_kernel.py`
 
 ## 構成（どこに何があるか）
@@ -170,6 +170,7 @@ core/agentcad_app  本体（src/）
                    Undo/Redo、式・変数、開いている CAD データ・保存、.usda、取り込み・書き出し（STEP は D89）、STL・3MF・OBJ・GLB
   api/             API（mod.rs: メソッドの表、documents.rs・features.rs・sketch.rs・assembly.rs・drawing.rs、state.rs: 返す状態、help.txt: 説明、dialogs.rs）
   recovery.rs        自動の回復用の保存（D114）
+  preferences.rs     画面の設定を残すファイル（D176）
   server.rs・launch.rs・plugins.rs
                    HTTP サーバ、起動のしかた（ブラウザ版と殻で共用）、プラグイン
 core/tests         本体を起動して HTTP の API で確かめるテスト（Python）

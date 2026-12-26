@@ -445,6 +445,7 @@ In a browser, Ctrl+1–8 may be taken by tab switching.
 | Tolerances, added text | Select a dimension → right panel |
 | Switch between open files | Tabs, or Ctrl+Tab (Ctrl+F6 in a browser) |
 | Tile / separate window | Buttons at the right end of the tabs / 「⧉」 |
+| Hide the how-to texts | Help ▾ at the top right → clear 「操作の説明を表示」 (Show how-to texts) |
 
 ## AI assistant
 Opens from 「AI」 on the toolbar. Models by writing Python and checks its work on rendered images. Each run is a single undo step.

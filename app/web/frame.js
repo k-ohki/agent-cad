@@ -183,7 +183,7 @@ function renderPanel() {
     state.paths.length > 1 ? param("線", select({ id: "frame-path" }, state.paths.map((p) => [p.id, p.name]), state.path, (v) => set({ path: v }))) : null,
     param("断面", select({ id: "frame-section" }, sectionChoices(), JSON.stringify(state.section), (v) => set({ section: JSON.parse(v) }))),
     picked ? memberCard(picked) : joint ? nodeCard(joint)
-      : state.error ? el("div", {}, troubled()) : el("div", { class: "picking" }, "丸印をクリックすると、その接続部で通す材と切り方を選べます。材をクリックすると、その材だけの断面を選べます。"),
+      : state.error ? el("div", {}, troubled()) : el("div", { class: "picking howto" }, "丸印をクリックすると、その接続部で通す材と切り方を選べます。材をクリックすると、その材だけの断面を選べます。"),
     ...state.dims.map((q) => paramRow(q.owner, q)),
     ...(state.without.length ? [el("h3", {}, "材を置かない線"), lineList(state.without, (w) => w, "戻す", (w) => set({ without: state.without.filter((x) => x !== w) }))] : []),
     el("h3", {}, `切断リスト（${state.members.length} 本・計 ${num(state.total / 1000)} m）`),

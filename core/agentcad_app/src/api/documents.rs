@@ -15,6 +15,7 @@ use crate::history::Undoable;
 use crate::kernel::{Detail, Kernel};
 use crate::part::PartDocument;
 use crate::paths;
+use crate::preferences::Values;
 use crate::recovery::{Found, Recovery};
 use crate::workspace::{Progress, Saved};
 
@@ -150,6 +151,13 @@ pub(super) struct Variable {
 #[serde(deny_unknown_fields)]
 pub(super) struct SettingsChange {
     show_volume: Option<bool>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct PreferencesChange {
+    #[serde(default)]
+    change: Values,
 }
 
 #[derive(Deserialize)]
@@ -486,6 +494,14 @@ impl Api {
             self.settings.show_volume = show;
         }
         Ok(self.settings)
+    }
+
+    /// 画面の設定を変えて、全部を返す（引数なしなら読むだけ）。
+    pub(super) fn ui_preferences(&mut self, p: PreferencesChange) -> Result<Values> {
+        if !p.change.is_empty() {
+            self.preferences.change(p.change)?;
+        }
+        Ok(self.preferences.values().clone())
     }
 
     pub(super) fn ws_rev(&mut self, p: Since) -> Result<Revision> {

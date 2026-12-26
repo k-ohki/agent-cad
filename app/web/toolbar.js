@@ -25,6 +25,7 @@ export const ICONS = {
   save: S(`<path ${F} d="M4 4h13l3 3v13H4z"/><path ${N} d="M7 4v5h9V4M7 20v-6h10v6"/>`),
   undo: S(`<path ${N} stroke-width="2" d="M9 7L4 12l5 5"/><path ${N} stroke-width="2" d="M4 12h10a6 6 0 0 1 0 12"/>`),
   redo: S(`<path ${N} stroke-width="2" d="M15 7l5 5-5 5"/><path ${N} stroke-width="2" d="M20 12H10a6 6 0 0 0 0 12"/>`),
+  help: S(`<circle ${F} cx="12" cy="12" r="8.5"/><path ${N} stroke-width="1.8" d="M9.3 9.8a2.7 2.7 0 1 1 4 2.4c-.9.5-1.3 1-1.3 2M12 16.6v.4"/>`),
   window: S(`<rect ${F} x="3" y="5" width="12" height="10" rx="1"/><rect ${F} x="9" y="9" width="12" height="10" rx="1"/><path ${N} d="M9 12h12"/>`),
   // スケッチ
   rebuild: S(`<path ${N} stroke-width="2" d="M19 12a7 7 0 1 1-2.2-5.1"/><path fill="currentColor" d="M20 3v6h-6z"/>`),
@@ -355,7 +356,13 @@ const STANDARD = `
   <div class="group" id="plugin-buttons"></div>
   <div class="spacer"></div>
   <div id="doc-title"></div>
-  <div id="kernel" title="形状カーネル"></div>`;
+  <div id="kernel" title="形状カーネル"></div>
+  <div class="menu-wrap">
+    <button id="btn-help" class="tb" title="ヘルプ">${icon("help")}<span class="caret">▾</span></button>
+    <div id="help-menu" class="menu right" hidden>
+      <button id="menu-howto" title="右のパネルなどに出る、操作のしかたの説明。慣れたら消せる">操作の説明を表示</button>
+    </div>
+  </div>`;
 
 /** ツールバーとヘッドアップ ツールバーを組み立てる。 */
 function build() {

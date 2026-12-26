@@ -18,6 +18,7 @@
 //! - [`quat`] … 回転
 //! - [`sketch`] … スケッチ（要素・拘束・作図と編集の操作）
 //! - [`workspace`] … 開いている CAD データと、開く・保存（[`usd`]・[`paths`]）
+//! - [`preferences`] … 画面の設定を残すファイル
 //! - [`recovery`] … 自動の回復用の保存
 //! - [`display`] … 表示用のメッシュ
 //! - [`drawing`] … 2 次元図面
@@ -43,6 +44,7 @@ pub mod naming;
 pub mod part;
 pub mod paths;
 pub mod plugins;
+pub mod preferences;
 pub mod quat;
 pub mod recovery;
 pub mod server;

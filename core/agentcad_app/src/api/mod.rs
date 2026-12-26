@@ -25,6 +25,7 @@ use serde_json::Value;
 
 use crate::error::{fail, Error, Result};
 use crate::exchange::Exported;
+use crate::preferences::Preferences;
 use crate::recovery::Recovery;
 use crate::workspace::Workspace;
 
@@ -63,6 +64,8 @@ pub struct Api {
     pub extras: Extras,
     /// 回復用の保存（しないときは `None`）。
     pub recovery: Option<Recovery>,
+    /// 画面の設定（D176）。
+    pub preferences: Preferences,
     /// 最後にファイルのダイアログで選んだフォルダ。
     last_folder: String,
     /// CAD データ → 編集中のスケッチ。
@@ -191,6 +194,7 @@ impl Api {
             window_opener: None,
             extras: Extras::default(),
             recovery: None,
+            preferences: Preferences::default(),
             last_folder: String::new(),
             sessions: HashMap::new(),
             drags: HashMap::new(),
@@ -243,6 +247,7 @@ impl Api {
             "ui.pick_path" => call.read(Api::ui_pick_path),
             "ui.save_picture" => call.read(Api::ui_save_picture),
             "ui.settings" => call.read(Api::ui_settings),
+            "ui.preferences" => call.read(Api::ui_preferences),
             "ui.open_window" => call.read(Api::ui_open_window),
             "ui.progress" => call.read(Api::ui_progress),
             "ws.rev" => call.read(Api::ws_rev),

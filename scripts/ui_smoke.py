@@ -3827,6 +3827,64 @@ def scenario_subassembly(pg, api, shot):
     assert place() == m0 and st()["components"] == before
 
 
+def scenario_howto(pg, api, shot):
+    """D176: ヘルプのメニューで操作の説明を消す。状態の表示は残り、本体を起動し直しても（ポートが変わっても）消えたまま。"""
+    folder = tempfile.mkdtemp()
+    os.environ["AGENTCAD_PREFERENCES"] = os.path.join(folder, "preferences.json")
+    page, first, second = pg.context.new_page(), None, None
+    shown = lambda: page.eval_on_selector_all(".howto", "es => es.filter(e => e.offsetParent).length")
+
+    def show(app, doc):
+        page.goto(f"{app.url}?doc={doc}")
+        page.wait_for_selector("body[data-ready='1']")
+
+    try:
+        first = AgentCAD()
+        part = first.call("doc.demo")["doc"]
+        asm = first.call("asm.new", {"name": "Howto"})["doc"]
+        first.call("asm.add", {"doc": asm, "part": part})
+        show(first, asm)
+        assert "「合致」を押して" in page.inner_text("#prop")
+        page.click("#btn-help")
+        assert_menu_visible(page, "#help-menu")
+        assert page.eval_on_selector("#menu-howto", "b => b.classList.contains('on')")
+        page.screenshot(path=os.path.join(OUT, "ui_howto_on.png"))
+        page.click("#menu-howto")
+        assert not page.inner_text("#asm-mates").strip()
+        assert shown() == 0 and page.is_visible("#btn-mate-start") and page.is_hidden("#help-menu")
+        page.screenshot(path=os.path.join(OUT, "ui_howto_off.png"))
+        # スケッチ: 使い方は消え、解けた状態と輪郭の数は残る
+        first.call("sketch.new", {"doc": part, "plane": {"plane": "Front"}})
+        first.call("sketch.add", {"doc": part, "kind": "rect", "points": [[0, 0], [60, 30]]})
+        show(first, part)
+        assert shown() == 0 and page.is_hidden("#prop ol.howto")
+        assert page.is_visible("#prop .sk-state") and "閉じた輪郭: 1" in page.inner_text("#prop")
+        # ほかのウィンドウにも、すぐ届く
+        other = page.context.new_page()
+        other.goto(f"{first.url}?doc={asm}")
+        other.wait_for_selector("body[data-ready='1'].no-howto")
+        for on in (True, False):
+            other.click("#btn-help")
+            other.click("#menu-howto")
+            page.wait_for_function("on => document.body.classList.contains('no-howto') !== on", arg=on)
+            assert (shown() > 0) == on
+        other.wait_for_function(
+            "async () => (await (await fetch('/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' },"
+            " body: JSON.stringify({ id: 1, method: 'ui.preferences', params: {} }) })).json()).result.show_howto === false"
+        )
+        other.close()
+        second = AgentCAD()
+        assert second.url != first.url
+        show(second, second.call("doc.demo")["doc"])
+        assert shown() == 0
+    finally:
+        del os.environ["AGENTCAD_PREFERENCES"]
+        page.close()
+        for app in (first, second):
+            if app:
+                app.close()
+
+
 def scenario_desk(pg, api, shot):
     """D163: 1 つのウィンドウの中の小窓。タブ・並べる・共通のメニュー・アセンブリの更新・閉じる・AI のパネル・読み直し。"""
     for d in api.call("doc.list"):
@@ -4139,6 +4197,7 @@ def main():
             scenario_motions(pg, api, shot)
             scenario_finish(pg, api, shot)
             scenario_frame(pg, api, shot)
+            scenario_howto(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()
     finally:

@@ -80,6 +80,10 @@ ui.save_picture(path: str, png: str)
 ui.settings(show_volume: bool = null)
     表示の設定を変えて、全部の設定を返す（引数なしなら読むだけ）。show_volume: 状態に体積を載せるか。
 
+ui.preferences(change: dict = {})
+    画面が覚えておく設定（操作の説明を出すか、描画モードなど）を変えて、全部を返す（引数なしなら読むだけ）。
+    change にあるものだけを変え、null は消す。利用者ごとのファイルに残り、次の起動でも使う。
+
 variable.set(doc: str, name: str, expr: str = null)
     変数（パート・アセンブリ）を作る・式を変える。expr を省くか空なら消す。
 

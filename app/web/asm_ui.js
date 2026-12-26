@@ -59,7 +59,7 @@ export function renderAssembly(st, switching) {
       el("button", { class: "ib", "data-act": "copy", title: "複製: 同じパートをもう 1 つ置く", onclick: () => act("asm.copy", { comp: c.id }) }, "⧉"),
       el("button", { class: "ib", "data-act": "fix", title: c.fixed ? "固定を外す" : "固定する", onclick: () => act("asm.fix", { comp: c.id, value: !c.fixed }) }, c.fixed ? "🔓" : "📌"),
       el("button", { class: "ib", "data-act": "delete", title: "削除（関係する合致も消えます）", onclick: () => act("asm.delete", { ids: [c.id] }) }, "×")))));
-  if (!st.components.length) comps.append(el("li", { class: "tag" }, "下の「部品を追加」でパートやアセンブリを置きます"));
+  if (!st.components.length) comps.append(el("li", { class: "tag howto" }, "下の「部品を追加」でパートやアセンブリを置きます"));
   const mates = $("#asm-mates");
   mates.replaceChildren(...st.mates.map((m) => el("li", { class: m.state, title: [m.refs[0].join(" / "), m.refs[1].join(" / "), m.expr != null && `= ${m.expr}`].filter(Boolean).join("\n") },
     el("span", { class: "name link", title: m.type === "lock" ? "" : "クリックで合致を編集（種類・値・整列）", onclick: () => mateEditStart(m) },
@@ -75,7 +75,7 @@ export function renderAssembly(st, switching) {
     m.type === "coincident" || m.type === "distance" ? el("button", { title: "向きを反転", onclick: () => act("asm.edit", { id: m.id, flip: true }) }, "反転") : null,
     el("button", { title: m.suppressed ? "抑制を解除" : "抑制", onclick: () => act("asm.edit", { id: m.id, suppressed: !m.suppressed }) }, m.suppressed ? "有効" : "抑制"),
     el("button", { title: "削除", onclick: () => act("asm.delete", { ids: [m.id] }) }, "×"))));
-  if (!st.mates.length) mates.append(el("li", { class: "tag" }, "面を 2 つ選んで、右のボタンで合致を付けます"));
+  if (!st.mates.length) mates.append(el("li", { class: "tag howto" }, "面を 2 つ選んで、右のボタンで合致を付けます"));
   const sel = $("#asm-add select[name=part]");
   sel.replaceChildren(...st.part_docs.map((p) => el("option", { value: p.doc }, p.kind === "assembly" ? `❖ ${p.name}` : p.name)));
   ui.renderVars(st);
@@ -238,7 +238,7 @@ export function renderAsmProps() {
         : el("li", { class: "tag" }, "3D で面をクリック（2 つ目は別の部品）")),
       el("h3", {}, "標準合致"),
       ...mateControls("pm"),
-      el("div", { class: "hint" }, m ? "種類・値・整列を変えると部品がすぐ動きます。✓ で確定して次の合致へ、✗ で取り消し。"
+      el("div", { class: "hint howto" }, m ? "種類・値・整列を変えると部品がすぐ動きます。✓ で確定して次の合致へ、✗ で取り消し。"
         : "面を 2 つ選ぶと、合う種類（平面どうし → 一致、円筒どうし → 同心、平面と円筒 → 正接）で合致が付いて部品が動きます。"));
     return;
   }
@@ -246,7 +246,7 @@ export function renderAsmProps() {
   fill(box, 
     el("div", { class: "btns" }, el("button", { class: "primary", id: "btn-mate-start", onclick: () => mateEnter() }, iconEl("mate"), "合致")),
     asm.sel.length ? el("div", { class: "selfaces" }, asm.sel.map((x) => el("div", {}, `${x.comp} / ${x.face}`))) : null,
-    el("div", { class: "hint" }, "「合致」を押して面を 2 つクリックすると合致が付きます（先に 2 面選んでから押しても同じ）。"
+    el("div", { class: "hint howto" }, "「合致」を押して面を 2 つクリックすると合致が付きます（先に 2 面選んでから押しても同じ）。"
       + " 部品の面を左ドラッグするとその部品を動かせます（合致で許される方向にだけ動きます）。"
       + " 何もない所の左ドラッグで回転、右ドラッグで移動。部品は「開く」で別の窓に出して編集できます。ここへ戻ったときに反映します。"
       + " カーソルを合わせて Tab で部品を隠し、Shift+Tab ですべて出します。"),
@@ -302,7 +302,7 @@ function renderPlacePM() {
   const button = (id, label, title, onclick, on = false) => el("button", { id, title, onclick, class: on ? "on" : "" }, label);
   fill($("#prop"),
     el("div", { class: "confirm" }, el("button", { class: "ok", id: "btn-place-ok", title: "配置を終える (Enter)", onclick: placeToggle }, "✓ 終了")),
-    c ? el("h3", {}, c.id) : el("div", { class: "hint" }, "動かす部品をクリックするか、そのままつかんでドラッグしてください。"),
+    c ? el("h3", {}, c.id) : el("div", { class: "hint howto" }, "動かす部品をクリックするか、そのままつかんでドラッグしてください。"),
     c && P.group.length > 1 ? el("div", { class: "tag" }, `合致でつながった ${P.group.length} 個がいっしょに動きます`) : null,
     c && P.fixed ? el("div", { class: "tag err" }, P.fixed === P.comp ? "固定されています" : `固定の部品 ${P.fixed} に合致でつながっています`) : null,
     c && P.fixed === P.comp ? button("place-unfix", "固定を外す", "", () => act("asm.fix", { comp: P.comp, value: false })) : null,
@@ -316,7 +316,7 @@ function renderPlacePM() {
     el("label", { class: "chk" }, el("input", { type: "checkbox", id: "place-snap", checked: P.snap, onchange: (e) => { P.snap = e.target.checked; } }), "きざみと、まわりの面に合わせる"),
     el("div", { class: "param" }, el("label", {}, "位置のきざみ（0 = 無し）"), number("place-grid", String(P.grid), (v) => { P.grid = Math.max(0, v); }, "mm")),
     el("div", { class: "param" }, el("label", {}, "角度のきざみ"), number("place-step", String(P.step), (v) => { P.step = Math.max(0, v); }, "°")),
-    el("div", { class: "hint" }, "部品をつかむと、床や台の上をなぞり、壁や隣の部品にぴったり付きます。矢印 = 軸に沿って動かす、輪 = 回す、R = 90° 回す、Alt を押す間 = スナップなし、Esc = やめる。"
+    el("div", { class: "hint howto" }, "部品をつかむと、床や台の上をなぞり、壁や隣の部品にぴったり付きます。矢印 = 軸に沿って動かす、輪 = 回す、R = 90° 回す、Alt を押す間 = スナップなし、Esc = やめる。"
       + " 茶色の数字は、まわりまでのすき間（mm）。壁が邪魔なときは、カーソルを合わせて Tab で隠すか、断面表示を使います。"));
 }
 $("#btn-place").onclick = placeToggle;
@@ -359,7 +359,7 @@ function renderPatternPM() {
     el("label", { class: "chk" }, el("input", { type: "checkbox", checked: P.flip, onchange: (e) => { P.flip = e.target.checked; } }), "向きを反転"),
     num("count", "個数（種を含む）", "", true),
     lin ? num("spacing", "間隔", "mm") : num("angle", "角度（360 で 1 周を等分）", "°"),
-    el("div", { class: "hint" }, "並べた部品は種の部品に「ロック」の合致でつながり、種を動かすとついてきます。"),
+    el("div", { class: "hint howto" }, "並べた部品は種の部品に「ロック」の合致でつながり、種を動かすとついてきます。"),
   );
 }
 $("#btn-apattern").onclick = () => patternStart("linear");
@@ -375,7 +375,8 @@ async function interferenceCheck() {
   fill(p, 
     el("h4", {}, "干渉チェック", el("button", { title: "閉じる", onclick: () => { p.hidden = true; app.interf = null; viewer.redraw(); } }, "×")),
     r.interferences.length ? el("table", { id: "interf-table" }, list) : el("div", { id: "interf-none" }, `干渉はありません（部品 ${r.checked} 個）`),
-    el("div", { class: "hint" }, "体積は表示用メッシュの格子で数えた近似です。面が接しているだけは干渉に数えません。行をクリックで、その場所を赤い枠で示します。"));
+    el("div", { class: "hint" }, "体積は表示用メッシュの格子で数えた近似です。面が接しているだけは干渉に数えません。"),
+    el("div", { class: "hint howto" }, "行をクリックで、その場所を赤い枠で示します。"));
   p.hidden = false; viewer.redraw();
 }
 $("#btn-interference").onclick = () => interferenceCheck();

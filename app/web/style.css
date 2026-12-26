@@ -177,6 +177,7 @@ ol.list li button { padding: 0 6px; font-size: 11px; }
 .menu-wrap { position: relative; }
 .menu { position: absolute; top: 100%; left: 0; z-index: 40; min-width: 190px; background: #fff; border: 1px solid var(--line);
   border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.16); padding: 4px; display: flex; flex-direction: column; }
+.menu.right { left: auto; right: 0; }
 .menu[hidden] { display: none; }
 .menu button { border: 0; border-radius: 4px; text-align: left; padding: 5px 10px; display: flex; justify-content: space-between; gap: 18px; white-space: nowrap; }
 .menu kbd { font: inherit; font-size: 11px; color: var(--muted); }
@@ -223,7 +224,8 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 button.primary:hover:not(:disabled) { background: #245fc7; border-color: #245fc7; }
 #toolbar .bar + .bar { min-height: 37px; }
 
-/* スケッチの使い方 */
+/* 操作の説明（ヘルプのメニューで消せる。D176） */
+body.no-howto .howto { display: none; }
 #prop ol.howto { margin: 4px 0 6px; padding-left: 20px; font-size: 12px; line-height: 1.6; }
 #prop ol.howto kbd, .hint kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; background: #fff; }
 

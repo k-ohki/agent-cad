@@ -7,7 +7,8 @@ use serde_json::json;
 use crate::api::{Api, Extras, WindowOpener};
 use crate::error::{Error, Result};
 use crate::kernel::Kernel;
-use crate::recovery::{default_folder, Recovery};
+use crate::preferences::Preferences;
+use crate::recovery::Recovery;
 use crate::server::Server;
 use crate::workspace::Workspace;
 
@@ -60,10 +61,11 @@ impl Options {
         Ok(options)
     }
 
-    /// 回復用の保存の場所（D114）。環境変数 AGENTCAD_RECOVERY で変えられる。スクリプトから起動したときは、残さない。
-    fn recovery_folder(&self) -> Option<PathBuf> {
-        let configured = std::env::var_os("AGENTCAD_RECOVERY").map(PathBuf::from);
-        configured.or_else(|| default_folder().filter(|_| !self.exit_with_stdin))
+    /// データのフォルダの中の `name` の場所。環境変数 `variable` で変えられる。スクリプトから起動したときは、残さない。
+    fn kept(&self, variable: &str, name: &str) -> Option<PathBuf> {
+        let configured = std::env::var_os(variable).map(PathBuf::from);
+        let usual = || data_folder().filter(|_| !self.exit_with_stdin);
+        configured.or_else(|| Some(usual()?.join(name)))
     }
 
     /// 待ち受けを始める（答え始めるのは [`Server::run`]）。
@@ -73,7 +75,10 @@ impl Options {
         let mut api = Api::new(Workspace::new(Kernel::by_name(&self.kernel)?));
         api.window_opener = open_window;
         api.extras = extras;
-        if let Some(folder) = self.recovery_folder() {
+        if let Some(file) = self.kept("AGENTCAD_PREFERENCES", "preferences.json") {
+            api.preferences = Preferences::kept_in(file);
+        }
+        if let Some(folder) = self.kept("AGENTCAD_RECOVERY", "recovery") {
             match Recovery::start(&folder) {
                 Ok(recovery) => api.recovery = Some(recovery),
                 Err(e) => eprintln!("{e}"), // 無くても使える
@@ -84,6 +89,24 @@ impl Options {
         }
         Server::start(api, self.port, &find_root()?)
     }
+}
+
+/// 利用者ごとの、アプリのデータのフォルダ。
+fn data_folder() -> Option<PathBuf> {
+    let from = |name: &str| {
+        std::env::var_os(name)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    let home = || from("HOME");
+    let data = if cfg!(windows) {
+        from("LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        home().map(|h| h.join("Library/Application Support"))
+    } else {
+        from("XDG_STATE_HOME").or_else(|| home().map(|h| h.join(".local/state")))
+    };
+    Some(data?.join("AgentCAD"))
 }
 
 /// 画面とプラグインのあるフォルダ（リポジトリ）: 環境変数 AGENTCAD_ROOT → 実行ファイル・作業フォルダから上へ順に探す。

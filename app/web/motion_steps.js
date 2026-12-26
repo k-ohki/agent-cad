@@ -63,7 +63,7 @@ export function sequenceSection() {
   // 初めの 1 つはボタンを待つもの（待つ所の無い手順は、本体が断る）
   const kinds = Object.entries(DO).filter(([kind]) => steps.length || kind === "press" || kind === "hold");
   return [el("h3", {}, "手順"),
-    steps.length ? el("ul", { class: "facelist" }, steps.map(row)) : el("div", { class: "hint" }, "ボタンの順番待ちと自動の動きをつなぐとき（クレーンゲームなど）に足します。上から順に進み、最後まで行くと初めに戻ります。"),
+    steps.length ? el("ul", { class: "facelist" }, steps.map(row)) : el("div", { class: "hint howto" }, "ボタンの順番待ちと自動の動きをつなぐとき（クレーンゲームなど）に足します。上から順に進み、最後まで行くと初めに戻ります。"),
     el("div", { class: "btns" }, kinds.map(([kind, label]) => el("button", { "data-add-step": kind, onclick: () => add(kind) }, `＋ ${label}`)))];
 }
 

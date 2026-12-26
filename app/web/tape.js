@@ -119,7 +119,7 @@ class TapeTool {
       el("div", { class: "param" }, el("label", {}, "厚さ"), number("tape-thickness", this.thickness, "mm", (v) => { this.thickness = v; })),
       el("h3", {}, "通る順"),
       el("ul", { class: "facelist" }, n ? this.stops.map(row) : el("li", { class: "tag" }, "3D で、テープが触れる円筒の面を順にクリック")),
-      el("div", { class: "hint" }, "最初と最後がリールです。もう一度クリックすると外れます。テープは、ピンと張った線になります。プーリーの軸が平行でなければひねり、"
+      el("div", { class: "hint howto" }, "最初と最後がリールです。もう一度クリックすると外れます。テープは、ピンと張った線になります。プーリーの軸が平行でなければひねり、"
         + "軸の向きにずれていれば斜め（らせん）に掛かります。「中央から」は、幅の中央からのずれ（mm）です。プーリーを動かすと、テープも付いてきます。"));
   }
 }
@@ -231,7 +231,7 @@ class TapeRun {
         e.target.value = num(this.speed, 3); this.label();
       } }), el("span", { class: "unit" }, "m/分"))),
       el("div", { id: "tape-state" }), el("ul", { class: "facelist", id: "tape-turns" }),
-      el("div", { class: "hint" }, "テープを送ると、リールとプーリーが滑らずに回り、巻き径が変わります。テープの線は 50 mm ごとの目印、橙の針は軸の回転です。回るのは、テープを掛けた部品だけです。CAD データは変わりません。"));
+      el("div", { class: "hint howto" }, "テープを送ると、リールとプーリーが滑らずに回り、巻き径が変わります。テープの線は 50 mm ごとの目印、橙の針は軸の回転です。回るのは、テープを掛けた部品だけです。CAD データは変わりません。"));
     this.label();
   }
 }

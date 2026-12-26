@@ -45,10 +45,21 @@ export async function rpc(method, params = {}) {
   return rpcRaw(method, { doc: app.doc, ...params });
 }
 
-// ---------------------------------------------------------------- 表示の設定（ブラウザに覚えておく）
+// ---------------------------------------------------------------- 画面の設定（D176）
+// 本体のファイル（ui.preferences）に残す。localStorage はその写しで、すぐ読むためと、ほかの小窓・ウィンドウに知らせるために使う。
+// 写しだけでは足りない: デスクトップ版は起動のたびにポートが変わり、前の localStorage を読めない
 const SETTINGS_KEY = "agentcad.settings";
 export function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch { return {}; } }
-export function saveSettings(change) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...loadSettings(), ...change })); } catch { /* 覚えられなくても動く */ } }
+const copySettings = (all) => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(all)); } catch { /* 覚えられなくても動く */ } };
+export function saveSettings(change) {
+  copySettings({ ...loadSettings(), ...change });
+  rpcRaw("ui.preferences", { change }).catch((e) => toast(e.message, true));
+}
+try {
+  const kept = await rpcRaw("ui.preferences");
+  if (Object.keys(kept).length) copySettings(kept);
+  else if (Object.keys(loadSettings()).length) saveSettings(loadSettings());     // ファイルに残す前の版で、ブラウザが覚えたもの
+} catch { /* 本体が答えなければ、起動の側（app.js）が理由を出す */ }
 /** ほかの小窓・ウィンドウで設定が変わったら知らせる。 */
 export const onSettings = (run) => window.addEventListener("storage", (e) => { if (e.key === SETTINGS_KEY) run(loadSettings()); });
 
