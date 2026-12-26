@@ -1,7 +1,7 @@
-// 保存と、閉じる前の確認（D86）。どの文書を聞くかはサーバが決める（doc.unsaved。作っただけの文書は聞かない）。
+// 保存と、閉じる前の確認（D86）。どの CAD データを聞くかはサーバが決める（doc.unsaved。作っただけの CAD データは聞かない）。
 import { app, desk, el, pickPath, rpcRaw, toast, ui, withProgress } from "./core.js";
 
-/** 文書 { doc, name, path, kind } を保存する。パスが無ければ聞く。戻り値は doc.save の結果、取り消しは null（失敗は例外）。 */
+/** CAD データ { doc, name, path, kind } を保存する。パスが無ければ聞く。戻り値は doc.save の結果、取り消しは null（失敗は例外）。 */
 export async function saveDoc(d, saveAs = false) {
   let path = d.path;
   if (saveAs || !path || !path.toLowerCase().endsWith(".usda")) {
@@ -39,27 +39,27 @@ export function choose({ message, list = [], note, answers, esc, check = null })
 
 /** 「保存しますか？」。戻り値 "save" / "discard" / "cancel"。Enter = 保存、Esc = キャンセル。 */
 export const askSave = (docs) => choose({
-  message: docs.length === 1 ? `「${docs[0].name}」の変更を保存しますか？` : "次の文書の変更を保存しますか？",
+  message: docs.length === 1 ? `「${docs[0].name}」の変更を保存しますか？` : "次のファイルの変更を保存しますか？",
   list: docs.length > 1 ? docs.map((d) => d.name) : [], note: "保存しないと、変更は失われます。",
   answers: [["cancel", "キャンセル"], ["discard", "保存しない"], ["save", "保存する"]], esc: "cancel" });
 
-/** 前に保存されずに終わった文書があれば、戻すか聞く（D114）。戻したら、見せる文書の ID を返す。 */
+/** 前に保存されずに終わった CAD データがあれば、戻すか聞く（D114）。戻したら、見せる CAD データの ID を返す。 */
 export async function offerRecovery() {
   const found = await rpcRaw("recovery.list");
   if (!found.length) return null;
-  const answer = await choose({ message: "前回、保存されずに終わった文書があります。戻しますか？",
+  const answer = await choose({ message: "前回、保存されずに終わったパート・アセンブリ・図面があります。戻しますか？",
     list: found.map((d) => `${d.name}（${d.path ? "変更あり" : "未保存"}、${d.time} の時点）`),
     note: "戻しても、保存するまで元のファイルは変わりません。「あとで」を選ぶと、次に起動したときにもう一度聞きます。",
     answers: [["later", "あとで"], ["discard", "破棄する"], ["restore", "戻す"]], esc: "later" });
   if (answer === "discard") await rpcRaw("recovery.discard");
   if (answer !== "restore") return null;
-  const { docs, notes } = await withProgress("文書を戻しています", rpcRaw("recovery.restore"));
-  if (notes.length) toast(`戻せなかった文書があります: ${notes.join(" / ")}`, true);
+  const { docs, notes } = await withProgress("データを戻しています", rpcRaw("recovery.restore"));
+  if (notes.length) toast(`戻せなかったものがあります: ${notes.join(" / ")}`, true);
   return docs.at(-1) ?? null;                             // 部品 → アセンブリの順なので、最後がいちばん外側
 }
 
-/** 閉じてよいか。未保存の変更があれば聞く。scope: {}（開いている文書全部。最後のウィンドウ・アプリの終了）/ { doc } / { doc, keep }（doc.close と同じ。小窓）。
- *  except: 聞かない文書。 */
+/** 閉じてよいか。未保存の変更があれば聞く。scope: {}（開いている CAD データ全部。最後のウィンドウ・アプリの終了）/ { doc } / { doc, keep }（doc.close と同じ。小窓）。
+ *  except: 聞かない CAD データ。 */
 export async function confirmClose({ except = [], ...scope }) {
   const pending = async () => (await rpcRaw("doc.unsaved", scope)).filter((d) => !except.includes(d.doc));
   let docs = await pending();

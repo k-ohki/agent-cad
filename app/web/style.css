@@ -340,7 +340,7 @@ body.drafting #overlay { z-index: 6; }
 @keyframes prog-busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
 
-/* 小窓の中の画面（D163）: 画面いっぱいに広がり、見える所だけ切り抜かれる（desk.js）。文書の画面は、小窓の場所へ寄せる（inner.js） */
+/* 小窓の中の画面（D163）: 画面いっぱいに広がり、見える所だけ切り抜かれる（desk.js）。CAD データの画面は、小窓の場所へ寄せる（inner.js） */
 html:has(body.inner), body.inner { background: none; }
 body.inner main { position: fixed; background: var(--bg); }
 body.inner #toast { left: var(--middle); bottom: calc(var(--below) + 34px); }

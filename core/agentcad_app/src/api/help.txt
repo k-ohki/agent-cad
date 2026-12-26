@@ -9,7 +9,7 @@ api.help(method: str = null)
     メソッドの引数と説明 [{method, params, text}]。method を省くと全部、書くとその名前で始まるもの。
 
 doc.list()
-    開いている文書の一覧 [{doc, name, path, modified, kind, uses}]。kind: part / assembly / drawing。uses: 直接使っている文書（部品・図面のモデル）。
+    開いている CAD データの一覧 [{doc, name, path, modified, kind, uses}]。kind: part / assembly / drawing。uses: 直接使っている CAD データ（部品・図面のモデル）。
 
 doc.new(name: str = "Part")
     新しいパートを作る。
@@ -24,8 +24,8 @@ doc.save(doc: str, path: str = null)
     USD（.usda）で保存。戻り値 {path, saved（書いたファイル。アセンブリは部品も）}。
 
 doc.close(doc: str, keep: list[str] = null)
-    文書を閉じる（保存していない変更は失われる）。戻り値 {closed（閉じた文書）}。
-    keep（画面に出したままの文書）を付けると、doc だけが使っていた部品も一緒に閉じ、ほかの文書が使っている間は doc も閉じない。
+    CAD データを閉じる（保存していない変更は失われる）。戻り値 {closed（閉じた CAD データ）}。
+    keep（画面に出したままの CAD データ）を付けると、doc だけが使っていた部品も一緒に閉じ、ほかの CAD データが使っている間は doc も閉じない。
 
 doc.export(doc: str, path: str, quality: str = "standard")
     パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式を決める）。
@@ -34,7 +34,7 @@ doc.export(doc: str, path: str, quality: str = "standard")
     戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）}。
 
 doc.state(doc: str, mesh: bool = true, volume: bool = null)
-    文書の状態。mesh=false でメッシュを省く。volume=true で体積を載せる（省くと表示の設定に従う）。
+    CAD データの状態。mesh=false でメッシュを省く。volume=true で体積を載せる（省くと表示の設定に従う）。
     パートの mesh.face_names・mesh.edge_names が、今ある面・エッジの名前の一覧。
     同じ由来のものが複数あると、見分ける条件が付く: "Extrude1/end{Extrude1/side/L3}" は、Extrude1/end のうち L3 の側面に接するもの。
     条件を付けずに "Extrude1/end" と指定すると、分かれた全部を指す。
@@ -51,16 +51,16 @@ doc.clear(doc: str)
     中身を空にする（スクリプトで作り直すとき）。ID・名前と、図面のモデル・用紙は残る。元に戻せる。
 
 doc.unsaved(doc: str = null, keep: list[str] = null)
-    閉じる前に保存を聞く文書（doc を省くと開いている全部。keep は doc.close と同じで、一緒に閉じる文書も調べる）。部品も一緒に保存するアセンブリ・図面を先に並べる。
+    閉じる前に保存を聞く CAD データ（doc を省くと開いている全部。keep は doc.close と同じで、一緒に閉じる CAD データも調べる）。部品も一緒に保存するアセンブリ・図面を先に並べる。
 
 doc.dont_ask(docs: list[str])
-    「保存しない」と答えた文書。このあと変えなければ、閉じるときにもう聞かない。
+    「保存しない」と答えた CAD データ。このあと変えなければ、閉じるときにもう聞かない。
 
 recovery.list()
-    前に保存されずに終わった文書 [{time, name, path, kind}]（自動の回復用の保存）。
+    前に保存されずに終わった CAD データ [{time, name, path, kind}]（自動の回復用の保存）。
 
 recovery.restore()
-    それを全部、変更のある文書として開く。戻り値 {docs（使われるものが先）, notes（戻せなかったもの）}。
+    それを全部、変更のある CAD データとして開く。戻り値 {docs（使われるものが先）, notes（戻せなかったもの）}。
 
 recovery.discard()
     それを戻さずに捨てる。
@@ -89,10 +89,10 @@ edit.group(doc: str, label: str = null)
 
 ws.rev(since: int = 0, me: str = null, doc: str = null)
     変更の通し番号。others = since より後に、自分（me）以外のウィンドウが何か変えたか。
-    own = そのうち画面に出している文書（doc）が変わったか、parts = doc が中で使っている部品が変わったか。
+    own = そのうち画面に出している CAD データ（doc）が変わったか、parts = doc が中で使っている部品が変わったか。
 
 ui.open_window(doc: str)
-    文書を新しいウィンドウで開く（一般的な 3D CAD のように部品・アセンブリごとのウィンドウ）。
+    CAD データを新しいウィンドウで開く（一般的な 3D CAD のように部品・アセンブリごとのウィンドウ）。
     Tauri では殻がウィンドウを作る。opened が false ならブラウザ側で window.open する。
 
 ui.progress()
@@ -157,7 +157,7 @@ drw.new(model: str = null, size: str = "A3", landscape: bool = true, scale = nul
     standard=true なら標準 3 面図（正面・平面・右側面。第三角法）を置く。
     model を省くと、白紙の図面（縮尺 1:1）。用紙には sketch.add などでそのまま描ける（下の「図面に描く」）。
 
-    図面に描く: sketch.* を図面の文書に使うと、用紙に直接描く。座標は実寸の mm、原点は用紙の中央で、シートの縮尺を掛けて出る。
+    図面に描く: sketch.* を図面の CAD データに使うと、用紙に直接描く。座標は実寸の mm、原点は用紙の中央で、シートの縮尺を掛けて出る。
     寸法（sketch.dimension）はそのまま印刷され、値を変えると（sketch.dim_set）形も変わる。もう決まっている所に付けた寸法は、
     測るだけの参照寸法（driven）になる。モデルを使う操作（sketch.convert・sketch.reference など）は使えない。
 
@@ -305,7 +305,7 @@ asm.new(name: str = "Assembly")
     新しいアセンブリを作る。
 
 asm.add(doc: str, part: str = null, path: str = null, position: list = null, rotation: list = null, fixed: bool = null, name: str = null)
-    パートかアセンブリ part（文書の ID）を部品として置く。path なら、そのファイルを開いて置く。
+    パートかアセンブリ part（CAD データの ID）を部品として置く。path なら、そのファイルを開いて置く。
     アセンブリは 1 つの固まりとして動く（サブアセンブリ）。中の部品の面は「<中の部品の ID>/<面の名前>」。rotation は向きの四元数 [w, x, y, z]。
     fixed を省くと最初の 1 つだけ固定される。name は部品の名前（省くとパートの名前。「名前<番号>」が ID になる）。
 

@@ -1,4 +1,4 @@
-/* 小窓を並べる外側の画面（D163）。上から: 共通のメニュー（手前の小窓の iframe が描く）・文書のタブ・小窓の置き場所 */
+/* 小窓を並べる外側の画面（D163）。上から: 共通のメニュー（手前の小窓の iframe が描く）・CAD データのタブ・小窓の置き場所 */
 :root { --line: #d3d7de; --text: #1d2330; --muted: #6b7380; --accent: #2f6fde; --accent-soft: #dce8fb;
   font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; font-size: 13px; }
 * { box-sizing: border-box; }

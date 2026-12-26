@@ -21,9 +21,9 @@
 
 ## 引き継ぎ（2026-12-25 の区切り）
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェルと抜き勾配、分かれた面・エッジの名前、抜き勾配で使い切る丸み、くさびの切れ端をなくす直し。D1〜D159）。作りかけは無い。
-  テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 文書は、エラーなしで開き、開いただけで「変更あり」にならない
+  テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26）: `d8b729a`（D159 まで）で、`cargo test`（387 件）・`core/tests`（205 件）・`-m slow`（23 件）・AI のテスト（19 件）・clippy（警告なし）・
-  ruff・`cargo fmt`・ui_smoke（画像は主な 6 枚を見た）・殻のビルド。`bench_regen.py` は車の作成 0.017 秒・再生成 0.017 秒・板 0.001 秒。314 文書の結果は D157 の版と同じ。
+  ruff・`cargo fmt`・ui_smoke（画像は主な 6 枚を見た）・殻のビルド。`bench_regen.py` は車の作成 0.017 秒・再生成 0.017 秒・板 0.001 秒。314 個の CAD データの結果は D157 の版と同じ。
   種を増やした検査（`draft` 3000・`blend_round` 600・`boolean` 40）は、下の目安と、Windows の結果のとおり。デスクトップ版の起動は、この版では試していない
 - **Windows で確認済み**（Windows 11、Rust の MSVC、Python 3.12、Edge。2026-12-25）:
   - D164（ウォークスルーの書き出し）まで: core・brep・app・walk の `cargo test`（395 件）・`core/tests`（208 件）・`-m slow`（25 件）・AI のテスト（19 件）・`walk/tests`（7 件）・
@@ -54,7 +54,7 @@
     `bench_regen.py` は車の作成 0.023 秒・再生成 0.023 秒・板 0.002 秒
   - 同じ版で `AGENTCAD_SEEDS=3000` の `--test draft`: 断られたのは既知の 4 組（407・1416・1602・2690）だけ。体積の食い違いは無い
   - 同じ版で、画面に出して体積を理論値と比べた: 溝で分かれた縁の丸み（D154）、ずれた円のロフトの STEP の往復とシェル（D155）、細い足の勾配付き押し出し（D157）。
-    `139575f` の作例の文書を全部開いて、エラーも「変更あり」も無い（D154）
+    `139575f` の作例の CAD データを全部開いて、エラーも「変更あり」も無い（D154）
   - 以下の 3 つは Rust 1.100.1（利用者）
   - `139575f`（D145 まで）: `cargo build --release`・`clippy --all-targets`（警告なし）・`cargo test`（core・brep・app の 309 件）・`core/tests`（194 件）・`-m slow`（23 件）・
     AI のテスト（偽の API。19 件）・ruff・`cargo fmt`・ui_smoke（全 30 シナリオ）・`pnpm release`・デスクトップ版の起動と終了。
@@ -66,11 +66,11 @@
 - 種を増やした検査の目安（D159）: `AGENTCAD_SEEDS=3000` の `--test draft` で不合格になるのは、使い切る丸みの種 2594 の 3 組と、ほとんどまっすぐな角と短い弧の試験の
   種 704・787・1722・2119 の 4 組だけ。どれも断る（`Unsupported`）。箱を積んだ形とへこんだ多角形は、全部合格する。
   `Err(…)` でなく、体積の数値どうしが食い違う行が出たら、それは新しい不具合
-- 書式の版が上がった（D154。`agentcad.part/2` など）。`7c9c082` 以前の版は、今の版で保存した文書も断らずに開くが、分かれた面・エッジの名前（`{…}`）が分からず、参照が切れる。
-  古い版と比べるときは、文書の写しを使う
+- 書式の版が上がった（D154。`agentcad.part/2` など）。`7c9c082` 以前の版は、今の版で保存した CAD データも断らずに開くが、分かれた面・エッジの名前（`{…}`）が分からず、参照が切れる。
+  古い版と比べるときは、CAD データの写しを使う
 - ui_smoke の `ui_fillet_pick.png` で、ツリーの Extrude1 が開いていたりいなかったりした件は、原因が分かり直した。スケッチからフィーチャーを作ったあと、
   選択が移ってもツリーを描き直さず、1 秒ごとの見張り（`pollOthers`）が描き直すまで開いたままだった。撮影時は、いつも開いているのが正しい（テストが開く）
-- ui_smoke の `scenario_appearance_open` が 1 回だけ失敗した件（Windows、`3d82fa9`）は、そのころ残っていた「前の文書で画面が上書きされる」不具合（`3863185` と D143 で
+- ui_smoke の `scenario_appearance_open` が 1 回だけ失敗した件（Windows、`3d82fa9`）は、そのころ残っていた「前の CAD データで画面が上書きされる」不具合（`3863185` と D143 で
   直した）が有力な原因。失敗そのものは再現していない。待ち方も、決め打ちの時間から、題名が変わるのを待つ形に替えた
 - **利用者の確認待ち**: DXF の日本語（D60）、実際の AI の API（D67）、デスクトップ版での「動かしてみる」の体感と「その他の色…」（D69・D70）、
   書き出した STL・3MF・OBJ・STEP を実際のスライサ・Blender・ほかの CAD で開けるか、手元の STL を開いたときの面の分かれ方（D71・D89）
@@ -92,7 +92,7 @@
 - 揃っているもの: 拘束ソルバ、スケッチ（作図ツール一式・スマート寸法・作図中の推測とスナップ・パターン・ミラー・オフセット・トリム・スプライン・楕円・文字・
   エンティティ変換・外部参照）、フィーチャー（押し出し / カット・回転・スイープ・穴ウィザード・フィレット・面取り・シェル・
   ロフト・リブ・抜き勾配・共通部分（積。D116）・参照平面・直線 / 円形パターン・ミラー）、式と変数、アセンブリ（サブアセンブリ・合致と式・干渉チェック・部品のパターン。D109〜D112）、評価（計測・質量特性）、
-  2 次元図面（PDF・DXF。用紙に直接描く 2 次元 CAD も。D115）、USD（.usda）保存、STL・3MF・OBJ の書き出しと読み込み（参照用のボディ。D71）、Blender でのレンダリング用の GLB の書き出し（D74）、STEP の読み書き（D89）、Tauri のデスクトップ版（文書ごとのウィンドウ）、断面表示（ハンドル付き）、
+  2 次元図面（PDF・DXF。用紙に直接描く 2 次元 CAD も。D115）、USD（.usda）保存、STL・3MF・OBJ の書き出しと読み込み（参照用のボディ。D71）、Blender でのレンダリング用の GLB の書き出し（D74）、STEP の読み書き（D89）、Tauri のデスクトップ版（CAD データごとのウィンドウ）、断面表示（ハンドル付き）、
   デモ部品（板・車）
 - 利用者の確認待ちは **DXF の日本語（Shift-JIS にした版。D60）** だけ
 - 性能の今の値（Mac、release、API 越し。`bench_regen.py` は毎回新しい寸法）: 車のデモの作成 0.015 秒・全体の再生成 0.015 秒・板 0.001 秒（前のカーネルでは 0.30・0.30・0.02 秒）。以下は以前のカーネルのころの記録
@@ -127,12 +127,12 @@ core/agentcad_app  本体（src/）
   part/            フィーチャー（feature.rs: 種類と決まりごと、features/: 種類ごとの実装、holes.rs: 穴の規格、document.rs: 差分再生成・ロールバック・
                    抑制・エラー隔離、appearance.rs: 色）
   naming/          トポロジカルネーミング（永続名）と参照の解決（D154）: mod.rs（由来・解決）、condition.rs（分かれたものを見分ける条件）、
-                   numbered.rs（以前の番号の名前。古い文書の読み替えだけに使う）
+                   numbered.rs（以前の番号の名前。古い CAD データの読み替えだけに使う）
   kernel/          カーネルの入口（mod.rs）、brep.rs（自前のカーネルとの接続）、prism.rs（押し出しのみの簡易形状）、meshbody.rs（取り込んだメッシュ。D71）
   assembly/        アセンブリと合致（mates.rs: 種類と残差、mod.rs: 求解・ドラッグ・D99）
   drawing/         2 次元図面（D60）: view.rs（投影・隠線）、section.rs（断面。D92）、draft.rs（用紙に描く線。D115）、region.rs（ハッチングの領域）、document.rs（シート・ビュー・寸法）、render.rs（描く要素の一覧）、pdf.rs・dxf.rs
   history.rs・expr.rs・workspace.rs・usd.rs・exchange.rs・meshio/
-                   Undo/Redo、式・変数、開いている文書・保存、.usda、取り込み・書き出し（STEP は D89）、STL・3MF・OBJ・GLB
+                   Undo/Redo、式・変数、開いている CAD データ・保存、.usda、取り込み・書き出し（STEP は D89）、STL・3MF・OBJ・GLB
   api/             API（mod.rs: メソッドの表、documents.rs・features.rs・sketch.rs・assembly.rs・drawing.rs、state.rs: 返す状態、help.txt: 説明、dialogs.rs）
   recovery.rs        自動の回復用の保存（D114）
   server.rs・launch.rs・plugins.rs
@@ -157,8 +157,8 @@ Data               公開する作例（RadialEngine・PocketWatch・Locomotive�
                    README の機能の画面を撮る take_feature_screenshots.py（画面を変えたら撮り直す。`SCALE=1` で下見、名前を渡すと一部だけ）
 run.bat            利用者用の起動（cargo run --release --）
 ```
-設計の要点: 文書・操作・計算は本体（Rust）、UI は状態を持たず API の返す状態を描くだけ（D1・D98）。
-編集系 API は 1 回 = 1 トランザクション（Undo 1 回分）で文書の状態を返す。
+設計の要点: CAD データ・操作・計算は本体（Rust）、UI は状態を持たず API の返す状態を描くだけ（D1・D98）。
+編集系 API は 1 回 = 1 トランザクション（Undo 1 回分）で CAD データの状態を返す。
 
 ## カーネルの注意
 - 必要な Rust は 1 か所で決める（ルートの `Cargo.toml` の `workspace.package.rust-version`）
@@ -195,6 +195,6 @@ run.bat            利用者用の起動（cargo run --release --）
 - 保存形式: `docs/SPEC.md` 8 章（`.usda`。定義は `agentcad:definition` の JSON 文字列。旧 `.ucpart/.ucasm` は開くだけ）
 - API の一覧: `docs/SPEC.md` 9 章、実装は `core/agentcad_app/src/api/`、引数の説明は `api/help.txt`
 - API を画面の外（スクリプト・curl）から呼ぶときは `Content-Type: application/json` を付ける（無いと 403。D75）
-- 画面: 起動すると `/desk.html`（小窓）。`/?doc=<ID>` は文書 1 つの画面で、ui_smoke と作例の撮影はこちらを使う（小窓の確認は `scenario_desk`）
-- 画面のデバッグ用フック（文書の画面ごと。小窓では iframe の中）: `window.__agentcad = { viewer, sketch, asm, drawing, app, refresh, ... }`
+- 画面: 起動すると `/desk.html`（小窓）。`/?doc=<ID>` は CAD データ 1 つの画面で、ui_smoke と作例の撮影はこちらを使う（小窓の確認は `scenario_desk`）
+- 画面のデバッグ用フック（CAD データの画面ごと。小窓では iframe の中）: `window.__agentcad = { viewer, sketch, asm, drawing, app, refresh, ... }`
 - ツールバー（D53）: 画面の自動操作でタブ内のボタンを押すときは `scripts/ui_smoke.py` の `cmd()` を使う

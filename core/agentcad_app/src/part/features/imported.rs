@@ -26,7 +26,7 @@ pub struct ImportFeature {
     pub source: String,
     /// [`Triangles::encode`] の文字列。
     pub mesh: Arc<str>,
-    /// 詰めた STEP（`mesh` と、どちらか一方）。メッシュだけの文書は、前の版でも開けるままにする。
+    /// 詰めた STEP（`mesh` と、どちらか一方）。メッシュだけの CAD データは、前の版でも開けるままにする。
     #[serde(skip_serializing_if = "is_empty")]
     pub step: Arc<str>,
 }

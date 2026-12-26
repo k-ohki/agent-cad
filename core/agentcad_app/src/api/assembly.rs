@@ -1,6 +1,6 @@
 //! アセンブリ: 部品の追加・複製・パターン、合致、ドラッグ、干渉チェック。
 //!
-//! 部品は、同じ作業場で開いているパートの文書を参照する。合致の参照は [部品の ID, 面の永続名]。
+//! 部品は、同じ作業場で開いているパートの CAD データを参照する。合致の参照は [部品の ID, 面の永続名]。
 //! 状態を返すたびに解き直すので、パートを編集すると部品が追従する。
 
 use agentcad_core::interference::interference;
@@ -36,7 +36,7 @@ pub(super) struct AssemblyState<'a> {
     solve: Option<SolveRow>,
     /// 部品にできる、開いているパートとアセンブリ。
     part_docs: Vec<PartDoc<'a>>,
-    /// 部品の元の文書 → メッシュ。
+    /// 部品の元の CAD データ → メッシュ。
     #[serde(skip_serializing_if = "Option::is_none")]
     parts: Option<IndexMap<String, Option<Mesh<'a>>>>,
 }
@@ -60,7 +60,7 @@ struct ComponentRow<'a> {
     id: &'a str,
     source: &'a str,
     part_name: &'a str,
-    /// 元の文書の種類（part / assembly）。
+    /// 元の CAD データの種類（part / assembly）。
     kind: &'static str,
     fixed: bool,
     hidden: bool,
@@ -431,7 +431,7 @@ impl Api {
         let part = match (p.part, &p.path) {
             (Some(part), _) => part,
             (None, Some(path)) => self.ws.open(path)?,
-            _ => fail!("置く部品の文書（part）かファイル（path）を指定してください"),
+            _ => fail!("置く部品（part）かファイル（path）を指定してください"),
         };
         match self.ws.kind(&part)? {
             "drawing" => fail!("部品にできるのはパートとアセンブリだけです"),

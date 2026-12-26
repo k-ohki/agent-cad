@@ -84,7 +84,7 @@ impl<S> History<S> {
     }
 }
 
-/// 元に戻せる文書。
+/// 元に戻せる CAD データ。
 pub trait Undoable: Sized {
     type Snapshot;
 

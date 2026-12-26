@@ -1,6 +1,6 @@
 """「配置」で家具を置いていくところを、実際にマウスで操作して撮る。python Data/Unit/take_layout_screenshots.py（playwright が要る）
 
-先に build_layout.py。文書は保存しない。ブラウザを選ぶときは、環境変数 CHROME に実行ファイルの場所を入れる。
+先に build_layout.py。CAD データは保存しない。ブラウザを選ぶときは、環境変数 CHROME に実行ファイルの場所を入れる。
 """
 
 import os

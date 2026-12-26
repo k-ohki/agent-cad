@@ -129,7 +129,7 @@ pub fn install_menu(handle: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// アプリ全体を終える。前にあるウィンドウで、開いている文書全部について聞く。
+/// アプリ全体を終える。前にあるウィンドウで、開いている CAD データ全部について聞く。
 #[cfg(target_os = "macos")]
 fn quit(handle: &AppHandle) {
     let windows = handle.webview_windows();

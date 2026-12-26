@@ -23,7 +23,7 @@ def balanced(text: str) -> bool:
 
 
 def definition(path):
-    """ファイルの中の、文書の定義。"""
+    """ファイルの中の、CAD データの定義。"""
     literal = re.search("string agentcad:definition = (" + STRING + ")", open(path, encoding="utf-8").read())[1]
     return json.loads(re.sub(r"\\(.)", lambda m: {"n": "\n", "r": "\r", "t": "\t"}.get(m[1], m[1]), literal[1:-1]))
 
@@ -95,7 +95,7 @@ def test_open_twice_returns_same_doc_and_name_clash(tmp_path):
     path = api.call("doc.save", {"doc": a, "path": str(tmp_path / "p")})["path"]
     assert api.call("doc.open", {"path": path})["doc"] == a
     b = api.call("doc.new")["doc"]
-    with pytest.raises(RpcError, match="別の文書"):
+    with pytest.raises(RpcError, match="別の CAD データ"):
         api.call("doc.save", {"doc": b, "path": path})
     with pytest.raises(RpcError, match="ファイルがありません"):
         api.call("doc.open", {"path": str(tmp_path / "none.usda")})

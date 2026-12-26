@@ -1,10 +1,10 @@
 // この画面が、外側の画面（desk.js）の小窓の 1 つとして開かれているときのつなぎ（D163）。単独で開いたときは何もしない。
-// 画面は外側いっぱいに広がっていて、見える所だけ切り抜かれる。文書の画面（main）は、小窓の場所へ寄せる。
+// 画面は外側いっぱいに広がっていて、見える所だけ切り抜かれる。CAD データの画面（main）は、小窓の場所へ寄せる。
 import { $, app, desk, frame, showMenu, toast, viewer } from "./core.js";
 import { confirmClose, offerRecovery, requestClose } from "./save.js";
 import { arrive, leave } from "./windows.js";
 
-/** 文書を持たず、メニューとプラグインのパネルだけを受け持つ画面か。 */
+/** CAD データを持たず、メニューとプラグインのパネルだけを受け持つ画面か。 */
 export const isHome = !!desk && new URLSearchParams(location.search).has("home");
 
 /** 小窓からはみ出してよいもの。どれかが出ている間は、画面を切り抜かない。 */
@@ -31,7 +31,7 @@ export function connect(uiAction) {
       if (wasPaused && shown) viewer.redraw();
     },
     arrive, leave,
-    /** 手前の文書に合わせる（home だけ。AI への依頼は、手前の文書に効く）。 */
+    /** 手前の CAD データに合わせる（home だけ。AI への依頼は、手前の CAD データに効く）。 */
     follow: (doc) => { app.doc = doc; },
     dockChanged: (on) => { for (const b of document.querySelectorAll("[data-plugin]")) b.classList.toggle("on", on); },
     dispose: () => { app.closed = true; viewer.dispose(); },

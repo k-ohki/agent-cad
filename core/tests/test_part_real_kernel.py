@@ -10,7 +10,7 @@ from helpers import App, make_part, names, states
 
 
 def block_with_hole_and_fillet(api):
-    """10 × 5 × 4 の板の (5, 2.5) に半径 1 の貫通穴、上面と前面の間に半径 0.5 のフィレット。(文書, 幅の寸法, 穴の壁) を返す。"""
+    """10 × 5 × 4 の板の (5, 2.5) に半径 1 の貫通穴、上面と前面の間に半径 0.5 のフィレット。(CAD データ, 幅の寸法, 穴の壁) を返す。"""
     d = api.call("doc.new", {"name": "Block"})["doc"]
     call = lambda m, **p: api.call(m, {"doc": d, **p})
     call("sketch.new", plane={"plane": "Front"})
@@ -444,7 +444,7 @@ def test_appearance_colors_and_save(tmp_path):
     call("doc.save", path=path)
     assert "primvars:displayColor" in open(path, encoding="utf-8").read()
     st2 = api.call("doc.open", {"path": path})
-    assert st2["doc"] == did  # 開いている文書はそのまま
+    assert st2["doc"] == did  # 開いている CAD データはそのまま
     call("edit.undo")
     assert call("doc.state")["appearance"]["faces"] == {}
     api.call("doc.close", {"doc": did})

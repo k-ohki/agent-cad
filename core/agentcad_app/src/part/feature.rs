@@ -306,7 +306,7 @@ impl std::ops::DerefMut for Feature {
 }
 
 impl Feature {
-    /// ID・名前は、文書に入れるとき（`PartDocument::add`）に決まる。
+    /// ID・名前は、CAD データに入れるとき（`PartDocument::add`）に決まる。
     pub fn new(kind: impl Into<Kind>) -> Feature {
         Feature {
             id: String::new(),

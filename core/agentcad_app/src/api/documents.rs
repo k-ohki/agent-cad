@@ -1,4 +1,4 @@
-//! 文書（作る・開く・保存・書き出す）、元に戻す、変数、ウィンドウと表示の設定。
+//! CAD データ（作る・開く・保存・書き出す）、元に戻す、変数、ウィンドウと表示の設定。
 
 use base64::prelude::{Engine, BASE64_STANDARD};
 use indexmap::IndexSet;
@@ -72,7 +72,7 @@ pub(super) struct Export {
     quality: Option<String>,
 }
 
-/// 戻した文書（使われるものが先）と、戻せなかったものの説明。
+/// 戻した CAD データ（使われるものが先）と、戻せなかったものの説明。
 #[derive(Serialize)]
 pub(super) struct Restored {
     docs: Vec<String>,
@@ -107,7 +107,7 @@ pub(super) struct StateOf {
 #[serde(deny_unknown_fields)]
 pub(super) struct Unsaved {
     doc: Option<String>,
-    /// 画面に出したままの文書。あれば、`doc` と一緒に閉じる文書（[`Closing`]）も調べる。
+    /// 画面に出したままの CAD データ。あれば、`doc` と一緒に閉じる CAD データ（[`Closing`]）も調べる。
     keep: Option<Vec<String>>,
 }
 
@@ -115,7 +115,7 @@ pub(super) struct Unsaved {
 #[serde(deny_unknown_fields)]
 pub(super) struct Closing {
     doc: String,
-    /// 画面に出したままの文書。あれば、`doc` だけが使っていた部品も一緒に閉じ、ほかの文書が使っている間は `doc` も閉じない。
+    /// 画面に出したままの CAD データ。あれば、`doc` だけが使っていた部品も一緒に閉じ、ほかの CAD データが使っている間は `doc` も閉じない。
     keep: Option<Vec<String>>,
 }
 
@@ -150,7 +150,7 @@ pub(super) struct SettingsChange {
 pub(super) struct Since {
     since: Option<u64>,
     me: Option<String>,
-    /// 画面に出している文書
+    /// 画面に出している CAD データ
     doc: Option<String>,
 }
 
@@ -181,7 +181,7 @@ pub(super) struct SavedPicture {
 pub(super) struct KernelInfo {
     name: &'static str,
     available: Vec<&'static str>,
-    /// 文書のウィンドウを殻が作るか。
+    /// CAD データのウィンドウを殻が作るか。
     shell_windows: bool,
     /// 殻が足した書き出しの拡張子。
     exporters: Vec<&'static str>,
@@ -194,7 +194,7 @@ pub(super) struct Listed<'a> {
     path: Option<&'a str>,
     kind: &'static str,
     modified: bool,
-    /// 直接使っている文書（アセンブリの部品、図面のモデル）
+    /// 直接使っている CAD データ（アセンブリの部品、図面のモデル）
     uses: IndexSet<String>,
 }
 
@@ -203,9 +203,9 @@ pub(super) struct Revision {
     rev: u64,
     /// 自分以外が何か変えた
     others: bool,
-    /// そのうち、画面に出している文書そのもの（かもしれない）
+    /// そのうち、画面に出している CAD データそのもの（かもしれない）
     own: bool,
-    /// そのうち、画面に出している文書が中で使っている文書
+    /// そのうち、画面に出している CAD データが中で使っている CAD データ
     parts: bool,
 }
 
@@ -252,7 +252,7 @@ impl Api {
         Ok(self.listed().map(|(row, _)| row).collect())
     }
 
-    /// 閉じる前に保存を聞く文書（`doc` を省くと、開いている全部）。部品も一緒に保存するアセンブリ・図面を先に並べる（D86）。
+    /// 閉じる前に保存を聞く CAD データ（`doc` を省くと、開いている全部）。部品も一緒に保存するアセンブリ・図面を先に並べる（D86）。
     pub(super) fn doc_unsaved(&mut self, p: Unsaved) -> Result<Vec<Listed<'_>>> {
         if let Some(doc) = &p.doc {
             self.ws.entry(doc)?;
@@ -273,13 +273,13 @@ impl Api {
         Ok(rows)
     }
 
-    /// 「保存しない」と答えた文書。このあと変えなければ、閉じるときにもう聞かない。
+    /// 「保存しない」と答えた CAD データ。このあと変えなければ、閉じるときにもう聞かない。
     pub(super) fn doc_dont_ask(&mut self, p: Docs) -> Result<Done> {
         p.docs.iter().try_for_each(|doc| self.ws.dont_ask(doc))?;
         Ok(Done {})
     }
 
-    /// 前に保存されずに終わった文書（D114）。
+    /// 前に保存されずに終わった CAD データ（D114）。
     pub(super) fn recovery_list(&mut self, _: Nothing) -> Result<Vec<Found>> {
         Ok(self.recovery.as_ref().map(Recovery::found).unwrap_or_default())
     }
@@ -333,7 +333,7 @@ impl Api {
         Ok(state?.warned(notes))
     }
 
-    /// 文書の状態。
+    /// CAD データの状態。
     pub(super) fn doc_state(&mut self, p: StateOf) -> Result<Reply<'_>> {
         let volume = p.volume.unwrap_or(self.settings.show_volume);
         self.state_showing(&p.doc, p.mesh.unwrap_or(true), volume)
@@ -492,7 +492,7 @@ impl Api {
         })
     }
 
-    /// 文書を新しいウィンドウで開く（一般的な 3D CAD のように、文書ごとのウィンドウ）。殻が無ければ `opened: false` を返し、
+    /// CAD データを新しいウィンドウで開く（一般的な 3D CAD のように、CAD データごとのウィンドウ）。殻が無ければ `opened: false` を返し、
     /// ブラウザが開く。
     pub(super) fn ui_open_window(&mut self, p: Doc) -> Result<Opened> {
         let name = &self.ws.entry(&p.doc)?.name;

@@ -93,7 +93,7 @@ pub(super) fn unit_or_zero(v: P3) -> P3 {
     scale(v, 1.0 / if length == 0.0 { 1.0 } else { length })
 }
 
-/// どの文書にもある形。"Origin" → 原点。"Front" / "Top" / "Right" → 標準の平面。
+/// どの CAD データにもある形。"Origin" → 原点。"Front" / "Top" / "Right" → 標準の平面。
 pub(super) fn of_document(name: &str) -> Option<Geometry> {
     if name == "Origin" {
         return Some(Point([0.0; 3]));

@@ -1,6 +1,6 @@
 //! 自動の回復用の保存（D114）。落ちたり、保存せずに終わったりしたときに、次の起動で作業を戻す。
 //!
-//! 動いている本体ごとに 1 つのフォルダを持ち、保存していない変更のある文書の定義を 1 つのファイル（`recovery.json`）に書く。
+//! 動いている本体ごとに 1 つのフォルダを持ち、保存していない変更のある CAD データの定義を 1 つのファイル（`recovery.json`）に書く。
 //! 書くのは [`crate::server`] で、変わったときだけ。保存していない変更が無くなれば、ファイルを消す。
 //! フォルダの `lock` を開いたままロックしておくので、ロックできるフォルダは、もう動いていない本体のもの。
 
@@ -17,15 +17,15 @@ const FORMAT: &str = "agentcad.recovery/1";
 const FILE: &str = "recovery.json";
 const LOCK: &str = "lock";
 
-/// 文書の写し。
+/// CAD データの写し。
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Copy {
-    /// 書いたときの文書の ID（アセンブリの部品・図面のモデルを指すのに使う）。
+    /// 書いたときの CAD データの ID（アセンブリの部品・図面のモデルを指すのに使う）。
     pub id: String,
     pub name: String,
     pub path: Option<String>,
     pub kind: String,
-    /// `None` は、ファイルのまま変わっていない文書。
+    /// `None` は、ファイルのまま変わっていない CAD データ。
     pub definition: Option<serde_json::Value>,
 }
 
@@ -34,11 +34,11 @@ struct Snapshot {
     format: String,
     /// 書いた時刻。
     time: String,
-    /// 使われる文書が先。
+    /// 使われる CAD データが先。
     docs: Vec<Copy>,
 }
 
-/// 戻せる文書。
+/// 戻せる CAD データ。
 #[derive(Clone, Debug, Serialize)]
 pub struct Found {
     pub time: String,
@@ -52,7 +52,7 @@ pub struct Recovery {
     own: PathBuf,
     /// 開いている間、このフォルダが使われていることを示す。
     _lock: File,
-    /// 最後に書いた文書。
+    /// 最後に書いた CAD データ。
     written: String,
 }
 
@@ -166,7 +166,7 @@ impl Recovery {
         left
     }
 
-    /// 前に保存されずに終わった文書。
+    /// 前に保存されずに終わった CAD データ。
     pub fn found(&self) -> Vec<Found> {
         let left = self.left();
         let of = |s: &Snapshot| {
@@ -182,7 +182,7 @@ impl Recovery {
         left.iter().flat_map(|(_, _, s)| of(s)).collect()
     }
 
-    /// 全部戻す。返り値は、戻した文書の ID と、戻せなかったものの説明。戻せなかったものがあれば、写しは残す。
+    /// 全部戻す。返り値は、戻した CAD データの ID と、戻せなかったものの説明。戻せなかったものがあれば、写しは残す。
     pub fn restore(&mut self, ws: &mut Workspace) -> Result<(Vec<String>, Vec<String>)> {
         let (mut ids, mut notes) = (vec![], vec![]);
         for (folder, lock, snapshot) in self.left() {
@@ -225,7 +225,7 @@ mod tests {
         let mut first = Recovery::start(&base).unwrap();
         let part = ws.new_part("箱");
         first.keep(&ws).unwrap();
-        assert!(!first.own.join(FILE).exists()); // 作っただけの文書は残さない
+        assert!(!first.own.join(FILE).exists()); // 作っただけの CAD データは残さない
         sketch(&mut ws, &part);
         let asm = ws.new_assembly("組");
         let a = ws.assembly(&asm).unwrap();

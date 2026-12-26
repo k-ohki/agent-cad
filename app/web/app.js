@@ -195,7 +195,7 @@ function showPick(i, sticky) {
 }
 
 function render(st) {
-  if (st.doc !== app.doc) return;      // この窓が描くのは app.doc だけ。待つ間に文書を切り替えたら、前の文書の返事は捨てる
+  if (st.doc !== app.doc) return;      // この窓が描くのは app.doc だけ。待つ間に CAD データを切り替えたら、前の CAD データの返事は捨てる
   const switching = app.state?.doc !== st.doc;
   if (switching) { setStale(false); app.selPlane = null; app.pending = null; app.pickFor = null; }
   if (switching || st.sketch) { app.command = app.pickFor = null; hideDims(); }
@@ -330,7 +330,7 @@ function renderTree(st) {
   let barPlaced = false;
   order.forEach((t) => {
     const parent = owner[t.id], kids = children[t.id], start = groupStart(st.tree, t, kids);
-    const openKey = `${st.doc}/${t.id}`;                          // ID は文書ごとに同じ名前になる
+    const openKey = `${st.doc}/${t.id}`;                          // ID は CAD データごとに同じ名前になる
     const open = kids && (app.treeOpen.has(openKey) || kids.some((k) => k.id === app.selected || k.id === st.sketch?.id));
     if (parent && !order.isOpen?.has(parent)) return;
     if (open) (order.isOpen ||= new Set()).add(t.id);
@@ -707,7 +707,7 @@ $("#style-menu [data-style=shaded_edges]").classList.add("on");
 $("#style-menu [data-style=render]").disabled = $("#menu-picture").disabled = !viewer.render.ok;
 $("#menu-picture").onclick = savePicture;
 document.querySelectorAll("#style-menu [data-mode]").forEach((b) => (b.onclick = () => { setRenderMode(b.dataset.mode); saveSettings({ render_mode: b.dataset.mode }); }));
-/** 描画モード（D161）。PC の性能で変わるので、文書でなくブラウザに覚えておく。 */
+/** 描画モード（D161）。PC の性能で変わるので、CAD データでなくブラウザに覚えておく。 */
 function setRenderMode(mode) {
   viewer.setMode(mode);
   for (const x of document.querySelectorAll("#style-menu [data-mode]")) x.classList.toggle("on", x.dataset.mode === viewer.mode);
@@ -1037,7 +1037,7 @@ onSettings((s) => {
 
 // ---------------------------------------------------------------- プラグイン（D98）
 // 画面を持つプラグイン（plugins.list の panel）のモジュールを読み、init(host) を呼ぶ。プラグインは host の口からボタンと
-// パネルを足し、文書の切り替え・画面だけの操作（断面・視点・表示スタイル）を頼む。部品の関数は "/core.js" から読める
+// パネルを足し、CAD データの切り替え・画面だけの操作（断面・視点・表示スタイル）を頼む。部品の関数は "/core.js" から読める
 async function showDoc(doc) {
   if (!doc || (doc === app.doc && app.state)) return;
   if (desk) { await desk.open(doc); return; }
@@ -1085,7 +1085,7 @@ async function loadPlugins() {
 // ---------------------------------------------------------------- 起動
 (async () => {
   try {
-    if (isHome) {                                                     // 文書の無い画面（inner.js）
+    if (isHome) {                                                     // CAD データの無い画面（inner.js）
       for (const id of ["#btn-save", "#btn-save-menu", "#btn-undo", "#btn-redo", "#btn-rebuild", "#doc-select", "#btn-window", "#btn-newdrw"]) $(id).disabled = true;
       setTab("none");
       connect(uiAction);
@@ -1103,7 +1103,7 @@ async function loadPlugins() {
     setRenderMode(saved.render_mode);
     await rpcRaw("ui.settings", { show_volume: !!saved.show_volume });
     const docs = await rpcRaw("doc.list");
-    const want = new URLSearchParams(location.search).get("doc");      // ?doc=…: その文書のウィンドウ
+    const want = new URLSearchParams(location.search).get("doc");      // ?doc=…: その CAD データのウィンドウ
     if (desk && !docs.some((d) => d.doc === want)) { desk.gone(frame); return; }      // 開く間に閉じられた
     const first = docs.find((d) => d.doc === want) || docs[0];
     app.rev = (await rpcRaw("ws.rev")).rev;                          // これより前の変更は、次に受け取る状態に入っている

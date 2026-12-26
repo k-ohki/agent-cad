@@ -1,10 +1,10 @@
-// 1 つのウィンドウの中に、文書ごとの小窓を並べる（D163）。小窓の中身は、いつもの画面（index.html）の iframe。
+// 1 つのウィンドウの中に、CAD データごとの小窓を並べる（D163）。小窓の中身は、いつもの画面（index.html）の iframe。
 //
 // どの iframe も、この画面いっぱいに広げて重ね、要る所だけを切り抜いて見せる（clip-path。切り抜いた外はマウスも通り抜ける）:
-//   - 自分の小窓の中身（inner.js が、文書の画面をそこへ寄せる）
-//   - 手前の小窓だけは、上のメニューも。メニューの場所はどの小窓も同じなので、1 つのメニューが手前の文書に合わせて替わるように見える
+//   - 自分の小窓の中身（inner.js が、CAD データの画面をそこへ寄せる）
+//   - 手前の小窓だけは、上のメニューも。メニューの場所はどの小窓も同じなので、1 つのメニューが手前の CAD データに合わせて替わるように見える
 //   - メニューやダイアログが開いている間は、切り抜かない。小窓の端でメニューが切れない
-// 文書の無い iframe（home）が 1 つあり、小窓が無いときのメニューと、プラグインのパネル（AI）を受け持つ。
+// CAD データの無い iframe（home）が 1 つあり、小窓が無いときのメニューと、プラグインのパネル（AI）を受け持つ。
 // 描画（gpu.js）はすべての小窓で分け合う。
 import { Gpu } from "./gpu.js";
 
@@ -39,9 +39,9 @@ const iconButton = (name, title, onclick) => { const b = el("button", { title, "
 /** 小窓 { doc, frame（iframe）, box（枠）, rect（枠の場所 [x, y, w, h]。置き場所の左上から）, min, screen（inner.js の口）, popup }。後ろのものほど手前。 */
 let wins = [];
 let maximized = true;                    // 最大化しているか。一般的な 3D CAD と同じで、どの小窓にも同時に効く
-let docs = [];                           // 開いている文書（doc.list）
+let docs = [];                           // 開いている CAD データ（doc.list）
 const order = [];                        // 開いた順（タブの並び）
-const outside = new Map();               // 別のウィンドウに出した文書 → そのウィンドウ（デスクトップ版では null）
+const outside = new Map();               // 別のウィンドウに出した CAD データ → そのウィンドウ（デスクトップ版では null）
 const home = { doc: null, frame: null, screen: null, popup: false, dock: false };
 const gpu = new Gpu(document.createElement("canvas"), { shared: true });
 
@@ -130,7 +130,7 @@ function activate(w, { focus = true } = {}) {
   if (focus) w.frame.contentWindow.focus();
 }
 
-/** 文書の小窓を出す。もうあれば手前に出す。 */
+/** CAD データの小窓を出す。もうあれば手前に出す。 */
 async function open(doc, { rect = null, min = false } = {}) {
   outside.delete(doc);
   const known = find(doc);
@@ -158,10 +158,10 @@ function remove(w) {
   else { if (!front()) home.screen?.follow(null); layout(); drawStrip(); }
 }
 
-/** 残る文書: ほかの小窓と、別のウィンドウに出したもの。 */
+/** 残る CAD データ: ほかの小窓と、別のウィンドウに出したもの。 */
 const kept = (w) => [...wins.filter((x) => x !== w).map((x) => x.doc), ...outside.keys()];
 
-/** 小窓を閉じる。保存していない変更があれば聞く。部品だけのために開いていた文書も閉じる。閉じたら true。 */
+/** 小窓を閉じる。保存していない変更があれば聞く。部品だけのために開いていた CAD データも閉じる。閉じたら true。 */
 async function close(w) {
   for (const [doc, view] of outside) if (view?.closed) outside.delete(doc);
   if (w.screen) {
@@ -306,9 +306,9 @@ let shell = false;
 async function refresh() { docs = await rpc("doc.list"); drawStrip(); }
 window.agentcadDesk = {
   gpu, open, popOut, cycle,
-  /** 画面を置けるようになった（文書を描く前に呼ぶ。初めの視点が、小窓の大きさに合うように）。screen: inner.js の口。 */
+  /** 画面を置けるようになった（CAD データを描く前に呼ぶ。初めの視点が、小窓の大きさに合うように）。screen: inner.js の口。 */
   attach(frame, screen) { const w = byFrame(frame); if (w) { w.screen = screen; layout(); } },
-  /** 文書を描き終えた（読み込めなかったときも呼ぶ）。 */
+  /** CAD データを描き終えた（読み込めなかったときも呼ぶ）。 */
   ready(frame) { byFrame(frame)?.done(); },
   isFront: (frame) => byFrame(frame) === front(),
   /** 小窓の中が押された。 */
@@ -317,9 +317,9 @@ window.agentcadDesk = {
   popup(frame, on) { const w = byFrame(frame); if (w && w.popup !== on) { w.popup = on; layout(); } },
   /** メニューの高さが変わった。 */
   resized(frame) { const w = byFrame(frame); if (w && w === (front() || home)) layout(); },
-  /** 開いている文書の一覧を取り直した。 */
+  /** 開いている CAD データの一覧を取り直した。 */
   listed(list) { docs = list; drawStrip(); },
-  /** 文書がほかで閉じられた。 */
+  /** CAD データがほかで閉じられた。 */
   gone(frame) { const w = byFrame(frame); if (w && w !== home) remove(w); },
   /** プラグインのパネルが開いた・閉じた。 */
   docked(on) {
@@ -333,7 +333,7 @@ window.agentcadDesk = {
   uiAction: (action, args) => (action === "show_document" ? open(args.doc) : front()?.screen.uiAction(action, args)),
 };
 
-/** デスクトップ版: 殻が閉じる前に呼ぶ（save.js と同じ口）。別のウィンドウが残るなら、そこにある文書は聞かない。 */
+/** デスクトップ版: 殻が閉じる前に呼ぶ（save.js と同じ口）。別のウィンドウが残るなら、そこにある CAD データは聞かない。 */
 window.agentcadRequestClose = (last, reply) => (front() || home).screen?.requestClose(last ? {} : { except: [...outside.keys()] }, reply) ?? reply("close");
 
 window.addEventListener("beforeunload", (e) => {
@@ -350,7 +350,7 @@ function remember() {
 }
 const remembered = () => { try { return JSON.parse(sessionStorage.getItem(LAYOUT)); } catch { return null; } };
 
-// タブや枠を押したあとも、キー操作は手前の文書に届ける
+// タブや枠を押したあとも、キー操作は手前の CAD データに届ける
 $("#strip").addEventListener("click", () => front()?.frame.contentWindow.focus());
 $("#area").addEventListener("pointerdown", (e) => e.preventDefault());
 window.addEventListener("resize", () => { wins.forEach(confine); layout(); });
@@ -370,7 +370,7 @@ window.addEventListener("resize", () => { wins.forEach(confine); layout(); });
     maximized = saved.maximized;
     for (const x of list) await open(x.doc, x);
     if (find(saved.front)) activate(find(saved.front));
-  } else {                                               // ほかの文書の部品でないもの（アセンブリなど）を先に
+  } else {                                               // ほかの CAD データの部品でないもの（アセンブリなど）を先に
     const top = docs.find((d) => !docs.some((x) => x.uses.includes(d.doc))) || docs[0];
     await open((top || await rpc("doc.demo")).doc);
   }

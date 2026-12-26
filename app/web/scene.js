@@ -67,7 +67,7 @@ class Shape {
   free() { this.gl.deleteVertexArray(this.faces); this.gl.deleteVertexArray(this.edges); this.bufs.forEach((b) => this.gl.deleteBuffer(b)); }
 }
 
-/** 部品 1 種類。細かさの違う形を持つ。doc = 細かさを替えた形を本体に頼むときの文書（無ければ普段の形だけ）。 */
+/** 部品 1 種類。細かさの違う形を持つ。doc = 細かさを替えた形を本体に頼むときの CAD データ（無ければ普段の形だけ）。 */
 export class Part {
   constructor(gl, mesh, doc, base) {
     this.gl = gl; this.mesh = mesh; this.doc = doc; this.base = base;

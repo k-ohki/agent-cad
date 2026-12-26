@@ -243,7 +243,7 @@ impl Workspace {
         Ok(id)
     }
 
-    /// 文書を書き出す。拡張子で形式を決める。
+    /// CAD データを書き出す。拡張子で形式を決める。
     pub fn export(&mut self, id: &str, path: &str, quality: &str) -> Result<Exported> {
         if matches!(self.entry(id)?.doc, Document::Drawing(_)) {
             fail!("図面は PDF・DXF で書き出してください");

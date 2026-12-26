@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version.workspace = true
 publish = false
-description = "AgentCAD の本体（スケッチ・フィーチャー・文書・図面・API）"
+description = "AgentCAD の本体（スケッチ・フィーチャー・CAD データ・図面・API）"
 
 [[bin]]
 name = "agentcad"

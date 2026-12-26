@@ -32,7 +32,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest?.("#cmd button.big, #cmd button.sm");
   if (b && b.id !== "btn-sketch") last = b;
 }, true);
-/** スケッチのツールは文書の編集中、フィーチャーのボタンはその外でだけ繰り返せる。 */
+/** スケッチのツールは CAD データの編集中、フィーチャーのボタンはその外でだけ繰り返せる。 */
 export function repeatCommand() {
   const usable = last && !last.disabled && (!!last.dataset.tool === sketch.active);
   if (usable) press(last);

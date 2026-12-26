@@ -41,7 +41,7 @@ fn no_turn() -> Quat {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Component {
     pub id: String,
-    /// 使っているパートかアセンブリ（開いている間は文書の ID、ファイルの中ではファイルの相対パス）。
+    /// 使っているパートかアセンブリ（開いている間は CAD データの ID、ファイルの中ではファイルの相対パス）。
     pub source: String,
     #[serde(default)]
     pub position: P3,
@@ -127,7 +127,7 @@ pub struct Solved {
     pub expr_errors: IndexMap<String, String>,
 }
 
-/// 部品の元の文書の、今の形。
+/// 部品の元の CAD データの、今の形。
 #[derive(Clone)]
 pub enum Model {
     Part(Option<Body>),
@@ -146,13 +146,13 @@ impl Model {
     }
 }
 
-/// 文書の ID → 今の形。
+/// CAD データの ID → 今の形。
 pub type Models = HashMap<String, Model>;
 
 #[derive(Default)]
 pub struct Assembly {
     pub definition: Definition,
-    /// 部品の元の文書の今の形。作業場（`Workspace::assembly`）が、使う前に新しくする。
+    /// 部品の元の CAD データの今の形。作業場（`Workspace::assembly`）が、使う前に新しくする。
     pub models: Models,
     /// 合致の相手が以前の名前（書式の版が 1）のまま。作業場が、部品を開いたあとで書き換える。
     pub outdated: bool,
@@ -245,12 +245,12 @@ impl Assembly {
         self.find(&self.component(comp)?.source, name)
     }
 
-    /// 文書 `source` の中の形。サブアセンブリの中の部品の形は `<部品の ID>/<形の名前>`。
+    /// CAD データ `source` の中の形。サブアセンブリの中の部品の形は `<部品の ID>/<形の名前>`。
     fn find(&self, source: &str, name: &str) -> Result<Geometry> {
         let components = match self.models.get(source) {
             Some(Model::Part(body)) => return geometry::find(body.as_ref(), name),
             Some(Model::Assembly(components)) => components,
-            None => fail!("文書 {source} は開かれていません"),
+            None => fail!("CAD データ {source} は開かれていません"),
         };
         if let Some(own) = geometry::of_document(name) {
             return Ok(own);

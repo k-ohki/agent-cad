@@ -1,4 +1,4 @@
-"""永続名（D154）: 分かれた面・エッジへの参照が、形を変えても同じものを指すこと。古い文書の名前が読み替えられること。"""
+"""永続名（D154）: 分かれた面・エッジへの参照が、形を変えても同じものを指すこと。古い CAD データの名前が読み替えられること。"""
 
 import math
 
@@ -71,7 +71,7 @@ def test_a_piece_that_is_gone_is_reported_with_candidates():
 
 
 def test_numbered_names_of_old_documents_are_translated(tmp_path):
-    """書式の版が 1 の文書: 番号の名前（#2）を、開くときに今の名前へ読み替える。"""
+    """書式の版が 1 個の CAD データ: 番号の名前（#2）を、開くときに今の名前へ読み替える。"""
     plate = Plate(App("brep"), 3)
     # 前の面は重心が右にあるので、以前の名前では 2 番だった
     new, old = f"{{{plate.front}}}", "#2"

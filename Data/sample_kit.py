@@ -63,7 +63,7 @@ class Parts(dict):
 
 
 def save(api, here, docs):
-    """{名前: Part / Asm / 文書 ID} を here に保存する。パートを先に渡す。"""
+    """{名前: Part / Asm / CAD データの ID} を here に保存する。パートを先に渡す。"""
     for name, d in docs.items():
         api.call("doc.save", {"doc": getattr(d, "doc", d), "path": os.path.join(here, name + ".usda")})
 
@@ -87,7 +87,7 @@ def find_blender():
 
 
 def render(here, shots, out=None):
-    """GLB に書き出し、Blender（Cycles）で写真のように描く。shots = [(画像の名前, 文書のファイル名, 設定), …]（設定は render_blender.py）。
+    """GLB に書き出し、Blender（Cycles）で写真のように描く。shots = [(画像の名前, CAD データのファイル名, 設定), …]（設定は render_blender.py）。
     Blender の場所は環境変数 BLENDER（省くと標準の場所）。環境変数 SHOTS=名前,名前 で一部だけ、SAMPLES で画質。"""
     import json
     import tempfile
@@ -137,8 +137,8 @@ SKIES = {
 
 
 def shoot(here, shots, out=None, size=(1600, 900)):
-    """shots = [(画像の名前, 文書のファイル名, 設定), …]。設定: yaw, pitch, target, dist, sky（省くと画面ごと）、ortho、style、section、size。
-    文書が図面なら設定は使わず、図面の PDF も画像にする（ui_drawing なら drawing.png）。環境変数 SHOTS=名前,名前 で一部だけ。"""
+    """shots = [(画像の名前, CAD データのファイル名, 設定), …]。設定: yaw, pitch, target, dist, sky（省くと画面ごと）、ortho、style、section、size。
+    CAD データが図面なら設定は使わず、図面の PDF も画像にする（ui_drawing なら drawing.png）。環境変数 SHOTS=名前,名前 で一部だけ。"""
     from playwright.sync_api import sync_playwright
 
     out = out or os.path.join(here, "screenshots")
@@ -179,8 +179,8 @@ def shoot(here, shots, out=None, size=(1600, 900)):
 
 
 class Desk:
-    """文書を 1 つのウィンドウの中の小窓に並べ、マウスとキーで操作して撮る（D163）。
-    windows = {文書のファイル名: 場所 [x, y, 幅, 高さ]（置き場所に対する割合）}。後のものほど手前。画像は here の screenshots に置く。"""
+    """CAD データを 1 つのウィンドウの中の小窓に並べ、マウスとキーで操作して撮る（D163）。
+    windows = {CAD データのファイル名: 場所 [x, y, 幅, 高さ]（置き場所に対する割合）}。後のものほど手前。画像は here の screenshots に置く。"""
 
     BAR = 170  # 上のメニューとタブの高さ
 

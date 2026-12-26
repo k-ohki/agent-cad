@@ -34,7 +34,7 @@ export class AsmEditor {
     this.placer = null;                                          // 配置モードの間だけ、入力を引き受ける（place.js。D162）
   }
 
-  /** 「動かしてみる」を始める / やめる（やめると元の姿勢に戻す。文書は変えない）。 */
+  /** 「動かしてみる」を始める / やめる（やめると元の姿勢に戻す。CAD データは変えない）。 */
   async startMotion() {
     const joints = await this.rpc("asm.joints");
     const byComp = {};

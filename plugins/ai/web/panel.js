@@ -1,5 +1,5 @@
 // AI アシスタントのパネル（D67）。依頼を送り（agent.chat）、経過を取りに行って（agent.poll）描く。
-// モデル・文書の操作はすべて AI のプロセスが行う。ここは会話の表示と、AI からの画面操作の依頼（断面など）を本体に渡すだけ。
+// モデル・CAD データの操作はすべて AI のプロセスが行う。ここは会話の表示と、AI からの画面操作の依頼（断面など）を本体に渡すだけ。
 import { $, app, el, rpcRaw, toast } from "/core.js";
 
 const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe08a" stroke="#b7791f" d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/><path fill="#cfe0f7" stroke="#1e6fff" d="M17.5 13l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg>`;
@@ -28,7 +28,7 @@ export function init(h) {
     mine = reloaded && sessionStorage.getItem(MINE) === "1";
     consume(r, true);
     if (!r.running) return;
-    const doc = r.events.findLast((e) => e.type === "doc")?.doc;  // 作業の途中で読み直したら、作っている文書に戻る
+    const doc = r.events.findLast((e) => e.type === "doc")?.doc;  // 作業の途中で読み直したら、作っている CAD データに戻る
     if (mine && doc) host.showDoc(doc).catch(() => {});
     poll();
   }).catch(() => {});
@@ -190,7 +190,7 @@ function busy(on) {
   $("#ai").classList.toggle("running", on);
 }
 
-/** 会話の経過を描く。past: 済んだ会話の読み直し（表示だけで、文書の切り替えや画面の操作はやり直さない）。 */
+/** 会話の経過を描く。past: 済んだ会話の読み直し（表示だけで、CAD データの切り替えや画面の操作はやり直さない）。 */
 async function consume(r, past = false) {
   const act = mine && !past;
   const log = $("#ai-log");

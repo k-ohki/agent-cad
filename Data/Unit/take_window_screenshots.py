@@ -1,6 +1,6 @@
 """4LDK の家具の配置・ソファ・平面詳細図を、1 つのウィンドウに並べて撮る。python Data/Unit/take_window_screenshots.py（playwright が要る）
 
-先に build_layout.py。文書は保存しない。ブラウザを選ぶときは、環境変数 CHROME に実行ファイルの場所を入れる。
+先に build_layout.py。CAD データは保存しない。ブラウザを選ぶときは、環境変数 CHROME に実行ファイルの場所を入れる。
 """
 
 import os

@@ -14,7 +14,7 @@ export const PLANS = [{ fine: 1, edges: true, coarse: 0 }, { fine: 1, edges: tru
   { fine: 0.5, edges: false, coarse: 2 }, { fine: 1, edges: false, coarse: 2 }];
 
 /** 1 コマにかかった GPU の時間を測り、動いている間の描き方を選ぶ（内蔵 GPU で大きな形を回すとき）。塗る量と形の量のどちらが重いかは
- *  文書と GPU で違うので、試して速かったものにする。時間を測れない環境（EXT_disjoint_timer_query_webgl2 が無い）では、いつも普通に描く。 */
+ *  CAD データと GPU で違うので、試して速かったものにする。時間を測れない環境（EXT_disjoint_timer_query_webgl2 が無い）では、いつも普通に描く。 */
 export class Pace {
   constructor(gl) {
     this.gl = gl; this.ext = gl.getExtension("EXT_disjoint_timer_query_webgl2"); this.wait = null; this.limit = MODES.auto.slow;

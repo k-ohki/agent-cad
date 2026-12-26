@@ -1,7 +1,7 @@
 """README の、機能を紹介する画面を撮る。作例を小窓の画面で開き、マウスとキーで実際に操作して撮る。
 
 python Data/take_feature_screenshots.py [名前 …]（playwright と pillow が要る。名前を省くと全部）
-文書は保存しない。画像は docs/images/features、小さい画像は docs/images/thumbs。
+CAD データは保存しない。画像は docs/images/features、小さい画像は docs/images/thumbs。
 ブラウザを選ぶときは、環境変数 CHROME に実行ファイルの場所を入れる。
 """
 
@@ -21,7 +21,7 @@ SCENES = {}
 
 
 def scene(folder, windows):
-    """作例のフォルダと、開く文書（一覧なら最大化、{名前: 場所} なら並べる）。関数の名前が画像の名前になる。"""
+    """作例のフォルダと、開く CAD データ（一覧なら最大化、{名前: 場所} なら並べる）。関数の名前が画像の名前になる。"""
 
     def add(f):
         SCENES[f.__name__] = folder, windows, f
@@ -31,7 +31,7 @@ def scene(folder, windows):
 
 
 class Screen(Desk):
-    """手前の文書（name）を操作する。"""
+    """手前の CAD データ（name）を操作する。"""
 
     name = None
 

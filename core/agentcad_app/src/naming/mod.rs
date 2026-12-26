@@ -460,7 +460,7 @@ impl TopoNames {
     }
 
     // ------------------------------------------------------------ 以前の名前
-    /// 番号（`#2`）で見分けていたころの名前 → 今の名前。古い文書を開くときだけ使う。
+    /// 番号（`#2`）で見分けていたころの名前 → 今の名前。古い CAD データを開くときだけ使う。
     pub fn renamed(&self, topo: Topo, old: &str) -> Option<&str> {
         match topo {
             Topo::Face => self.numbered.face(old).map(|f| self.face_label(f)),

@@ -1,4 +1,4 @@
-//! 図面の文書（D60）: シート（用紙・縮尺）、ビュー（モデルの投影図）、寸法。
+//! 図面の CAD データ（D60）: シート（用紙・縮尺）、ビュー（モデルの投影図）、寸法。
 //!
 //! - 座標は用紙の mm（原点 = 左下、y は上向き）。ビューの位置 (x, y) は「ワールドの原点の投影」を置く場所なので、
 //!   投影図（親から派生したビュー）は親と x か y をそろえるだけで位置が合う
@@ -277,7 +277,7 @@ impl TitleBlock {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Definition {
     pub format: String,
-    /// モデルの文書の ID（ファイルの中では、モデルのファイルの相対パス）。空なら、モデルの無い図面（D115）。
+    /// モデルの CAD データの ID（ファイルの中では、モデルのファイルの相対パス）。空なら、モデルの無い図面（D115）。
     #[serde(default)]
     pub model: String,
     pub sheet: Sheet,
@@ -460,7 +460,7 @@ fn detail_radius(r: f64) -> Result<f64> {
     Ok(r)
 }
 
-// ---------------------------------------------------------------- 文書
+// ---------------------------------------------------------------- CAD データ
 
 /// 投影したビューの形と、描く要素。
 pub struct Projected {
@@ -528,7 +528,7 @@ impl Undoable for Drawing {
 }
 
 impl Drawing {
-    /// 文書 `model` の、まだビューの無い図面。`model` が空なら、用紙に直接描くだけの図面。
+    /// CAD データ `model` の、まだビューの無い図面。`model` が空なら、用紙に直接描くだけの図面。
     pub fn new(model: &str) -> Drawing {
         Drawing::from_definition(Definition {
             format: FORMAT.into(),

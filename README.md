@@ -178,8 +178,8 @@ Standard three views, projected, section and detail views, dimensions, tolerance
 
 **Limitations**: No automatic parts lists or balloons, geometric tolerances, surface finish or weld symbols, stepped, half or broken-out sections, layers or DXF import. The parts list in the example is drawn with lines and text.
 
-### Multiple documents
-Several documents in one window, with a shared menu, cascading and tiling, and tabs coloured by assembly.
+### Several models and drawings at once
+Several models and drawings in one window, with a shared menu, cascading and tiling, and tabs coloured by assembly.
 
 <table>
 <tr>
@@ -246,7 +246,7 @@ Thirteen examples in `Data/`, with models, drawings and build scripts. Pictures 
 All examples designed by AI. Humans only gave the orders. Dimensions and structure are for appearance only and not verified as practical designs.
 
 ### Customizing
-- **On screen**: open a document and edit its variables, dimensions or colours. 「名前を付けて保存」 (Save as) keeps the original
+- **On screen**: open a model and edit its variables, dimensions or colours. 「名前を付けて保存」 (Save as) keeps the original
 - **In the script**: edit the colour and size tables at the top of `build_*.py` and run it again. This overwrites the `.usda` files in the folder; `git checkout -- Data/<folder>` restores them
 
 Some values cannot produce a valid shape and result in an error.
@@ -386,14 +386,14 @@ In a browser, Ctrl+1–8 may be taken by tab switching.
 | Hide / show all | Tab / Shift+Tab |
 | Update | Prompt on returning to the assembly after a part has changed. Settings under ▾ next to Rebuild |
 
-### Drawings and documents
+### Drawings and windows
 | Action | How |
 |---|---|
 | New drawing | Open a part or assembly, then 新規 ▾ → 図面 |
 | Section / detail view | Cutting line or circle on an existing view |
 | 2D drafting | 新規 ▾ → 図面（白紙） → 「作図」 tab |
 | Tolerances, added text | Select a dimension → right panel |
-| Switch documents | Tabs, or Ctrl+Tab (Ctrl+F6 in a browser) |
+| Switch between open files | Tabs, or Ctrl+Tab (Ctrl+F6 in a browser) |
 | Tile / separate window | Buttons at the right end of the tabs / 「⧉」 |
 
 ## AI assistant

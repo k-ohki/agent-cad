@@ -249,7 +249,7 @@ pub fn polyline_midpoint(points: &[P3]) -> P3 {
 /// エッジの端を指す参照が覚えておく、反対の端の位置。
 ///
 /// エッジが自分の長さより大きく動くと、前の位置に近いほうの端は、もう同じ端ではない。どちら側の端かを、これで決める。
-/// 控えなので、違っても文書の内容は同じとみなす（以前のファイルを開いただけで「変更あり」にしない）。
+/// 控えなので、違っても CAD データの内容は同じとみなす（以前のファイルを開いただけで「変更あり」にしない）。
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct OtherEnd<P>(pub Option<P>);

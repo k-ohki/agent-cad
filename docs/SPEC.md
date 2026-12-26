@@ -6,7 +6,7 @@
 ```
 app/web              Web UI（自作の WebGL2）。表示と入力だけを担当し、状態は持たない（本体の写し）
   │                  HTTP（localhost）: JSON-RPC。メッシュは base64
-core/agentcad_app    本体。文書と操作のすべて。UI 無しでテストできる
+core/agentcad_app    本体。CAD データと操作のすべて。UI 無しでテストできる
   sketch/            2D スケッチ
   part/              フィーチャーツリー・再生成
   naming/            トポロジカルネーミング・参照の解決
@@ -14,7 +14,7 @@ core/agentcad_app    本体。文書と操作のすべて。UI 無しでテス�
   assembly/          アセンブリ・合致
   drawing/           2 次元図面
   history.rs・expr.rs・workspace.rs・usd.rs・exchange.rs・meshio/
-                     Undo/Redo、式、開いている文書、USD 保存、ほかの形式
+                     Undo/Redo、式、開いている CAD データ、USD 保存、ほかの形式
   api/・server.rs    API と HTTP サーバ
   plugins.rs         プラグイン（9.5 節）
 core/agentcad_core   形状カーネルに依存しない計算（拘束ソルバ・隠線処理・干渉など）。何にも依存しない
@@ -230,7 +230,7 @@ UI・通信は `api` より内側に入れない。4 つのクレートはリポ
   4. それ以外は、候補つきのエラー（UI で付け直す）。似たものを黙って選ばない
 - 1 枚にまとまった面の縁や部分は、参照と関係の無い所を含むことがある。複数見つかったら、フィレット・シェルなどでは候補を示して断る
 - スケッチ平面・フィレット対象・合致・図面の寸法・面の色は、すべてこの名前で保存し、ここで解決する
-- 以前の番号の名前（`#2`。書式の版が 1）は、文書を開くときに今の名前へ読み替える（`naming/numbered.rs`）。「変更あり」にはしない
+- 以前の番号の名前（`#2`。書式の版が 1）は、CAD データを開くときに今の名前へ読み替える（`naming/numbered.rs`）。「変更あり」にはしない
 
 ## 6. カーネル（kernel/）
 要件:
@@ -322,7 +322,7 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
   - 一時ファイルに書いてから置き換える。拡張子が無ければ `.usda` を付け、`.ucpart` / `.ucasm` は `.usda` に替える
   - アセンブリの保存では、使っているパートのうち「未保存」「変更あり」「旧形式」のものも保存する（D34）。
     未保存のパートはアセンブリと同じフォルダに `パート名.usda`（既存のファイルがあれば `_2`…）
-  - 別の文書として開いているファイルには保存しない。同じファイルを開くと既に開いている文書に切り替わる
+  - 別の CAD データとして開いているファイルには保存しない。同じファイルを開くと既に開いている CAD データに切り替わる
   - 変更の有無: 保存（読み込み）時の `to_dict()` と比べる（Undo で戻れば「変更なし」）
 - 旧形式（E4 まで）: `.ucpart`（JSON）/ `.ucasm`（パート定義を中に含む JSON。D30）は開くことだけできる
 
@@ -343,19 +343,19 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 ## 9. Workspace・API・UI（E1 で実装）
 ### 9.1 起動
 `run.bat [--demo [car]] [--kernel auto|brep|prism] [--port 8710] [--no-browser] [--exit-with-stdin]`
-（= `cargo run --release -- …`）。localhost の HTTP サーバが UI（`app/web`）と API を提供し、ブラウザが `desk.html`（小窓を並べる画面。D163）を開く。`/?doc=<ID>` は文書 1 つだけの画面。
+（= `cargo run --release -- …`）。localhost の HTTP サーバが UI（`app/web`）と API を提供し、ブラウザが `desk.html`（小窓を並べる画面。D163）を開く。`/?doc=<ID>` は CAD データ 1 つだけの画面。
 `--exit-with-stdin` は、標準入力が閉じたら終わる（スクリプト・テストから起動するとき。`scripts/agentcad.py`）。
 場所の解決: リポジトリのルートは 環境変数 `AGENTCAD_ROOT` → 実行ファイルから上へ → 作業フォルダから上へ（`app/web/index.html` がある所）。
 POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost の自分のポート・Origin（あれば）が自分のときだけ受ける（ほかは 403。D75）。
 
 ### 9.2 Workspace（workspace.rs）
-開いている文書（パート・アセンブリ）とカーネルを持つ。保存・読み込みは 8 章。
+開いている CAD データ（パート・アセンブリ）とカーネルを持つ。保存・読み込みは 8 章。
 
 ### 9.3 API（api/。`POST /rpc`、JSON-RPC 風 `{id, method, params}` → `{id, result | error}`）
 | メソッド | 内容 |
 |---|---|
 | `kernel.info` | 使用中・使えるカーネル、殻が足した書き出しの形式 `exporters`（D164） |
-| `doc.list / new / demo / open / save / close` | 文書の操作。`doc.list` は `modified` も返す |
+| `doc.list / new / demo / open / save / close` | CAD データの操作。`doc.list` は `modified` も返す |
 | `doc.faces {doc}` | パートの面の形（平面の原点と法線、円筒の軸と半径。カーネルの正確な値） |
 | `ui.settings {show_volume?}` | 表示の設定を変えて全部を返す。show_volume = 状態に体積を載せるか（既定 false。D66） |
 | `agent.settings {provider?, api_key?, model?, base_url?, effort?, web_search?, max_steps?}` | AI の設定を変えて返す（キーは末尾だけ。D67）。`agent.*` はプラグインが受け持つ（9.5 節） |
@@ -363,16 +363,16 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `doc.demo {kind?}` | デモ部品を作る。kind = plate（板・ボス・穴・フィレット。既定）/ car（車。D63） |
 | `doc.open {path}` | `.usda`（旧形式も可）を開く。アセンブリなら部品のパートも開く。`.stl / .3mf / .obj` は取り込んだパートにする（D71）。`.step / .stp` はパートかアセンブリにする（D89）。`warnings` = 読めなかったもの |
 | `doc.export {doc, path, quality?}` | パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式。quality = coarse / standard / fine）。戻り値 `{path, files, objects, triangles}`（D71） |
-| `asm.joints {doc}` | 「動かしてみる」の回転軸: 固定でない部品ごとに同心円の合致の相手の軸 `[{comp, origin, dir}]`（世界座標。文書は変えない。D70） |
+| `asm.joints {doc}` | 「動かしてみる」の回転軸: 固定でない部品ごとに同心円の合致の相手の軸 `[{comp, origin, dir}]`（世界座標。CAD データは変えない。D70） |
 | `ui.progress` | 開いている途中の進み具合 `{title, step, done, total}` か null（HTTP のロックの外。D69） |
 | `appearance.set {doc, color, feature?/features?/face?/faces?}` | 外観（色 "#rrggbb"、null で解除）。対象なしはパート全体。面 > フィーチャー > パート（D69） |
 | `doc.save {doc, path?}` | USD で保存。戻り値 `{path, saved（書いたファイル）}` |
-| `doc.unsaved {doc?}` | 閉じる前に保存するか聞く文書 `[{doc, name, path, kind}]`（アセンブリ → 図面 → パートの順。作っただけの文書は入らない。D86） |
-| `doc.dont_ask {docs}` | 「保存しない」とした文書。次に変更するまで `doc.unsaved` に入れない（D86） |
-| `recovery.list` / `recovery.restore` / `recovery.discard` | 前に保存されずに終わった文書 `[{time, name, path, kind}]` / 全部戻す（`{docs, notes}`）/ 捨てる（D114） |
+| `doc.unsaved {doc?}` | 閉じる前に保存するか聞く CAD データ `[{doc, name, path, kind}]`（アセンブリ → 図面 → パートの順。作っただけの CAD データは入らない。D86） |
+| `doc.dont_ask {docs}` | 「保存しない」とした CAD データ。次に変更するまで `doc.unsaved` に入れない（D86） |
+| `recovery.list` / `recovery.restore` / `recovery.discard` | 前に保存されずに終わった CAD データ `[{time, name, path, kind}]` / 全部戻す（`{docs, notes}`）/ 捨てる（D114） |
 | `ui.pick_path {mode: "open"\|"save", doc?, ext?}` | OS のファイルダイアログ（ext = usda / pdf / dxf / stl / 3mf / obj）。戻り値 `{path（取り消しは null）, available}`。出せない環境では `available=false` |
 | `ui.save_picture {path, png}` | 画面で描いた絵（base64 の PNG）をファイルに保存。戻り値 `{path}`（D165） |
-| `doc.state {doc, mesh=true}` | 文書の状態（下記） |
+| `doc.state {doc, mesh=true}` | CAD データの状態（下記） |
 | `doc.mesh {doc, detail}` | 細かさを替えた表示メッシュ（detail = far / rough / fine。中身は `doc.state` の mesh と同じで、面・エッジの番号も同じ）。替えられない形は null（D161） |
 | `feature.params {doc, id}` | 編集できる寸法（スケッチは寸法拘束、他は数値パラメータ）と式・状態 |
 | `feature.dims {doc, id}` | 3D に出す寸法（D88）。dims = 自分の寸法（`feature.params` の params + 測っている 2 点 a・b。無いものは文字だけ）、sketches = 使っているスケッチ（plane・entities・値のある constraints） |
@@ -429,7 +429,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | メソッド | 内容 |
 |---|---|
 | `asm.new {name?}` | 新しいアセンブリ |
-| `asm.add {doc, part \| path, position?}` | 開いているパート・アセンブリ（文書 ID）か、ファイル（開いて置く）を部品として置く。位置を省くと既存の部品の右隣。最初の部品は固定 |
+| `asm.add {doc, part \| path, position?}` | 開いているパート・アセンブリ（CAD データの ID）か、ファイル（開いて置く）を部品として置く。位置を省くと既存の部品の右隣。最初の部品は固定 |
 | `asm.mate {doc, type, a, b, value? \| expr?, aligned?}` | 合致。a, b は `[部品 ID, 面の永続名]`。ロックは面の名前を問わない |
 | `asm.edit {doc, id, value? \| expr?, flip?, suppressed?}` | 合致の値・式（空なら式をやめる）・向きの反転・抑制 |
 | `asm.hide {doc, comps, value?}` / `asm.joints {doc}` | 部品を隠す・出す / 「動かしてみる」の動き `[{comp, origin, dir, slides}]` |
@@ -440,15 +440,15 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `asm.fix {doc, comp, value}` / `asm.delete {doc, ids}` | 固定の切り替え / 部品・合致の削除（部品を消すと関係する合致も消える） |
 | `asm.drag {doc, comp, position, final}` | 部品のドラッグ。途中は各部品の変換行列だけ返し、final で 1 操作として記録 |
 
-- `doc.state`（アセンブリ）: `kind: "assembly"`, `components`（id, 元の文書と種類 `kind`, 固定, `hidden`, 位置, 変換行列（行優先 4×4）, 残りの自由度）,
-  `mates`（種類, 参照, 値, 式 `expr` と `error`, 状態: ok / conflict / redundant / flipped / suppressed）, `solve`（状態・自由度）, `variables`, `parts`（部品の元の文書のメッシュ）,
+- `doc.state`（アセンブリ）: `kind: "assembly"`, `components`（id, 元の CAD データと種類 `kind`, 固定, `hidden`, 位置, 変換行列（行優先 4×4）, 残りの自由度）,
+  `mates`（種類, 参照, 値, 式 `expr` と `error`, 状態: ok / conflict / redundant / flipped / suppressed）, `solve`（状態・自由度）, `variables`, `parts`（部品の元の CAD データのメッシュ）,
   `part_docs`（部品にできるパートとアセンブリ）。状態を返すたびに解き直すので、パートを編集すると部品が追従する
 - 保存: `.usda`（8 章）。パートを reference し、未保存・変更ありのパートも一緒に保存する
-- `doc.list` は `kind`（part / assembly / drawing）と `uses`（直接使っている文書）を返す
-- `doc.close {doc, keep}`: keep（画面に出したままの文書）を付けると、doc だけが使っていた部品も閉じ、ほかの文書が使っている間は doc も閉じない（D163）。`doc.unsaved` の keep も同じ
+- `doc.list` は `kind`（part / assembly / drawing）と `uses`（直接使っている CAD データ）を返す
+- `doc.close {doc, keep}`: keep（画面に出したままの CAD データ）を付けると、doc だけが使っていた部品も閉じ、ほかの CAD データが使っている間は doc も閉じない（D163）。`doc.unsaved` の keep も同じ
 
 - ウィンドウ（D50）: RPC の params の `_client` はウィンドウの ID（サーバが取り除く）。`ws.rev {since, me, doc}` → `{rev, others, own, parts}`
-  （since より後に自分以外が文書を変えたか。own = 画面の文書 doc そのもの、parts = doc が中で使っている部品。D163）。`ui.open_window {doc}` → `{opened}`（殻が開いたか。false ならブラウザが開く）。
+  （since より後に自分以外が CAD データを変えたか。own = 画面の CAD データ doc そのもの、parts = doc が中で使っている部品。D163）。`ui.open_window {doc}` → `{opened}`（殻が開いたか。false ならブラウザが開く）。
 - どのメソッドにも `_mesh: false` を付けられる: 返す状態のメッシュ（図面では各ビューの items・snaps・edges）を省く（続けて何度も呼ぶスクリプト用）
 
 ### 9.3.2 図面の API（api/drawing.rs、D60）
@@ -469,7 +469,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 dims（id・view・text・box・items）。items は描く要素（render.rs）で、ビュー・寸法のものはビューの位置からの相対座標。
 components はアセンブリの部品の一覧（断面図で切らない部品を選ぶため）。
 
-**用紙に直接描く（D115）**: `sketch.*` を図面の文書に使う（始める・終える操作は要らない）。座標は実寸の mm、原点は用紙の中央。
+**用紙に直接描く（D115）**: `sketch.*` を図面の CAD データに使う（始める・終える操作は要らない）。座標は実寸の mm、原点は用紙の中央。
 | メソッド | 内容 |
 |---|---|
 | `sketch.add {…, style?}` / `sketch.style {doc, ids, style}` | 線の種類: visible 外形線 / thin 細線 / hidden かくれ線 / center 中心線 / phantom 想像線。construction は印刷しない |
@@ -484,11 +484,11 @@ draft（origin = 原点の用紙の位置、k = 縮尺、items = 描く要素、
 モジュール（D59）: core.js（土台）← evaluate.js・sketch_ui.js・props.js・windows.js ← asm_ui.js ← app.js。
 import は下の層へだけ。上の層の関数は core.js の `ui` 表を通して呼ぶ（render・updateButtons・showPick など。app.js が登録）。
 操作は一般的な 3D CAD に合わせる（D42・D46）。
-- 小窓（D163）: 起動すると開く `desk.html` / `desk.js` が、文書ごとの小窓（`index.html?doc=<ID>` の iframe）を並べる。タブ・重ねて表示・上下 / 左右に並べて表示・最大化・最小化・
+- 小窓（D163）: 起動すると開く `desk.html` / `desk.js` が、CAD データごとの小窓（`index.html?doc=<ID>` の iframe）を並べる。タブ・重ねて表示・上下 / 左右に並べて表示・最大化・最小化・
   別のウィンドウに出す。小窓側のつなぎは `inner.js`、描画の共有は `gpu.js`。並びは sessionStorage に覚え、読み直すと戻る
 - アセンブリの更新（D163）: 部品がほかの小窓で変わったら `app.stale`。戻ったとき（`windows.js` の `arrive`）に聞くか、設定 `asm_update`（ask / always / never）に従う
 - ツールバーは `overflow` を付けない（付けるとドロップダウンのメニューが切れる。WebView2 で起きた）
-- ツールバー（D53。`toolbar.js` が組み立てる）: 標準ツールバー（新規 ▾・開く・保存・元に戻す・やり直し・再構築・文書・別ウィンドウ。アイコンだけ）、
+- ツールバー（D53。`toolbar.js` が組み立てる）: 標準ツールバー（新規 ▾・開く・保存・元に戻す・やり直し・再構築・CAD データ・別ウィンドウ。アイコンだけ）、
   CommandManager（タブ: フィーチャー = 押し出し・回転・カット・スイープ・ロフト・穴ウィザード・フィレット / 面取り・シェル / リブ・抜き勾配・直線パターン / 円形パターン・ミラー・参照平面、
   スケッチ = スケッチ（中は終了）・スマート寸法・作図ツール・スケッチのフィレット / 面取り・エンティティ変換・オフセット・トリム・延長・ミラー・直線 / 円形スケッチパターン（D61）、
   アセンブリ = 部品の挿入・合致）。スケッチを始める / 終えるとタブが切り替わる。表示はヘッドアップ ツールバー
@@ -553,10 +553,10 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
     作った要素は黒（完全定義）、拘束一覧に「エッジ上」
   - 拘束記号（H, V, ∥, ⊡ など）の表示切り替え
   - 右パネル: 定義状態と自由度、拘束ボタン、作図線・削除、拘束と寸法の一覧（矛盾・冗長を赤で表示、× で削除）
-- 文書: ツールバーの選択欄で開いている文書（パート / アセンブリ）を切り替え。新規パート・新規アセンブリ
+- CAD データ: ツールバーの選択欄で開いている CAD データ（パート / アセンブリ）を切り替え。新規パート・新規アセンブリ
 - アセンブリ（app/web/asm.js）
   - 部品のメッシュに変換をかけて 1 つにまとめて表示（面番号 → [部品, 面の永続名]）
-  - 左: 部品（固定 / 自由度、隠す・出す、固定の切り替え、削除）、部品を追加（開いている文書かファイル）、合致の一覧（状態、値か式の変更、向きの反転、抑制、削除）、グローバル変数
+  - 左: 部品（固定 / 自由度、隠す・出す、固定の切り替え、削除）、部品を追加（開いている CAD データかファイル）、合致の一覧（状態、値か式の変更、向きの反転、抑制、削除）、グローバル変数
   - Tab でカーソルの下の部品を隠し、Shift+Tab で全部出す（D112）。「動かしてみる」はドラッグで回転か直線（Alt で別の動き。D111）
   - 面をクリックで選択（2 つまで。別々の部品）→ 右パネルの合致ボタン。距離・角度は値の欄から
   - 配置モード（D162）: 部品を選ぶとピボットに矢印と輪が出る。部品かピボットの丸をドラッグ = 床・台・壁に沿って置く、矢印 = 軸に沿って動かす、輪 = 回す（15° きざみ）、
@@ -574,7 +574,7 @@ UI と本体の間には入らない（IPC・Tauri のプラグイン・capabili
 - 開発・ビルド: `app/package.json` の tauri-cli（`pnpm tauri dev` / `pnpm tauri build`）。`build.devUrl` は無く、
   起動画面は `frontendDist`（`./dist`）。アイコン `icons/icon.ico`（BMP 形式の ico。Windows のリソースに必要）。インストーラは作らない（`bundle.active: false`）
 - ファイルダイアログ（api/dialogs.rs）: 本体が OS のダイアログを出す（D40）。ブラウザでも同じに動く
-- 文書を別のウィンドウに出す（D50・D163）: `ui.open_window` で `http://127.0.0.1:<p>/?doc=<ID>` のウィンドウ（ラベル `doc-<ID>`）を作る。あれば前に出す
+- CAD データを別のウィンドウに出す（D50・D163）: `ui.open_window` で `http://127.0.0.1:<p>/?doc=<ID>` のウィンドウ（ラベル `doc-<ID>`）を作る。あれば前に出す
 
 ### 9.5 プラグイン（plugins/、D98）
 本体に機能を足す、別のプロセスのプログラム。`plugins/<ID>/plugin.json` に `name`・`command`（`{python}` は使う Python）・

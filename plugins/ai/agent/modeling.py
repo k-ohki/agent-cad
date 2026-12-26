@@ -22,7 +22,7 @@ class ModelingError(Exception):
 
 
 def _start(api, method, name, **p):
-    """名前の付いた文書を作る。AI の道具では、同じ名前で作り直すと、前の文書の中身を入れ替える（api.reuse）。"""
+    """名前の付いた CAD データを作る。AI の道具では、同じ名前で作り直すと、前の CAD データの中身を入れ替える（api.reuse）。"""
     reuse = getattr(api, "reuse", None)
     if doc := reuse and reuse(method, name, p):
         api.call("doc.clear", {"doc": doc, "_mesh": False})

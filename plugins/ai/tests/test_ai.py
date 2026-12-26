@@ -116,7 +116,7 @@ def test_session_builds_a_part_and_drives_the_ui(cad):
     )
     assert {"type": "ui", "action": "section", "args": {"plane": "Front", "offset": 5}} in ev
     assert "".join(e["text"] for e in ev if e["type"] == "text").endswith("作りました。")
-    assert "今の文書: なし" in prov.user[0][0]  # 依頼の文に今の文書を添える
+    assert "今の CAD データ: なし" in prov.user[0][0]  # 依頼の文に今の CAD データを添える
 
 
 def test_tool_errors_are_returned_to_the_model(cad):
@@ -348,7 +348,7 @@ def test_cad_tools_defaults_to_current_doc(cad):
     t = CadTools(cad, emit=events.append)
     t.call("doc.new", {"name": "A"})
     assert t.doc and events[-1] == {"type": "doc", "doc": t.doc}
-    st = t.call("doc.state", {"mesh": False})  # doc を省くと今の文書
+    st = t.call("doc.state", {"mesh": False})  # doc を省くと今の CAD データ
     assert st["name"] == "A"
     out = t.run("api_help", {"method": "sketch.add"}, "x")
     assert "polyline" in out.text and not out.is_error
@@ -548,11 +548,11 @@ def test_a_script_is_one_undo_and_rebuilds_the_same_document(solid):
     before = solid.docs()
     out = python(tools, "W = 60\n" + code)
     assert not out.is_error and "[60.0, 5.0, 20.0]" in out.text
-    assert solid.docs().keys() == before.keys() and tools.doc == doc  # 文書は増えない
+    assert solid.docs().keys() == before.keys() and tools.doc == doc  # CAD データは増えない
     st = solid.call("edit.undo", {"doc": doc})
     assert st["undo"] == "AI の Python" and st["mesh"]["bbox"][1][0] == pytest.approx(40)  # 1 回で前の形に戻る
     assert solid.call("edit.undo", {"doc": doc})["tree"] == []
-    # 新しい会話では、前の会話の文書を書き換えない
+    # 新しい会話では、前の会話の CAD データを書き換えない
     tools.reset()
     python(tools, "W = 5\n" + code)
     assert tools.doc != doc

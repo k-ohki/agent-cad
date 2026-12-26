@@ -39,7 +39,7 @@ export async function rpcRaw(method, params = {}) {
   if (j.error) throw new Error(j.error.message);
   return j.result;
 }
-/** この画面の文書のメソッド。部品の変更をまだ反映していないアセンブリは、先に反映する（古い形を見たまま、新しい形に操作しないように）。 */
+/** この画面の CAD データのメソッド。部品の変更をまだ反映していないアセンブリは、先に反映する（古い形を見たまま、新しい形に操作しないように）。 */
 export async function rpc(method, params = {}) {
   if (app.stale && /^(asm\.|variable\.|edit\.|doc\.export)/.test(method)) await ui.rebuild();
   return rpcRaw(method, { doc: app.doc, ...params });
@@ -62,7 +62,7 @@ export async function act(method, params) {
   try {
     const st = await rpc(method, params);
     if (!st || !st.kind) return st;
-    if (st.doc !== app.doc) return null;                               // 待つ間に文書を切り替えた。続きの操作もしない
+    if (st.doc !== app.doc) return null;                               // 待つ間に CAD データを切り替えた。続きの操作もしない
     ui.render(st);
     return st;
   } catch (e) { toast(e.message, true); return null; }
@@ -217,7 +217,7 @@ export async function withProgress(title, promise) {
   try { return await promise; } finally { stop = true; clearTimeout(t); box?.remove(); }
 }
 
-/** 開く・保存（doc = 保存する文書）のパスを選ぶ: OS のファイルダイアログ。出せない環境ではパスの入力欄。取り消しは null。 */
+/** 開く・保存（doc = 保存する CAD データ）のパスを選ぶ: OS のファイルダイアログ。出せない環境ではパスの入力欄。取り消しは null。 */
 export async function pickPath(mode, hint, message, ext = "usda", doc = app.doc) {
   let r;
   try { r = await rpcRaw("ui.pick_path", { mode, ext, ...(mode === "save" ? { doc } : {}) }); }

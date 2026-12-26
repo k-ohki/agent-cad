@@ -2702,7 +2702,7 @@ def scenario_exchange(pg, api, shot):
 
 
 def scenario_windows(pg, api, shot, url):
-    """文書ごとのウィンドウ: ?doc= で開く。ほかのウィンドウでの変更が反映される。"""
+    """CAD データごとのウィンドウ: ?doc= で開く。ほかのウィンドウでの変更が反映される。"""
     did = pg.evaluate("() => window.__agentcad.app.doc")
     other = api.call("doc.new", {"name": "Other"})["doc"]
     pg2 = pg.context.new_page()
@@ -2716,7 +2716,7 @@ def scenario_windows(pg, api, shot, url):
     time.sleep(1.6)  # 1 秒ごとに確かめて取り直す
     assert len(pg.evaluate("() => window.__agentcad.app.state.tree")) == n + 1
     api.call("sketch.end", {"doc": did})
-    # ほかのウィンドウの変更を取り直している間に文書を切り替えても、遅れて届いた前の文書を描かない
+    # ほかのウィンドウの変更を取り直している間に CAD データを切り替えても、遅れて届いた前の CAD データを描かない
     held = []
 
     def hold(route):
@@ -2739,7 +2739,7 @@ def scenario_windows(pg, api, shot, url):
     pg2.wait_for_timeout(500)
     assert pg2.evaluate("() => [window.__agentcad.app.doc, window.__agentcad.app.state.doc]") == [did, did]
     pg2.unroute("**/rpc")
-    # 開いている文書をほかで閉じられたら、残っている文書に移る
+    # 開いている CAD データをほかで閉じられたら、残っている CAD データに移る
     gone = api.call("doc.new", {"name": "Gone"})["doc"]
     pg2.goto(f"{url}?doc={gone}")
     pg2.wait_for_selector("body[data-ready='1']", timeout=15000)
@@ -2747,7 +2747,7 @@ def scenario_windows(pg, api, shot, url):
     pg2.wait_for_function(
         "(doc) => { const a = window.__agentcad.app; return a.doc !== doc && a.state.doc === a.doc; }", arg=gone
     )
-    with pg.expect_popup() as pop:  # ブラウザでは「⧉」→ 文書 → 新しいウィンドウ
+    with pg.expect_popup() as pop:  # ブラウザでは「⧉」→ CAD データ → 新しいウィンドウ
         pg.click("#btn-window")
         pg.click("#ctx-menu button:has-text('Other')")
     w = pop.value
@@ -2793,11 +2793,11 @@ def scenario_save_open(pg, api, shot):
     pg.click("#btn-save")
     time.sleep(0.5)  # パスが決まっているので聞かない。変更の無いパートは書かない
     assert pg.locator(".modal").count() == 0 and "部品" not in pg.inner_text("#toast"), pg.inner_text("#toast")
-    # 別の文書から .usda を開く（開いているものは同じ文書に切り替わる）
+    # 別の CAD データから .usda を開く（開いているものは同じ CAD データに切り替わる）
     pg.click("#btn-new-menu")
     pg.click("#btn-newdoc")
     time.sleep(0.3)
-    # 前の文書の返事が、切り替えたあとに届いても、描かない（描くと、見えている文書と操作の宛先が食い違う）
+    # 前の CAD データの返事が、切り替えたあとに届いても、描かない（描くと、見えている CAD データと操作の宛先が食い違う）
     late, before = [], pg.evaluate("() => window.__agentcad.app.doc")
 
     def hold(route):
@@ -2840,18 +2840,18 @@ def scenario_close(pg, api, shot):
     other = api.call("doc.new", {"name": "Hidden"})["doc"]
     for d in (did, other):
         api.call("variable.set", {"doc": d, "name": "close_test", "expr": "1"})
-    request(False)  # ほかのウィンドウが残るなら、この文書だけ
+    request(False)  # ほかのウィンドウが残るなら、この CAD データだけ
     pg.wait_for_selector("[data-answer=save]")
     assert pg.locator(".modal-list").count() == 0
     pg.keyboard.press("Escape")
     replies(["wait", "cancel"])
-    request(True)  # 最後のウィンドウなら、開いている文書全部
+    request(True)  # 最後のウィンドウなら、開いている CAD データ全部
     pg.wait_for_selector("[data-answer=save]")
     assert pg.locator(".modal-list li").count() == 2
     shot("ui_close")
     pg.click("[data-answer=discard]")
     replies(["wait", "close"])
-    request(True)  # 「保存しない」と答えた文書はもう聞かない
+    request(True)  # 「保存しない」と答えた CAD データはもう聞かない
     replies(["wait", "close"])
     api.call("variable.set", {"doc": other, "name": "close_test", "expr": "2"})
     path = os.path.join(tempfile.mkdtemp(), "hidden.usda")
@@ -2961,7 +2961,7 @@ def scenario_appearance_open(pg, api, shot):
         pg.locator(".prog").wait_for(state="detached", timeout=5000)
     finally:
         pg.unroute("**/rpc")
-    # ダイアログが消えてから、文書が切り替わる
+    # ダイアログが消えてから、CAD データが切り替わる
     pg.locator("#doc-title", has_text=re.compile("^colored")).wait_for(timeout=5000)
     # フィーチャーの右クリック → 外観 → 赤 → その面が赤に
     pg.click("#tree li.item[data-id=Extrude2]", button="right")
@@ -3266,7 +3266,7 @@ def scenario_desk(pg, api, shot):
     front = lambda: pg.get_attribute(".tab.on", "data-doc")
     tabs = lambda: pg.eval_on_selector_all(".tab", "ts => ts.map(t => t.dataset.doc)")
     pg.evaluate("([a, b]) => agentcadDesk.open(a).then(() => agentcadDesk.open(b))", [lone, asm])
-    if first not in (lone, asm):  # 初めに出た文書は片付ける
+    if first not in (lone, asm):  # 初めに出た CAD データは片付ける
         pg.click(f".tab[data-doc='{first}'] button")
         pg.wait_for_function("d => !document.querySelector(`.tab[data-doc='${d}']`)", arg=first)
     assert front() == asm and tabs() == [lone, asm]
@@ -3284,7 +3284,7 @@ def scenario_desk(pg, api, shot):
         "() => [agentcadDesk.gpu.parts.size, [...agentcadDesk.gpu.parts.values()].map(p => p.users)]"
     ) == [2, [2, 1]]
 
-    # 左右に並べる → 手前でない小窓を押すと、メニューがその文書に替わる
+    # 左右に並べる → 手前でない小窓を押すと、メニューがその CAD データに替わる
     pg.click("#arrange [data-do=columns]")
     pg.wait_for_timeout(500)
     rects = pg.eval_on_selector_all(
@@ -3299,7 +3299,7 @@ def scenario_desk(pg, api, shot):
     assert front() == lone
     assert inner(lone).locator("#btn-new-menu").is_visible()
     pg.mouse.click(30, 16)
-    # 上のメニューは手前の文書のもの。小窓からはみ出しても切れず、隠れない
+    # 上のメニューは手前の CAD データのもの。小窓からはみ出しても切れず、隠れない
     inner(lone).locator("#btn-new-menu").click()
     assert_menu_visible(frame(lone), "#new-menu")
     pg.wait_for_timeout(100)
@@ -3458,7 +3458,7 @@ def scenario_desk(pg, api, shot):
     pg.wait_for_selector("body[data-ready='1']", timeout=15000)
     assert front() == asm and tabs() == [lone, asm, box]
 
-    # 部品の小窓を閉じても、アセンブリが使っているので文書は残る。アセンブリを閉じると、部品も閉じる
+    # 部品の小窓を閉じても、アセンブリが使っているので CAD データは残る。アセンブリを閉じると、部品も閉じる
     listed = lambda: {d["doc"] for d in api.call("doc.list")}
     pg.click(f".tab[data-doc='{box}'] button")
     pg.wait_for_function("() => document.querySelectorAll('.tab').length === 2")

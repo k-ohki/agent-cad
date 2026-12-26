@@ -16,7 +16,7 @@ use agentcad_app::launch::Options;
 use agentcad_app::server::Server;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
-/// 本体から、文書のウィンドウを作るために使う。本体はアプリより先に始めるので、後から入れる。
+/// 本体から、CAD データのウィンドウを作るために使う。本体はアプリより先に始めるので、後から入れる。
 static APP: OnceLock<AppHandle> = OnceLock::new();
 
 /// 画面の URL。
@@ -30,7 +30,7 @@ fn start() -> Result<Server> {
     }
     let open: WindowOpener = Box::new(|doc, name| {
         let (doc, name) = (doc.to_owned(), name.to_owned());
-        // 本体は文書をロックしたまま呼ぶので、待たせないように別のスレッドで作る
+        // 本体は CAD データをロックしたまま呼ぶので、待たせないように別のスレッドで作る
         std::thread::spawn(move || {
             if let Some(app) = APP.get() {
                 open_document(app, &doc, &name);
@@ -86,7 +86,7 @@ fn main() {
         .expect("AgentCAD を起動できません");
 }
 
-/// 文書のウィンドウを出す。すでにあれば前に出す。
+/// CAD データのウィンドウを出す。すでにあれば前に出す。
 fn open_document(app: &AppHandle, doc: &str, name: &str) {
     let id: String = doc
         .chars()

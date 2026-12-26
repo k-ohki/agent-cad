@@ -1,9 +1,9 @@
-// 文書の切り替えと、文書ごとのウィンドウ・小窓（D50・D163）。ほかのウィンドウでの変更の取り込みと、アセンブリの更新。
+// CAD データの切り替えと、CAD データごとのウィンドウ・小窓（D50・D163）。ほかのウィンドウでの変更の取り込みと、アセンブリの更新。
 import { $, app, asm, CLIENT_ID, desk, el, frame, loadSettings, onSettings, rpc, rpcRaw, saveSettings, showMenu, sketch, toast, ui } from "./core.js";
 import { clearProps } from "./props.js";
 import { choose } from "./save.js";
 
-// ---------------------------------------------------------------- 文書の切り替え
+// ---------------------------------------------------------------- CAD データの切り替え
 export function docTitle(st) {
   document.title = `${st.name} - AgentCAD`;
   const t = $("#doc-title");
@@ -22,7 +22,7 @@ export async function refreshDocs() {
 }
 
 // ---------------------------------------------------------------- ウィンドウ（部品・アセンブリごと。D50・D163）
-/** 文書を自分の小窓で開く。単独の画面では、デスクトップ版は殻がウィンドウを作り、ブラウザでは新しいタブ / ウィンドウ。 */
+/** CAD データを自分の小窓で開く。単独の画面では、デスクトップ版は殻がウィンドウを作り、ブラウザでは新しいタブ / ウィンドウ。 */
 export async function openDocWindow(doc) {
   if (desk) { await desk.open(doc); return; }
   if (!app.shellWindows) {
@@ -33,8 +33,8 @@ export async function openDocWindow(doc) {
   try { await rpcRaw("ui.open_window", { doc }); } catch (e) { toast(e.message, true); }
 }
 
-/** 作った・開いた文書を見せる。小窓では新しい小窓に、デスクトップ版の単独のウィンドウでは新しいウィンドウに出す（今の文書はそのまま。一般的な 3D CAD と同じ）。
- *  here = true なら、デスクトップ版でもこのウィンドウで切り替える（AI が作った文書。会話はこのウィンドウにあるので）。この画面に出したら true。 */
+/** 作った・開いた CAD データを見せる。小窓では新しい小窓に、デスクトップ版の単独のウィンドウでは新しいウィンドウに出す（今の CAD データはそのまま。一般的な 3D CAD と同じ）。
+ *  here = true なら、デスクトップ版でもこのウィンドウで切り替える（AI が作った CAD データ。会話はこのウィンドウにあるので）。この画面に出したら true。 */
 export async function presentDoc(st, here = false) {
   if (desk) { await desk.open(st.doc); return false; }
   if (!here && app.shellWindows && app.state && app.state.doc !== st.doc) { refreshDocs(); await openDocWindow(st.doc); return false; }
@@ -55,7 +55,7 @@ $("#btn-window").onclick = (e) => {
   });
 };
 
-/** ほかのウィンドウが文書を変えたら、表示を取り直す（1 秒ごとに確かめる）。 */
+/** ほかのウィンドウが CAD データを変えたら、表示を取り直す（1 秒ごとに確かめる）。 */
 const dragging = () => sketch.drag || asm.drag || asm.placer?.drag;  // つかんでいる物を、描き直しで落とさない
 async function pollOthers() {
   if (!app.state || app.closed || document.body.dataset.ready !== "1" || dragging() || pollOthers.busy) return;
@@ -64,11 +64,11 @@ async function pollOthers() {
   try {
     const r = await rpcRaw("ws.rev", { since: app.rev || 0, me: CLIENT_ID, doc: app.doc });
     if (app.closed) return;
-    if (r.others && !r.own && !r.parts) refreshDocs();     // ほかの文書の変更。一覧の名前と印だけ
+    if (r.others && !r.own && !r.parts) refreshDocs();     // ほかの CAD データの変更。一覧の名前と印だけ
     else if (r.others && !r.own && app.away && app.state.kind === "assembly") { setStale(true); refreshDocs(); }
     else if (r.others) {
       let doc, st;
-      do {                                                 // 待つ間に文書を切り替えたら、前の文書は描かずに取り直す
+      do {                                                 // 待つ間に CAD データを切り替えたら、前の CAD データは描かずに取り直す
         doc = app.doc;
         st = await rpcRaw("doc.state", { doc }).catch(() => null);
       } while (doc !== app.doc);

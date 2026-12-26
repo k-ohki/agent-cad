@@ -38,7 +38,7 @@ class AgentApi:
         return {**s.cfg.public(), "running": s.running}
 
     def chat(self, text: str, images: list | None = None, doc: str | None = None):
-        """依頼を送る（裏で動き始めてすぐ返る。経過は agent.poll）。images: [{media_type, data（base64）}]。doc: 今の文書。"""
+        """依頼を送る（裏で動き始めてすぐ返る。経過は agent.poll）。images: [{media_type, data（base64）}]。doc: 今の CAD データ。"""
         found = []
         for im in images or []:
             kind = im.get("media_type", "image/png")

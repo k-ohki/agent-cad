@@ -1,5 +1,5 @@
 // 上のツールバー（一般的な 3D CAD の配置に合わせる。D53）。
-//   1 段目 = 標準ツールバー（新規・開く・保存・元に戻す・文書・ウィンドウ）
+//   1 段目 = 標準ツールバー（新規・開く・保存・元に戻す・CAD データ・ウィンドウ）
 //   2 段目 = CommandManager のタブ（フィーチャー / スケッチ / アセンブリ）
 //   3 段目 = タブの中身。よく使うものは大きいボタン（アイコンの下に名前）、仲間は小さいボタンを縦に積む。
 //            スケッチのタブは「スケッチ」「スマート寸法」を左端に大きく置く（一般的な 3D CAD と同じ）
@@ -334,8 +334,8 @@ const STANDARD = `
     </div>
   </div>
   <div class="group">
-    <select id="doc-select" title="開いている文書（選ぶとその文書を出す）"></select>
-    <button id="btn-window" class="tb" title="文書を別のウィンドウで開く">${icon("window")}</button>
+    <select id="doc-select" title="開いているファイル（選ぶと、それを出す）"></select>
+    <button id="btn-window" class="tb" title="別のウィンドウで開く">${icon("window")}</button>
   </div>
   <div class="group" id="plugin-buttons"></div>
   <div class="spacer"></div>

@@ -35,7 +35,7 @@ export class Gpu {
     return mesh;
   }
 
-  /** 形を使い始める。doc = 細かさを替えた形を頼む文書、base = 色の決まっていない部品の色（0〜255）。 */
+  /** 形を使い始める。doc = 細かさを替えた形を頼む CAD データ、base = 色の決まっていない部品の色（0〜255）。 */
   acquire(mesh, doc, base) {
     let kept = this.parts.get(mesh);
     if (!kept) this.parts.set(mesh, kept = { part: new Part(this.gl, mesh, doc, [...base]), users: 0 });

@@ -1,4 +1,4 @@
-//! 作業場: 開いている文書とカーネルの管理。API はここを通して文書を扱う。
+//! 作業場: 開いている CAD データとカーネルの管理。API はここを通して CAD データを扱う。
 //!
 //! 保存は USD（.usda、[`crate::usd`]）。旧形式（.ucpart / .ucasm の JSON）は開くことだけできる（D32）。
 //! メッシュ・STEP のファイルは「開く」で取り込み、`export` で書き出す（[`crate::exchange`]）。
@@ -48,7 +48,7 @@ enum Definition {
 }
 
 impl Document {
-    /// 文書の種類の名前（API で使う）。
+    /// CAD データの種類の名前（API で使う）。
     pub fn kind(&self) -> &'static str {
         match self {
             Document::Part(_) => "part",
@@ -84,7 +84,7 @@ impl Document {
     }
 }
 
-/// 開いている文書 1 つ。
+/// 開いている CAD データ 1 つ。
 pub struct Entry {
     pub doc: Document,
     pub name: String,
@@ -96,12 +96,12 @@ pub struct Entry {
 }
 
 impl Entry {
-    /// 最後に保存（読み込み）してから変わったか。未保存の文書は、いつも変わっている。
+    /// 最後に保存（読み込み）してから変わったか。未保存の CAD データは、いつも変わっている。
     pub fn is_modified(&self) -> bool {
         !self.doc.is(&self.saved)
     }
 
-    /// 閉じる前に保存するか聞くべき変更があるか。作ったまま何もしていない文書は、未保存でも聞かない。
+    /// 閉じる前に保存するか聞くべき変更があるか。作ったまま何もしていない CAD データは、未保存でも聞かない。
     pub fn is_unsaved(&self) -> bool {
         self.is_modified() && !self.doc.is(&self.no_ask)
     }
@@ -145,7 +145,7 @@ impl ProgressBoard {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Saved {
     pub path: String,
-    /// 書いたファイル（頼まれた文書が先頭。一緒に保存した部品が続く）。
+    /// 書いたファイル（頼まれた CAD データが先頭。一緒に保存した部品が続く）。
     pub saved: Vec<String>,
 }
 
@@ -155,9 +155,9 @@ pub struct Workspace {
     pub progress: ProgressBoard,
     /// 最後に開いたファイルで、読めなかったもの（STEP の一部の立体など）。
     pub open_notes: Vec<String>,
-    /// パートの文書 → 表示メッシュ（形が同じ間は使い回す）。
+    /// パートの CAD データ → 表示メッシュ（形が同じ間は使い回す）。
     meshes: HashMap<String, (Arc<Shape>, Arc<DisplayMesh>)>,
-    /// アセンブリの文書 → 部品の形と姿勢、まとめた表示メッシュ。
+    /// アセンブリの CAD データ → 部品の形と姿勢、まとめた表示メッシュ。
     assembly_meshes: HashMap<String, (Vec<Placed>, Arc<DisplayMesh>)>,
     /// 開いている途中のアセンブリのファイル（自分を部品に使うファイルで、終わらなくなるのを防ぐ）。
     opening: Vec<String>,
@@ -219,19 +219,19 @@ impl Workspace {
         }
     }
 
-    // ------------------------------------------------------------ 文書
+    // ------------------------------------------------------------ CAD データ
     pub fn entries(&self) -> impl Iterator<Item = (&str, &Entry)> {
         self.docs.iter().map(|(id, e)| (id.as_str(), e))
     }
 
     pub fn entry(&self, id: &str) -> Result<&Entry> {
         let found = self.docs.get(id);
-        found.ok_or_else(|| Error(format!("文書 {id} は開かれていません")))
+        found.ok_or_else(|| Error(format!("CAD データ {id} は開かれていません")))
     }
 
     fn entry_mut(&mut self, id: &str) -> Result<&mut Entry> {
         let found = self.docs.get_mut(id);
-        found.ok_or_else(|| Error(format!("文書 {id} は開かれていません")))
+        found.ok_or_else(|| Error(format!("CAD データ {id} は開かれていません")))
     }
 
     pub fn part(&self, id: &str) -> Result<&PartDocument> {
@@ -248,7 +248,7 @@ impl Workspace {
         }
     }
 
-    /// アセンブリ。使っている文書の今の形を渡しておく（部品を編集すると、次に解くときに追従する）。
+    /// アセンブリ。使っている CAD データの今の形を渡しておく（部品を編集すると、次に解くときに追従する）。
     /// 中のサブアセンブリは、先に解いておく。
     pub fn assembly(&mut self, id: &str) -> Result<&mut Assembly> {
         if !matches!(self.entry(id)?.doc, Document::Assembly(_)) {
@@ -280,7 +280,7 @@ impl Workspace {
         }
     }
 
-    /// 文書が直接使っている文書（アセンブリの部品、図面のモデル）。
+    /// CAD データが直接使っている CAD データ（アセンブリの部品、図面のモデル）。
     pub fn sources(&self, id: &str) -> IndexSet<String> {
         match self.docs.get(id).map(|e| &e.doc) {
             Some(Document::Assembly(a)) => a
@@ -294,7 +294,7 @@ impl Workspace {
         }
     }
 
-    /// 文書 `id` が `other` そのものか、中のどこかで使っているか。
+    /// CAD データ `id` が `other` そのものか、中のどこかで使っているか。
     pub fn uses(&self, id: &str, other: &str) -> bool {
         id == other || self.sources(id).iter().any(|s| self.uses(s, other))
     }
@@ -484,7 +484,7 @@ impl Workspace {
         }
     }
 
-    /// 文書の種類の名前（[`Document::kind`]）。
+    /// CAD データの種類の名前（[`Document::kind`]）。
     pub fn kind(&self, id: &str) -> Result<&'static str> {
         Ok(self.entry(id)?.doc.kind())
     }
@@ -495,7 +495,7 @@ impl Workspace {
         ids.find(|id| !self.docs.contains_key(id)).unwrap_or_default()
     }
 
-    /// 文書を加えて ID を返す。
+    /// CAD データを加えて ID を返す。
     pub fn insert(&mut self, doc: Document, name: &str, path: Option<String>) -> String {
         let id = self.new_id();
         let now = Some(doc.definition());
@@ -536,8 +536,8 @@ impl Workspace {
         self.insert(Document::Drawing(Box::new(Drawing::new(""))), "図面", None)
     }
 
-    /// `id` のウィンドウを閉じるとき、一緒に閉じる文書: それ自身と、そのために開いていた部品。
-    /// 画面に出したままの文書（`keep`）と、残る文書が使っているものは閉じない（`id` が使われていれば、何も閉じない）。
+    /// `id` のウィンドウを閉じるとき、一緒に閉じる CAD データ: それ自身と、そのために開いていた部品。
+    /// 画面に出したままの CAD データ（`keep`）と、残る CAD データが使っているものは閉じない（`id` が使われていれば、何も閉じない）。
     pub fn closed_with(&self, id: &str, keep: &[String]) -> Vec<String> {
         let stays = |doc: &String| !self.uses(id, doc) || (doc != id && keep.contains(doc));
         let (stay, go): (Vec<_>, Vec<_>) = self.docs.keys().partition(|&doc| stays(doc));
@@ -567,8 +567,8 @@ impl Workspace {
     }
 
     // ------------------------------------------------------------ 開く
-    /// .usda（AgentCAD で保存したもの）か旧形式の JSON を開く。既に開いていれば、その文書を返す。
-    /// メッシュ（STL・3MF・OBJ）と STEP は、取り込んだ新しい文書（未保存）にする。
+    /// .usda（AgentCAD で保存したもの）か旧形式の JSON を開く。既に開いていれば、その CAD データを返す。
+    /// メッシュ（STL・3MF・OBJ）と STEP は、取り込んだ新しい CAD データ（未保存）にする。
     pub fn open(&mut self, path: &str) -> Result<String> {
         let path = absolute_path(path);
         if !Path::new(&path).is_file() {
@@ -628,7 +628,7 @@ impl Workspace {
         if !format.starts_with("agentcad.part") {
             let format = if format.is_empty() { "なし" } else { format };
             fail!(
-                "{} は AgentCAD の文書ではありません（format: {format}）",
+                "{} は AgentCAD のファイルではありません（format: {format}）",
                 file_name(path)
             );
         }
@@ -663,7 +663,7 @@ impl Workspace {
         let mut assembly = Assembly::from_value(definition)?;
         let components = &assembly.definition.components;
         let sources: HashSet<&str> = components.values().map(|c| c.source.as_str()).collect();
-        let mut documents: HashMap<String, String> = HashMap::new(); // 定義の中の source → 文書の ID
+        let mut documents: HashMap<String, String> = HashMap::new(); // 定義の中の source → CAD データの ID
         if let Some(Value::Object(parts)) = legacy {
             // 旧形式（.ucasm）: パートの定義が中に入っている（D30）
             let mut loading = Vec::new();
@@ -704,7 +704,7 @@ impl Workspace {
         Ok(self.insert(Document::Assembly(Box::new(assembly)), name, Some(path.into())))
     }
 
-    /// 以前の名前で書かれた合致・寸法の相手を、今の名前に読み替える（古い書式の文書を開いたときだけ）。部品・モデルは、もう
+    /// 以前の名前で書かれた合致・寸法の相手を、今の名前に読み替える（古い書式の CAD データを開いたときだけ）。部品・モデルは、もう
     /// 開いてあること。
     fn rename_mates(&self, assembly: &mut Assembly) {
         if !std::mem::take(&mut assembly.outdated) {
@@ -726,7 +726,7 @@ impl Workspace {
         }
     }
 
-    /// 文書 `id`（パートかアセンブリ）の中の、以前の名前 → 今の名前。アセンブリの中の名前は `<部品の ID>/<部品の中での名前>`。
+    /// CAD データ `id`（パートかアセンブリ）の中の、以前の名前 → 今の名前。アセンブリの中の名前は `<部品の ID>/<部品の中での名前>`。
     fn renamed(&self, id: &str, topo: Topo, old: &str) -> Option<String> {
         if let Some(body) = self.body(id) {
             return body.names.renamed(topo, old).map(String::from);
@@ -761,7 +761,7 @@ impl Workspace {
         Ok(())
     }
 
-    /// パートをまとめて再生成し（並列に。D95）、加える。返り値は、渡した順の文書の ID。
+    /// パートをまとめて再生成し（並列に。D95）、加える。返り値は、渡した順の CAD データの ID。
     pub(crate) fn insert_parts(&mut self, mut parts: Vec<Loading>, title: &str) -> Vec<String> {
         let count = parts.len();
         self.progress.update(|p| {
@@ -808,11 +808,14 @@ impl Workspace {
         let path = absolute_path(&usd_path(path));
         if let Some(other) = self.find_open(&path).filter(|&other| other != id) {
             let name = &self.entry(other)?.name;
-            fail!("{} は別の文書（{name}）として開いています", file_name(&path));
+            fail!(
+                "{} は別の CAD データ（{name}）として開いています",
+                file_name(&path)
+            );
         }
         let mut saved = Vec::new();
         self.save_to(id, &path, &mut saved)?;
-        saved.rotate_right(1); // 頼まれた文書を先頭に
+        saved.rotate_right(1); // 頼まれた CAD データを先頭に
         Ok(Saved { path, saved })
     }
 
@@ -842,7 +845,7 @@ impl Workspace {
         Ok(usd::part_text(&part.to_value(), Some((&mesh, &colors))))
     }
 
-    /// 使っている文書のファイルの、それを使うファイル `user` から見た相対パス。未保存・変更あり・旧形式なら、先に保存する。
+    /// 使っている CAD データのファイルの、それを使うファイル `user` から見た相対パス。未保存・変更あり・旧形式なら、先に保存する。
     fn saved_reference(&mut self, id: &str, user: &str, saved: &mut Vec<String>) -> Result<String> {
         let base = &folder(user);
         let entry = self.entry(id)?;
@@ -857,7 +860,7 @@ impl Workspace {
         Ok(relative(path, base))
     }
 
-    /// 自分か、中で使っている文書のどれかが、保存してから変わったか。
+    /// 自分か、中で使っている CAD データのどれかが、保存してから変わったか。
     fn needs_saving(&self, id: &str) -> bool {
         self.entry(id).is_ok_and(Entry::is_modified) || self.sources(id).iter().any(|s| self.needs_saving(s))
     }
@@ -902,7 +905,7 @@ impl Workspace {
     }
 
     // ------------------------------------------------------------ 回復用の写し
-    /// 保存していない変更のある文書と、それが使っている文書の写し（使われるものが先）。
+    /// 保存していない変更のある CAD データと、それが使っている CAD データの写し（使われるものが先）。
     pub fn unsaved_copies(&self) -> Vec<Copy> {
         let mut ids = IndexSet::new();
         for (id, _) in self.entries().filter(|(_, e)| e.is_unsaved()) {
@@ -933,9 +936,9 @@ impl Workspace {
         }
     }
 
-    /// 写しを、変更のある文書として開く。返り値は、開いた文書の ID と、戻せなかったものの説明。
+    /// 写しを、変更のある CAD データとして開く。返り値は、開いた CAD データの ID と、戻せなかったものの説明。
     pub fn restore(&mut self, copies: Vec<Copy>) -> (Vec<String>, Vec<String>) {
-        let mut ids: HashMap<String, String> = HashMap::new(); // 写しの ID → 文書の ID
+        let mut ids: HashMap<String, String> = HashMap::new(); // 写しの ID → CAD データの ID
         let (mut made, mut notes) = (vec![], vec![]);
         let (mut parts, mut part_ids, mut rest) = (vec![], vec![], vec![]);
         let title = copies.last().map(|c| c.name.clone()).unwrap_or_default();
@@ -944,7 +947,7 @@ impl Workspace {
             ..Progress::default()
         }));
         for mut c in copies {
-            // 同じファイルをもう開いていれば、別の新しい文書にする
+            // 同じファイルをもう開いていれば、別の新しい CAD データにする
             let taken = c.path.as_deref().is_some_and(|p| self.find_open(p).is_some());
             c.path = c.path.filter(|_| c.definition.is_none() || !taken);
             match c.definition.take() {
@@ -993,7 +996,7 @@ impl Workspace {
     fn restore_one(&mut self, c: Copy, ids: &HashMap<String, String>) -> Result<String> {
         let known = |old: &str| {
             let id = ids.get(old).cloned();
-            id.ok_or_else(|| Error::new("使っている文書を戻せませんでした"))
+            id.ok_or_else(|| Error::new("使っている CAD データを戻せませんでした"))
         };
         let doc = match (c.definition, &c.path) {
             (None, Some(path)) => return self.open(path),
@@ -1018,7 +1021,7 @@ impl Workspace {
         Ok(self.insert(doc, &c.name, c.path))
     }
 
-    /// 既にあるファイル・開いている文書・これから書く `reserved` と重ならないパス（名前_2.usda…）。
+    /// 既にあるファイル・開いている CAD データ・これから書く `reserved` と重ならないパス（名前_2.usda…）。
     fn free_path(&self, path: &str, reserved: &str) -> String {
         let (root, ext) = (without_extension(path), extension(path));
         let numbered = (2..).map(|n| format!("{root}_{n}.{ext}"));

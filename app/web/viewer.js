@@ -151,7 +151,7 @@ export class Viewer {
     this.pace = new Pace(gl); this._seen = null;
     this.occlusion = new Occlusion(gl); this.render = new Render(this);
     this.mode = "auto";       // 描画モード（render_mode.js の MODES）
-    this.loadDetail = null;   // (文書, 細かさ) → 細かさを替えた形（無ければ null）。画面の側が決める
+    this.loadDetail = null;   // (CAD データ, 細かさ) → 細かさを替えた形（無ければ null）。画面の側が決める
     this.yaw = 45; this.pitch = 35.264; this.dist = 100; this.target = [0, 0, 0]; this.radius = 50;
     this.hover = -1; this.sel = -1;
     this.section = null; this._cap = null;
@@ -177,7 +177,7 @@ export class Viewer {
   }
 
   // ------------------------------------------------------------ データ
-  /** 1 つの形を表示する（パート）。doc = 細かさを替えた形を頼む文書。 */
+  /** 1 つの形を表示する（パート）。doc = 細かさを替えた形を頼む CAD データ。 */
   setMesh(m, { keepView = false, doc = null } = {}) {
     this.partColor = m?.partColor ? hexRgb(m.partColor) : BASE;
     this._show(m ? [{ mesh: m, doc }] : [], m?.bbox, keepView);

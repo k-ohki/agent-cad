@@ -1,6 +1,6 @@
 """スポーツカーの色を変える例: 配色の失敗例。面ごと・フィーチャーごとに、手当たりしだいに違う色を付ける。
 
-    python Data/SportsCar/build_multicolor.py     （先に build_car.py。色を変えない部品はその文書をそのまま使う）
+    python Data/SportsCar/build_multicolor.py     （先に build_car.py。色を変えない部品はその CAD データをそのまま使う）
 
 色は面ごとに付くので、色を変えたい所に幅 2 mm の溝を切って面を分ける。元からあるパネルの継ぎ目も境に使う。
 色は PALETTE を順に使うだけで、組み合わせは何も考えていない。

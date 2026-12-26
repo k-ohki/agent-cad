@@ -337,7 +337,7 @@ pub fn read_step(text: &str) -> Result<(Vec<StepBody>, Vec<String>)> {
     let (parts, mut refused) = step::read(text)?;
     let mut found = Vec::with_capacity(parts.len());
     for part in parts {
-        // 文書に入れる形に書き直し、同じ形に戻ることを確かめておく
+        // CAD データに入れる形に書き直し、同じ形に戻ることを確かめておく
         let rewritten = || -> Result<StepBody> {
             let own = step::Part {
                 name: part.name.clone(),

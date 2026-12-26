@@ -1,4 +1,4 @@
-//! 文書の状態（`doc.state` と、編集するメソッドの返事）。画面はこれをそのまま描く。
+//! CAD データの状態（`doc.state` と、編集するメソッドの返事）。画面はこれをそのまま描く。
 //!
 //! メッシュは、リトルエンディアンの float32 / uint32 の並びを base64 にして送る。
 
@@ -23,7 +23,7 @@ use crate::part::{Data, PartDocument, PlaneRef};
 use crate::sketch::{Entity, Sketch};
 use crate::workspace::Entry;
 
-/// 編集するメソッドの返事: 文書の状態と、作ったもの・注意。
+/// 編集するメソッドの返事: CAD データの状態と、作ったもの・注意。
 #[derive(Serialize)]
 pub(super) struct Reply<'a> {
     #[serde(flatten)]
@@ -55,7 +55,7 @@ enum State<'a> {
     Drawing(Box<DrawingState<'a>>),
 }
 
-/// どの文書にもあるもの。
+/// どの CAD データにもあるもの。
 #[derive(Serialize)]
 pub(super) struct Header<'a> {
     doc: String,

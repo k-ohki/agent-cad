@@ -1,6 +1,6 @@
 //! スケッチの編集。
 //!
-//! - `sketch.new` / `sketch.begin` で始める。文書ごとに 1 つ。編集中は、表示用の一時的なロールバック（`view_rollback`）で
+//! - `sketch.new` / `sketch.begin` で始める。CAD データごとに 1 つ。編集中は、表示用の一時的なロールバック（`view_rollback`）で
 //!   スケッチの直後までに戻し、モデルは「スケッチを作ったときの形」で見せる（一般的な 3D CAD と同じ）
 //! - 編集は 1 回 = 元に戻す 1 回分。ただしドラッグは途中を記録せず、最後（`final`）に 1 つの操作として記録する
 //! - `sketch.end` で一時的なロールバックを外して、全体を再生成する
@@ -40,7 +40,7 @@ pub(super) struct Session {
     pub feature: String,
 }
 
-/// ドラッグの途中（文書ごとに 1 つ）。
+/// ドラッグの途中（CAD データごとに 1 つ）。
 pub(super) struct Drag {
     before: Before,
     /// 始めたときの点の座標（線の平行移動に使う）。

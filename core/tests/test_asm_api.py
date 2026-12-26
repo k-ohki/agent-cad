@@ -119,7 +119,7 @@ def test_pending_mate_ok_keeps_one_undo(setup):
 
 
 def test_joints_for_motion_mode(setup):
-    """D70・D111: 「動かしてみる」の動き。同心円の合致の相手（固定のブロック）の穴の軸を世界座標で返す。文書は変えない。"""
+    """D70・D111: 「動かしてみる」の動き。同心円の合致の相手（固定のブロック）の穴の軸を世界座標で返す。CAD データは変えない。"""
     api, a, blk, pin, st = setup
     assert api.call("asm.joints", {"doc": a}) == []  # 合致が無ければ回せる部品は無い
     api.call("sketch.new", {"doc": blk, "plane": {"face": "Extrude1/end"}})
@@ -142,7 +142,7 @@ def test_joints_for_motion_mode(setup):
 
 
 def test_opening_an_assembly_opens_each_part_once(tmp_path):
-    """アセンブリを開くと、部品をまとめて（並列に）再生成する。1 つのパートは何回使っても 1 つの文書。"""
+    """アセンブリを開くと、部品をまとめて（並列に）再生成する。1 つのパートは何回使っても 1 つの CAD データ。"""
     api = App("prism")
     parts = [make_part(api, "rect", [[0, 0], [40, 20]], 10 + i, f"Plate{i}") for i in range(3)]
     asm = api.call("asm.new")["doc"]

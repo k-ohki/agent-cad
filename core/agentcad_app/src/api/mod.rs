@@ -1,6 +1,6 @@
 //! 画面・スクリプト・AI から呼ぶ API（JSON-RPC のメソッド本体。SPEC 9 章）。HTTP には依存しない（[`crate::server`] が包む）。
 //!
-//! - 編集するメソッドは 1 回 = 元に戻す 1 回分で、結果として文書の状態（[`state`]）を返す
+//! - 編集するメソッドは 1 回 = 元に戻す 1 回分で、結果として CAD データの状態（[`state`]）を返す
 //! - 画面は状態を持たない。返ってきた状態をそのまま描く
 //! - 引数は、メソッドごとの型（`Deserialize`）で受け取る。知らない引数は断る
 
@@ -24,10 +24,10 @@ use crate::exchange::Exported;
 use crate::recovery::Recovery;
 use crate::workspace::Workspace;
 
-/// 文書を新しいウィンドウで開く関数 (文書の ID, 名前)。
+/// CAD データを新しいウィンドウで開く関数 (CAD データの ID, 名前)。
 pub type WindowOpener = Box<dyn Fn(&str, &str) + Send>;
 
-/// 本体の知らない形式に書き出す関数 (作業場, 文書の ID, パス)。殻が足す。
+/// 本体の知らない形式に書き出す関数 (作業場, CAD データの ID, パス)。殻が足す。
 pub type Exporter = fn(&mut Workspace, &str, &str) -> Result<Exported>;
 
 pub struct Api {
@@ -44,12 +44,12 @@ pub struct Api {
     pub recovery: Option<Recovery>,
     /// 最後にファイルのダイアログで選んだフォルダ。
     last_folder: String,
-    /// 文書 → 編集中のスケッチ。
+    /// CAD データ → 編集中のスケッチ。
     sessions: HashMap<String, sketch::Session>,
     drags: HashMap<String, sketch::Drag>,
-    /// 文書 → 付けたばかりで、まだ決定を押していない合致 (ID, そのときの元に戻せる操作の数)。
+    /// CAD データ → 付けたばかりで、まだ決定を押していない合致 (ID, そのときの元に戻せる操作の数)。
     pending_mates: HashMap<String, (String, usize)>,
-    /// 文書 → 部品のドラッグを始める前の内容。
+    /// CAD データ → 部品のドラッグを始める前の内容。
     dragged: HashMap<String, crate::assembly::Definition>,
 }
 
@@ -60,7 +60,7 @@ struct Settings {
     show_volume: bool,
 }
 
-/// 変更の通し番号と、だれ（どのウィンドウ）がどの文書を変えたか。ほかのウィンドウは、これを見て表示を新しくする。
+/// 変更の通し番号と、だれ（どのウィンドウ）がどの CAD データを変えたか。ほかのウィンドウは、これを見て表示を新しくする。
 #[derive(Default)]
 struct Revisions {
     last: u64,
@@ -70,7 +70,7 @@ struct Revisions {
 
 struct Change {
     client: Option<String>,
-    /// 変えた文書。新しく作る・開くだけなら空（今ある文書は変わらない）。
+    /// 変えた CAD データ。新しく作る・開くだけなら空（今ある CAD データは変わらない）。
     doc: String,
     /// 保存したか。中で使っている部品も保存されて、「変更あり」の印が変わる。
     saved: bool,
@@ -101,14 +101,14 @@ impl Revisions {
 #[serde(deny_unknown_fields)]
 struct Nothing {}
 
-/// 文書だけを取るメソッド。
+/// CAD データだけを取るメソッド。
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Doc {
     doc: String,
 }
 
-/// 文書と、その中のもの 1 つを取るメソッド。
+/// CAD データと、その中のもの 1 つを取るメソッド。
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Item {
@@ -135,7 +135,7 @@ struct Call<'a> {
 }
 
 impl<'a> Call<'a> {
-    /// 文書を変えないメソッド。返り値は JSON の文字列。
+    /// CAD データを変えないメソッド。返り値は JSON の文字列。
     fn read<P: DeserializeOwned, R: Serialize>(
         self,
         run: impl FnOnce(&'a mut Api, P) -> Result<R>,
@@ -146,7 +146,7 @@ impl<'a> Call<'a> {
         serde_json::to_string(&result).map_err(|e| Error(e.to_string()))
     }
 
-    /// 文書を変えるメソッド。ほかのウィンドウに知らせる。
+    /// CAD データを変えるメソッド。ほかのウィンドウに知らせる。
     fn edit<P: DeserializeOwned, R: Serialize>(
         self,
         run: impl FnOnce(&'a mut Api, P) -> Result<R>,

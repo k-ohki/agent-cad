@@ -4,7 +4,7 @@
 - {type: "user", text, images}: 依頼
 - {type: "text", text}: モデルの文（少しずつ届く。続く text は画面でつなげる）/ {type: "thinking", text}: 思考の要約（同じく）
 - {type: "tool", name, input}: 道具を呼ぶ / {type: "tool_result", name, text, is_error, image?}: 結果（画像は data URL）
-- {type: "doc", doc}: 今の文書が変わった（画面はその文書を出す）/ {type: "changed", doc}: 文書が変わった（画面は描き直す）
+- {type: "doc", doc}: 今の CAD データが変わった（画面はその CAD データを出す）/ {type: "changed", doc}: CAD データが変わった（画面は描き直す）
 - {type: "ui", action, args}: 画面だけの操作（断面など）
 - {type: "error", message} / {type: "done", stop}
 """
@@ -94,14 +94,14 @@ class AgentSession:
             self.cond.notify_all()
 
     def _context(self, text: str) -> str:
-        """依頼の文の最後に、今の文書を添える（システムプロンプトは変えない = キャッシュが効く）。"""
+        """依頼の文の最後に、今の CAD データを添える（システムプロンプトは変えない = キャッシュが効く）。"""
         docs = {d: f"{d}（{row['name']}、{row['kind']}）" for d, row in self.cad.docs().items()}
         lines = [
             text,
             "",
             "---",
-            f"今の文書: {docs.get(self.tools.doc, 'なし')}",
-            f"開いている文書: {', '.join(docs.values()) or 'なし'}",
+            f"今の CAD データ: {docs.get(self.tools.doc, 'なし')}",
+            f"開いている CAD データ: {', '.join(docs.values()) or 'なし'}",
             f"カーネル: {self.cad.call('kernel.info')['name']}",
         ]
         return "\n".join(lines)

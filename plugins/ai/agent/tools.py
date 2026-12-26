@@ -1,11 +1,11 @@
 """AI エージェントの道具（D67）。CAD の API をそのまま呼べる（全権限。利用者の指示）。
 
 道具:
-- cad_call: API のメソッドを 1 つ呼ぶ。doc を省くと「今の文書」
+- cad_call: API のメソッドを 1 つ呼ぶ。doc を省くと「今の CAD データ」
 - cad_batch: 複数の呼び出しを順に（途中で失敗したらそこで止まる）
 - api_help: メソッドの引数と説明
 - render_view: 形を画像にして見る（render.py）
-- ui_action: 画面だけの操作（断面表示・表示方向・表示スタイル・文書の切り替え・全体表示）。画面に頼む
+- ui_action: 画面だけの操作（断面表示・表示方向・表示スタイル・CAD データの切り替え・全体表示）。画面に頼む
 - run_python: Python を実行する。形はこれで書くのが中心（D103）。modeling.py の Part・Asm・Drawing などが使え、変数は次の呼び出しに残る
 結果は要約した JSON（メッシュなどの大きな配列は除く）。
 """
@@ -51,7 +51,7 @@ DROP_KEYS = {
 
 #: 断面の平面 → 法線（viewer.js の断面表示と同じ。法線の向きの側を消して奥を残す）
 SECTION_NORMALS = {"Front": (0.0, 0.0, 1.0), "Top": (0.0, 1.0, 0.0), "Right": (1.0, 0.0, 0.0)}
-#: 文書を作るメソッド・変えないメソッド
+#: CAD データを作るメソッド・変えないメソッド
 CREATE = ("doc.new", "doc.demo", "doc.open", "asm.new", "drw.new")
 READ_ONLY = (
     "doc.state",
@@ -73,7 +73,7 @@ TOOLS: list[dict] = [
     {
         "name": "cad_call",
         "description": "CAD の API のメソッドを 1 つ呼ぶ。状態を調べる、寸法を 1 つ変える、保存・書き出しなど、小さな操作に使う"
-        "（形を作るのは run_python）。params に doc を書かなければ『今の文書』を使う。"
+        "（形を作るのは run_python）。params に doc を書かなければ『今の CAD データ』を使う。"
         "引数が分からないときは先に api_help を呼ぶ。",
         "input_schema": {
             "type": "object",
@@ -146,7 +146,7 @@ TOOLS: list[dict] = [
     {
         "name": "ui_action",
         "description": "画面だけの操作を画面に頼む（モデルは変わらない）。"
-        "show_document {doc}: その文書を画面に出す / set_view {view: front|back|left|right|top|bottom|iso} / "
+        "show_document {doc}: その CAD データを画面に出す / set_view {view: front|back|left|right|top|bottom|iso} / "
         "section {plane: Front|Top|Right, offset: mm, flip: bool}: 断面表示 / section_off / "
         "set_style {style: shaded_edges|shaded|hlr|wire|render} / fit: 全体表示 / normal_to {face}: 面に正対。",
         "input_schema": {
@@ -158,8 +158,8 @@ TOOLS: list[dict] = [
     {
         "name": "run_python",
         "description": "Python のコードを実行する（全権限）。形を作る・作り直すときの中心の道具。Part・Asm・Drawing と輪郭・条件の関数"
-        "（使い方はシステムプロンプト）、call(method, **params)（API を呼ぶ。doc を省くと今の文書）、doc（今の文書の ID）、np、math が使える。"
-        "変数・関数は次の呼び出しに残る。print した内容、変数 result の値、さわった文書の要約（フィーチャーのエラー・外形・体積・"
+        "（使い方はシステムプロンプト）、call(method, **params)（API を呼ぶ。doc を省くと今の CAD データ）、doc（今の CAD データの ID）、np、math が使える。"
+        "変数・関数は次の呼び出しに残る。print した内容、変数 result の値、さわった CAD データの要約（フィーチャーのエラー・外形・体積・"
         "離れた固まりの数）を返す。失敗したら、どの行かと理由を返す。1 回の実行は、利用者が 1 回で元に戻せる。",
         "input_schema": {"type": "object", "properties": {"code": {"type": "string"}}, "required": ["code"]},
     },
@@ -215,7 +215,7 @@ def _lumps(mesh: dict) -> int:
 
 class Desk:
     """run_python の 1 回の実行から、本体の API を呼ぶ口（modeling.py に渡す）。
-    さわった文書を覚え、その間の操作を元に戻す 1 回分にまとめる。"""
+    さわった CAD データを覚え、その間の操作を元に戻す 1 回分にまとめる。"""
 
     def __init__(self, tools: CadTools):
         self.tools = tools
@@ -237,7 +237,7 @@ class Desk:
             self.tools.cad.call("edit.group", {"doc": doc, "label": "AI の Python"})
 
     def reuse(self, method: str, name: str, params: dict) -> str | None:
-        """この会話で同じ名前の文書を作ってあれば、その ID（作り直すとき、文書を増やさずに中身を入れ替える）。図面はモデルも同じもの。"""
+        """この会話で同じ名前の CAD データを作ってあれば、その ID（作り直すとき、CAD データを増やさずに中身を入れ替える）。図面はモデルも同じもの。"""
         key = (method, name, params.get("model"))
         doc = self.tools.made.get(key)
         if doc in self.tools.cad.docs():
@@ -260,13 +260,13 @@ class CadTools:
     def __init__(self, cad: Cad, emit: Callable[[dict], None] = lambda e: None):
         self.cad = cad
         self.emit = emit
-        self.doc: str | None = None  # 今の文書
+        self.doc: str | None = None  # 今の CAD データ
         self.reset()
 
     def reset(self):
-        """新しい会話: Python の変数と、作った文書の名前を忘れる。"""
+        """新しい会話: Python の変数と、作った CAD データの名前を忘れる。"""
         self.names: dict[str, Any] = {}  # run_python の変数（次の呼び出しに残る）
-        self.made: dict[tuple, str] = {}  # (メソッド, 名前, モデル) → modeling.py で作った文書
+        self.made: dict[tuple, str] = {}  # (メソッド, 名前, モデル) → modeling.py で作った CAD データ
 
     # ------------------------------------------------------------ API
     def call(self, method: str, params: dict | None = None) -> Any:
@@ -278,14 +278,14 @@ class CadTools:
         return res
 
     def target(self, method: str, params: dict) -> str | None:
-        """呼び出しの相手の文書（省いてあれば今の文書）。文書を取らないメソッドなら None。"""
+        """呼び出しの相手の CAD データ（省いてあれば今の CAD データ）。CAD データを取らないメソッドなら None。"""
         known = self.cad.help.get(method)
         if known is None:
             raise CadError(f"未知のメソッド: {method}（api_help で一覧を見られます）")
         return params.get("doc") or (self.doc if known["params"].startswith("(doc") else None)
 
     def _track(self, method: str, params: dict, res: Any):
-        """文書が変わる呼び出しなら「今の文書」を覚え、画面に知らせる。"""
+        """CAD データが変わる呼び出しなら「今の CAD データ」を覚え、画面に知らせる。"""
         if method in CREATE:
             self.doc = res["doc"]
             self.emit({"type": "doc", "doc": self.doc})
@@ -369,7 +369,7 @@ class CadTools:
     ):
         did = doc or self.doc
         if did is None:
-            raise ValueError("文書がありません（先に doc.new などで作ってください）")
+            raise ValueError("CAD データがありません（先に doc.new などで作ってください）")
         width, height = max(200, min(int(width), 1600)), max(150, min(int(height), 1200))
         tris, fids, colors = self._shape(did)
         if not len(tris):
@@ -395,7 +395,7 @@ class CadTools:
         return f"view={view}{cut}、外形 {np.round(lo, 2).tolist()} 〜 {np.round(hi, 2).tolist()}（mm、Y が上）", [png]
 
     def _shape(self, did: str) -> tuple[np.ndarray, np.ndarray, list]:
-        """文書の形: (三角形, 面番号, 面番号 → 色)。アセンブリは部品を置いた形。"""
+        """CAD データの形: (三角形, 面番号, 面番号 → 色)。アセンブリは部品を置いた形。"""
         state = self.cad.call("doc.state", {"doc": did})
         if state["kind"] == "part":
             placed = [(state["mesh"], np.eye(4))]
@@ -423,7 +423,7 @@ class CadTools:
         if action == "show_document":
             args.setdefault("doc", self.doc)
             if args["doc"] not in self.cad.docs():
-                raise ValueError(f"文書 {args['doc']} は開かれていません")
+                raise ValueError(f"CAD データ {args['doc']} は開かれていません")
             self.doc = args["doc"]
         self.emit({"type": "ui", "action": action, "args": args})
         return f"画面に頼みました: {action} {json.dumps(args, ensure_ascii=False)}", []
@@ -469,7 +469,7 @@ class CadTools:
         return made
 
     def _report(self, doc: str) -> str:
-        """文書の短い要約。うまくいかなかったフィーチャー・合致・寸法は理由も出す。"""
+        """CAD データの短い要約。うまくいかなかったフィーチャー・合致・寸法は理由も出す。"""
         st = self.cad.call("doc.state", {"doc": doc, "volume": True})
         head = f"[{st['name']} ({doc})]"
         if st["kind"] == "part":

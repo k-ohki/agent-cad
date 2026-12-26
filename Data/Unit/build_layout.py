@@ -1,6 +1,6 @@
 """家具を置いてみる題材。角部屋（4LDK。build_corner.py）の部屋を固定し、LD の家具を 1 つずつの部品で置く。
 
-    python Data/Unit/build_layout.py     （先に build_corner.py。部屋の部品はその文書をそのまま使う）
+    python Data/Unit/build_layout.py     （先に build_corner.py。部屋の部品はその CAD データをそのまま使う）
 
 家具は、運び込んだばかりのように西側と廊下に寄せてある。開いて「配置」を押し、好きな所へ動かす。
 部品の座標は部屋と同じなので、ずらさずに置くと、build_corner.py の間取りどおりの場所になる。天井とカーテンは、中が見えるように隠してある（書き出したウォークスルーでは付く。D164）。

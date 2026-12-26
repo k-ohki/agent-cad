@@ -279,7 +279,7 @@ $("#btn-newdrw").onclick = async () => {
     const parts = (await rpcRaw("doc.list")).filter((d) => d.kind === "part");
     if (parts.length === 1) model = parts[0].doc;
     else if (!parts.length) { $("#btn-newblank").onclick(); return; }
-    else { toast("図面にするパートかアセンブリを開いて（文書を切り替えて）から、新規 → 図面 を選んでください", true); return; }
+    else { toast("図面にするパートかアセンブリを開いて（または切り替えて）から、新規 → 図面 を選んでください", true); return; }
   }
   if (app.state?.sketch) { try { await rpc("sketch.end"); } catch { /* 閉じていてもよい */ } }
   try { await presentDoc(await rpcRaw("drw.new", { model })); } catch (e) { toast(e.message, true); }

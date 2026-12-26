@@ -33,5 +33,5 @@ class Cad:
         return self._help
 
     def docs(self) -> dict[str, dict]:
-        """開いている文書: ID → {doc, name, path, modified, kind}。"""
+        """開いている CAD データ: ID → {doc, name, path, modified, kind}。"""
         return {d["doc"]: d for d in self.call("doc.list")}
