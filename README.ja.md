@@ -114,6 +114,24 @@
 
 **制限**：ギア・カム・可動範囲の合致は非対応。サブアセンブリ内の部品は固定。動作の確認に衝突判定・力の計算なし。配置は 1 部品ずつ。
 
+### ウォークスルー
+部屋・建物のアセンブリを、室内を歩ける 1 つの exe に書き出す機能。Windows のデスクトップ版のみ。
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/walk_room.webp"><img src="docs/images/thumbs/walk_room.webp" width="400" loading="lazy" alt="室内：人の目の高さからの表示"></a><br><b>室内</b><br>人の目の高さからの表示</td>
+<td valign="top" width="50%"><a href="docs/images/features/walk_over.webp"><img src="docs/images/thumbs/walk_over.webp" width="400" loading="lazy" alt="見取り図：家具の選択と移動"></a><br><b>見取り図</b><br>家具の選択と移動</td>
+</tr>
+</table>
+
+- **書き出し**：保存ボタン右の ▾ →「ウォークスルー（exe）で書き出し…」。実行する PC に AgentCAD は不要
+- **移動**：W A S D で歩行、ドラッグで視点の回転、Tab で見取り図との切り替え。ドアは接近で開閉
+- **家具の移動**：クリックで選択、ドラッグで移動、R で 15°・T で 90° 回転、C で複製、Delete で片付け。配置は 3 案まで保存
+- **例**：`Data/Unit/Layout_asm.usda`（4LDK と家具 12 点）
+- **決まり**：固定していない部品が家具、ドア・ガラス・照明・床材はフィーチャー名で判別（[詳細](walk/README.md)）
+
+**制限**：光は書き出し時の計算で固定。日光・家具の影の移動・鏡の像なし。家具どうしの重なりは許容。変更した配置を AgentCAD の文書へ戻す機能なし。署名なしのため、別の PC では SmartScreen の警告が出る場合あり。
+
 ### 評価と表示
 断面表示、干渉チェック、計測、質量特性、表示スタイル、描画モード。
 
@@ -179,7 +197,7 @@
 **制限**：アセンブリ内での部品編集、複数人での同時編集は非対応。
 
 ### 書き出しとレンダリング
-STEP・STL・3MF・GLB・OBJ の書き出し。
+STEP・STL・3MF・GLB・OBJ の書き出し。部屋の exe への書き出しは[ウォークスルー](#ウォークスルー)を参照。
 
 <table>
 <tr>
@@ -397,6 +415,7 @@ pip install -r plugins\ai\requirements.txt
 | STL・3MF・OBJ | ○ | ○ | 読み込んだ形状は編集不可（表示・計測・合致・図面に使用可） |
 | GLB | － | ○ | Blender 用。単位は m |
 | PDF・DXF | － | ○ | 図面 |
+| exe | － | ○ | ウォークスルー。Windows のデスクトップ版のみ |
 
 - **細かさ**：曲面の分割は粗い・標準・細かいの 3 段階
 - **Blender での利用**：「細かい」で GLB を書き出し、glTF 2.0 としてインポート。部品・色・法線を保持
@@ -408,13 +427,15 @@ pip install -r plugins\ai\requirements.txt
 
 ### テスト
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-app
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-walk
 cargo build
+cargo build -p agentcad-walk --example unpack
 pip install numpy pytest ruff
 cd core
 python -m pytest                        :: API
 python -m pytest -m slow                :: 全作例の読み込み
 python -m pytest ..\plugins\ai\tests    :: AI アシスタント
+python -m pytest ..\walk\tests          :: ウォークスルー（playwright と Chrome が必要）
 ruff check .. && ruff format --check ..
 ```
 

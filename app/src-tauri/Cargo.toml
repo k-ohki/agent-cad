@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 agentcad-app = { path = "../../core/agentcad_app" }
+agentcad-walk = { path = "../../walk" }
 serde_json = "1"
 # 起動・ビルドは app フォルダで pnpm tauri dev / pnpm tauri build（README）
 tauri = { version = "2", features = [] }

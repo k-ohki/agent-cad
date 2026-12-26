@@ -20,11 +20,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{fail, Error, Result};
+use crate::exchange::Exported;
 use crate::recovery::Recovery;
 use crate::workspace::Workspace;
 
 /// 文書を新しいウィンドウで開く関数 (文書の ID, 名前)。
 pub type WindowOpener = Box<dyn Fn(&str, &str) + Send>;
+
+/// 本体の知らない形式に書き出す関数 (作業場, 文書の ID, パス)。殻が足す。
+pub type Exporter = fn(&mut Workspace, &str, &str) -> Result<Exported>;
 
 pub struct Api {
     pub ws: Workspace,
@@ -34,6 +38,8 @@ pub struct Api {
     revisions: Revisions,
     /// ウィンドウを作れる殻（デスクトップ版）から起動したとき。`None` ならブラウザが開く。
     pub window_opener: Option<WindowOpener>,
+    /// 拡張子と、殻が足した書き出し。
+    pub exporters: Vec<(&'static str, Exporter)>,
     /// 回復用の保存（しないときは `None`）。
     pub recovery: Option<Recovery>,
     /// 最後にファイルのダイアログで選んだフォルダ。
@@ -162,6 +168,7 @@ impl Api {
             no_mesh: false,
             revisions: Revisions::default(),
             window_opener: None,
+            exporters: Vec::new(),
             recovery: None,
             last_folder: String::new(),
             sessions: HashMap::new(),

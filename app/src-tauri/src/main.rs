@@ -10,6 +10,7 @@ mod close;
 
 use std::sync::OnceLock;
 
+use agentcad_app::api::{Exporter, WindowOpener};
 use agentcad_app::error::Result;
 use agentcad_app::launch::Options;
 use agentcad_app::server::Server;
@@ -27,7 +28,7 @@ fn start() -> Result<Server> {
     if !std::env::args().any(|a| a == "--port") {
         options.port = 0;
     }
-    options.start(Some(Box::new(|doc, name| {
+    let open: WindowOpener = Box::new(|doc, name| {
         let (doc, name) = (doc.to_owned(), name.to_owned());
         // 本体は文書をロックしたまま呼ぶので、待たせないように別のスレッドで作る
         std::thread::spawn(move || {
@@ -35,12 +36,22 @@ fn start() -> Result<Server> {
                 open_document(app, &doc, &name);
             }
         });
-    })))
+    });
+    // 部屋のウォークスルー（walk/）。Windows の exe だけ
+    let exporters = if cfg!(windows) {
+        vec![("exe", agentcad_walk::export as Exporter)]
+    } else {
+        vec![]
+    };
+    options.start(Some(open), exporters)
 }
 
 fn main() {
-    let started = start();
     let context = tauri::generate_context!();
+    if let Some(room) = agentcad_walk::window::attached() {
+        return agentcad_walk::window::show(room, context);
+    }
+    let started = start();
     tauri::Builder::default()
         .manage(close::Closing::default())
         .on_window_event(close::on_window_event)

@@ -12,7 +12,7 @@ def Xform "Assembly" (
     kind = "assembly"
 )
 {
-    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/2\",\"seq\":0,\"variables\":{},\"components\":{\"CornerShell<1>\":{\"id\":\"CornerShell<1>\",\"source\":\"./CornerShell.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerFinish<1>\":{\"id\":\"CornerFinish<1>\",\"source\":\"./CornerFinish.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerWindows<1>\":{\"id\":\"CornerWindows<1>\",\"source\":\"./CornerWindows.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerDoors<1>\":{\"id\":\"CornerDoors<1>\",\"source\":\"./CornerDoors.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerKitchen<1>\":{\"id\":\"CornerKitchen<1>\",\"source\":\"./CornerKitchen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerWet<1>\":{\"id\":\"CornerWet<1>\",\"source\":\"./CornerWet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerJapanese<1>\":{\"id\":\"CornerJapanese<1>\",\"source\":\"./CornerJapanese.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerBedrooms<1>\":{\"id\":\"CornerBedrooms<1>\",\"source\":\"./CornerBedrooms.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"ラグ<1>\":{\"id\":\"ラグ<1>\",\"source\":\"./CornerRug.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"ソファ<1>\":{\"id\":\"ソファ<1>\",\"source\":\"./CornerSofa.usda\",\"position\":[-1410.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"ローテーブル<1>\":{\"id\":\"ローテーブル<1>\",\"source\":\"./CornerLowTable.usda\",\"position\":[-1700.0,0.0,500.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"テレビ台<1>\":{\"id\":\"テレビ台<1>\",\"source\":\"./CornerTvStand.usda\",\"position\":[-5975.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"テレビ<1>\":{\"id\":\"テレビ<1>\",\"source\":\"./CornerTv.usda\",\"position\":[-5620.0,-415.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"食卓<1>\":{\"id\":\"食卓<1>\",\"source\":\"./CornerDiningTable.usda\",\"position\":[-500.0,0.0,500.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<1>\":{\"id\":\"椅子<1>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[1820.0,0.0,-1820.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<2>\":{\"id\":\"椅子<2>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[2310.0,0.0,-1820.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<3>\":{\"id\":\"椅子<3>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[1820.0,0.0,-2370.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<4>\":{\"id\":\"椅子<4>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[2310.0,0.0,-2370.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"花瓶<1>\":{\"id\":\"花瓶<1>\",\"source\":\"./CornerVase.usda\",\"position\":[1475.0,-730.0,-870.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"観葉植物<1>\":{\"id\":\"観葉植物<1>\",\"source\":\"./CornerPlant.usda\",\"position\":[2900.0,0.0,-1200.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false}},\"mates\":{}}"
+    custom string agentcad:definition = "{\"format\":\"agentcad.assembly/2\",\"seq\":0,\"variables\":{},\"components\":{\"CornerShell<1>\":{\"id\":\"CornerShell<1>\",\"source\":\"./CornerShell.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerFinish<1>\":{\"id\":\"CornerFinish<1>\",\"source\":\"./CornerFinish.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerCeiling<1>\":{\"id\":\"CornerCeiling<1>\",\"source\":\"./CornerCeiling.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true,\"hidden\":true},\"CornerWindows<1>\":{\"id\":\"CornerWindows<1>\",\"source\":\"./CornerWindows.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerDoors<1>\":{\"id\":\"CornerDoors<1>\",\"source\":\"./CornerDoors.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerKitchen<1>\":{\"id\":\"CornerKitchen<1>\",\"source\":\"./CornerKitchen.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerWet<1>\":{\"id\":\"CornerWet<1>\",\"source\":\"./CornerWet.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerJapanese<1>\":{\"id\":\"CornerJapanese<1>\",\"source\":\"./CornerJapanese.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerBedrooms<1>\":{\"id\":\"CornerBedrooms<1>\",\"source\":\"./CornerBedrooms.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true},\"CornerCurtains<1>\":{\"id\":\"CornerCurtains<1>\",\"source\":\"./CornerCurtains.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":true,\"hidden\":true},\"ラグ<1>\":{\"id\":\"ラグ<1>\",\"source\":\"./CornerRug.usda\",\"position\":[0.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"ソファ<1>\":{\"id\":\"ソファ<1>\",\"source\":\"./CornerSofa.usda\",\"position\":[-1410.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"ローテーブル<1>\":{\"id\":\"ローテーブル<1>\",\"source\":\"./CornerLowTable.usda\",\"position\":[-1700.0,0.0,500.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"テレビ台<1>\":{\"id\":\"テレビ台<1>\",\"source\":\"./CornerTvStand.usda\",\"position\":[-5975.0,0.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"テレビ<1>\":{\"id\":\"テレビ<1>\",\"source\":\"./CornerTv.usda\",\"position\":[-5620.0,-415.0,0.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"食卓<1>\":{\"id\":\"食卓<1>\",\"source\":\"./CornerDiningTable.usda\",\"position\":[-500.0,0.0,500.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<1>\":{\"id\":\"椅子<1>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[1820.0,0.0,-1820.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<2>\":{\"id\":\"椅子<2>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[2310.0,0.0,-1820.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<3>\":{\"id\":\"椅子<3>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[1820.0,0.0,-2370.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"椅子<4>\":{\"id\":\"椅子<4>\",\"source\":\"./CornerDiningChair.usda\",\"position\":[2310.0,0.0,-2370.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"花瓶<1>\":{\"id\":\"花瓶<1>\",\"source\":\"./CornerVase.usda\",\"position\":[1475.0,-730.0,-870.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false},\"観葉植物<1>\":{\"id\":\"観葉植物<1>\",\"source\":\"./CornerPlant.usda\",\"position\":[2900.0,0.0,-1200.0],\"rotation\":[1.0,0.0,0.0,0.0],\"fixed\":false}},\"mates\":{}}"
 
     def Xform "CornerShell_1" (
         prepend references = @./CornerShell.usda@
@@ -28,6 +28,15 @@ def Xform "Assembly" (
     )
     {
         custom string agentcad:component = "CornerFinish<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerCeiling_1" (
+        prepend references = @./CornerCeiling.usda@
+    )
+    {
+        custom string agentcad:component = "CornerCeiling<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
@@ -82,6 +91,15 @@ def Xform "Assembly" (
     )
     {
         custom string agentcad:component = "CornerBedrooms<1>"
+        matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "CornerCurtains_1" (
+        prepend references = @./CornerCurtains.usda@
+    )
+    {
+        custom string agentcad:component = "CornerCurtains<1>"
         matrix4d xformOp:transform = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }

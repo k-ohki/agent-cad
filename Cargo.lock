@@ -41,9 +41,21 @@ name = "agentcad-desktop"
 version = "0.1.0"
 dependencies = [
  "agentcad-app",
+ "agentcad-walk",
  "serde_json",
  "tauri",
  "tauri-build",
+]
+
+[[package]]
+name = "agentcad-walk"
+version = "0.1.0"
+dependencies = [
+ "agentcad-app",
+ "flate2",
+ "serde",
+ "serde_json",
+ "tauri",
 ]
 
 [[package]]

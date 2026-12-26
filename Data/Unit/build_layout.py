@@ -3,7 +3,7 @@
     python Data/Unit/build_layout.py     （先に build_corner.py。部屋の部品はその文書をそのまま使う）
 
 家具は、運び込んだばかりのように西側と廊下に寄せてある。開いて「配置」を押し、好きな所へ動かす。
-部品の座標は部屋と同じなので、ずらさずに置くと、build_corner.py の間取りどおりの場所になる。天井とカーテンは、中が見えるように付けない。
+部品の座標は部屋と同じなので、ずらさずに置くと、build_corner.py の間取りどおりの場所になる。天井とカーテンは、中が見えるように隠してある（書き出したウォークスルーでは付く。D164）。
 """
 
 import os
@@ -17,7 +17,8 @@ from sample_kit import *
 import build_corner as K
 from build_unit import FL, chair
 
-ROOM = [n for n in K.NAMES if n not in ("CornerCeiling", "CornerLiving", "CornerCurtains")]
+ROOM = [n for n in K.NAMES if n != "CornerLiving"]
+HIDDEN = ("CornerCeiling", "CornerCurtains")
 FURNITURE = {  # 部品の名前: (画面の名前, 作る関数, [初めの場所。間取りの場所からのずれ (x, 高さ, p)])
     "Rug": ("ラグ", K.rug, [(0, 0, 0)]),
     "Sofa": ("ソファ", K.sofa, [(-1410, 0, 0)]),
@@ -46,7 +47,9 @@ def main():
     P = make_parts(api, HERE, [(furniture, name) for name in FURNITURE])
     a = Asm(api, "Layout_asm")
     for n in ROOM:
-        a.place(P[n])
+        part = a.place(P[n])
+        if n in HIDDEN:
+            a.call("asm.hide", comps=[part])
     for name, (label, _, spots) in FURNITURE.items():
         for x, y, q in spots:
             a.place(P["Corner" + name], (x, y, -q), name=label, fixed=False)

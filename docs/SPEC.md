@@ -334,6 +334,7 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 | OBJ | 部品ごとの `o`、色ごとの `usemtl`、同じ名前の `.mtl`（Kd） | v / f（多角形は扇形に分割、負の番号も可）、o / g ごとに分ける |
 | GLB | glTF 2.0 のバイナリ。単位 m・+Y が上。部品ごとのノード、色ごとのプリミティブと PBR マテリアル、面ごとになめらかな法線（D74） | 読まない |
 | STEP（`.step` / `.stp`。D89） | AP242。曲面のまま、部品の共有・配置・色つき | 部品が 1 つならパート、いくつもあればアセンブリ。形を変えられる立体になる |
+| exe | 部屋のウォークスルー（Windows のデスクトップ版だけ。`walk/README.md`。D164） | 読まない |
 
 - 単位は mm（STL・OBJ は単位を持たないので mm とみなす）。読み込んだ物体は 1 つのメッシュにまとめ、インポートのフィーチャーだけの
   未保存のパートにする。色は読まない
@@ -353,7 +354,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 ### 9.3 API（api/。`POST /rpc`、JSON-RPC 風 `{id, method, params}` → `{id, result | error}`）
 | メソッド | 内容 |
 |---|---|
-| `kernel.info` | 使用中・使えるカーネル |
+| `kernel.info` | 使用中・使えるカーネル、殻が足した書き出しの形式 `exporters`（D164） |
 | `doc.list / new / demo / open / save / close` | 文書の操作。`doc.list` は `modified` も返す |
 | `doc.faces {doc}` | パートの面の形（平面の原点と法線、円筒の軸と半径。カーネルの正確な値） |
 | `ui.settings {show_volume?}` | 表示の設定を変えて全部を返す。show_volume = 状態に体積を載せるか（既定 false。D66） |

@@ -3,7 +3,7 @@
 # どのメソッドにも付けられる引数: _client（呼んだ画面の印。ws.rev）、_mesh=false（返す状態のメッシュ・図面のビューの中身を省く。続けて何度も呼ぶスクリプト用）。
 
 kernel.info()
-    形状カーネルの名前と、使えるカーネル。
+    形状カーネルの名前と、使えるカーネル。exporters: 標準のほかに書き出せる拡張子。
 
 api.help(method: str = null)
     メソッドの引数と説明 [{method, params, text}]。method を省くと全部、書くとその名前で始まるもの。
@@ -29,6 +29,7 @@ doc.close(doc: str, keep: list[str] = null)
 
 doc.export(doc: str, path: str, quality: str = "standard")
     パート・アセンブリを STEP / STL / 3MF / OBJ / GLB に書き出す（拡張子で形式を決める）。
+    Windows のデスクトップ版では、部屋のアセンブリを .exe（ウォークスルー）にも書き出せる。
     quality: coarse / standard / fine（STEP は曲面のまま書くので関係ない）。
     戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）}。
 

@@ -116,6 +116,24 @@ Steps for `Data/Unit/Layout_asm.usda`:
 
 **Limitations**: No gear, cam or limit mates. Components inside a subassembly are fixed. No collision detection or force calculation in the motion preview. Placement of one component at a time.
 
+### Walkthrough
+Export of a room or building assembly as a single exe to walk through. Windows desktop version only.
+
+<table>
+<tr>
+<td valign="top" width="50%"><a href="docs/images/features/walk_room.webp"><img src="docs/images/thumbs/walk_room.webp" width="400" loading="lazy" alt="Inside: Seen from eye level"></a><br><b>Inside</b><br>Seen from eye level</td>
+<td valign="top" width="50%"><a href="docs/images/features/walk_over.webp"><img src="docs/images/thumbs/walk_over.webp" width="400" loading="lazy" alt="Overview: Selecting and moving furniture"></a><br><b>Overview</b><br>Selecting and moving furniture</td>
+</tr>
+</table>
+
+- **Export**: ▾ beside the save button → 「ウォークスルー（exe）で書き出し…」. AgentCAD not needed on the PC that runs it
+- **Moving about**: W A S D to walk, drag to look around, Tab for the overview. Doors open on approach
+- **Furniture**: click to select, drag to move, R for 15° and T for 90°, C to copy, Delete to put away. Up to three arrangements are remembered
+- **Example**: `Data/Unit/Layout_asm.usda` (a four-bedroom flat and 12 pieces of furniture)
+- **Rules**: components that are not fixed are furniture; doors, glass, lamps and flooring are recognised by feature name ([details](walk/README.md), in Japanese)
+
+**Limitations**: Lighting is computed once at export. No sunlight, no moving furniture shadows, no mirror images. Pieces of furniture may overlap. New arrangements cannot be brought back into AgentCAD. The exe is unsigned, so SmartScreen may warn on another PC. Japanese interface only.
+
 ### Evaluation and display
 Section view, interference check, measurement, mass properties, display styles and drawing modes.
 
@@ -181,7 +199,7 @@ Several documents in one window, with a shared menu, cascading and tiling, and t
 **Limitations**: No editing of a part inside its assembly, and no simultaneous editing by several people.
 
 ### Export and rendering
-Export to STEP, STL, 3MF, GLB and OBJ.
+Export to STEP, STL, 3MF, GLB and OBJ. For rooms as an exe, see [Walkthrough](#walkthrough).
 
 <table>
 <tr>
@@ -399,6 +417,7 @@ pip install -r plugins\ai\requirements.txt
 | STL, 3MF, OBJ | ○ | ○ | Imported shapes cannot be modified, but can be displayed, measured, mated and used in drawings |
 | GLB | – | ○ | For Blender; units in metres |
 | PDF, DXF | – | ○ | Drawings |
+| exe | – | ○ | Walkthrough. Windows desktop version only |
 
 - **Fineness**: coarse, standard or fine triangulation of curved surfaces
 - **Use in Blender**: export a GLB at 「細かい」 (fine) and import it as glTF 2.0. Components, colours and normals are kept
@@ -410,13 +429,15 @@ pip install -r plugins\ai\requirements.txt
 
 ### Tests
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-app
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-walk
 cargo build
+cargo build -p agentcad-walk --example unpack
 pip install numpy pytest ruff
 cd core
 python -m pytest                        :: API
 python -m pytest -m slow                :: loading every example
 python -m pytest ..\plugins\ai\tests    :: AI assistant
+python -m pytest ..\walk\tests          :: walkthrough (playwright and Chrome)
 ruff check .. && ruff format --check ..
 ```
 

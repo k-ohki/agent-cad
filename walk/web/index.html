@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ウォークスルー</title><link rel="stylesheet" href="walk.css"></head><body>
+<canvas id="view"></canvas>
+<div class="panel" id="map"><canvas></canvas></div>
+<div class="panel" id="help"></div>
+<div class="panel" id="picked" hidden>
+  <b></b>
+  <button data-do="left" title="左へ 15° 回す（Shift+R）">⟲</button><button data-do="right" title="右へ 15° 回す（R）">⟳</button><button data-do="turn" title="90° 回す（T）">90°</button>
+  <button data-do="copy" title="同じ家具をもう 1 つ置く（C）">複製</button><button data-do="remove" title="部屋から片付ける（Delete）">片付ける</button>
+</div>
+<div id="bar">
+  <span id="plans" class="set" title="家具の配置を 3 つまで覚えておける"><button>案 1</button><button>案 2</button><button>案 3</button></span>
+  <button id="undo" title="Ctrl+Z">元に戻す</button><button id="initial" title="今の案を、書き出したときの配置に戻す">最初の配置</button>
+  <button id="start" title="Home">はじめの場所</button><button id="over" title="Tab">見取り図</button>
+</div>
+<div id="cover">読み込んでいます…</div>
+<script type="module" src="walk.js"></script></body></html>

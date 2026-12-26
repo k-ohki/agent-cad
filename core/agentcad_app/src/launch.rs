@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
-use crate::api::{Api, WindowOpener};
+use crate::api::{Api, Exporter, WindowOpener};
 use crate::error::{Error, Result};
 use crate::kernel::Kernel;
 use crate::recovery::{default_folder, Recovery};
@@ -68,9 +68,15 @@ impl Options {
 
     /// 待ち受けを始める（答え始めるのは [`Server::run`]）。
     /// `open_window` は、文書のウィンドウを作るもの（デスクトップ版だけ。無ければブラウザのタブになる）。
-    pub fn start(&self, open_window: Option<WindowOpener>) -> Result<Server> {
+    /// `exporters` は、殻が足す書き出し。
+    pub fn start(
+        &self,
+        open_window: Option<WindowOpener>,
+        exporters: Vec<(&'static str, Exporter)>,
+    ) -> Result<Server> {
         let mut api = Api::new(Workspace::new(Kernel::by_name(&self.kernel)?));
         api.window_opener = open_window;
+        api.exporters = exporters;
         if let Some(folder) = self.recovery_folder() {
             match Recovery::start(&folder) {
                 Ok(recovery) => api.recovery = Some(recovery),

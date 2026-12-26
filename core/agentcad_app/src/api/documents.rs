@@ -169,6 +169,8 @@ pub(super) struct KernelInfo {
     available: Vec<&'static str>,
     /// 文書のウィンドウを殻が作るか。
     shell_windows: bool,
+    /// 殻が足した書き出しの拡張子。
+    exporters: Vec<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -214,6 +216,7 @@ impl Api {
             name: self.ws.kernel.name(),
             available: Kernel::names(),
             shell_windows: self.window_opener.is_some(),
+            exporters: self.exporters.iter().map(|e| e.0).collect(),
         })
     }
 
@@ -365,6 +368,10 @@ impl Api {
 
     /// パート・アセンブリを STEP・STL・3MF・OBJ・GLB に書き出す（拡張子で形式を決める。D71・D74・D89）。
     pub(super) fn doc_export(&mut self, p: Export) -> Result<Exported> {
+        let ext = paths::extension(&p.path);
+        if let Some((_, export)) = self.exporters.iter().find(|e| e.0 == ext) {
+            return export(&mut self.ws, &p.doc, &paths::absolute_path(&p.path));
+        }
         let quality = p.quality.as_deref().unwrap_or("standard");
         self.ws.export(&p.doc, &p.path, quality)
     }

@@ -1081,7 +1081,9 @@ async function loadPlugins() {
       return;
     }
     if (desk) connect(uiAction);
-    app.shellWindows = !!(await rpcRaw("kernel.info")).shell_windows;
+    const info = await rpcRaw("kernel.info");
+    app.shellWindows = !!info.shell_windows;
+    for (const ext of info.exporters) $(`#save-menu [data-export=${ext}]`).hidden = false;
     const saved = loadSettings();
     $("#show-volume").checked = !!saved.show_volume;
     setRenderMode(saved.render_mode);

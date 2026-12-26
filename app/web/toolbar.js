@@ -307,6 +307,7 @@ const STANDARD = `
         <button data-export="3mf" title="3D プリンタ（PrusaSlicer・Bambu Studio・Cura など）向け。部品ごと・色つき">3MF で書き出し…<kbd>3D プリンタ・色</kbd></button>
         <button data-export="glb" title="Blender でのレンダリング向け（glTF）。部品ごと・色つき、曲面はなめらか・稜線は角を立てた法線つき">GLB で書き出し…<kbd>Blender・レンダリング</kbd></button>
         <button data-export="obj" title="ほかのソフト向け。部品ごと・色つき（.mtl も書く）">OBJ で書き出し…<kbd>汎用</kbd></button>
+        <button data-export="exe" hidden title="部屋や建物のアセンブリを、開くだけで中を歩けて、固定していない家具を動かせる 1 つの exe にする。AgentCAD の無い PC でも開ける">ウォークスルー（exe）で書き出し…<kbd>部屋・建物</kbd></button>
         <hr>
         <button data-quality="coarse" title="三角形を少なく（ファイルが小さい）。STEP には関係ない">細かさ: 粗い</button>
         <button data-quality="standard" title="画面の表示と同じ">細かさ: 標準</button>
