@@ -114,7 +114,7 @@ Steps for `Data/Unit/Layout_asm.usda`:
 3. R for 90°, rings for 15° steps, arrows for one direction
 4. Ctrl+Z to undo one move at a time
 
-**Tape**: a thin tape threaded over reels and pulleys, selected in order by their cylindrical faces. Twists between non-parallel axes and helical wraps around a drum. The tape follows its pulleys; length, wrap angles, roll diameters and offsets from centre are shown.
+**Tape**: a thin tape threaded over reels and pulleys, selected in order by their cylindrical faces. Twists between non-parallel axes and helical wraps around a drum. The tape follows its pulleys; length, wrap angles, roll diameters and offsets from centre are shown. Running the tape turns the reels and pulleys, changes the roll diameters and shows the speed of each axis.
 
 <table>
 <tr>

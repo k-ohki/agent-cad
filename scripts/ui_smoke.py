@@ -1629,6 +1629,31 @@ def scenario_tape(pg, api, shot):
     pg.keyboard.press("Escape")
     time.sleep(0.4)
     shot("ui_tape")
+    # 動かしてみる（D169）: 送ると、リールとプーリーが回り、巻き径が変わる。CAD データは変わらず、終わると元に戻る
+    run = "window.__agentcad.asm.tool"
+    spun = "() => window.__agentcad.asm.comp('Roller<1>').matrix"
+    still, before = pg.evaluate(spun), json.dumps(row(), sort_keys=True)
+    pg.click("#asm-comps .tape-play")
+    pg.wait_for_function(f"() => {run}?.now")
+    assert pg.evaluate(f"() => {run}.now.range") == [-10_000, 10_000]
+    pg.fill("#tape-speed", "60")
+    pg.keyboard.press("Tab")
+    pg.click("#tape-go")
+    pg.wait_for_function(f"() => {run}.by > 500")
+    pg.click("#tape-go")  # もう一度で止まる
+    pg.wait_for_function(f"() => !{run}.busy")
+    by, turns, moved = pg.evaluate(f"() => [{run}.by, {run}.now.turns, ({spun})()]")
+    assert abs(abs(turns[1]["angle"]) - by / 30.1) < 1e-9
+    assert abs(moved[0] - math.cos(by / 30.1)) < 1e-9 and moved[3] == still[3], moved
+    assert abs(turns[0]["radius"] - math.sqrt(100**2 + (10_000 - by) * 0.2 / math.pi)) < 1e-9
+    assert abs(turns[2]["radius"] - math.sqrt(100**2 + (10_000 + by) * 0.2 / math.pi)) < 1e-9
+    shot("ui_tape_run")
+    pg.locator("#tape-by").focus()
+    pg.keyboard.press("End")  # つまみを端へ: 初めのリールが空になるまで
+    pg.wait_for_function(f"() => {run}.by === 10_000 && !{run}.busy")
+    pg.keyboard.press("Escape")
+    pg.wait_for_function(f"() => !{run}")
+    assert pg.evaluate(spun) == still and json.dumps(row(), sort_keys=True) == before
 
 
 def scenario_place(pg, api, shot):

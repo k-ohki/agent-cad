@@ -4,14 +4,20 @@
 //! だから表示・色・保存・書き出し・図面は、普通の部品と同じに働く。プーリーが動いたら [`Workspace::follow_tapes`] が形を作り直す。
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
+use agentcad_tape::run::{range, run, Run};
 use agentcad_tape::{thread_choosing, Mesh, Pulley};
 use serde::{Deserialize, Serialize};
 
 use crate::assembly::Geometry;
+use crate::display::DisplayMesh;
 use crate::error::{fail, Error, Result};
 use crate::geom::{along, dot, norm, sub, P3};
 use crate::kernel::meshbody::Triangles;
+use crate::kernel::Kernel;
+use crate::naming::name_result;
+use crate::part::context::Body;
 use crate::part::feature::{Feature, Kind};
 use crate::part::features::ImportFeature;
 use crate::quat;
@@ -59,6 +65,15 @@ const SAME: f64 = 1e-3;
 
 /// 計算の結果。
 pub type Threaded = agentcad_tape::Tape;
+
+/// 送っている途中のテープ（D169）。`comps`・`pulleys`・`run.turns` は、通る順。
+pub struct Running {
+    pub range: [f64; 2],
+    pub comps: Vec<String>,
+    pub pulleys: Vec<Pulley>,
+    pub run: Run,
+    pub mesh: DisplayMesh,
+}
 
 fn triangles(mesh: &Mesh) -> Triangles {
     Triangles {
@@ -131,8 +146,7 @@ impl Workspace {
         })
     }
 
-    /// テープを掛ける計算。決まっていない回る向きも決めて、`tape` に書く。
-    pub fn thread_tape(&mut self, doc: &str, tape: &mut Tape) -> Result<Threaded> {
+    fn stops_of(&mut self, doc: &str, tape: &Tape) -> Result<Vec<agentcad_tape::Stop>> {
         let mut stops = Vec::new();
         for s in &tape.stops {
             if s.turns > MOST_TURNS {
@@ -146,6 +160,35 @@ impl Workspace {
                 wound: s.wound,
             });
         }
+        Ok(stops)
+    }
+
+    /// 部品 `id` のテープを `by`（mm）だけ送った様子（D169）。何も変えない。
+    pub fn run_tape(&mut self, doc: &str, id: &str, by: f64) -> Result<Running> {
+        let Some(tape) = self.assembly(doc)?.component(id)?.tape.clone() else {
+            fail!("{id} はテープではありません");
+        };
+        let stops = self.stops_of(doc, &tape)?;
+        let run = run(&stops, tape.width, tape.thickness, by).map_err(Error)?;
+        let made = Kernel::imported_mesh(&triangles(&run.tape.mesh), true)?;
+        let names = Arc::new(name_result("Import1", &made, &[]));
+        let shape = made.shape;
+        let mut mesh = DisplayMesh::of_body(&Body { shape, names });
+        // 目印は、最初のエッジの線に加える（画面では、エッジと同じ線で描かれる）
+        mesh.edge_of_segment.extend(run.marks.iter().map(|_| 0));
+        mesh.edges.extend(&run.marks);
+        Ok(Running {
+            range: range(&stops),
+            comps: tape.stops.into_iter().map(|s| s.comp).collect(),
+            pulleys: stops.into_iter().map(|s| s.pulley).collect(),
+            run,
+            mesh,
+        })
+    }
+
+    /// テープを掛ける計算。決まっていない回る向きも決めて、`tape` に書く。
+    pub fn thread_tape(&mut self, doc: &str, tape: &mut Tape) -> Result<Threaded> {
+        let mut stops = self.stops_of(doc, tape)?;
         let free: Vec<bool> = tape.stops.iter().map(|s| s.side.is_none()).collect();
         let made = thread_choosing(&mut stops, &free, tape.width, tape.thickness).map_err(Error)?;
         for (s, found) in tape.stops.iter_mut().zip(&stops) {

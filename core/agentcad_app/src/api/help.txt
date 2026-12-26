@@ -371,6 +371,11 @@ asm.tape(doc: str, stops: list, width: float = 30, thickness: float = 0.1, id: s
 asm.tape_try(doc: str, stops: list, width: float = 30, thickness: float = 0.1)
     asm.tape と同じ計算を、何も変えずに試す。掛からないときは error に理由。rails = テープの両側の線（下見の絵）。
 
+asm.tape_run(doc: str, id: str, by: float = 0)
+    テープの部品 id を、最初のリールから最後のリールへ by（mm。負なら逆）だけ送った様子（「動かしてみる」）。CAD データは変えない。
+    {range: 送れる長さ [最小, 最大], wound: 両端のリールに巻いてある長さ, length: リールの間の長さ, mesh: テープの形,
+    turns: 通る順の [{comp, origin, dir, radius: 外側の半径, angle: 回った角度, pace: 1 mm 送るごとの角度}]（ラジアン。dir のまわり）}。
+
 asm.pattern(doc: str, comp: str, kind: str, ref: list = null, axis: str = null, count: int = 3, spacing: float = 20.0, angle: float = 360.0, flip: bool = false)
     部品のパターン（一般的な 3D CAD の直線 / 円形パターン（部品））。種の部品と同じパートを count - 1 個置き、
     種に「ロック」の合致でつなぐ（種を動かすとついてくる）。

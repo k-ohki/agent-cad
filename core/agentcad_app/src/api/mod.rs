@@ -306,6 +306,7 @@ impl Api {
             "asm.copy" => call.edit(Api::asm_copy),
             "asm.tape" => call.edit(Api::asm_tape),
             "asm.tape_try" => call.read(Api::asm_tape_try),
+            "asm.tape_run" => call.read(Api::asm_tape_run),
             "asm.pattern" => call.edit(Api::asm_pattern),
 
             "drw.new" => call.edit(Api::drw_new),

@@ -51,6 +51,7 @@ export function renderAssembly(st, switching) {
     el("span", { class: "ico", title: c.kind === "assembly" ? "サブアセンブリ" : "パート" }, c.kind === "assembly" ? "❖" : c.fixed ? "⚓" : "▣"),
     el("span", { class: "name", title: `元の${c.kind === "assembly" ? "アセンブリ" : "パート"}: ${c.part_name}`, ...(c.tape && { class: "name link", title: "クリックで、テープの通り道を編集", onclick: () => asm.editTool(c) }) }, c.id),
     c.tape?.error ? el("span", { class: "tag err", title: c.tape.error }, "掛かりません") : null,
+    c.tape && !c.tape.error ? el("button", { class: "tape-play", title: "動かしてみる: テープを送り、リールとプーリーを回す", onclick: () => asm.playTool(c) }, "▶") : null,
     el("span", { class: "tag", title: "残りの自由度" }, c.fixed ? "固定" : `自由度 ${c.dof ?? "?"}`),
     el("span", { class: "acts" },
       el("button", { class: "ib", "data-act": "open", title: "開く: 部品を別の窓で開いて編集（一般的な 3D CAD の「部品を開く」）", onclick: () => openDocWindow(c.source) }, "↗"),

@@ -3,6 +3,7 @@
 //! 本体（CAD データ・画面）を知らない。軸・半径・幅を受け取り、三角形と、長さや巻き付き角を返す。使い方は README.md。
 
 pub mod path;
+pub mod run;
 mod strip;
 pub mod vec3;
 
@@ -79,6 +80,10 @@ pub fn roll_radius(core: f64, thickness: f64, length: f64) -> f64 {
 
 /// テープを掛ける。掛からない形は、理由を返す。
 pub fn thread(stops: &[Stop], width: f64, thickness: f64) -> Result<Tape, String> {
+    lay(stops, width, thickness).map(|(tape, _)| tape)
+}
+
+fn lay(stops: &[Stop], width: f64, thickness: f64) -> Result<(Tape, Strip), String> {
     let positive = |v: f64| v.is_finite() && v > 0.0;
     if stops.len() < 2 {
         return Err("円筒の面を 2 つ以上選んでください（最初と最後がリール）".into());
@@ -125,13 +130,14 @@ pub fn thread(stops: &[Stop], width: f64, thickness: f64) -> Result<Tape, String
         radius: outer(i),
     });
     let passed: Vec<Passed> = passed.collect();
-    Ok(Tape {
+    let tape = Tape {
         mesh,
         rails: strip.rails(),
         length: strip.length() - contacts[0].length() - contacts[last].length(),
         notes: notes(stops, &solved, width),
         stops: passed,
-    })
+    };
+    Ok((tape, strip))
 }
 
 /// 回る向きの決まっていない所（`free`）を決めて掛ける。掛からない形なら、初めの案の理由を返す。

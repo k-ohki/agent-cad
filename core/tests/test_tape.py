@@ -111,3 +111,26 @@ def test_a_tape_is_saved_and_opened_unchanged(line, tmp_path):
     assert not any(d["modified"] for d in other.call("doc.list"))
     for kind in ("stl", "glb"):
         assert other.call("doc.export", {"doc": st["doc"], "path": str(tmp_path / f"Line.{kind}")})["triangles"] > 100
+
+
+def test_a_tape_runs_without_changing_anything(line):
+    """送った様子（D169）: 回転は送った長さから、巻き径は残りの長さから決まる。"""
+    api, a, stops = line
+    stops[0]["wound"], stops[2]["wound"] = 40_000, 5_000
+    st = api.call("asm.tape", {"doc": a, "stops": stops})
+    tape = st["created"][0]
+    before = api.call("doc.state", {"doc": a})
+    now = api.call("asm.tape_run", {"doc": a, "id": tape, "by": 1_000})
+    assert now["range"] == [-5_000, 40_000] and now["wound"] == [39_000, 6_000]
+    assert [t["comp"] for t in now["turns"]] == [s["comp"] for s in stops]
+    assert abs(now["turns"][1]["angle"]) == pytest.approx(1_000 / 20.05, abs=1e-9)
+    assert now["turns"][0]["radius"] == pytest.approx(math.sqrt(40**2 + 39_000 * 0.1 / math.pi))
+    # リールとプーリーは、テープの上を同じ向きに転がる（どれもテープの同じ側にある）
+    ways = {math.copysign(1, t["angle"] * t["dir"][2]) for t in now["turns"]}
+    assert len(ways) == 1
+    assert len(now["mesh"]["face_names"]) == 6 + 2 * 4
+    assert api.call("doc.state", {"doc": a}) == before
+    with pytest.raises(RpcError, match="送れる長さ"):
+        api.call("asm.tape_run", {"doc": a, "id": tape, "by": 40_001})
+    with pytest.raises(RpcError, match="テープではありません"):
+        api.call("asm.tape_run", {"doc": a, "id": "Pulley<1>"})

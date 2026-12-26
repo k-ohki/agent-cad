@@ -110,6 +110,27 @@ impl Strip {
         self.starts[last] + self.contacts[last].length()
     }
 
+    /// 初めのリールを離れる所までの長さ。
+    pub fn exit(&self) -> f64 {
+        self.contacts[0].length()
+    }
+
+    /// 長さ `s` の所で幅を横切る線（表と裏）。
+    pub fn line_across(&self, s: f64) -> Vec<[V3; 2]> {
+        let n = self.across();
+        let push = self.pushes(n);
+        let at = |h: f64, k: usize| {
+            self.point(
+                s,
+                self.width * (k as f64 / n as f64 - 0.5),
+                h * self.thickness,
+                &push,
+            )
+        };
+        let side = |h: f64| (0..n).map(move |k| [at(h, k), at(h, k + 1)]);
+        [0.5, -0.5].into_iter().flat_map(side).collect()
+    }
+
     /// プーリー `i` のまわりに巻いた帯の上の点。中心線に沿った長さ `s`・幅の方向 `v`・厚さの方向 `h`。
     /// `push` は、面を外に出す量。返すのは、点と、円筒を離れた向き（-1 = 触れる前、0 = 触れている、1 = 離れた後）。
     fn on_pulley(&self, i: usize, s: f64, v: f64, h: f64, push: f64) -> (V3, i8) {

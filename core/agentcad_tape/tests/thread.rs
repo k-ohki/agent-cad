@@ -2,7 +2,8 @@
 
 use std::f64::consts::PI;
 
-use agentcad_tape::vec3::{along, cross, dot, norm, sub, unit, V3};
+use agentcad_tape::run::{range, run};
+use agentcad_tape::vec3::{along, cross, dot, norm, scale, sub, unit, V3};
 use agentcad_tape::{path, roll_radius, thread, Mesh, Pulley, Stop, Tape};
 
 const X: V3 = [1.0, 0.0, 0.0];
@@ -283,4 +284,78 @@ fn what_cannot_be_threaded_is_refused_and_doubts_are_noted() {
         "{:?}",
         tape.notes
     );
+}
+
+/// 送ると、出たテープの分だけ初めのリールが細り、終わりのリールが太る。回転は、巻きの数と、プーリーの上を滑らない長さ。
+#[test]
+fn running_moves_the_tape_from_reel_to_reel() {
+    let mut stops = [
+        stop([0.0; 3], Z, 40.0, -1.0),
+        stop([200.0, 150.0, 0.0], Z, 20.0, -1.0),
+        stop([400.0, 0.0, 0.0], scale(Z, -1.0), 40.0, 1.0),
+    ];
+    (stops[0].wound, stops[2].wound) = (40_000.0, 10_000.0);
+    assert_eq!(range(&stops), [-10_000.0, 40_000.0]);
+    let area = |r: f64| PI * (r * r - 40.0 * 40.0);
+    for by in [-10_000.0, 0.0, 12_345.0, 40_000.0] {
+        let now = run(&stops, W, T, by).unwrap();
+        close(now.wound[0] + now.wound[1], 50_000.0, 1e-9);
+        // 巻いた断面積 = 長さ × 厚さ。空のリールにも、1 枚の厚さは残る
+        for (i, wound) in [(0, now.wound[0]), (2, now.wound[1])] {
+            if wound > 0.0 {
+                close(area(now.tape.stops[i].radius), wound * T, 1e-6);
+            }
+        }
+        close(now.turns[1].angle, -by / (20.0 + T / 2.0), 1e-9);
+        // リールの回転の数 = 巻きの厚さの差 ÷ テープの厚さ
+        let radius = |wound: f64| (40.0f64 * 40.0 + wound * T / PI).sqrt();
+        let first = (radius(40_000.0) - radius(40_000.0 - by)) / T;
+        let last = (radius(10_000.0 + by) - radius(10_000.0)) / T;
+        close(now.turns[0].angle, -2.0 * PI * first, 1e-6);
+        close(now.turns[2].angle, 2.0 * PI * last, 1e-6);
+    }
+    assert!(run(&stops, W, T, 40_001.0).is_err() && run(&stops, W, T, -10_001.0).is_err());
+}
+
+/// 回転の速さと向きは、どこでもテープの進む速さと向きに合う（ひねり・らせんのあるところでも、軸のまわりの分）。
+#[test]
+fn every_pulley_turns_with_the_tape() {
+    let mut drum = stop([0.0; 3], Z, 60.0, 1.0);
+    drum.pulley.width = 300.0;
+    drum.turns = 2;
+    let mut stops = [
+        stop([-300.0, 0.0, -80.0], Z, 40.0, 1.0),
+        drum,
+        stop([300.0, 0.0, 80.0], Z, 40.0, 1.0),
+    ];
+    (stops[0].wound, stops[2].wound) = (20_000.0, 20_000.0);
+    let step = 1.0;
+    let [a, b] = [0.0, step].map(|by| run(&stops, W, T, by).unwrap());
+    for i in 0..3 {
+        let turned = b.turns[i].angle - a.turns[i].angle;
+        close(turned / step, a.turns[i].pace, 1e-5);
+        let radius = a.tape.stops[i].radius - if i == 1 { T / 2.0 } else { 0.0 };
+        let lean = a.tape.stops[i].lean.to_radians();
+        close(a.turns[i].pace * radius, stops[i].side * lean.cos(), 1e-9);
+    }
+    assert!(a.tape.stops[1].lean.abs() > 1.0);
+}
+
+/// 目印は幅いっぱいの線で、送った分だけ進む。50 mm 送ると、次の目印の所に重なる。
+#[test]
+fn marks_travel_with_the_tape() {
+    let mut stops = [
+        stop([0.0; 3], Z, 40.0, -1.0),
+        stop([400.0, 0.0, 0.0], Z, 40.0, -1.0),
+    ];
+    // 同じ太さのリールの間なので、テープは x の向きにまっすぐ進む
+    (stops[0].wound, stops[1].wound) = (10_000.0, 10_000.0);
+    let first = |by: f64| run(&stops, W, T, by).unwrap().marks;
+    let (still, moved) = (first(0.0), first(10.0));
+    assert_eq!(still.len(), 2 * 9);
+    for [a, b] in &still {
+        close(norm(sub(*a, *b)), W, 1e-9);
+    }
+    close(moved[0][0][0] - still[0][0][0], 10.0, 0.01);
+    close(first(50.0)[0][0][0], still[0][0][0], 0.05);
 }

@@ -438,6 +438,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `asm.place {doc, comp, shift?, axis?, angle?, about?}` / `asm.group {doc, comp}` | 部品の配置: 点 about の軸 axis（既定は Y）のまわりに angle 度回し、shift だけ動かす。合致でつながった部品もいっしょに動く / いっしょに動く部品 `comps` と、その中の固定の部品 `fixed`（D162） |
 | `asm.interference {doc}` / `asm.copy {doc, comp, offset?}` / `asm.pattern {doc, comp, kind, ref? \| axis?, count, spacing, angle, flip}` | 干渉チェック（近似）・部品の複製・部品のパターン（種にロック。D56） |
 | `asm.tape {doc, id?, stops, width?, thickness?}` / `asm.tape_try {…}` | プーリーに掛けたテープを作る・変える / 何も変えずに試す（D168）。stops = 通る順の円筒の面 `[{comp, face, side?, turns?, flip?, wound?}]`（両端がリール）。詳しくは `core/agentcad_tape/README.md` |
+| `asm.tape_run {doc, id, by}` | テープ `id` を `by`（mm。負なら逆）だけ送った様子: 送れる範囲 `range`、両端の巻いた長さ `wound`、軸ごとの回転 `turns`、テープの形 `mesh`。CAD データは変えない（D169） |
 | `asm.mate_options {doc, a, b}` | 付けられる合致の種類と既定の種類、今の距離・角度（D51） |
 | `asm.mate {…, pending: true}` / `asm.mate_set {doc, id, type, a, b, value?, expr?, aligned?}` / `asm.mate_cancel {doc, id}` | 合致の PropertyManager: 付けて見せる / 種類・値・整列を変える（Undo は作成とまとめて 1 つ）/ 取り消す（部品も元の位置へ） |
 | `asm.fix {doc, comp, value}` / `asm.delete {doc, ids}` | 固定の切り替え / 部品・合致の削除（部品を消すと関係する合致も消える） |

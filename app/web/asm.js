@@ -32,7 +32,8 @@ export class AsmEditor {
     // 「動かしてみる」モード（D70）: 部品 → 動きの一覧 [{origin, dir, slides}]。合致は解かず、画面の中で軸のまわりに回すか、向きに沿って滑らせるだけ
     this.motion = null;
     // 道具の差し込み口: 面のクリック・右のパネル・キー・重ね描きを引き受けるもの（tape.js。D168）。本体の画面は、中身を知らない
-    this.tool = null; this.editTool = null;
+    // tool.still = 部品をつかませない。editTool・playTool = 部品の一覧から始める（編集・動かしてみる）
+    this.tool = null; this.editTool = null; this.playTool = null;
     this.placer = null;                                          // 配置モードの間だけ、入力を引き受ける（place.js。D162）
   }
 
@@ -92,7 +93,7 @@ export class AsmEditor {
     for (const c of this.st.components) {
       const m = this.parts[c.source];
       if (!m || c.hidden) continue;
-      items.push({ mesh: m, doc: c.source, matrix: c.matrix, firstFace: refs.length });
+      items.push({ mesh: m, doc: m.passing ? null : c.source, matrix: c.matrix, firstFace: refs.length });
       for (const n of m.faceNames) refs.push([c.id, n]);
     }
     this.faceRef = refs;
@@ -110,7 +111,7 @@ export class AsmEditor {
   // ------------------------------------------------------------ 入力（viewer.interceptor）
   down(e, pos) {
     if (this.placer) return this.placer.down(e, pos);
-    const f = this.v.pick(...pos);
+    const f = this.tool?.still ? -1 : this.v.pick(...pos);
     if (f < 0) { this.drag = null; return false; }                // 何もない所 → 回転
     const [comp] = this.faceRef[f];
     const c = this.comp(comp);

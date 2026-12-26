@@ -3,7 +3,7 @@
 use agentcad_tape::Passed;
 use serde::{Deserialize, Serialize};
 
-use super::state::Reply;
+use super::state::{Mesh, Reply};
 use super::Api;
 use crate::error::Result;
 use crate::geom::P3;
@@ -104,6 +104,36 @@ pub(super) struct Tried {
     rails: [Vec<P3>; 2],
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct RunTape {
+    doc: String,
+    id: String,
+    #[serde(default)]
+    by: f64,
+}
+
+/// 通り道の 1 か所の、軸と回転。
+#[derive(Serialize)]
+struct TurnRow {
+    comp: String,
+    origin: P3,
+    dir: P3,
+    /// 外側の半径。
+    radius: f64,
+    angle: f64,
+    pace: f64,
+}
+
+#[derive(Serialize)]
+pub(super) struct Ran {
+    range: [f64; 2],
+    wound: [f64; 2],
+    length: f64,
+    turns: Vec<TurnRow>,
+    mesh: Mesh<'static>,
+}
+
 impl Api {
     /// テープを作るか、通り道を変える。掛からない通り道は断る。
     pub(super) fn asm_tape(&mut self, p: SetTape) -> Result<Reply<'_>> {
@@ -152,6 +182,29 @@ impl Api {
             width: tape.width,
             thickness: tape.thickness,
             stops: tape.stops,
+        })
+    }
+
+    /// テープを送った様子（「動かしてみる」。D169）。何も変えない。
+    pub(super) fn asm_tape_run(&mut self, p: RunTape) -> Result<Ran> {
+        let now = self.ws.run_tape(&p.doc, &p.id, p.by)?;
+        let stops = now.comps.into_iter().zip(now.pulleys).zip(&now.run.turns);
+        let turns = stops
+            .zip(&now.run.tape.stops)
+            .map(|(((comp, pulley), turn), passed)| TurnRow {
+                comp,
+                origin: pulley.center,
+                dir: pulley.axis,
+                radius: passed.radius,
+                angle: turn.angle,
+                pace: turn.pace,
+            });
+        Ok(Ran {
+            range: now.range,
+            wound: now.run.wound,
+            length: now.run.tape.length,
+            turns: turns.collect(),
+            mesh: Mesh::of(&now.mesh, "", vec![]),
         })
     }
 }
