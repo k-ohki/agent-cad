@@ -1,4 +1,4 @@
-//! フレーム（D170）のつなぎ: 3D スケッチの線に、断面を当てはめる。接続部の切り口・金具・切断リストの計算は、
+//! フレーム（D170・D171）のつなぎ: 3D スケッチの線か、立体のまっすぐな辺に、断面を当てはめる。接続部の切り口・金具・切断リストの計算は、
 //! 本体を知らない別のクレート `agentcad_frame` にある。
 //!
 //! フレームはパートのフィーチャー 1 つ。材と金具は、合わせずに触れたままの別々の固まりとして 1 つのボディに集める
@@ -10,21 +10,22 @@
 use std::collections::BTreeSet;
 
 use agentcad_frame::bracket::{brackets, Bracket, PLATE, RIB};
-use agentcad_frame::layout::{lay, Bar, Joint, Member, Node, Path, Rules};
+use agentcad_frame::layout::{lay, Bar, Joint, Member, Node, Path, Rules, MOST};
 use agentcad_frame::list::{cut_list, Row};
 use agentcad_frame::section::{self, standard};
 use agentcad_frame::solid::Plane as Cut;
-use agentcad_frame::Axis;
+use agentcad_frame::{Axis, SAME};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::curves2::{Curve, P2};
 use crate::error::{fail, Error, Result};
-use crate::geom::{along, bounds, cross, dot, scale, Plane, P3};
+use crate::geom::{along, bounds, cross, dot, norm, scale, sub, Plane, P3};
+use crate::kernel::facemesh::TopoEdge;
 use crate::kernel::profile::{Profile, Segment, SegmentKind};
-use crate::kernel::{traced_through, Boolean, Kernel, Made, Origin};
+use crate::kernel::{straight_edge, traced_through, Boolean, Kernel, Made, Origin};
 use crate::naming::name_result;
-use crate::part::context::{Context, Output};
+use crate::part::context::{Body, Context, Output};
 use crate::part::feature::{dims, Behavior, Choices, Info, OptionKind};
 use crate::part::{Kind, PartDocument};
 use crate::sketch::Entity;
@@ -63,12 +64,19 @@ pub struct Own {
 const THROUGH: Choices = &[("y", "支柱"), ("x", "横材"), ("z", "奥行材")];
 const BRACKETS: Choices = &[("0", "なし"), ("1", "1 か所に 1 つ"), ("2", "1 か所に 2 つ")];
 
-/// 3D スケッチ（か平面のスケッチ）の線に、断面を当てはめたもの。
+/// 線のスケッチの代わりに、直前の立体の辺を線にするときの [`FrameFeature::path`]。
+pub const SOLID: &str = "@body";
+
+/// 3D スケッチ（か平面のスケッチ）の線、または直前の立体の辺に、断面を当てはめたもの。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FrameFeature {
-    /// 線のスケッチの ID
+    /// 線のスケッチの ID か、[`SOLID`]
     pub path: String,
+    /// 立体の辺を線にするときの、線の ID → 辺の永続名。立体の形が変わっても、同じ辺は同じ ID のままにする。
+    /// 無くなった辺も、また現れたときのために残す
+    #[serde(skip_serializing_if = "is_default")]
+    pub edges: IndexMap<String, String>,
     pub section: SectionRef,
     /// 断面を線のまわりに回す角度
     pub angle: f64,
@@ -92,6 +100,7 @@ impl Default for FrameFeature {
     fn default() -> Self {
         FrameFeature {
             path: String::new(),
+            edges: IndexMap::new(),
             section: SectionRef::default(),
             angle: 0.0,
             plain: false,
@@ -162,8 +171,108 @@ fn extent(profile: &Profile) -> (P2, P2) {
     ([lo[0], lo[1]], [hi[0], hi[1]])
 }
 
+/// 立体の辺から作った線。
+#[derive(Default)]
+struct Traced {
+    edges: IndexMap<String, String>,
+    path: Path,
+    /// 前からある線の辺が分かれてできた線 → 元の線
+    parted: Vec<(String, String)>,
+    /// 曲がっているので、線にしなかった辺の数
+    curved: usize,
+}
+
+/// まっすぐなエッジの両端。
+fn straight_ends(edge: &TopoEdge) -> Option<[P3; 2]> {
+    let (on, d) = straight_edge(edge)?;
+    let places = edge.segments.iter().flatten().map(|&p| dot(sub(p, on), d));
+    let (lo, hi) = places.fold((0.0_f64, 0.0_f64), |(lo, hi), t| (lo.min(t), hi.max(t)));
+    Some([lo, hi].map(|t| along(on, d, t)))
+}
+
+/// 立体のまっすぐな角を、全部線にする。`known` にある辺は、その ID で呼ぶ。
+fn trace(body: &Body, known: &IndexMap<String, String>) -> Result<Traced> {
+    let (shape, names) = (&body.shape, &body.names);
+    let mut out = Traced {
+        edges: known.clone(),
+        ..Traced::default()
+    };
+    // エッジの番号 → 両端と、線の ID
+    let mut found: IndexMap<usize, ([P3; 2], Option<String>)> = IndexMap::new();
+    for (i, edge) in shape.edges().iter().enumerate() {
+        if !shape.is_corner(i)? {
+            continue;
+        }
+        match straight_ends(edge) {
+            Some(ends) => {
+                found.insert(i, (ends, None));
+            }
+            None => out.curved += 1,
+        }
+    }
+    if found.is_empty() {
+        fail!("立体に、まっすぐな辺がありません");
+    }
+    if found.len() > MOST {
+        fail!(
+            "立体の辺が多すぎます（まっすぐな辺が {} 本。{MOST} 本まで）",
+            found.len()
+        );
+    }
+    // 名前がそのまま残っているものを先に決め、名前の変わったもの（辺が分かれた・つながった）はそのあと
+    let mut lost = vec![];
+    for (id, name) in known {
+        match found.iter_mut().find(|(i, _)| names.edge_label(**i) == name) {
+            Some((_, (_, own))) => *own = Some(id.clone()),
+            None => lost.push((id, names.find_edges(name).map(|f| f.items).unwrap_or_default())),
+        }
+    }
+    for (id, items) in &lost {
+        let free = |i: &&usize| matches!(found.get(*i), Some((_, None)));
+        if let Some(i) = items.iter().find(free) {
+            found[i].1 = Some((*id).clone());
+        }
+    }
+    for (i, (_, own)) in &mut found {
+        if own.is_none() {
+            let id = format!("L{}", out.edges.len() + 1);
+            if let Some((from, _)) = lost.iter().find(|(_, items)| items.contains(i)) {
+                out.parted.push((id.clone(), (*from).clone()));
+            }
+            out.edges.insert(id.clone(), names.edge_label(*i).into());
+            *own = Some(id);
+        }
+    }
+    let mut lines: Vec<(String, [P3; 2])> = found
+        .into_values()
+        .filter_map(|(ends, id)| Some((id?, ends)))
+        .collect();
+    lines.sort_by_key(|(id, _)| out.edges.get_index_of(id));
+
+    // 角は、そこに集まる線の ID をつないで呼ぶ
+    let near = shape.flatness().max(SAME);
+    let mut corners: Vec<(P3, Vec<&str>)> = vec![];
+    let mut ends_at = vec![];
+    for (id, ends) in &lines {
+        ends_at.push(ends.map(|p| {
+            let k = corners.iter().position(|(at, _)| norm(sub(*at, p)) < near);
+            let k = k.unwrap_or_else(|| {
+                corners.push((p, vec![]));
+                corners.len() - 1
+            });
+            corners[k].1.push(id);
+            k
+        }));
+    }
+    let corner = |k: usize| corners[k].1.join("+");
+    out.path.points = (0..corners.len()).map(|k| (corner(k), corners[k].0)).collect();
+    let line = |((id, _), at): (&(String, _), [usize; 2])| (id.clone(), at.map(corner));
+    out.path.lines = lines.iter().zip(ends_at).map(line).collect();
+    Ok(out)
+}
+
 /// 線の一覧。3D スケッチと、平面のスケッチ（作図線でない直線）が使える。
-pub fn path_of(ctx: &Context, id: &str) -> Result<Path> {
+fn drawn_path(ctx: &Context, id: &str) -> Result<Path> {
     let Some(feature) = ctx.feature(id) else {
         fail!("フレームの線のスケッチがありません");
     };
@@ -198,6 +307,72 @@ impl FrameFeature {
             SectionRef::Standard(key) => standard(key).map_or(key.as_str(), |s| s.label).into(),
             SectionRef::Sketch(id) => ctx.feature(id).map_or(id, |f| &f.name).clone(),
         }
+    }
+
+    /// 直前の立体の辺に沿うもの。
+    pub fn around() -> FrameFeature {
+        FrameFeature {
+            path: SOLID.into(),
+            ..FrameFeature::default()
+        }
+    }
+
+    /// 立体の辺を線にする。
+    fn trace(&self, ctx: &Context) -> Result<Traced> {
+        let Some(body) = &ctx.body else {
+            fail!("フレームより前に、辺を線にする立体がありません");
+        };
+        let made_by = |face: &String| ctx.feature(face.split('/').next()?);
+        let mut makers = body.names.face_labels().iter().filter_map(made_by);
+        if makers.any(|f| matches!(f.kind, Kind::Frame(_))) {
+            fail!("フレームの材の辺は、別のフレームの線にできません");
+        }
+        trace(body, &self.edges)
+    }
+
+    /// 材を置く線。
+    pub fn lines(&self, ctx: &Context) -> Result<Path> {
+        if self.path == SOLID {
+            return Ok(self.trace(ctx)?.path);
+        }
+        if ctx.body.is_some() {
+            fail!(
+                "スケッチの線のフレームは、パートの最初のボディにしてください（ほかの部品とは、アセンブリで組み合わせます）"
+            );
+        }
+        drawn_path(ctx, &self.path)
+    }
+
+    /// 立体の今の辺に合わせて、線の ID を決め直す。
+    fn follow(&mut self, ctx: &Context) -> Result<()> {
+        if self.path != SOLID {
+            self.edges.clear();
+            return Ok(());
+        }
+        let traced = self.trace(ctx)?;
+        // 1 本の辺が分かれたら、どちらも元の辺の設定のまま
+        for (id, from) in traced.parted {
+            if self.without.contains(&from) {
+                self.without.push(id.clone());
+            }
+            if let Some(own) = self.own.get(&from).cloned() {
+                self.own.insert(id, own);
+            }
+        }
+        self.edges = traced.edges;
+        if traced.curved > 0 {
+            ctx.note(format!("曲がった辺 {} 本には、材を置いていません", traced.curved));
+        }
+        let Path { points, lines } = traced.path;
+        let joints = self.joints.keys().filter(|id| !points.contains_key(*id));
+        let members = self.own.keys().chain(&self.without);
+        let unused = joints.count() + members.filter(|id| !lines.contains_key(*id)).count();
+        if unused > 0 {
+            ctx.note(format!(
+                "立体の辺や角が変わったので、材・接続部の設定のうち {unused} 個を使っていません"
+            ));
+        }
+        Ok(())
     }
 
     pub fn along(d: &PartDocument, path: &str) -> Result<FrameFeature> {
@@ -273,7 +448,7 @@ impl FrameFeature {
             first,
             joints: self.joints.clone(),
         };
-        let path = path_of(ctx, &self.path)?;
+        let path = self.lines(ctx)?;
         let laid = lay(&path, &self.without, &rules, bar).map_err(Error)?;
         let brackets = brackets(&laid.members, self.brackets.parse().unwrap_or(0));
         Ok(Laid {
@@ -445,15 +620,12 @@ impl Behavior for FrameFeature {
             SectionRef::Sketch(id) => Some(id.as_str()),
             SectionRef::Standard(_) => None,
         });
-        used.chain([self.path.as_str()]).collect()
+        used.chain(Some(self.path.as_str()).filter(|path| *path != SOLID))
+            .collect()
     }
 
     fn build(&mut self, id: &str, ctx: &Context) -> Result<Output> {
-        if ctx.body.is_some() {
-            fail!(
-                "フレームはパートの最初のボディにしてください（ほかの部品とは、アセンブリで組み合わせます）"
-            );
-        }
+        self.follow(ctx)?;
         let laid = self.lay(ctx)?;
         let mut parts = Vec::with_capacity(laid.members.len() + laid.brackets.len());
         for m in &laid.members {

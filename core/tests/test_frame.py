@@ -368,3 +368,165 @@ def test_a_part_is_mated_to_a_frame(frame):
         st = api.call("doc.state", {"doc": b})
         assert st["error"] is None and st["solve"]["status"] == "ok", key
         assert comp(st, "Plate<1>")["matrix"][7] == pytest.approx(800 + high / 2), key
+
+
+# ---------------------------------------------------------------- 立体の辺（D171）
+def new_box(size=(600, 800, 400)):
+    """押し出しの箱。断面の寸法は D1（幅）・D2（高さ）。"""
+    api, d = new_part()
+    w, h, depth = size
+    api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
+    api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [w, h]]})
+    api.call("sketch.end", {"doc": d})
+    api.call("feature.add", {"doc": d, "type": "extrude", "sketch": "Sketch1", "distance": depth})
+    return api, d
+
+
+def around(api, d, brackets="0"):
+    st = api.call("feature.add", {"doc": d, "type": "frame"})
+    assert st["created"] == ["Frame1"]
+    return api.call("feature.set", {"doc": d, "id": "Frame1", "key": "brackets", "value": brackets})
+
+
+def cut(api, d, points, kind="rect", depth=1000):
+    """手前（+Z）の面から切り取る。フレームより前に入れる。"""
+    api.call("rollback.set", {"doc": d, "index": 2})
+    sk = api.call("sketch.new", {"doc": d, "plane": {"face": "Extrude1/end"}})["sketch"]["id"]
+    api.call("sketch.add", {"doc": d, "kind": kind, "points": points})
+    api.call("sketch.end", {"doc": d})
+    api.call("feature.add", {"doc": d, "type": "extrude", "sketch": sk, "op": "cut", "distance": depth})
+    return api.call("rollback.set", {"doc": d, "index": None})
+
+
+def frame_row(st):
+    return next(t for t in st["tree"] if t["id"] == "Frame1")
+
+
+def member_at(s, a, b):
+    """両端が a・b の線の ID。"""
+    near = lambda p, q: p == pytest.approx(q, abs=1e-6)
+    return next(
+        x["id"] for x in s["lines"] if any(near(x["ends"][0], p) and near(x["ends"][1], q) for p, q in ((a, b), (b, a)))
+    )
+
+
+def test_members_are_fitted_to_the_edges_of_a_solid():
+    api, d = new_box()
+    st = around(api, d)
+    assert frame_row(st)["state"] == "ok"
+    # 立体の代わりに、12 本の材が残る
+    assert st["volume"] == pytest.approx(AREA * STAND, rel=1e-9)
+    s = look(api, d)
+    assert lengths(s) == [(830, 4), (570, 4), (370, 4)] and len(s["nodes"]) == 8
+    assert [(p["id"], p["name"]) for p in s["paths"]] == [("@body", "立体の辺")] and s["path"] == "@body"
+
+    # 接続部・材の設定をしてから、立体の寸法を変える。材が付いてきて、設定も残る
+    corner = next(n for n in s["nodes"] if n["at"] == pytest.approx([0, 800, 0]))
+    post, rail, deep = corner["members"]
+    low = member_at(s, [0, 0, 400], [600, 0, 400])
+    change(api, d, joints={corner["id"]: {"order": [rail, post, deep]}}, without=[low])
+    dims = api.call("feature.dims", {"doc": d, "id": "Frame1"})
+    assert [(x["key"], x["value"], x["owner"]) for x in dims["dims"] if "owner" in x] == [("distance", 400, "Extrude1")]
+    assert [x["id"] for x in dims["sketches"]] == ["Sketch1"]
+    api.call("feature.edit", {"doc": d, "id": "Extrude1", "key": "distance", "value": 1000})
+    s = look(api, d)
+    length = {x["id"]: x["length"] for x in s["members"]}
+    assert len(length) == 11 and [length[m] for m in (post, rail, deep)] == pytest.approx([800, 600, 970])
+    want = AREA * (4 * 830 + 3 * 570 + 4 * 970)
+    assert api.call("doc.state", {"doc": d})["volume"] == pytest.approx(want, rel=1e-9)
+    assert member_at(s, [0, 0, 1000], [600, 0, 1000]) == low and s["without"] == [low]
+
+    api.call("edit.undo", {"doc": d})
+    assert api.call("doc.state", {"doc": d})["volume"] == pytest.approx(want - AREA * 4 * 600, rel=1e-9)
+
+
+def test_the_solid_may_have_any_shape_with_straight_edges(tmp_path):
+    api, d = new_box()
+    around(api, d)
+    s = look(api, d)
+    top, low = member_at(s, [0, 800, 400], [600, 800, 400]), member_at(s, [0, 0, 400], [600, 0, 400])
+    change(api, d, own={top: {"section": {"standard": "bar-30x30"}}}, without=[low])
+
+    # 上の右奥まで切り欠いて L 形にする。元の辺は同じ ID のまま、増えた辺には新しい ID が付く
+    st = cut(api, d, [[300, 500], [700, 900]])
+    assert frame_row(st)["state"] == "ok", frame_row(st)
+    s = look(api, d)
+    assert len(s["lines"]) == 18 and len(s["members"]) == 17
+    # 中心の線の長さの合計は、L 形の周 2800 が 2 つと、奥行 400 が 6 本。置かない線は 600
+    spans = [math.dist(*x["ends"]) for x in s["lines"]]
+    assert sum(spans) == pytest.approx(2 * 2800 + 6 * 400)
+    assert member_at(s, [0, 800, 400], [300, 800, 400]) == top and s["without"] == [low]
+    assert next(m for m in s["members"] if m["id"] == top)["section"] == "角棒 30×30"
+
+    # 上の辺の真ん中を溝で分けると、両側とも元の設定を継ぐ。開き直しても変わらない
+    api.call("feature.suppress", {"doc": d, "id": "Extrude2"})
+    st = cut(api, d, [[200, 500], [400, 900]])
+    s = look(api, d)
+    halves = [member_at(s, [0, 800, 400], [200, 800, 400]), member_at(s, [400, 800, 400], [600, 800, 400])]
+    assert top in halves and all(s["own"][m] == {"section": {"standard": "bar-30x30"}} for m in halves)
+    path = str(tmp_path / "Around.usda")
+    api.call("doc.save", {"doc": d, "path": path})
+    api = App("brep")
+    st = api.call("doc.open", {"path": path})
+    assert not st["modified"] and look(api, st["doc"]) == s
+
+
+def test_curved_edges_are_left_out_with_a_warning():
+    """丸い角・穴の縁には材を置かず、そう知らせる。丸みと平らな面の境目は、角ではないので数えない。"""
+    api, d = new_box()
+    around(api, d)
+    st = cut(api, d, [[300, 400], [350, 400]], "circle")
+    assert frame_row(st)["state"] == "warning" and "曲がった辺 2 本" in frame_row(st)["message"]
+    assert st["volume"] == pytest.approx(AREA * STAND, rel=1e-9)
+
+    api.call("feature.suppress", {"doc": d, "id": "Extrude2"})
+    s = look(api, d)
+    corner = next(n for n in s["nodes"] if n["at"] == pytest.approx([0, 800, 400]))
+    change(api, d, joints={corner["id"]: {"order": corner["members"][::-1]}})
+    api.call("rollback.set", {"doc": d, "index": 2})
+    edge = "E[Extrude1/side/L7|Extrude1/side/L8]"  # 左上の奥行の辺
+    api.call("feature.add", {"doc": d, "type": "fillet", "edges": [edge], "radius": 100})
+    st = api.call("rollback.set", {"doc": d, "index": None})
+    s = look(api, d)
+    # 縦横の辺が 100 ずつ短くなり、丸めた奥行の辺は無くなる
+    spans = [math.dist(*x["ends"]) for x in s["lines"]]
+    assert len(spans) == 11 and sum(spans) == pytest.approx(4 * 1800 - 400 - 4 * 100)
+    message = frame_row(st)["message"]
+    assert frame_row(st)["state"] == "warning" and "曲がった辺 2 本" in message and "設定のうち 1 個" in message
+
+
+def test_solids_that_cannot_be_framed_are_refused():
+    api, d = new_part()
+    with pytest.raises(RpcError, match="立体がありません"):
+        api.call("feature.add", {"doc": d, "type": "frame"})
+    # 円柱に、まっすぐな角は無い
+    api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
+    api.call("sketch.add", {"doc": d, "kind": "circle", "points": [[0, 0], [200, 0]]})
+    api.call("sketch.end", {"doc": d})
+    api.call("feature.add", {"doc": d, "type": "extrude", "sketch": "Sketch1", "distance": 100})
+    st = api.call("feature.add", {"doc": d, "type": "frame"})
+    assert frame_row(st)["state"] == "error" and "まっすぐな辺がありません" in frame_row(st)["message"]
+
+    # 材が入らない細かな形は、理由を出す。置かない線を選んでいけば組める
+    api, d = new_box()
+    around(api, d)
+    st = cut(api, d, [[590, 790], [700, 900]])
+    s = look(api, d)
+    assert frame_row(st)["state"] == "error" and s["error"] and not s["members"] and len(s["lines"]) == 18
+    small = [
+        x["id"] for x in s["lines"] if min(p[0] for p in x["ends"]) >= 590 - 1e-6 and max(p[1] for p in x["ends"]) > 789
+    ]
+    for i in range(len(small)):
+        st = change(api, d, without=small[: i + 1])
+    assert frame_row(st)["state"] == "ok", look(api, d)["error"]
+
+    # 3D スケッチの線のフレームは、今までどおり最初のボディだけ。フレームの材の辺は使わない
+    api, d = new_box()
+    api.call("feature.add", {"doc": d, "type": "wire"})
+    draw(api, d, [0, 0, 0], [0, 500, 0], "y")
+    st = fit(api, d)
+    assert frame_row(st)["state"] == "error" and "最初のボディ" in frame_row(st)["message"]
+    api, d = new_box()
+    around(api, d)
+    st = api.call("feature.add", {"doc": d, "type": "frame"})
+    assert "別のフレーム" in st["tree"][-1]["message"]

@@ -236,6 +236,23 @@ def rim(api):
     return doc
 
 
+def hood(framed):
+    """斜めの前面の立体。`framed` なら、その辺に材を付ける。"""
+
+    def start(api):
+        doc = api.call("doc.new", {"name": "Around" if framed else "Solid"})["doc"]
+        api.call("sketch.new", {"doc": doc, "plane": {"plane": "Front"}})
+        corners = [[0, 0], [600, 0], [600, 400], [300, 800], [0, 800]]
+        api.call("sketch.add", {"doc": doc, "kind": "polyline", "points": corners})
+        api.call("sketch.end", {"doc": doc})
+        api.call("feature.add", {"doc": doc, "type": "extrude", "sketch": "Sketch1", "distance": 400})
+        if framed:
+            api.call("feature.add", {"doc": doc, "type": "frame"})
+        return doc
+
+    return start
+
+
 REEL, ROLL, DRUM = "#59636e", "#4a7fb5", "#8fa6b8"
 X, Z = (1, 0, 0), (0, 0, 1)
 BACK, BOTH = [(45, -3)], [(6, -3), (6, 34)]
@@ -265,6 +282,8 @@ STARTS = {
     "Lines": frame("Lines"),
     "Stand": frame("Stand", "slot8-30x30"),
     "Rim": rim,
+    "Solid": hood(False),
+    "Around": hood(True),
     "Slot30": frame("Slot30", "slot8-30x30"),
     "Slot40x80": frame("Slot40x80", "slot10-40x80"),
     "Tube50": frame("Tube50", "tube-50x50"),
@@ -652,6 +671,16 @@ def frame_box(s):
     s.cmd("#btn-frame")
     s.wait(1.5)
     s.view(32, 22, 0.92)
+    s.wait(3)
+
+
+@scene("", {"Solid": [0, 0, 0.42, 1], "Around": [0.42, 0, 0.58, 1]})
+def frame_solid(s):
+    """押し出した立体と、その辺に材を付けたもの。"""
+    s.at("Solid").view(32, 22, 1.1, target=[300, 400, 200])
+    s.front("Around")
+    s.at("Around").view(32, 22, 1.1, target=[300, 400, 200])
+    s.row("Frame1").dblclick()
     s.wait(3)
 
 

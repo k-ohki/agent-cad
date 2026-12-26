@@ -1,4 +1,4 @@
-//! フレーム（D170）の API。作るのは `feature.add`（type = "frame"）。ここにあるのは、材ごと・接続部ごとの設定と切断リスト。
+//! フレーム（D170・D171）の API。作るのは `feature.add`（type = "frame"）。ここにあるのは、材ごと・接続部ごとの設定と切断リスト。
 
 use std::fmt::Write;
 
@@ -11,7 +11,7 @@ use super::features::{wire_dims, DimRow};
 use super::state::Reply;
 use super::{Api, Item};
 use crate::error::{fail, Error, Result};
-use crate::frame::{path_of, FrameFeature, Laid, Own, SectionRef};
+use crate::frame::{FrameFeature, Laid, Own, SectionRef, SOLID};
 use crate::geom::{bounds, P3};
 use crate::history::Undoable;
 use crate::part::context::Context;
@@ -106,6 +106,12 @@ struct BracketRow {
 }
 
 #[derive(Serialize)]
+struct LineRow {
+    id: String,
+    ends: [P3; 2],
+}
+
+#[derive(Serialize)]
 struct PathRow {
     id: String,
     name: String,
@@ -117,7 +123,9 @@ pub(super) struct FrameState {
     error: Option<String>,
     /// 線の寸法（3D スケッチのもの）
     dims: Vec<DimRow>,
-    /// 選べる線のスケッチ
+    /// 材を置ける線の全部（組めないときも、線が決まればある）
+    lines: Vec<LineRow>,
+    /// 選べる線: 立体があればその辺、無ければスケッチ
     paths: Vec<PathRow>,
     path: String,
     sections: Vec<SectionRow>,
@@ -204,7 +212,7 @@ impl Api {
             }
         }
         if let Some(path) = &p.path {
-            if !before.iter().any(|f| f.id == *path && is_drawn(f)) {
+            if path != SOLID && !before.iter().any(|f| f.id == *path && is_drawn(f)) {
                 fail!("線のスケッチは、ツリーでフレームより前のものを選んでください");
             }
         }
@@ -212,7 +220,7 @@ impl Api {
         // 今も組めないなら（線を直した直後など）、1 つずつ直せるように、組めない途中の設定も受け付ける
         let was_good = frame.lay(&ctx).is_ok();
         frame.path = p.path.unwrap_or(frame.path);
-        let path = path_of(&ctx, &frame.path)?;
+        let path = frame.lines(&ctx)?;
         let (line, point) = (
             |id: &String| path.lines.contains_key(id),
             |id: &String| path.points.contains_key(id),
@@ -266,10 +274,23 @@ impl Api {
             value: SectionRef::Sketch(x.id.clone()),
             label: format!("スケッチ: {}", x.name),
         });
-        let paths = before.iter().filter(|x| is_drawn(x)).map(|x| PathRow {
+        let sketches = before.iter().filter(|x| is_drawn(x)).map(|x| PathRow {
             id: x.id.clone(),
             name: x.name.clone(),
         });
+        let solid = || PathRow {
+            id: SOLID.into(),
+            name: "立体の辺".into(),
+        };
+        let paths = match ctx.body {
+            Some(_) => vec![solid()],
+            None => sketches.collect(),
+        };
+        let path = f.lines(&ctx).unwrap_or_default();
+        let line = |(id, ends): (&String, &[String; 2])| LineRow {
+            id: id.clone(),
+            ends: ends.each_ref().map(|p| path.points[p]),
+        };
         let (laid, error) = match f.lay(&ctx) {
             Ok(laid) => (Some(laid), None),
             Err(e) => (None, Some(e.0)),
@@ -297,7 +318,8 @@ impl Api {
         });
         Ok(FrameState {
             dims: wire_dims(d, d.get(&p.id)?)?,
-            paths: paths.collect(),
+            lines: path.lines.iter().map(line).collect(),
+            paths,
             path: f.path.clone(),
             sections: standard.chain(drawn).collect(),
             section: f.section.clone(),

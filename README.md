@@ -61,7 +61,7 @@ Extrude, cut, revolve, sweep, loft, Hole Wizard, fillet, chamfer, shell, rib, dr
 **Limitations**: No variable-radius fillets, guide curves, helices, screw threads, sheet metal, weld beads or surfaces. Patterns and mirrors for extrudes, cuts and revolves only. Some shapes, such as fillets at complex corners, cannot be created ([list](docs/PLAN.md#71-自前のカーネルの弱い所宿題), in Japanese).
 
 ### Aluminium frames
-A section fitted to the 12 edges of a box, or to the lines of a 3D sketch, with the cut chosen joint by joint. L-shaped brackets and a CSV cut list included.
+A section fitted to the 12 edges of a box, the edges of a solid you have modelled, or the lines of a 3D sketch, with the cut chosen joint by joint. L-shaped brackets and a CSV cut list included.
 
 <table>
 <tr>
@@ -74,15 +74,17 @@ A section fitted to the 12 edges of a box, or to the lines of a 3D sketch, with 
 </tr>
 <tr>
 <td valign="top" width="50%"><a href="docs/images/features/frame_swap.webp"><img src="docs/images/thumbs/frame_swap.webp" width="400" loading="lazy" alt="Swapping the section: The same lines with 30×30, 40×80 and 50×50 square tube"></a><br><b>Swapping the section</b><br>The same lines with 30×30, 40×80 and 50×50 square tube</td>
+<td valign="top" width="50%"><a href="docs/images/features/frame_solid.webp"><img src="docs/images/thumbs/frame_solid.webp" width="400" loading="lazy" alt="Edges of a solid: An extruded solid, and members on its edges. Members follow the dimensions of the solid"></a><br><b>Edges of a solid</b><br>An extruded solid, and members on its edges. Members follow the dimensions of the solid</td>
 </tr>
 </table>
 
 - **Lines**: Added to or removed from the box, sloping lines included. Dimensions take expressions and variables. Straight lines of a flat sketch also work
+- **Edges of a solid**: Members on every straight edge of an extruded or otherwise modelled solid. The frame replaces the solid and follows changes to its dimensions and shape. Unwanted edges can be left out one by one
 - **Joints**: Click the circle at a corner to choose the member that runs through, a butt joint or a 45° miter. Sloping members are cut to the face they meet
 - **Standard sections**: Slotted aluminium 30×30 and 30×60 (slot 8), 20×20 and 20×40 (slot 6), 40×40 and 40×80 (slot 10), square tube 30×30 and 50×50, square bar 30×30; or a sketch in the same part
 - **Swapping**: For the whole frame or one member. Lengths and cuts update, and mates to the frame are kept
 
-**Limitations**: Lines are the centres of the members, so the outside is larger by the section. No curved members, panels, doors, bolts, levelling feet, casters or weld beads. One bracket type, an L shape for square joints. Edges of an existing solid cannot be used as lines. No deflection or strength calculation. Sections and brackets have common dimensions, not those of a particular maker; check them against the real drawings before ordering.
+**Limitations**: Lines are the centres of the members, so the outside is larger by the section. No curved members, panels, doors, bolts, levelling feet, casters or weld beads. One bracket type, an L shape for square joints. Curved edges of a solid get no member (a warning gives their number). No deflection or strength calculation. Sections and brackets have common dimensions, not those of a particular maker; check them against the real drawings before ordering.
 
 ### Editing
 Changes through dimensions, expressions and global variables; reordering, suppression, rollback, undo and redo.

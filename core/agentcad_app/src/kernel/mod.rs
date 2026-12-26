@@ -167,6 +167,14 @@ impl Shape {
         self.edges.get_or_init(|| adjacency(&self.faces, self.tol.curved))
     }
 
+    /// 両側の面が折れているエッジか。丸みと平らな面の境目のように、なめらかに続くものは違う。
+    pub fn is_corner(&self, edge: usize) -> Result<bool> {
+        match &self.raw {
+            Raw::Brep(_) => brep::is_corner(self, edge),
+            Raw::Faces | Raw::Mesh(_) => Ok(true),
+        }
+    }
+
     pub fn volume(&self) -> Result<f64> {
         let measure = || match &self.raw {
             Raw::Brep(body) => Ok(agentcad_brep::query::mass::volume(body)),

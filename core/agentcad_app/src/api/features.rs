@@ -14,7 +14,7 @@ use super::state::{entity_rows, Axes, Reply};
 use super::{one_of, Api, Item};
 use crate::error::{fail, Error, Result};
 use crate::expr::references;
-use crate::frame::FrameFeature;
+use crate::frame::{FrameFeature, SOLID};
 use crate::geom::P3;
 use crate::history::Undoable;
 use crate::naming::Topo;
@@ -435,7 +435,8 @@ impl NewFeature {
             "wire" => Feature::new(WireFeature::default()),
             "frame" => match &self.sketch {
                 Some(path) => Feature::new(FrameFeature::along(d, path)?),
-                None => fail!("sketch に線のスケッチを指定してください（箱から始めるなら frame.box）"),
+                None if d.body.is_some() => Feature::new(FrameFeature::around()),
+                None => fail!("線にする立体がありません。sketch に線のスケッチを指定してください（箱から始めるなら frame.box）"),
             },
             other => fail!("未知のフィーチャー: {other}"),
         })
@@ -650,6 +651,15 @@ fn placed_dims(d: &PartDocument, f: &Feature) -> Result<Vec<DimRow>> {
     Ok(dims)
 }
 
+/// 立体の辺を線にしたフレームなら、その立体を作っているフィーチャー（寸法をフレームからも直せるようにする）。
+fn solid_under<'a>(d: &'a PartDocument, f: &Feature) -> Result<Vec<&'a Feature>> {
+    if !matches!(&f.kind, Kind::Frame(frame) if frame.path == SOLID) {
+        return Ok(vec![]);
+    }
+    let before = d.features()[..d.index(&f.id)?].iter().map(|x| &**x);
+    Ok(before.filter(|x| x.info().makes_body && !x.suppressed).collect())
+}
+
 /// フィーチャー `f` が使っている 3D スケッチの寸法。
 pub(super) fn wire_dims(d: &PartDocument, f: &Feature) -> Result<Vec<DimRow>> {
     let used = f.deps();
@@ -758,13 +768,21 @@ impl Api {
         let mut dims = if is_sketch { vec![] } else { placed_dims(d, f)? };
         // 傾けていない角度は、3D には出さない（右のパネルにはある）
         let is_tilt = |key: &str| key == "draft" || (key == "angle" && matches!(f.kind, Kind::Frame(_)));
-        dims.retain(|dim| !is_tilt(&dim.key) || dim.value != 0.0 || dim.expr.is_some());
-        dims.extend(wire_dims(d, f)?);
-        let used: BTreeSet<&str> = if is_sketch {
+        let mut used: BTreeSet<&str> = if is_sketch {
             [f.id.as_str()].into()
         } else {
             f.deps()
         };
+        for base in solid_under(d, f)? {
+            let owner = Some(base.id.clone());
+            dims.extend(placed_dims(d, base)?.into_iter().map(|row| DimRow {
+                owner: owner.clone(),
+                ..row
+            }));
+            used.extend(base.deps());
+        }
+        dims.retain(|dim| !is_tilt(&dim.key) || dim.value != 0.0 || dim.expr.is_some());
+        dims.extend(wire_dims(d, f)?);
         let sketch = |s: &'_ std::sync::Arc<Feature>| -> Option<Axes> {
             let result = d.results.get(&s.id).filter(|_| used.contains(s.id.as_str()))?;
             Some((&result.sketch()?.profile.plane).into())

@@ -152,8 +152,8 @@ UI・通信は `api` より内側に入れない。どのクレートもリポ�
 - 穴ウィザード `hole`（D57）: sketch（位置のスケッチ）・kind（cbore / csink / clearance / tap / simple）・size（M2〜M20 / custom）・end（blind / through）・
   depth・diameter・cbore_diameter・cbore_depth・csink_diameter・csink_angle・tip_angle・reverse。`feature.add {type: "hole", sketch, kind, size, depth, end}`
 - 3D スケッチ `wire`（D170）: 空間の点と線。線の向き（X・Y・Z に沿う）、線に乗る点、原点への固定、寸法 D1, D2, …（2 点の間。まっすぐか、軸の向き）で決まる。ボディは作らない
-- フレーム `frame`（D170）: sketch（線。3D スケッチか、平面のスケッチの直線）・angle（断面の角度）・through（接続部で先に通す材の向き）・brackets（金具）・plain（溝を省く）と、
-  断面・接続部ごとの決まり（通す順・留め）・材ごとの設定（断面・角度・置かない線）。パートの最初のボディだけ。材と金具は、触れたままの別々の固まりになる。しくみ・面の名前は `core/agentcad_frame/README.md`
+- フレーム `frame`（D170）: sketch（線。3D スケッチか、平面のスケッチの直線。省くと直前の立体のまっすぐな辺。D171）・angle（断面の角度）・through（接続部で先に通す材の向き）・brackets（金具）・plain（溝を省く）と、
+  断面・接続部ごとの決まり（通す順・留め）・材ごとの設定（断面・角度・置かない線）。スケッチの線ならパートの最初のボディだけ、立体の辺なら立体と置き換わる。材と金具は、触れたままの別々の固まりになる。しくみ・面の名前は `core/agentcad_frame/README.md`
 
 - フィーチャー = シリアライズできる定義 + `build(ctx)` + `deps()`
 - 面上スケッチの座標系: 原点 = 部品原点の面への投影、x = 世界 X の面への投影（D22）

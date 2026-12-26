@@ -1832,6 +1832,61 @@ def scenario_frame(pg, api, shot):
     until([[300, 200, 0]], miter, lambda: pg.click("[data-joint=miter]"))
     shot("ui_frame_miter")
 
+    # 押し出した立体の辺に、そのまま材を付ける（D171）。立体の寸法を変えると、材が付いてくる
+    d3 = api.call("doc.new", {"name": "Around"})["doc"]
+    api.call("sketch.new", {"doc": d3, "plane": {"plane": "Front"}})
+    api.call(
+        "sketch.add", {"doc": d3, "kind": "polyline", "points": [[0, 0], [600, 0], [600, 400], [300, 800], [0, 800]]}
+    )
+    api.call("sketch.end", {"doc": d3})
+    api.call("feature.add", {"doc": d3, "type": "extrude", "sketch": "Sketch1", "distance": 400})
+    pg.goto(f"{api.url}?doc={d3}")
+    pg.wait_for_function("() => window.__agentcad?.viewer.mesh")
+    time.sleep(0.6)
+    cmd(pg, "#btn-frame")
+    pg.wait_for_selector("#frame-list")
+    pg.wait_for_function("() => window.__agentcad.dims().some((h) => h.dim.key === 'distance')")
+    time.sleep(0.6)
+    solid = lambda: api.call("frame.state", {"doc": d3, "id": "Frame1"})
+    assert len(solid()["members"]) == 15 and solid()["error"] is None
+    vb = pg.locator("#view").bounding_box()
+    u, v = pg.evaluate("() => window.__agentcad.dims().find((h) => h.dim.key === 'distance').center")
+    pg.mouse.dblclick(vb["x"] + u, vb["y"] + v)
+    depth = lambda: round(solid()["size"][2], 6)
+    until(730, depth, lambda: (pg.fill(".dim-editor", "700"), pg.press(".dim-editor", "Enter")))
+    shot("ui_frame_solid")
+    pg.click("#btn-confirm")
+    time.sleep(0.6)
+    # 要らない辺は、クリックして外す
+    click(300, 0, 715)
+    pg.wait_for_selector("#frame-remove")
+    until(14, lambda: len(solid()["members"]), lambda: pg.click("#frame-remove"))
+    pg.hover("[data-line]")
+    time.sleep(0.3)
+    shot("ui_frame_solid_without")
+    # 角を 10 mm 落とした立体は、角の材どうしが当たる。一覧から置かない線を選んでいくと組める
+    d4 = api.call("doc.new", {"name": "Notched"})["doc"]
+    api.call("sketch.new", {"doc": d4, "plane": {"plane": "Front"}})
+    api.call(
+        "sketch.add", {"doc": d4, "kind": "polyline", "points": [[0, 0], [600, 0], [600, 790], [590, 800], [0, 800]]}
+    )
+    api.call("sketch.end", {"doc": d4})
+    api.call("feature.add", {"doc": d4, "type": "extrude", "sketch": "Sketch1", "distance": 400})
+    api.call("feature.add", {"doc": d4, "type": "frame"})
+    pg.goto(f"{api.url}?doc={d4}")
+    pg.wait_for_function("() => window.__agentcad?.app.state")
+    pg.locator("#tree >> text=Frame1").first.click()
+    notched = lambda: api.call("frame.state", {"doc": d4, "id": "Frame1"})
+    assert notched()["error"] and not notched()["members"]
+    pg.wait_for_selector("[data-line]")
+    pg.hover("[data-line]")
+    shot("ui_frame_trouble")
+    near = lambda p: p[0] >= 590 and p[1] >= 790
+    extra = [x["id"] for x in notched()["lines"] if all(near(p) for p in x["ends"])]
+    assert len(extra) == 4  # 落とした角の斜めの辺 2 本と、奥行の辺 2 本
+    for i, line in enumerate(extra[:3]):
+        until(extra[: i + 1], lambda: notched()["without"], lambda line=line: pg.click(f"[data-line={line}]"))
+
 
 def scenario_place(pg, api, shot):
     """配置（D162）: 床・台・壁に沿って置く、隣に付ける、矢印と輪、数値、つながった部品、固定、元に戻す。値は寸法から決まる。"""

@@ -15,6 +15,7 @@ use agentcad_brep::op::boolean::{self, Operation};
 use agentcad_brep::op::outline::Origin as Source;
 use agentcad_brep::op::shell::{self, Origin as Skin};
 use agentcad_brep::op::{extrude, loft, revolve, sweep, taper};
+use agentcad_brep::query::fold;
 use agentcad_brep::query::mass::volume;
 use agentcad_brep::query::mesh::{mesh, mesh_as_fine};
 use agentcad_brep::step;
@@ -216,6 +217,17 @@ fn body_of(shape: &Shape) -> Result<&Body> {
         Raw::Brep(body) => Ok(body),
         _ => fail!("別のカーネルで作った形は使えません"),
     }
+}
+
+/// 両側の面が折れているエッジか（丸みの境目のように、なめらかに続くものでなければ）。
+pub fn is_corner(shape: &Shape, edge: usize) -> Result<bool> {
+    let body = body_of(shape)?;
+    let Some(&id) = shape.edges()[edge].source.first() else {
+        return Ok(true);
+    };
+    let id = EdgeId(id as u32);
+    let bend = fold::fold(body, id, body.sides()[id.index()]).bend;
+    Ok(bend.abs() > 1e-6)
 }
 
 pub fn boolean(op: Boolean, shapes: &[&Shape]) -> Result<(Shape, Sources)> {

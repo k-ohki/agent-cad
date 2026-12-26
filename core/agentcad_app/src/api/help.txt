@@ -115,7 +115,9 @@ feature.add(doc: str, type: str, **params)
     - plane: base（平面の参照）, offset, reverse、mirror: seeds, plane（平面の参照）
     - lpattern: seeds, direction, spacing, count、cpattern: seeds, axis, count, angle（seeds はフィーチャーの ID）
     - wire: 引数なし。空の 3D スケッチ（空間の点と線）。描くのは wire.draw・wire.box
-    - frame: sketch（骨組みの線。3D スケッチか、平面のスケッチの ID）。線に断面を当てはめたフレーム。パートの最初のボディに限る。
+    - frame: sketch（骨組みの線。3D スケッチか、平面のスケッチの ID。パートの最初のボディに限る）。線に断面を当てはめたフレーム。
+      sketch を省くと、直前の立体のまっすぐな辺すべてを線にする。立体はフレームに置き換わり、立体の寸法を変えると材が付いてくる。
+      曲がった辺には材を置かず、警告を出す。
       接続部で先に通す向き through（y = 支柱 / x = 横材 / z = 奥行材）・金具 brackets（"0" / "1" / "2"）・溝を省く plain は feature.set、
       断面の角度 angle は feature.edit、断面・接続部・材ごとの設定は frame.set
 
@@ -164,13 +166,13 @@ frame.box(doc: str, size: list = [600, 800, 400])
     寸法は 3D スケッチの feature.edit、斜めの材や中間の材は 3D スケッチに線を足す。
 
 frame.state(doc: str, id: str)
-    フレームの様子: 線の寸法 dims（owner = 3D スケッチ）、選べる線 paths・断面 sections、材 members（id = 線の ID, label, length, slants = 両端の切り口の傾き（度）, section, nodes, edges）、
+    フレームの様子: 線の寸法 dims（owner = 3D スケッチ）、材を置ける線 lines（id, ends）、選べる線 paths・断面 sections、材 members（id = 線の ID, label, length, slants = 両端の切り口の傾き（度）, section, nodes, edges）、
     接続部 nodes（id = 点の ID, at, passing = 通り抜ける材, members = 端のある材を通す順に, miter, can_miter = 45° の留めにできるか）、
     切断リスト list、金具 brackets、長さの合計 total、外形 size、今の設定（path, section, joints, without, own）。組めないときは error に理由。
 
 frame.set(doc: str, id: str, path: str = null, section: dict = null, joints: dict = null, without: list = null, own: dict = null)
     フレームの設定を変える。渡したものだけを、丸ごと置き換える。組めない設定は断り、何も変えない。
-    path: 線のスケッチの ID。section: 断面 {"standard": 名前} か {"sketch": 同じパートのスケッチの ID}（名前は frame.state の sections）。
+    path: 線のスケッチの ID か、"@body"（直前の立体の辺。接続部の ID は、集まる線の ID をつないだもの）。section: 断面 {"standard": 名前} か {"sketch": 同じパートのスケッチの ID}（名前は frame.state の sections）。
     joints: 接続部ごとの決まり {点の ID: {"order": [線の ID, ...], "miter": true}}。order の先の材が通り、あとの材がその側面に突き当たる。
     miter は 2 本の突き合わせを、角を二等分する切り口（直角なら 45°）にする。
     without: 材を置かない線。own: 材ごとの断面と角度 {線の ID: {section, angle}}（angle はフレームの角度に足す度）。
