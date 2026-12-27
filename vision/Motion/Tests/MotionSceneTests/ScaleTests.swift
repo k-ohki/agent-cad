@@ -31,6 +31,35 @@ import simd
         #expect(abs(now.extents.y - full / 2) < 1e-4)
     }
 
+    /// 片手では床に沿って動くだけ。両手なら、高さと向きも手に付いてくる。
+    @Test func twoHandsLiftAndTurn() async throws {
+        let s = try await Self.plainFridge()
+        s.foot = [0, 0, -2]
+        s.isPlacing = true
+        let left = Hand("l", side: .left), right = Hand("r", side: .right), spot: SIMD3<Float> = [0, 1, -1.7]
+        // 離れた所から見てつまむ。つまんだ所は両手とも同じで、手は体の前にある
+        func both(up: Float, degrees: Float) {
+            let arm = simd_quatf(angle: degrees * .pi / 180, axis: [0, 1, 0]).act([0.2, 0, 0]), chest: SIMD3<Float> = [0, 1 + up, -0.4]
+            s.touch(s.root, at: spot + [0, up, 0], palm: chest - arm, by: left)
+            s.touch(s.root, at: spot + [0, up, 0], palm: chest + arm, by: right)
+        }
+        s.touch(s.root, at: spot, palm: [-0.2, 1, -0.4], by: left)
+        s.touch(s.root, at: spot + [0.1, 0.3, 0], palm: [-0.1, 1.3, -0.4], by: left)
+        #expect(simd_distance(s.foot, [0.1, 0, -2]) < 1e-5)
+        s.letGo()
+
+        both(up: 0, degrees: 0)
+        for i in 1...50 { both(up: Float(i) * 0.01, degrees: Float(i) * 4) }  // 半回転を越えても、続けて回る
+        #expect(simd_distance(s.foot, [0.1, 0.5, -2]) < 1e-4)
+        let want = simd_quatf(angle: 200 * .pi / 180, axis: [0, 1, 0])
+        #expect(simd_distance(s.root.orientation.act([1, 0, 0]), want.act([1, 0, 0])) < 1e-3)
+
+        // 片手を離しても飛ばず、残った手は床に沿って動かすだけになる
+        s.letGo(by: right)
+        s.touch(s.root, at: spot + [0, 0.9, 0.2], palm: [0, 1.9, -0.2], by: left)
+        #expect(simd_distance(s.foot, [0.1, 0.5, -1.8]) < 1e-4)
+    }
+
     /// 1/2 に縮めても、扉は手に付いてくる。
     @Test func aSmallDoorFollowsTheHand() async throws {
         let s = try await Self.plainFridge()

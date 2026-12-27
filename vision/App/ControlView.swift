@@ -100,7 +100,7 @@ private struct MachineControls: View {
     var body: some View {
         Form {
             Section("置き場所") {
-                Stepper(value: $model.lift, in: -1...1, step: 0.01) {
+                Stepper(value: $model.lift, in: -3...3, step: 0.01) {
                     LabeledContent("高さ") { Text("\(model.lift * 100, format: .number.precision(.fractionLength(0))) cm") }
                 }
                 if scene.isScalable {
@@ -110,7 +110,7 @@ private struct MachineControls: View {
                 }
                 Toggle(isOn: $scene.isPlacing) {
                     Text("つまんで配置")
-                    Text(scene.isPlacing ? "全体をつまんで動かせます。置けたら切ると、操作できます" : "入れると、全体をつまんで動かせます")
+                    Text(scene.isPlacing ? "片手でつまむと床に沿って動き、両手でつまむと高さと向きも変わります。置けたら切ると、操作できます" : "入れると、全体をつまんで動かせます")
                 }
                 HStack {
                     Button("左へ回す", systemImage: "rotate.left") { scene.turn(degrees: 15) }

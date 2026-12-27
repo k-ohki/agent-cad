@@ -17,7 +17,7 @@ public final class MachineScene {
     /// 部屋に置く物体。位置と向きは、置き場所を表す
     @ObservationIgnored public let root = Entity()
     public private(set) var machine: Machine
-    /// true の間は、つまむと全体が床の上を動く
+    /// true の間は、つまむと全体が動く。片手なら床に沿って、両手なら高さと向きも
     public var isPlacing = false { didSet { if isPlacing != oldValue { letGo() } } }
     /// 選べる大きさ（実寸の何倍か）
     public static let scales: [Float] = [10, 5, 2, 1, 1 / 2, 1 / 5, 1 / 10, 1 / 20, 1 / 50, 1 / 100, 1 / 200, 1 / 500]
@@ -56,7 +56,8 @@ public final class MachineScene {
         case joint(String)
         case button(String)
         case loose
-        case whole(last: SIMD3<Float>)
+        /// つまんだ所と、手そのもののある所（部屋の座標）
+        case whole(last: SIMD3<Float>, palm: SIMD3<Float>?)
         case nothing
     }
 
@@ -133,18 +134,27 @@ public final class MachineScene {
     // MARK: 手
 
     /// 手 `hand` が `entity` をつまんで（触れて）いて、今 `point`（m）にあり、`turn` を向いている（どちらも部屋の座標。
-    /// 向きが分からなければ nil）。同じ動作の間、続けて呼ぶ。
-    public func touch(_ entity: Entity, at point: SIMD3<Float>, turn: simd_quatf? = nil, by hand: Hand = Hand(0)) {
+    /// 向きが分からなければ nil）。同じ動作の間、続けて呼ぶ。`palm` は手そのもののある所。離れた物を見てつまむと、`point` は物の上になり、
+    /// 両手でも同じ所になりうるので、両手で回すときはこちらで測る（分からなければ回さない）。
+    public func touch(
+        _ entity: Entity, at point: SIMD3<Float>, turn: simd_quatf? = nil, palm: SIMD3<Float>? = nil, by hand: Hand = Hand(0)
+    ) {
         let near = model.convert(position: point, from: nil)
         let facing = turn.map { model.orientation(relativeTo: nil).inverse * $0 }
         switch held[hand] {
         case nil:
-            held[hand] = begin(entity, at: near, turn: facing, world: point, by: hand)
+            held[hand] = begin(entity, at: near, turn: facing, world: point, palm: palm, by: hand)
         case .joint(let id):
             machine.drag(id, to: SIMD3(near) * Self.millimetres)
-        case .whole(let last):
-            root.position += SIMD3(point.x - last.x, 0, point.z - last.z)
-            held[hand] = .whole(last: point)
+        case .whole(let last, let lastPalm):
+            let move = point - last
+            if let (_, other) = wholes.first(where: { $0.hand != hand }) {
+                root.position += move / 2  // 両手の真ん中に付いてくる
+                if let lastPalm, let palm, let other { self.turn(degrees: Self.turning(from: lastPalm, to: palm, around: other)) }
+            } else {
+                root.position += SIMD3(move.x, 0, move.z)
+            }
+            held[hand] = .whole(last: point, palm: palm)
         case .loose:
             world?.carry(to: near, turn: facing, by: hand)
         case .button, .nothing:
@@ -153,9 +163,19 @@ public final class MachineScene {
         show()
     }
 
-    private func begin(_ entity: Entity, at near: SIMD3<Float>, turn: simd_quatf?, world point: SIMD3<Float>, by hand: Hand) -> Held {
+    /// 片方の手が `other` にあり、もう片方が `from` から `to` へ動いたとき、上から見て両手を結ぶ線が回った角度（度）。
+    private static func turning(from: SIMD3<Float>, to: SIMD3<Float>, around other: SIMD3<Float>) -> Float {
+        let a = from - other, b = to - other
+        // 手が上下に重なっていると、少しの揺れで大きく回ってしまう
+        guard min(simd_length(SIMD2(a.x, a.z)), simd_length(SIMD2(b.x, b.z))) > 0.05 else { return 0 }
+        return atan2(a.x * -b.z + a.z * b.x, a.x * b.x + a.z * b.z) * 180 / .pi
+    }
+
+    private func begin(
+        _ entity: Entity, at near: SIMD3<Float>, turn: simd_quatf?, world point: SIMD3<Float>, palm: SIMD3<Float>?, by hand: Hand
+    ) -> Held {
         if let side = hand.side, isBusy(side) { return .nothing }
-        if isPlacing { return isWholeHeld ? .nothing : .whole(last: point) }
+        if isPlacing { return wholes.count < 2 ? .whole(last: point, palm: palm) : .nothing }
         if world?.take(entity, at: near, turn: turn, by: hand) == true { return .loose }
         guard let joint = partName(of: entity).flatMap(machine.joint(of:)) else { return .nothing }
         if joint.kind == .button {
@@ -179,8 +199,9 @@ public final class MachineScene {
         }
     }
 
-    private var isWholeHeld: Bool {
-        held.values.contains { if case .whole = $0 { true } else { false } }
+    /// 全体をつまんでいる手（2 つまで）と、そのある所。
+    private var wholes: [(hand: Hand, palm: SIMD3<Float>?)] {
+        held.compactMap { if case .whole(_, let palm) = $1 { ($0, palm) } else { nil } }
     }
 
     private func isHeld(_ joint: String) -> Bool {

@@ -54,7 +54,9 @@ struct RoomView: View {
             touching.insert(hand)
             scene.touch(
                 entity, at: space.convert(event.location3D, from: .local, to: .scene),
-                turn: event.inputDevicePose.map { space.convert($0.pose3D.rotation, from: .local, to: .scene) }, by: hand)
+                turn: event.inputDevicePose.map { space.convert($0.pose3D.rotation, from: .local, to: .scene) },
+                palm: event.inputDevicePose.map { space.convert($0.pose3D.position, from: .local, to: .scene) }, by: hand)
+            if scene.isPlacing { model.noteHeight() }
         }
     }
 

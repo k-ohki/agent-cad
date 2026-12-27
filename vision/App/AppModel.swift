@@ -35,7 +35,7 @@ final class AppModel {
     @ObservationIgnored var window: UUID?
     /// 部屋に出ている間だけある
     private(set) var sensing: RoomSensing?
-    /// 床からの高さを手で直した分（m）。床を読めないときや、読んだ床がずれているときに使う
+    /// 床からの高さ（m）。両手で持ち上げるか、ウィンドウで直す。床を読めないときや、読んだ床がずれているときにも使う
     var lift: Float = 0 { didSet { stand() } }
     /// `App/Models` に置いてビルドしたもの（名前の順）。題名はファイルの名前
     let bundled: [URL] = (Bundle.main.urls(forResourcesWithExtension: MachineScene.fileExtension, subdirectory: nil) ?? [])
@@ -66,6 +66,7 @@ final class AppModel {
             (scene, file, self.title) = (next, keep(url), title)
             stage.addChild(next.root)
             next.entered()
+            lift = 0
             place()
             return true
         } catch {
@@ -143,4 +144,11 @@ final class AppModel {
 
     /// 底の高さを、床に合わせる。
     func stand() { scene?.foot.y = (sensing?.floor ?? 0) + lift }
+
+    /// 両手で変えた高さを覚える。床を測り直しても、床からの高さが変わらないように。
+    func noteHeight() {
+        guard let scene else { return }
+        let now = scene.foot.y - (sensing?.floor ?? 0)
+        if abs(now - lift) > 1e-4 { lift = now }
+    }
 }
