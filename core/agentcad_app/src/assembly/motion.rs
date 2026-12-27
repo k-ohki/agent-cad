@@ -3,11 +3,14 @@
 //! 合致とは別のもの。合致は部品の位置を決め、動きは、決まった位置（値 0）からどう動くかを決める。CAD データの姿勢は変えない。
 //! 軸は面の名前で覚えるので、部品の寸法を変えても付いてくる。使うのは画面での試しと、Vision Pro 向けの書き出し（[`crate::cadscene`]）。
 
+use std::collections::{HashSet, VecDeque};
+
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use super::{Assembly, Geometry, Ref};
+use super::{Assembly, Geometry, Joint, Mate, MateKind, Ref};
 use crate::error::{fail, Error, Result};
-use crate::geom::{add, along, cross, dot, scale, sub, unit, P3};
+use crate::geom::{add, along, cross, dot, norm, scale, sub, unit, P3};
 use crate::part::appearance::normalized_color;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,6 +63,14 @@ pub struct Motion {
     /// ボタンで開け閉めする扉・引き出しの動き。
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub drives: Vec<String>,
+}
+
+/// 合致だけで組んだ部品の動き方（[`Assembly::mated_moves`]）。
+pub struct MatedMove {
+    /// 合致が残している動き。無ければ、`on` にくっついて動くだけ。
+    pub joint: Option<Joint>,
+    /// 載っている相手（合致でつながった、固定した部品に近い側の部品）。
+    pub on: String,
 }
 
 /// 平面 2 つの交わる線（通る点は、1 つ目の平面の原点にいちばん近い所）。平行なら `None`。
@@ -120,6 +131,91 @@ impl Assembly {
             _ => fail!("軸には、円筒の面 1 つか、平らな面 1 つか 2 つを選んでください"),
         };
         Ok((origin, if m.flip { scale(direction, -1.0) } else { direction }))
+    }
+
+    /// 動きの設定が無いときの動き（D178）: 固定した部品から合致をたどり、部品ごとに、先にたどった部品に対して残っている動きを 1 つ選ぶ。
+    /// 先の部品は手前の部品に載る（腕を回すと、手も付いてくる）。輪になったリンクは解かない。固定した部品から続いていない部品は、
+    /// つながりの中の最初の部品を固定とみなす。たどる順（`on` がいつも先）に返す。
+    pub fn mated_moves(&self) -> IndexMap<String, MatedMove> {
+        let d = &self.definition;
+        let other = |m: &Mate, id: &str| m.refs[usize::from(m.refs[0].0 == id)].0.clone();
+        // 軸でつながった部品を先にたどる。端面を枠に合わせただけの歯車が、軸の持ち主より先にならないように
+        let (mut by_axis, mut by_face) = (VecDeque::new(), VecDeque::new());
+        let fixed = d.components.iter().filter(|(_, c)| c.fixed);
+        by_axis.extend(fixed.map(|(id, _)| id.clone()));
+        let mut starts = d.components.keys().cloned();
+        let mut seen: HashSet<String> = by_axis.iter().cloned().collect();
+        let mut out = IndexMap::new();
+        while let Some(id) = by_axis
+            .pop_front()
+            .or_else(|| by_face.pop_front())
+            .or_else(|| starts.next())
+        {
+            let is_new = seen.insert(id.clone());
+            if !is_new && !d.components[&id].fixed {
+                continue;
+            }
+            let mates = d.mates.values().filter(|m| !m.suppressed && m.touches(&id));
+            let (mut inner, outer): (Vec<&Mate>, Vec<&Mate>) =
+                mates.partition(|m| seen.contains(&other(m, &id)));
+            for m in outer {
+                let is_axis = matches!(m.kind, MateKind::Concentric | MateKind::Lock);
+                let queue = if is_axis { &mut by_axis } else { &mut by_face };
+                queue.push_back(other(m, &id));
+            }
+            // 固定した部品だけで場所が決まるなら（シリンダーの中のピストンなど）、ほかの動く部品には載せない
+            let ground = inner.iter().copied();
+            let ground: Vec<&Mate> = ground.filter(|m| d.components[&other(m, &id)].fixed).collect();
+            if self.holds(&ground) {
+                inner = ground;
+            }
+            let axis = inner.iter().find(|m| m.kind == MateKind::Concentric);
+            if let Some(base) = axis.or(inner.first()).filter(|_| is_new) {
+                let (joint, on) = (self.left_to_move(&id, &inner), other(base, &id));
+                out.insert(id, MatedMove { joint, on });
+            }
+        }
+        out
+    }
+
+    /// 相手の軸か、平行でない 2 つの平面で、横の位置を決めているか。
+    fn holds(&self, mates: &[&Mate]) -> bool {
+        let is_place = |m: &&&Mate| matches!(m.kind, MateKind::Coincident | MateKind::Distance);
+        let normals: Vec<P3> = mates
+            .iter()
+            .filter(is_place)
+            .flat_map(|m| self.normals(m))
+            .collect();
+        let crosses = |n: &P3| normals.iter().any(|o| norm(cross(*n, *o)) > 0.05);
+        mates.iter().any(|m| m.kind == MateKind::Concentric) || normals.iter().any(crosses)
+    }
+
+    /// 合致の平面の向き。
+    fn normals(&self, m: &Mate) -> Vec<P3> {
+        let ends = m.refs.iter().filter_map(|r| self.world(r).ok());
+        let normals = ends.filter_map(|g| match g {
+            Geometry::Plane { normal, .. } => Some(unit(normal)),
+            _ => None,
+        });
+        normals.collect()
+    }
+
+    /// `mates` が残している動きのうち、いちばんありそうなもの。残っていないか、合致の相手の面が無ければ `None`。
+    fn left_to_move(&self, id: &str, mates: &[&Mate]) -> Option<Joint> {
+        if mates.iter().any(|m| m.kind == MateKind::Lock) {
+            return None;
+        }
+        let joints = self.joints_left(id, mates.iter().copied()).ok()?;
+        let joint = joints.into_iter().next()?;
+        // 「動かしてみる」は、端面が付いていても軸に沿って動かせる。ここでは、付いているものは外さない
+        let is_stopped = |m: &&Mate| {
+            m.kind == MateKind::Coincident
+                && self
+                    .normals(m)
+                    .iter()
+                    .any(|n| dot(*n, unit(joint.direction)).abs() > 0.05)
+        };
+        (!joint.slides || !mates.iter().any(is_stopped)).then_some(joint)
     }
 
     pub fn motion(&self, id: &str) -> Result<&Motion> {
@@ -258,7 +354,6 @@ impl Assembly {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geom::norm;
 
     #[test]
     fn two_planes_cross_in_a_line() {

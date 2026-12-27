@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-27（D1〜D177 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-27（D1〜D178 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -23,6 +23,9 @@
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェルと抜き勾配、分かれた面・エッジの名前、抜き勾配で使い切る丸み、くさびの切れ端をなくす直し。D1〜D159）。作りかけは無い。
   テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
+  - D178（合致のまま Vision Pro で動かす）まで: core・brep・app の `cargo test`・`core/tests`（242 件）・`-m slow`（25 件）・AI のテスト（19 件）・`vision/Motion` の `swift test`（49 件）・clippy（警告なし）・ruff・`cargo fmt`・
+    ui_smoke の scenario_motions と scenario_howto・visionOS のアプリのビルドと、シミュレータでロボット・マンション・ピアノが部屋に出ること、受け取ったファイルが一覧のフォルダに残ること。作例の冷蔵庫とクレーンゲームの動きは、
+    前の版と同じ（重さの丸めだけ違う）。カーネルは変えていない。**Vision Pro の実機（合致の動きを手で動かす・大きさの切り替え・大きいものの重さ）、AirDrop、Windows は未確認**
   - D177（指・手・コイン）まで: core・app の `cargo test`・`core/tests`（240 件）・`-m slow`（25 件）・AI のテスト（19 件）・`vision/Motion` の `swift test`（44 件）・clippy（警告なし）・ruff・`cargo fmt`・
     ui_smoke の scenario_motions と scenario_howto・殻のビルド・visionOS のアプリのビルドと、シミュレータでクレーンゲームが部屋に出ること。カーネルは変えていない。
     Vision Pro の実機では、利用者が、前の版の指摘（ボタン・つかむ・爪・置き場所と高さ・コイン）が改善したことを確認した（2026-12-27。項目ごとの細かい記録は無い）
@@ -126,7 +129,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D177 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D178 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -197,7 +200,7 @@ app/web            UI（外部ライブラリなし）。部品: desk.html・des
 core/agentcad_frame 3D スケッチとフレーム（アルミフレーム）の点と線・接続部・断面・切断リスト（ソルバだけに依存。D170）。本体を直すときは読まなくてよい。直すときは core/agentcad_frame/README.md から（つなぎは wire.rs・frame.rs・api/wire.rs・api/frame.rs・app/web/wire.js・frame.js）
 core/agentcad_tape  プーリーに掛けたテープの経路・形・送った様子（依存なし。D168・D169）。本体を直すときは読まなくてよい。直すときは core/agentcad_tape/README.md から（つなぎは tape.rs・api/tape.rs・app/web/tape.js）
 walk               部屋のウォークスルーを exe に書き出す別のクレート（D164。Windows だけ）。本体を直すときは読まなくてよい。直すときは walk/README.md から
-vision             Vision Pro で手で動かすアプリと作例（D172・D173・D175・D177。Mac だけ）。本体を直すときは読まなくてよい。直すときは vision/README.md から（本体の側は assembly/motion.rs・sequence.rs・cadscene.rs・meshio/usdz.rs・api/motion.rs・app/web/motions.js・motion_steps.js）
+vision             Vision Pro で手で動かすアプリと作例（D172・D173・D175・D177・D178。Mac だけ）。本体を直すときは読まなくてよい。直すときは vision/README.md から（本体の側は assembly/motion.rs・sequence.rs・cadscene.rs・meshio/usdz.rs・api/motion.rs・app/web/motions.js・motion_steps.js）
 scripts            ui_smoke.py（ヘッドレス Chrome で UI を操作して検証）、agentcad.py（本体を起動して API を呼ぶ。テスト・作例で共用）、bench_regen.py（性能）、
                    *_probe_*.py（カーネルの調査。以前のカーネル・Python 版の記録で、今は動かない）
 Data               公開する作例（RadialEngine・PocketWatch・Locomotive・Orrery・Mansion・Unit・Robot・Gearbox・GrandPiano・SportsCar・FighterJet・Rocket）と、作るための共通の道具

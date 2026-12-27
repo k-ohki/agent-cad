@@ -41,6 +41,8 @@ pub struct Exported {
     pub objects: usize,
     /// STEP は 0
     pub triangles: usize,
+    /// 手で動かせる所の数（cadscene だけ）
+    pub movable: usize,
 }
 
 fn colored_faces<'a>(doc: &'a PartDocument, name: &str) -> Result<(&'a crate::part::Body, Vec<&'a str>)> {
@@ -272,13 +274,12 @@ impl Workspace {
         if objects.is_empty() {
             fail!("アセンブリに部品がありません");
         }
+        let (count, triangles) = (objects.len(), objects.iter().map(|o| o.tri.len()).sum());
+        let mut movable = 0;
         let files = if extension(&path) == cadscene::EXTENSION {
-            let name = self.entry(id)?.name.clone();
-            let motions = match self.entry(id)?.doc {
-                Document::Assembly(_) => Some(&*self.assembly(id)?),
-                _ => None,
-            };
-            write_file(&path, cadscene::written(&name, &objects, motions)?)?;
+            let content;
+            (content, movable) = cadscene::written(self, id, objects)?;
+            write_file(&path, content)?;
             vec![path.clone()]
         } else {
             meshio::write(&path, &objects)?
@@ -286,8 +287,9 @@ impl Workspace {
         Ok(Exported {
             files,
             path,
-            objects: objects.len(),
-            triangles: objects.iter().map(|o| o.tri.len()).sum(),
+            objects: count,
+            triangles,
+            movable,
         })
     }
 
@@ -321,6 +323,7 @@ impl Workspace {
             path,
             objects: placed.len().max(1),
             triangles: 0,
+            movable: 0,
         })
     }
 }

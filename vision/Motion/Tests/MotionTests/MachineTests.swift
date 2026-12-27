@@ -58,6 +58,32 @@ private func hand(_ degrees: Double, r: Double = 500, y: Double = 0) -> SIMD3<Do
     #expect(abs(m.value("door") - 45) < 1e-9)
 }
 
+/// 範囲がちょうど −180〜180° なら、何周でも回る。途中で止まる範囲なら、端で待つ（上の試験）。
+@Test func aFullTurnGoesOnAndOn() {
+    var wheel = door
+    (wheel.min, wheel.max) = (-180, 180)
+    var m = Machine(MotionFile(name: "車輪", joints: [wheel]))
+    m.grab("door", at: hand(0))
+    for a in stride(from: 10.0, through: 750, by: 10) { m.drag("door", to: hand(a)) }
+    #expect(abs(m.value("door") - 30) < 1e-9)
+    for a in stride(from: 740.0, through: 550, by: -10) { m.drag("door", to: hand(a)) }
+    #expect(abs(m.value("door") + 170) < 1e-9)
+}
+
+/// 部品がすべて中の動きに分かれたサブアセンブリは、自分の部品が無い台になる。
+@Test func aBaseMayHaveNoPartsOfItsOwn() throws {
+    let base = Joint(id: "base", name: "台", kind: .slide, parts: [], axis: [0, 0, 1], max: 400)
+    var top = door
+    top.on = "base"
+    let file = try MotionFile.read(JSONEncoder().encode(MotionFile(name: "台", joints: [base, top])), parts: parts)
+    var m = Machine(file)
+    m.set("base", to: 100)
+    #expect(near(m.transform(of: "Door").point(.zero), [0, 0, 100]))
+    #expect(throws: MotionError.self) {
+        try MotionFile.read(JSONEncoder().encode(MotionFile(name: "空", joints: [base])), parts: parts)
+    }
+}
+
 @Test func drawerSlidesAndStops() {
     var m = Machine(sample)
     m.grab("drawer", at: [10, 20, 30])

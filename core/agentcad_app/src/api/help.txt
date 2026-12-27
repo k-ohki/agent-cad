@@ -29,10 +29,11 @@ doc.close(doc: str, keep: list[str] = null)
 
 doc.export(doc: str, path: str, quality: str = "standard")
     パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ に書き出す（拡張子で形式を決める）。
-    .cadscene は、Vision Pro のアプリで部屋に置いて手で動かすためのファイル（形と、asm.motion で付けた動き）。
+    .cadscene は、Vision Pro のアプリで部屋に置いて手で動かすためのファイル（形と、asm.motion で付けた動き。
+    中のアセンブリの動きも入る。どこにも動きが無ければ、合致が残している動き）。
     Windows のデスクトップ版では、部屋のアセンブリを .exe（ウォークスルー）にも書き出せる。
     quality: coarse / standard / fine（STEP は曲面のまま書くので関係ない）。
-    戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）}。
+    戻り値 {path, files（OBJ は .mtl も）, objects, triangles（STEP は 0）, movable（手で動かせる所の数。cadscene だけ）}。
 
 doc.import(doc: str, path: str)
     開いているアセンブリに、ウォークスルーで保存した家具の配置（.layout）を読み込む（デスクトップ版だけ）。元に戻す 1 回分。

@@ -37,6 +37,8 @@ final class AppModel {
     private(set) var sensing: RoomSensing?
     /// 床からの高さを手で直した分（m）。床を読めないときや、読んだ床がずれているときに使う
     var lift: Float = 0 { didSet { stand() } }
+    /// 受け取ったもの（新しい順）。次からは一覧で選べる
+    private(set) var received: [URL] = []
     @ObservationIgnored private var file: URL?
     /// 最後に開こうとしたもの。先に始めた読み込みが後から終わっても、上書きしない
     @ObservationIgnored private var request = 0
@@ -57,7 +59,7 @@ final class AppModel {
             guard mine == request else { return false }
             scene?.letGo()
             scene?.root.removeFromParent()
-            (scene, file, self.title) = (next, url, title)
+            (scene, file, self.title) = (next, keep(url), title)
             stage.addChild(next.root)
             next.entered()
             place()
@@ -74,6 +76,32 @@ final class AppModel {
             return
         }
         await open(url, title: sample.name)
+    }
+
+    /// 受け取ったファイルを、アプリの書類のフォルダに写す（同じ名前は新しいほうにする）。「ファイル」App からも見え、入れたり消したりできる。
+    private func keep(_ url: URL) -> URL {
+        let folder = URL.documentsDirectory, files = FileManager.default
+        let from = url.resolvingSymlinksInPath(), home = folder.resolvingSymlinksInPath()
+        defer { findReceived() }
+        guard from.deletingLastPathComponent().path != home.path, !from.path.hasPrefix(Bundle.main.bundleURL.resolvingSymlinksInPath().path)
+        else { return url }
+        let kept = folder.appending(path: url.lastPathComponent), fresh = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        do {
+            try files.copyItem(at: url, to: fresh)
+            _ = try files.replaceItemAt(kept, withItemAt: fresh)
+        } catch {
+            return url  // 写せなくても、今は見られる
+        }
+        // AirDrop などが置いていった写し
+        if from.path.hasPrefix(home.appending(path: "Inbox").path) { try? files.removeItem(at: url) }
+        return kept
+    }
+
+    func findReceived() {
+        let key = URLResourceKey.contentModificationDateKey
+        let all = try? FileManager.default.contentsOfDirectory(at: .documentsDirectory, includingPropertiesForKeys: [key])
+        func date(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [key]).contentModificationDate) ?? .distantPast }
+        received = (all ?? []).filter { $0.pathExtension == MachineScene.fileExtension }.sorted { date($0) > date($1) }
     }
 
     /// 開いたときの状態に戻す。ファイルを読み直すだけなので、置き場所も、物理も、残るものは無い。
@@ -103,11 +131,12 @@ final class AppModel {
 
     /// 正面のウィンドウの右、1.6 m 先に、こちらへ向けて置く。そこから、つまんで好きな所へ動かせる。
     private func place() {
-        scene?.root.transform = Transform(rotation: simd_quatf(angle: -.pi / 6, axis: [0, 1, 0]), translation: [0.8, 0, -1.4])
+        scene?.root.orientation = simd_quatf(angle: -.pi / 6, axis: [0, 1, 0])
+        scene?.foot = [0.8, 0, -1.4]
         scene?.isPlacing = true
         stand()
     }
 
-    /// 高さを、床に合わせる。
-    func stand() { scene?.root.position.y = (sensing?.floor ?? 0) + lift }
+    /// 底の高さを、床に合わせる。
+    func stand() { scene?.foot.y = (sensing?.floor ?? 0) + lift }
 }

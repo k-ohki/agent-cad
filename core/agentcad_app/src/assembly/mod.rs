@@ -790,44 +790,46 @@ impl Assembly {
     /// - 無ければ、平面の一致・距離の合致が残す直線の動き（引き出し）。3 方向とも止まっているなら、最後に付けた距離の向き
     pub fn joints(&self) -> Result<Vec<Joint>> {
         let mut out = Vec::new();
-        for (id, c) in self.definition.components.iter().filter(|(_, c)| !c.fixed) {
-            let (mut axis, mut planes) = (None, Vec::new());
-            for m in self
-                .definition
-                .mates
-                .values()
-                .filter(|m| !m.suppressed && m.touches(id))
-            {
-                let other = &m.refs[usize::from(m.refs[0].0 == *id)];
-                match (m.kind, self.world(other)) {
-                    (MateKind::Concentric, Ok(g)) if axis.is_none() => {
-                        axis = Some((g.origin(), unit_or_zero(g.direction().unwrap_or_default())));
-                    }
-                    (
-                        MateKind::Coincident | MateKind::Distance | MateKind::Parallel,
-                        Ok(Geometry::Plane { normal, .. }),
-                    ) => planes.push((m.kind, unit_or_zero(normal))),
-                    (_, Err(e)) if m.kind != MateKind::Lock => return Err(e),
-                    _ => {}
-                }
-            }
-            let joint = |origin, direction, slides| Joint {
-                comp: id.clone(),
-                origin,
-                direction,
-                slides,
-            };
-            if let Some((origin, direction)) = axis {
-                let held = planes.iter().any(|(_, n)| dot(*n, direction).abs() < 0.9);
-                out.extend([held, !held].map(|slides| joint(origin, direction, slides)));
-                continue;
-            }
-            planes.retain(|(kind, _)| *kind != MateKind::Parallel);
-            if let Some(direction) = left_free(&planes) {
-                out.push(joint(c.position, direction, true));
-            }
+        for (id, _) in self.definition.components.iter().filter(|(_, c)| !c.fixed) {
+            let mates = self.definition.mates.values();
+            out.extend(self.joints_left(id, mates.filter(|m| !m.suppressed && m.touches(id)))?);
         }
         Ok(out)
+    }
+
+    /// 部品 `id` に付いた `mates` が残している動き。
+    fn joints_left<'a>(&self, id: &str, mates: impl Iterator<Item = &'a Mate>) -> Result<Vec<Joint>> {
+        let (mut axis, mut planes) = (None, Vec::new());
+        for m in mates {
+            let other = &m.refs[usize::from(m.refs[0].0 == id)];
+            match (m.kind, self.world(other)) {
+                (MateKind::Concentric, Ok(g)) if axis.is_none() => {
+                    axis = Some((g.origin(), unit_or_zero(g.direction().unwrap_or_default())));
+                }
+                (
+                    MateKind::Coincident | MateKind::Distance | MateKind::Parallel,
+                    Ok(Geometry::Plane { normal, .. }),
+                ) => planes.push((m.kind, unit_or_zero(normal))),
+                (_, Err(e)) if m.kind != MateKind::Lock => return Err(e),
+                _ => {}
+            }
+        }
+        let joint = |origin, direction, slides| Joint {
+            comp: id.into(),
+            origin,
+            direction,
+            slides,
+        };
+        if let Some((origin, direction)) = axis {
+            let held = planes.iter().any(|(_, n)| dot(*n, direction).abs() < 0.9);
+            return Ok([held, !held]
+                .map(|slides| joint(origin, direction, slides))
+                .into());
+        }
+        planes.retain(|(kind, _)| *kind != MateKind::Parallel);
+        let at = self.component(id)?.position;
+        let free = left_free(&planes).map(|direction| joint(at, direction, true));
+        Ok(free.into_iter().collect())
     }
 
     // ------------------------------------------------------------ 保存

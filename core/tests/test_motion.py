@@ -166,6 +166,75 @@ def test_subassembly_moves_as_one(cabinet, tmp_path):
     assert len(parts) == 3 and all(f'def Mesh "{p}"' in usda for p in parts)
 
 
+def arm(api):
+    """軸 (5, 6) のまわりに回るピンの列: 1（固定）← 2 ← 3 と、3 にロックした 4、つながりの無い 5。横に、溝を滑る長さ 60 の箱。"""
+    pin = make_part(api, "circle", [[0, 0], [10, 0]], 50, "Pin")
+    bar = make_part(api, "rect", [[0, 0], [60, 20]], 10, "Bar")
+    a = api.call("asm.new", {"name": "Arm"})["doc"]
+    for z in range(5):
+        st = api.call("asm.add", {"doc": a, "part": pin, "position": [5, 6, 80 * z], "fixed": z == 0})
+    api.call("asm.add", {"doc": a, "part": bar, "position": [100, 0, 0], "fixed": False})
+    side = next(n for n in st["parts"][pin]["face_names"] if "side" in n)
+    mate = lambda kind, a_, b_: api.call("asm.mate", {"doc": a, "type": kind, "a": a_, "b": b_})
+    mate("concentric", ["Pin<3>", side], ["Pin<2>", side])  # 付けた順でなく、固定した部品からたどる
+    mate("concentric", ["Pin<1>", side], ["Pin<2>", side])
+    mate("lock", ["Pin<3>", "Front"], ["Pin<4>", "Front"])
+    mate("coincident", ["Pin<1>", "Front"], ["Bar<1>", "Front"])
+    mate("coincident", ["Pin<1>", "Top"], ["Bar<1>", "Top"])
+    return a
+
+
+def test_mates_move_when_nothing_is_set(tmp_path):
+    """動きの設定が無ければ、合致が残している動きで動く（D178）。先の部品は手前の部品に載り、ロックした部品は付いてくる。"""
+    api = App("brep")
+    a = arm(api)
+    path = str(tmp_path / "arm.cadscene")
+    assert api.call("doc.export", {"doc": a, "path": path})["movable"] == 3
+    _, motion = exported(api, a, path)
+    joints = {j["id"]: j for j in motion["joints"]}
+    assert set(joints) == {"Pin<2>", "Pin<3>", "Bar<1>"}
+    near, far, bar = (joints[k] for k in ("Pin<2>", "Pin<3>", "Bar<1>"))
+    assert near["kind"] == "hinge" and near["origin"][:2] == pytest.approx([5, 6]) and "on" not in near
+    assert (near["min"], near["max"]) == (-180, 180) and abs(near["axis"][2]) == pytest.approx(1)
+    assert far["on"] == "Pin<2>" and far["parts"] == ["Pin_3", "Pin_4"]
+    assert bar["kind"] == "slide" and abs(bar["axis"][0]) == pytest.approx(1)
+    assert (bar["min"], bar["max"]) == (pytest.approx(-60), pytest.approx(60))
+    # 設定を 1 つでも付ければ、それだけが動く
+    add(api, a, kind="slide", parts=["Pin<5>"], axis=[["Pin<5>", "Front"]])
+    _, motion = exported(api, a, path)
+    assert [j["parts"] for j in motion["joints"]] == [["Pin_5"]]
+
+
+def test_motions_inside_a_subassembly(cabinet, tmp_path):
+    """中のアセンブリの動きも、置いた場所と向きで書き出され、外の動きに載る（D178）。"""
+    api, a, d = cabinet
+    all_motions(api, a, d)
+    top = api.call("asm.new", {"name": "Room"})["doc"]
+    half = 2**-0.5  # y 軸のまわりに 90°: (x, y, z) → (z, y, -x)
+    api.call(
+        "asm.add", {"doc": top, "part": a, "position": [0, 0, 1000], "rotation": [half, 0, half, 0], "name": "Unit"}
+    )
+    _, before = exported(api, top, tmp_path / "still.cadscene")
+    assert len(before["joints"]) == 3 and all(j.get("on") != "Motion1" for j in before["joints"])
+    add(api, top, kind="slide", parts=["Unit<1>"], axis=[["Unit<1>", "Top"]])
+    _, motion = exported(api, top, tmp_path / "room.cadscene")
+    unit, door, key, drawer = motion["joints"]
+    assert (unit["id"], unit["parts"]) == ("Motion1", [])  # 部品は、すべて中の動きのもの
+    assert door["id"] == "Unit<1>/Motion1" and door["on"] == drawer["on"] == "Motion1" and key["on"] == door["id"]
+    assert door["origin"][0::2] == pytest.approx([300, 600]) and door["axis"] == pytest.approx([0, 1, 0])
+    assert drawer["axis"] == pytest.approx([1, 0, 0]) and drawer["parts"] == ["Unit_1__Drawer_1"]
+    assert motion["lights"][0]["when"] == {"button": key["id"]}
+    assert motion["actions"] == [{"button": key["id"], "joint": door["id"]}]
+    # 合致だけのアセンブリを中に置いても動く
+    room = api.call("asm.new", {"name": "Hall"})["doc"]
+    api.call("asm.add", {"doc": room, "part": arm(api), "position": [0, 0, 1000]})
+    _, motion = exported(api, room, tmp_path / "hall.cadscene")
+    assert [(j["id"], j.get("on")) for j in motion["joints"]][:2] == [
+        ("Arm<1>/Pin<2>", None),
+        ("Arm<1>/Pin<3>", "Arm<1>/Pin<2>"),
+    ]
+
+
 @pytest.mark.skipif(sys.platform != "darwin", reason="usdchecker は Mac だけにある")
 def test_apple_checker_accepts_usdz(cabinet, tmp_path):
     api, a, d = cabinet

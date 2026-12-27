@@ -35,5 +35,6 @@ pub fn export(ws: &mut Workspace, doc: &str, path: &str) -> Result<Exported> {
         files: vec![path.into()],
         objects: scene.objects,
         triangles: scene.triangles,
+        movable: 0,
     })
 }

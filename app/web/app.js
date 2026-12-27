@@ -949,7 +949,7 @@ async function exportMesh(format) {
   const full = /\.[^\\/.]+$/.test(path) ? path : `${path}.${format}`;
   try {
     const r = await withProgress("書き出しています…", rpcRaw("doc.export", { doc: app.doc, path: full, quality: exportQuality }));
-    const about = [r.triangles && `三角形 ${r.triangles.toLocaleString()}`, r.objects > 1 && `部品 ${r.objects}`].filter(Boolean);
+    const about = [format === "cadscene" && `手で動かせる所 ${r.movable}`, r.triangles && `三角形 ${r.triangles.toLocaleString()}`, r.objects > 1 && `部品 ${r.objects}`].filter(Boolean);
     toast(`書き出しました: ${r.files.join(", ")}${about.length ? `（${about.join("・")}）` : ""}`);
   } catch (e) { toast(e.message, true); }
 }

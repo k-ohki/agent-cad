@@ -325,7 +325,7 @@ const STANDARD = `
         <button data-export="glb" title="Blender でのレンダリング向け（glTF）。部品ごと・色つき、曲面はなめらか・稜線は角を立てた法線つき">GLB で書き出し…<kbd>Blender・レンダリング</kbd></button>
         <button data-export="obj" title="ほかのソフト向け。部品ごと・色つき（.mtl も書く）">OBJ で書き出し…<kbd>汎用</kbd></button>
         <button data-export="usdz" title="iPhone・iPad・Mac・Vision Pro で、そのまま開ける。部品ごと・色つき。動きは入らない">USDZ で書き出し…<kbd>Apple の機器</kbd></button>
-        <button data-export="cadscene" title="Vision Pro のアプリ（vision/）で部屋に実寸で置き、「動きの設定」で付けた扉・引き出し・ボタンを手で動かす">Vision Pro（cadscene）で書き出し…<kbd>手で動かす</kbd></button>
+        <button data-export="cadscene" title="Vision Pro のアプリ（vision/）で部屋に実寸で置き、「動きの設定」で付けた扉・引き出し・ボタンを手で動かす。設定が無ければ、合致が残している動きで動く">Vision Pro（cadscene）で書き出し…<kbd>手で動かす</kbd></button>
         <button data-export="exe" hidden title="部屋や建物のアセンブリを、開くだけで中を歩けて、固定していない家具を動かせる 1 つの exe にする。AgentCAD の無い PC でも開ける">ウォークスルー（exe）で書き出し…<kbd>部屋・建物</kbd></button>
         <button id="menu-layout" hidden title="ウォークスルーの「配置を保存…」で作ったファイル（.layout）を、書き出した元のアセンブリに読み込む。家具の移動・複製・片付けを、元に戻す 1 回分で反映する">ウォークスルーの配置を読み込む…<kbd>部屋・建物</kbd></button>
         <hr>

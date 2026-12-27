@@ -169,6 +169,7 @@ public struct Machine: Sendable {
             return
         }
         grab.last = hand
+        if joint.isEndless { grab.value = remainder(grab.value, 360) }
         grabs[id] = grab
         values[id] = grab.value.clamped(joint)
     }

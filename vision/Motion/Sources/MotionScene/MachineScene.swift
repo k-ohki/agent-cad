@@ -19,8 +19,17 @@ public final class MachineScene {
     public private(set) var machine: Machine
     /// true の間は、つまむと全体が床の上を動く
     public var isPlacing = false { didSet { if isPlacing != oldValue { letGo() } } }
+    /// 選べる大きさ（実寸の何倍か）
+    public static let scales: [Float] = [10, 5, 2, 1, 1 / 2, 1 / 5, 1 / 10, 1 / 20, 1 / 50, 1 / 100, 1 / 200, 1 / 500]
+    /// 開いたときに、これ（m）より大きいものは、入る大きさまで縮める。建物の中にウィンドウが埋まると、操作できない
+    static let largest: Float = 2.5
+    public private(set) var scale: Float = 1
+    /// 大きさを変えられるか。物理は実寸でしか計算しない
+    public var isScalable: Bool { world == nil }
 
     @ObservationIgnored private let model: Entity
+    /// 底の真ん中（m、`root` の座標）
+    @ObservationIgnored private let middle: SIMD3<Float>
     @ObservationIgnored private var parts: [String: Part] = [:]
     @ObservationIgnored private var held: [Hand: Held] = [:]
     /// 自由な部品か、力で動くものがあるときだけ使う
@@ -61,14 +70,16 @@ public final class MachineScene {
         let file = try MotionFile.read(scene.motion, parts: Set(entities.map(\.name)))
         self.machine = Machine(file)
         self.model = model
+        let bounds = loaded.visualBounds(relativeTo: nil)
+        middle = bounds.isEmpty ? .zero : [bounds.center.x, bounds.min.y, bounds.center.z]
         let lights = Set(file.lights.map(\.part))
         for entity in entities {
             let materials = entity.models.map { (ObjectIdentifier($0), $0.components[ModelComponent.self]!.materials) }
             parts[entity.name] = Part(
                 entity: entity, rest: entity.transform.matrix,
                 materials: lights.contains(entity.name) ? Dictionary(uniqueKeysWithValues: materials) : [:])
-            try await makeTouchable(entity, highlighted: machine.joint(of: entity.name) != nil)
         }
+        try await makeTouchable(entities)
         root.addChild(loaded)
         keys = file.joints.filter { $0.kind == .button }.map { joint in
             (joint.id, Key(points: joint.parts.flatMap { parts[$0]!.entity.points(in: model) }, into: SIMD3<Float>(joint.direction)))
@@ -82,6 +93,8 @@ public final class MachineScene {
         if file.bodies?.isEmpty == false || file.joints.contains(where: { $0.force != nil }) {
             world = try await PhysicsWorld(root: root, model: model, file: file, parts: parts.mapValues(\.entity))
         }
+        let size = bounds.isEmpty ? 0 : bounds.extents.max()
+        if isScalable { resize(to: Self.scales.first { $0 <= 1 && $0 * size <= Self.largest } ?? Self.scales.last!) }
     }
 
     /// RealityKit は USDZ をファイルからしか読まないので、いったん書き出す。
@@ -93,12 +106,17 @@ public final class MachineScene {
     }
 
     /// 凸包でなくメッシュのまま当てる。箱の凸包は、中の引き出しや棚への手をさえぎるため。
-    private func makeTouchable(_ entity: Entity, highlighted: Bool) async throws {
-        for target in entity.models {
-            guard let mesh = target.components[ModelComponent.self]?.mesh else { continue }
-            target.components.set(CollisionComponent(shapes: [try await .generateStaticMesh(from: mesh)], isStatic: true))
+    /// 1 つずつ待つと、部品の多いものでは読み込みのほとんどがこの時間になるので、まとめて頼む。
+    private func makeTouchable(_ entities: [Entity]) async throws {
+        let targets = entities.flatMap { entity in entity.models.map { (part: entity, target: $0) } }
+        let shapes = targets.map { _, target in
+            let mesh = target.components[ModelComponent.self]!.mesh
+            return Task { try await ShapeResource.generateStaticMesh(from: mesh) }
+        }
+        for ((part, target), shape) in zip(targets, shapes) {
+            target.components.set(CollisionComponent(shapes: [try await shape.value], isStatic: true))
             target.components.set(InputTargetComponent())
-            if highlighted { target.components.set(HoverEffectComponent()) }
+            if machine.joint(of: part.name) != nil { target.components.set(HoverEffectComponent()) }
         }
     }
 
@@ -288,8 +306,26 @@ public final class MachineScene {
 
     public func release(_ button: String) { machine.unpress(button) }
 
+    /// 底の真ん中の、部屋での位置（m）。向きや大きさを変えても、ここは動かない。
+    public var foot: SIMD3<Float> {
+        get { root.position + root.orientation.act(middle * scale) }
+        set { root.position = newValue - root.orientation.act(middle * scale) }
+    }
+
     public func turn(degrees: Float) {
+        let foot = foot
         root.orientation = simd_quatf(angle: degrees * .pi / 180, axis: [0, 1, 0]) * root.orientation
+        self.foot = foot
+    }
+
+    /// 実寸の `scale` 倍にする。
+    public func resize(to scale: Float) {
+        guard isScalable else { return }
+        letGo()
+        let foot = foot
+        self.scale = scale
+        root.scale = SIMD3(repeating: scale)
+        self.foot = foot
     }
 
     // MARK: 表示

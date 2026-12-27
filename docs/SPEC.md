@@ -343,7 +343,7 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
 | OBJ | 部品ごとの `o`、色ごとの `usemtl`、同じ名前の `.mtl`（Kd） | v / f（多角形は扇形に分割、負の番号も可）、o / g ごとに分ける |
 | GLB | glTF 2.0 のバイナリ。単位 m・+Y が上。部品ごとのノード、色ごとのプリミティブと PBR マテリアル、面ごとになめらかな法線（D74） | 読まない |
 | USDZ | .usda 1 つを入れた、圧縮しない zip。単位 m・+Y が上。部品ごとの Mesh、色ごとの UsdPreviewSurface、面ごとになめらかな法線（D173） | 読まない |
-| cadscene | 圧縮しない zip に、形の `model.usdz` と動きの `motion.json`（書き方は `vision/README.md`）。Vision Pro のアプリ用（D173） | 読まない |
+| cadscene | 圧縮しない zip に、形の `model.usdz` と動きの `motion.json`（書き方は `vision/README.md`）。サブアセンブリの中の動きも入る。動きの設定がどこにも無ければ、合致が残している動き。Vision Pro のアプリ用（D173・D178） | 読まない |
 | STEP（`.step` / `.stp`。D89） | AP242。曲面のまま、部品の共有・配置・色つき | 部品が 1 つならパート、いくつもあればアセンブリ。形を変えられる立体になる |
 | exe | 部屋のウォークスルー（Windows のデスクトップ版だけ。`walk/README.md`。D164） | 読まない |
 | layout | ウォークスルーの exe が保存する | 開いているアセンブリに家具の配置を反映（デスクトップ版だけ。D166） |
@@ -375,7 +375,7 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 | `agent.chat {text, images?, doc?}` / `agent.poll {since, wait?, talk?}` / `agent.stop` / `agent.reset` | AI に依頼（裏で動く）/ 経過のイベント（ロックの外で最大 wait 秒待つ。`talk` は会話の番号で、替わっていたら最初から返す）/ 止める / 新しい会話（D67） |
 | `doc.demo {kind?}` | デモ部品を作る。kind = plate（板・ボス・穴・フィレット。既定）/ car（車。D63） |
 | `doc.open {path}` | `.usda`（旧形式も可）を開く。アセンブリなら部品のパートも開く。`.stl / .3mf / .obj` は取り込んだパートにする（D71）。`.step / .stp` はパートかアセンブリにする（D89）。`warnings` = 読めなかったもの |
-| `doc.export {doc, path, quality?}` | パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ / cadscene に書き出す（拡張子で形式。quality = coarse / standard / fine）。戻り値 `{path, files, objects, triangles}`（D71） |
+| `doc.export {doc, path, quality?}` | パート・アセンブリを STEP / STL / 3MF / OBJ / GLB / USDZ / cadscene に書き出す（拡張子で形式。quality = coarse / standard / fine）。戻り値 `{path, files, objects, triangles, movable}`（D71。`movable` は手で動かせる所の数で、cadscene だけ） |
 | `asm.joints {doc}` | 「動かしてみる」の回転軸: 固定でない部品ごとに同心円の合致の相手の軸 `[{comp, origin, dir}]`（世界座標。CAD データは変えない。D70） |
 | `ui.progress` | 開いている途中の進み具合 `{title, step, done, total}` か null（HTTP のロックの外。D69） |
 | `appearance.set {doc, color, feature?/features?/face?/faces?}` | 外観（色 "#rrggbb"、仕上げを付けるなら "#rrggbb/metal" のように matte・gloss・metal・glass（D174）。null で解除）。対象なしはパート全体。面 > フィーチャー > パート（D69） |

@@ -9,6 +9,7 @@ struct ControlView: View {
     @Environment(\.openImmersiveSpace) private var openRoom
     @Environment(\.dismissImmersiveSpace) private var closeRoom
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
     @State private var isChoosing = false
     @State private var id = UUID()
 
@@ -27,8 +28,17 @@ struct ControlView: View {
             .navigationTitle(model.title)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Menu("作例", systemImage: "shippingbox") {
-                        ForEach(Sample.allCases) { sample in Button(sample.name) { Task { await model.open(sample) } } }
+                    Menu("モデル", systemImage: "shippingbox") {
+                        Section("作例") {
+                            ForEach(Sample.allCases) { sample in Button(sample.name) { Task { await model.open(sample) } } }
+                        }
+                        if !model.received.isEmpty {
+                            Section("受け取ったもの") {
+                                ForEach(model.received, id: \.self) { url in
+                                    Button(url.deletingPathExtension().lastPathComponent) { Task { await model.open(url) } }
+                                }
+                            }
+                        }
                     }
                     .disabled(model.loading != nil)
                 }
@@ -44,6 +54,7 @@ struct ControlView: View {
             }
         }
         .task { if model.scene == nil, model.loading == nil { await model.open(.crane) } }
+        .onChange(of: phase, initial: true) { model.findReceived() }  // 「ファイル」App で出し入れしたあとも合わせる
         // ファイルを開いたときなどに 2 つめのウィンドウができたら、閉じる
         .onAppear { if model.window == nil { model.window = id } else if model.window != id { dismiss() } }
         .onDisappear { if model.window == id { model.window = nil } }
@@ -87,6 +98,11 @@ private struct MachineControls: View {
                 Stepper(value: $model.lift, in: -1...1, step: 0.01) {
                     LabeledContent("高さ") { Text("\(model.lift * 100, format: .number.precision(.fractionLength(0))) cm") }
                 }
+                if scene.isScalable {
+                    Picker("大きさ", selection: .init(get: { scene.scale }, set: { scene.resize(to: $0) })) {
+                        ForEach(MachineScene.scales, id: \.self) { Text(Self.name(ofScale: $0)) }
+                    }
+                }
                 Toggle(isOn: $scene.isPlacing) {
                     Text("つまんで配置")
                     Text(scene.isPlacing ? "全体をつまんで動かせます。置けたら切ると、操作できます" : "入れると、全体をつまんで動かせます")
@@ -99,6 +115,9 @@ private struct MachineControls: View {
             }
             Section("動かす") {
                 if scene.machine.takesCoins { LabeledContent("クレジット", value: scene.machine.credits, format: .number) }
+                if scene.machine.file.joints.isEmpty, scene.machine.file.bodies?.isEmpty != false {
+                    Text("手で動かせる所はありません").foregroundStyle(.secondary)
+                }
                 // 手順や力で動くものは、つまみでは動かせないので出さない
                 ForEach(scene.machine.file.joints.filter { $0.kind == .button || scene.machine.isManual($0.id) }) {
                     JointRow(scene: scene, joint: $0)
@@ -106,6 +125,12 @@ private struct MachineControls: View {
                 Button("リセット（読み込み直す）", systemImage: "arrow.counterclockwise") { Task { await model.reload() } }
             }
         }
+    }
+}
+
+extension MachineControls {
+    private static func name(ofScale scale: Float) -> String {
+        scale == 1 ? "実寸" : scale > 1 ? "\(Int(scale)) 倍" : "1/\(Int((1 / scale).rounded()))"
     }
 }
 

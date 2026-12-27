@@ -81,6 +81,9 @@ public struct Joint: Codable, Sendable, Equatable, Identifiable {
 
     public var direction: SIMD3<Double> { simd_normalize(axis) }
 
+    /// ちょうど −180〜180° なら、両端が同じ姿勢なので、止まらずに回り続ける（車輪・歯車）
+    var isEndless: Bool { kind == .hinge && min == -180 && max == 180 }
+
     /// 自分だけの動き（載っている相手の動きは含まない）。
     func transform(_ value: Double) -> simd_double4x4 {
         switch kind {
@@ -221,7 +224,10 @@ extension MotionFile {
             guard known.updateValue(joint, forKey: joint.id) == nil else {
                 throw MotionError("動く所の id「\(joint.id)」が重なっています")
             }
-            guard !joint.parts.isEmpty else { throw MotionError("\(joint.id): parts が空です") }
+            // 載っているものだけがある台は、自分の部品が無くてもよい（部品がすべて動くサブアセンブリ）
+            guard !joint.parts.isEmpty || joints.contains(where: { $0.on == joint.id }) else {
+                throw MotionError("\(joint.id): parts が空です")
+            }
             for part in joint.parts {
                 guard parts.contains(part) else { throw MotionError("\(joint.id): 部品「\(part)」がモデルにありません") }
                 if let other = owner.updateValue(joint.id, forKey: part) {
