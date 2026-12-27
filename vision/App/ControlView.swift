@@ -31,12 +31,11 @@ struct ControlView: View {
                     Menu("モデル", systemImage: "shippingbox") {
                         Section("作例") {
                             ForEach(Sample.allCases) { sample in Button(sample.name) { Task { await model.open(sample) } } }
+                            files(model.bundled)
                         }
                         if !model.received.isEmpty {
                             Section("受け取ったもの") {
-                                ForEach(model.received, id: \.self) { url in
-                                    Button(url.deletingPathExtension().lastPathComponent) { Task { await model.open(url) } }
-                                }
+                                files(model.received)
                             }
                         }
                     }
@@ -69,6 +68,12 @@ struct ControlView: View {
         .alert("開けません", isPresented: .init(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
         } message: {
             Text(model.error ?? "")
+        }
+    }
+
+    private func files(_ urls: [URL]) -> some View {
+        ForEach(urls, id: \.self) { url in
+            Button(url.deletingPathExtension().lastPathComponent) { Task { await model.open(url) } }
         }
     }
 

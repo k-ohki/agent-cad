@@ -6,3 +6,4 @@ AgentCADVision.xcodeproj/-Xcc/
 # 署名のチーム ID（Signing.xcconfig が読む）
 Local.xcconfig
 .DS_Store
+/App/Models/

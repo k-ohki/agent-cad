@@ -37,6 +37,10 @@ final class AppModel {
     private(set) var sensing: RoomSensing?
     /// 床からの高さを手で直した分（m）。床を読めないときや、読んだ床がずれているときに使う
     var lift: Float = 0 { didSet { stand() } }
+    /// `App/Models` に置いてビルドしたもの（名前の順）。題名はファイルの名前
+    let bundled: [URL] = (Bundle.main.urls(forResourcesWithExtension: MachineScene.fileExtension, subdirectory: nil) ?? [])
+        .filter { Sample(rawValue: $0.deletingPathExtension().lastPathComponent) == nil }
+        .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     /// 受け取ったもの（新しい順）。次からは一覧で選べる
     private(set) var received: [URL] = []
     @ObservationIgnored private var file: URL?
