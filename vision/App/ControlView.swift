@@ -8,7 +8,9 @@ struct ControlView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openImmersiveSpace) private var openRoom
     @Environment(\.dismissImmersiveSpace) private var closeRoom
+    @Environment(\.dismiss) private var dismiss
     @State private var isChoosing = false
+    @State private var id = UUID()
 
     var body: some View {
         @Bindable var model = model
@@ -34,14 +36,18 @@ struct ControlView: View {
                     Button("開く…", systemImage: "folder") { isChoosing = true }.disabled(model.loading != nil)
                 }
                 ToolbarItem(placement: .bottomOrnament) {
-                    Button(model.isInRoom ? "片付ける" : "部屋に置く") {
+                    Button(model.isInRoom ? "片付ける" : model.isOpeningRoom ? "部屋に出しています…" : "部屋に置く") {
                         Task { if model.isInRoom { await closeRoom() } else { await enterRoom() } }
                     }
-                    .disabled(model.scene == nil || model.loading != nil)
+                    .disabled(model.scene == nil || model.loading != nil || model.isOpeningRoom)
                 }
             }
         }
         .task { if model.scene == nil, model.loading == nil { await model.open(.fridge) } }
+        // ファイルを開いたときなどに 2 つめのウィンドウができたら、閉じる
+        .onAppear { if model.window == nil { model.window = id } else if model.window != id { dismiss() } }
+        .onDisappear { if model.window == id { model.window = nil } }
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         .onOpenURL(perform: show)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.cadScene]) { result in
             switch result {
@@ -61,7 +67,13 @@ struct ControlView: View {
     }
 
     private func enterRoom() async {
-        if case .error = await openRoom(id: RoomView.id) { model.error = "部屋に出せませんでした" }
+        guard !model.isInRoom, !model.isOpeningRoom else { return }
+        model.isOpeningRoom = true
+        defer { model.isOpeningRoom = false }
+        guard case .error = await openRoom(id: RoomView.id) else { return }
+        // 重いものでは、失敗という返事が先に来て、そのあとで開くことがある。開き直しも読み直しもせず、待つ
+        for _ in 0..<200 where !model.isInRoom { try? await Task.sleep(for: .milliseconds(100)) }
+        if !model.isInRoom { model.error = "部屋に出せませんでした" }
     }
 }
 

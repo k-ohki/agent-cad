@@ -27,6 +27,10 @@ final class AppModel {
     private(set) var loading: String?
     var error: String?
     private(set) var isInRoom = false
+    /// 部屋を開いている途中。この間にもう一度開こうとすると、失敗したことにされる
+    var isOpeningRoom = false
+    /// 出ているウィンドウ。1 つだけにする
+    @ObservationIgnored var window: UUID?
     /// 部屋に出ている間だけある
     private(set) var sensing: RoomSensing?
     /// 床からの高さを手で直した分（m）。床を読めないときや、読んだ床がずれているときに使う
