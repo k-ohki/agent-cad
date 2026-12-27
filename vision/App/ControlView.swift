@@ -43,7 +43,7 @@ struct ControlView: View {
                 }
             }
         }
-        .task { if model.scene == nil, model.loading == nil { await model.open(.fridge) } }
+        .task { if model.scene == nil, model.loading == nil { await model.open(.crane) } }
         // ファイルを開いたときなどに 2 つめのウィンドウができたら、閉じる
         .onAppear { if model.window == nil { model.window = id } else if model.window != id { dismiss() } }
         .onDisappear { if model.window == id { model.window = nil } }

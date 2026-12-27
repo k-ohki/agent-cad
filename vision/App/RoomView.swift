@@ -16,13 +16,13 @@ struct RoomView: View {
 
     var body: some View {
         RealityView { content in
-            show(in: content)
+            model.stage.removeFromParent()  // 前に出した部屋が、まだ片付いていないことがある
+            content.add(model.stage)
+            model.scene?.entered()
             space = content
             frames = content.subscribe(to: SceneEvents.Update.self) { event in
                 model.advance(event.deltaTime)
             }
-        } update: { content in
-            show(in: content)
         }
         .gesture(hands)
         // 動作が途中で取り消されたときも、必ず離す
@@ -30,14 +30,6 @@ struct RoomView: View {
         .onChange(of: model.sensing?.floor) { model.stand() }
         .task { await model.stayInRoom() }
         .onDisappear { model.leaveRoom() }
-    }
-
-    private func show(in content: RealityViewContent) {
-        guard let root = model.scene?.root, !content.entities.contains(root) else { return }
-        for old in Array(content.entities) { content.remove(old) }
-        root.removeFromParent()  // 前に出した部屋が、まだ片付いていないことがある
-        content.add(root)
-        model.scene?.entered()
     }
 
     /// 触れた瞬間から始まる（ボタンは、触れたら押し込まれる）。指で直接触れても、見てつまんでもよい。両手の動きが、手ごとに届く。

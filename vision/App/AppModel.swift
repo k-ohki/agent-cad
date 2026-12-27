@@ -5,7 +5,7 @@ import RealityKit
 
 /// アプリに入っている作例。
 enum Sample: String, CaseIterable, Identifiable {
-    case fridge = "Fridge", crane = "Crane"
+    case crane = "Crane", fridge = "Fridge"
 
     var id: Self { self }
     var name: String {
@@ -21,6 +21,8 @@ enum Sample: String, CaseIterable, Identifiable {
 @Observable
 final class AppModel {
     private(set) var scene: MachineScene?
+    /// 部屋に置く土台。替えるときは、この上の物を入れ替えるだけで、画面の更新を待たない
+    @ObservationIgnored let stage = Entity()
     /// 画面の題名。作例の名前か、選んだファイルの名前
     private(set) var title = "AgentCAD"
     /// 読んでいるものの題名。読んでいなければ nil
@@ -54,7 +56,10 @@ final class AppModel {
             let next = try await MachineScene(file: url)
             guard mine == request else { return false }
             scene?.letGo()
+            scene?.root.removeFromParent()
             (scene, file, self.title) = (next, url, title)
+            stage.addChild(next.root)
+            next.entered()
             place()
             return true
         } catch {
@@ -64,7 +69,10 @@ final class AppModel {
     }
 
     func open(_ sample: Sample) async {
-        guard let url = Bundle.main.url(forResource: sample.rawValue, withExtension: MachineScene.fileExtension) else { return }
+        guard let url = Bundle.main.url(forResource: sample.rawValue, withExtension: MachineScene.fileExtension) else {
+            error = "作例「\(sample.name)」がアプリに入っていません"
+            return
+        }
         await open(url, title: sample.name)
     }
 
