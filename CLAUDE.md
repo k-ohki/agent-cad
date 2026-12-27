@@ -25,7 +25,8 @@
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
   - D178（合致のまま Vision Pro で動かす）まで: core・brep・app の `cargo test`・`core/tests`（242 件）・`-m slow`（25 件）・AI のテスト（19 件）・`vision/Motion` の `swift test`（49 件）・clippy（警告なし）・ruff・`cargo fmt`・
     ui_smoke の scenario_motions と scenario_howto・visionOS のアプリのビルドと、シミュレータでロボット・マンション・ピアノが部屋に出ること、受け取ったファイルが一覧のフォルダに残ること。作例の冷蔵庫とクレーンゲームの動きは、
-    前の版と同じ（重さの丸めだけ違う）。カーネルは変えていない。**Vision Pro の実機（合致の動きを手で動かす・大きさの切り替え・大きいものの重さ）、AirDrop、Windows は未確認**
+    前の版と同じ（重さの丸めだけ違う）。カーネルは変えていない。Vision Pro の実機で動くことを、利用者が確認した
+    （2026-12-27。`vision/App/Models/` に作例を入れてビルドした版。項目ごとの細かい記録は無い）。**AirDrop での受け取り、Windows は未確認**
   - D177（指・手・コイン）まで: core・app の `cargo test`・`core/tests`（240 件）・`-m slow`（25 件）・AI のテスト（19 件）・`vision/Motion` の `swift test`（44 件）・clippy（警告なし）・ruff・`cargo fmt`・
     ui_smoke の scenario_motions と scenario_howto・殻のビルド・visionOS のアプリのビルドと、シミュレータでクレーンゲームが部屋に出ること。カーネルは変えていない。
     Vision Pro の実機では、利用者が、前の版の指摘（ボタン・つかむ・爪・置き場所と高さ・コイン）が改善したことを確認した（2026-12-27。項目ごとの細かい記録は無い）
