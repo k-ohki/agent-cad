@@ -10,6 +10,7 @@ AgentCAD で作ったものを Apple Vision Pro の部屋に実寸で置き、�
 | `Motion/Sources/MotionScene` | RealityKit の物体とのつなぎ（`MachineScene`）、物理（`PhysicsWorld`）、動く部品の当たり判定（`Plates`）、指で押す・手でつかむ判定（`Hand`）、クレジットの表示（`CreditDisplay`）。Mac の RealityKit でも動く |
 | `App`・`AgentCADVision.xcodeproj` | visionOS のアプリ。手の動きを `MachineScene` に渡し、手の関節・床を ARKit から読む（`RoomSensing`）だけ |
 | `App/Assets.xcassets` | アプリのアイコン（シジュウカラ）。背景・枝・鳥の 3 層で、見る角度でずれて動く |
+| `WalkApp`・`Room` | 部屋の中を歩く、別のアプリ（D180）。[WalkApp/README.md](WalkApp/README.md) |
 | `samples/Fridge` | 作例の冷蔵庫（6 ドア。食べ物は手で取り出せる）。CAD データを作る `build_fridge.py` と、アプリで開く `Fridge.cadscene` |
 | `samples/Crane` | 作例のクレーンゲーム。`build_crane.py` と `Crane.cadscene` |
 | `samples/motions.py` | 作例で、アセンブリに動きを付ける道具 |

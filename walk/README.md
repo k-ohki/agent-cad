@@ -11,6 +11,8 @@
 | `app/web/toolbar.js` の `data-export="exe"` | 保存のメニューの項目。本体が `exe` を書き出せるとき（Windows のデスクトップ版）だけ出る |
 | `app/web/app.js` の `importLayout` | 配置のファイルの読み込み |
 
+書き出したデータは、Vision Pro で部屋の中を歩くアプリ（`vision/WalkApp`。D180）も読む。`src/scene.rs` のデータの並びを変えたら、`vision/Room/Sources/Room/RoomFile.swift` も直し、作例を作り直す。
+
 ## 使い方
 1. デスクトップ版で部屋のアセンブリを開き、保存の右の ▾ から「ウォークスルー（exe）で書き出し…」を選ぶ
 2. できた exe を開く

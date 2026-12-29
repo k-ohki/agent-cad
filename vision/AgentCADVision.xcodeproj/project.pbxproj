@@ -10,20 +10,30 @@
 		A10000000000000000000001 /* MotionScene in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* MotionScene */; };
 		A10000000000000000000002 /* Fridge.cadscene in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* Fridge.cadscene */; };
 		A10000000000000000000063 /* Crane.cadscene in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000062 /* Crane.cadscene */; };
+		B10000000000000000000001 /* RoomScene in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000012 /* RoomScene */; };
+		B10000000000000000000002 /* 4LDK.roomwalk in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* 4LDK.roomwalk */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000020 /* AgentCADVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AgentCADVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000021 /* Fridge.cadscene */ = {isa = PBXFileReference; lastKnownFileType = file; name = Fridge.cadscene; path = samples/Fridge/Fridge.cadscene; sourceTree = "<group>"; };
-		A10000000000000000000062 /* Crane.cadscene */ = {isa = PBXFileReference; lastKnownFileType = file; name = Crane.cadscene; path = samples/Crane/Crane.cadscene; sourceTree = "<group>"; };
 		A10000000000000000000022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000023 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000062 /* Crane.cadscene */ = {isa = PBXFileReference; lastKnownFileType = file; name = Crane.cadscene; path = samples/Crane/Crane.cadscene; sourceTree = "<group>"; };
+		B10000000000000000000020 /* AgentCADWalk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AgentCADWalk.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000021 /* 4LDK.roomwalk */ = {isa = PBXFileReference; lastKnownFileType = file; name = 4LDK.roomwalk; path = samples/Walk/4LDK.roomwalk; sourceTree = "<group>"; };
+		B10000000000000000000022 /* WalkInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = WalkInfo.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A10000000000000000000030 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = App;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000030 /* WalkApp */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WalkApp;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -37,6 +47,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000051 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* RoomScene in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -45,6 +63,9 @@
 			children = (
 				A10000000000000000000030 /* App */,
 				A10000000000000000000021 /* Fridge.cadscene */,
+				B10000000000000000000030 /* WalkApp */,
+				B10000000000000000000021 /* 4LDK.roomwalk */,
+				B10000000000000000000022 /* WalkInfo.plist */,
 				A10000000000000000000062 /* Crane.cadscene */,
 				A10000000000000000000022 /* Info.plist */,
 				A10000000000000000000023 /* Signing.xcconfig */,
@@ -56,6 +77,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000020 /* AgentCADVision.app */,
+				B10000000000000000000020 /* AgentCADWalk.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -86,6 +108,29 @@
 			productReference = A10000000000000000000020 /* AgentCADVision.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B10000000000000000000060 /* AgentCADWalk */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000071 /* Build configuration list for PBXNativeTarget "AgentCADWalk" */;
+			buildPhases = (
+				B10000000000000000000050 /* Sources */,
+				B10000000000000000000051 /* Frameworks */,
+				B10000000000000000000052 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000030 /* WalkApp */,
+			);
+			name = AgentCADWalk;
+			packageProductDependencies = (
+				B10000000000000000000012 /* RoomScene */,
+			);
+			productName = AgentCADWalk;
+			productReference = B10000000000000000000020 /* AgentCADWalk.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -106,6 +151,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A10000000000000000000011 /* XCLocalSwiftPackageReference "Motion" */,
+				B10000000000000000000011 /* XCLocalSwiftPackageReference "Room" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000041 /* Products */;
@@ -113,6 +159,7 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000060 /* AgentCADVision */,
+				B10000000000000000000060 /* AgentCADWalk */,
 			);
 		};
 /* End PBXProject section */
@@ -127,10 +174,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000052 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000002 /* 4LDK.roomwalk in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000050 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000050 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -200,6 +262,38 @@
 			};
 			name = Release;
 		};
+		B10000000000000000000082 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WalkInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "AgentCAD Walk";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.agentcad.walk;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "xros xrsimulator";
+				TARGETED_DEVICE_FAMILY = 7;
+			};
+			name = Debug;
+		};
+		B10000000000000000000083 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WalkInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "AgentCAD Walk";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.agentcad.walk;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "xros xrsimulator";
+				TARGETED_DEVICE_FAMILY = 7;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -221,6 +315,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B10000000000000000000071 /* Build configuration list for PBXNativeTarget "AgentCADWalk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000082 /* Debug */,
+				B10000000000000000000083 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -228,12 +331,20 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Motion;
 		};
+		B10000000000000000000011 /* XCLocalSwiftPackageReference "Room" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Room;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		A10000000000000000000012 /* MotionScene */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MotionScene;
+		};
+		B10000000000000000000012 /* RoomScene */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RoomScene;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
