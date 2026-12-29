@@ -21,6 +21,7 @@ use crate::expr::{evaluate_all, Values, Variables};
 use crate::history::{History, Undoable};
 use crate::kernel::Kernel;
 use crate::naming::Topo;
+use crate::photo::Photos;
 
 /// 版は、面・エッジの名前の付け方を表す。1 は番号（`#2`）、2 は条件で見分ける（D154）。
 pub const FORMAT: &str = "agentcad.part/2";
@@ -34,6 +35,8 @@ pub struct Definition {
     /// グローバル変数（名前 → 式）。
     pub variables: Variables,
     pub appearance: Appearance,
+    /// 形を合わせるための写真（D181）。
+    pub photos: Photos,
 }
 
 /// フィーチャーの状態。
@@ -429,13 +432,17 @@ impl PartDocument {
     // ------------------------------------------------------------ 保存
     pub fn to_value(&self) -> Value {
         let d = &self.definition;
-        json!({
+        let mut value = json!({
             "format": FORMAT,
             "rollback": d.rollback,
             "variables": d.variables,
             "features": d.features.iter().map(|f| f.to_value()).collect::<Vec<_>>(),
             "appearance": d.appearance,
-        })
+        });
+        if !d.photos.is_empty() {
+            value["photos"] = json!(d.photos);
+        }
+        value
     }
 
     /// 保存した定義から。再生成はまだしない。
@@ -446,6 +453,7 @@ impl PartDocument {
             rollback: Option<usize>,
             variables: Option<Variables>,
             appearance: Option<Appearance>,
+            photos: Option<Photos>,
         }
         let outdated = value["format"] != FORMAT;
         let saved: Saved =
@@ -461,6 +469,7 @@ impl PartDocument {
             rollback: saved.rollback,
             variables: saved.variables.unwrap_or_default(),
             appearance: saved.appearance.unwrap_or_default(),
+            photos: saved.photos.unwrap_or_default(),
         };
         Ok(doc)
     }

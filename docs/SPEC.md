@@ -21,6 +21,7 @@ core/agentcad_core   形状カーネルに依存しない計算（拘束ソル�
 core/agentcad_brep   自前の形状カーネル（`docs/KERNEL.md`）。何にも依存しない
 core/agentcad_tape・agentcad_frame
                      テープ（依存なし。D168）と、3D スケッチ・フレーム（ソルバだけに依存。D170）の計算
+core/agentcad_photo  写真の位置合わせの計算（依存なし。D181）
 app/src-tauri        デスクトップ版の殻
 plugins/ai           AI アシスタント（Python のプラグイン）
 ```
@@ -321,6 +322,7 @@ USD のテキスト形式（`.usda`）。pxr を使わず自前で書き、読�
   - `/Part/FeatureTree.agentcad:definition`: `PartDocument.to_dict()` の JSON 文字列。**開くときはこれだけを読む**（形状は再生成）
   - `/Part/Display`（Mesh）: 表示メッシュ。`primvars:agentcad:faceIndex`（uniform、三角形 → 面番号）、`agentcad:faceNames`（面の永続名）、`primvars:displayColor`（uniform、外観の色。D69）。
     `orientation` は三角形の向きから決める（体積の符号）
+  - 写真（D181）: 定義の `photos`（写真ごとのファイル・焦点距離・合わせた結果・下絵と、写真どうしの点）。写真が無ければ書かない。ファイルは隣の `<名前>_photos/` に、撮影場所などの情報を除いた写しを置き、相対パスで参照する
   - `/Part/Edges`（BasisCurves, linear）: エッジの線分。`primvars:agentcad:edgeIndex`、`agentcad:edgeNames`
   - BRep は書かない（D76。usd-brep の頃は `/Part/Body` から `名前_body.usda` を参照していた。D33）
 - アセンブリ `名前.usda`（defaultPrim `/Assembly`, kind=assembly）
@@ -406,6 +408,19 @@ POST /rpc は Content-Type: application/json・Host が 127.0.0.1 / localhost �
 - `mesh`: `positions`(float32), `indices`(uint32), `face_of_triangle`(uint32), `face_names`（永続名）,
   `edges`(float32 の線分), `edge_of_segment`, `edge_names`, `edge_faces`（隣接 2 面の番号）, `bbox`, `closed`（隙間の無い立体で、三角形が外を向いているか。取り込んだメッシュは false）。配列は base64（リトルエンディアン）
 - 失敗は `error.message`（日本語）。フィーチャーの失敗は例外ではなくツリーの状態（error）として返る
+
+写真（D181。パートだけ。引数の詳しい説明は `api/help.txt`、使い方は `docs/PHOTO.md`）:
+
+| メソッド | 内容 |
+|---|---|
+| `photo.add {doc, path / from, name?, focal35?}` / `photo.delete {doc, id}` | 写真を付ける（`from` はほかのパートから、合わせた結果ごと写す）/ 外す |
+| `photo.look {doc, id, flat?, plane?, offset?, box?, show?, model?, bright?, path?}` | 目盛・印・形の線を重ねた PNG。平面を渡すと、真正面から見た形に直す（目盛はスケッチの座標） |
+| `photo.align {doc, id, points, plane?, offset?}` | 1 枚の写真を平面に合わせる（2 点、または 4 点以上） |
+| `photo.match {doc, points}` | 2 枚以上の写真から、カメラと点の位置を求める |
+| `photo.locate {doc, points, plane?, offset?}` | 写真の点をモデルの座標に直す |
+| `photo.underlay {doc, id, shown?, plane?, offset?, opacity?, box?}` / `photo.data {doc, id}` | 下絵を出す・消す / 画像の中身（画面用） |
+
+パートの状態の `photos`: `list`（写真。`fit` に合わせた結果）、`points`（点。`found` に `at`・`deviation`・`errors`・`doubtful`）、`error`（平均の差。画素）。
 
 ### 9.3.1 スケッチ編集と作成の API（api/sketch.rs、E2）
 | メソッド | 内容 |
@@ -513,6 +528,8 @@ import は下の層へだけ。上の層の関数は core.js の `ui` 表を通�
   スケッチ = スケッチ（中は終了）・スマート寸法・作図ツール・スケッチのフィレット / 面取り・エンティティ変換・オフセット・トリム・延長・ミラー・直線 / 円形スケッチパターン（D61）、
   アセンブリ = 部品の挿入・合致）。スケッチを始める / 終えるとタブが切り替わる。表示はヘッドアップ ツールバー
   （3D ビューの上の中央: 選択フィルタ ▾・全体表示・正対・断面表示（D62）・表示方向 ▾・表示スタイル ▾・透視）。評価のタブ = 計測・質量特性（D55、select.js）
+- 写真（D181。`photo.js`）: スケッチのタブの「写真」で、3D ビューの上にパネルを開く。点をクリックして座標を入れ、平面に合わせるか、写真どうしで合わせる。合わない点は赤。
+  下絵は 3D の形より先に描く（形に隠れる）。「形を写真に重ねて見る」は `photo.look` の絵を出す
 - ヘルプ ▾（D176）: 「操作の説明を表示」を外すと、右のパネルなどの操作の説明（`class="howto"`）が消える。値・状態・注意は残る
 - 画面の設定（D176）: 利用者ごとのデータのフォルダの `preferences.json`（回復用の保存の隣。環境変数 `AGENTCAD_PREFERENCES` で変えられる）。スクリプトから起動したときは残さない
 - 左: フィーチャーツリー。原点、基準面（正面 / 平面 / 右側面）、フィーチャー（状態の色・アイコン、エラー文）、ロールバックバー、グローバル変数

@@ -27,6 +27,7 @@ export const ICONS = {
   redo: S(`<path ${N} stroke-width="2" d="M15 7l5 5-5 5"/><path ${N} stroke-width="2" d="M20 12H10a6 6 0 0 0 0 12"/>`),
   help: S(`<circle ${F} cx="12" cy="12" r="8.5"/><path ${N} stroke-width="1.8" d="M9.3 9.8a2.7 2.7 0 1 1 4 2.4c-.9.5-1.3 1-1.3 2M12 16.6v.4"/>`),
   window: S(`<rect ${F} x="3" y="5" width="12" height="10" rx="1"/><rect ${F} x="9" y="9" width="12" height="10" rx="1"/><path ${N} d="M9 12h12"/>`),
+  photo: S(`<rect ${F} x="3" y="5" width="18" height="14" rx="1.5"/><circle ${Y} cx="8" cy="9.5" r="1.8"/><path ${N} d="M4 17l5-5 4 4 3-3 4 4"/>`),
   // スケッチ
   rebuild: S(`<path ${N} stroke-width="2" d="M19 12a7 7 0 1 1-2.2-5.1"/><path fill="currentColor" d="M20 3v6h-6z"/>`),
   sketch: S(`<rect ${N} x="3" y="9" width="12" height="11"/><path ${Y} d="M14 14l7-7-2-2-7 7-1 3z"/>`),
@@ -202,6 +203,7 @@ const SKETCH = [
   big("btn-convert", "convert", "エンティティ<br>変換", "選んだモデルのエッジ・面をスケッチ平面に投影して要素を作ります（モデルが変わると追従）").replace('class="big"', 'class="big not-drw"'),
   big("btn-offset-tool", "offset", "エンティティ<br>オフセット", "オフセット (O): 要素を選び、オフセットする側をクリック", 'data-tool="offset"'),
   big("btn-trim-tool", "trim", "エンティティ<br>トリム", "トリム (T): 消したい部分をクリック", 'data-tool="trim"'),
+  big("btn-photo", "photo", "写真", "写真: 写真を付けてモデルの寸法に合わせ、下絵にする（斜めの写真も、選んだ平面の上はまっすぐに直る）").replace('class="big"', 'class="big not-drw"'),
   stack(tool("extend", "extend", "エンティティ延長", "", "延長: 伸ばしたい線の端の近く"),
     small("btn-smirror", "smirror", "エンティティ ミラー", "選んだ要素を、選んだ中心線（作図線）について鏡映")),
   stack(small("btn-slpattern", "lpattern", "直線スケッチパターン", "選んだ要素を一方向に並べる（個数・間隔・角度）"),

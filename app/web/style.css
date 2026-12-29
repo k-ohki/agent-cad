@@ -394,3 +394,30 @@ body.inner.home #cm-tabs, body.inner.home #cmd { visibility: hidden; }
 #btn-rebuild.warn { background: #fff0c2 !important; border-color: #e0a92e !important; }
 #btn-rebuild.warn .ic { color: #b26a00; }
 .modal-check { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 2px 0 8px; }
+
+/* 写真の下絵（photo.js。D181） */
+#photo-panel { position: absolute; inset: 44px 12px 36px; z-index: 20; display: flex; flex-direction: column; background: #fff; border: 1px solid #c9d3e0; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+#photo-panel .ph-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+#photo-panel .spacer { flex: 1; }
+#ph-tabs { display: flex; gap: 3px; overflow-x: auto; }
+#photo-panel button.on { background: var(--accent-soft); border-color: var(--accent); }
+#photo-panel .ph-body { flex: 1; display: flex; min-height: 0; }
+#ph-view { flex: 1; min-width: 0; width: 0; height: 100%; background: #3a3f47; cursor: crosshair; touch-action: none; }
+#ph-side { width: 290px; overflow: auto; padding: 8px 10px; border-left: 1px solid var(--line); background: var(--panel); }
+#ph-side > * { margin-bottom: 8px; }
+#ph-side .ph-way { display: flex; gap: 3px; }
+#ph-side .ph-way button { flex: 1; padding: 3px 4px; }
+#ph-side .param .row { display: flex; align-items: center; gap: 4px; }
+#ph-side select { font: inherit; flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 3px; background: #fff; }
+#ph-side .ph-points { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12px; }
+#ph-side .ph-points li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 4px; border-left: 3px solid transparent; border-top: 1px solid var(--line); }
+#ph-side .ph-points li.on { background: #fff2e6; border-left-color: #e0701a; }
+#ph-side .ph-points li.bad { background: #fdecec; }
+#ph-side .ph-points b { width: 18px; }
+#ph-side .ph-points li > button { padding: 1px 6px; }
+#ph-side .ph-points input { width: 44px; min-width: 0; }
+#ph-side .ph-points .tag { width: 100%; padding-left: 24px; }
+#ph-side .btns { display: flex; gap: 6px; }
+#ph-side .ph-lay { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+#ph-side .err { color: var(--err); }
+#ph-side .hint { color: var(--muted); font-size: 11.5px; line-height: 1.5; }

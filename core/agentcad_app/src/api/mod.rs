@@ -12,6 +12,7 @@ mod features;
 mod frame;
 mod help;
 mod motion;
+mod photo;
 mod sketch;
 mod state;
 mod tape;
@@ -73,6 +74,7 @@ pub struct Api {
     drags: HashMap<String, sketch::Drag>,
     /// CAD データ → 付けたばかりで、まだ決定を押していない合致 (ID, そのときの元に戻せる操作の数)。
     pending_mates: HashMap<String, (String, usize)>,
+    pictures: photo::Pictures,
     /// CAD データ → 部品のドラッグを始める前の内容。
     dragged: HashMap<String, crate::assembly::Definition>,
 }
@@ -199,6 +201,7 @@ impl Api {
             sessions: HashMap::new(),
             drags: HashMap::new(),
             pending_mates: HashMap::new(),
+            pictures: Default::default(),
             dragged: HashMap::new(),
         }
     }
@@ -283,6 +286,15 @@ impl Api {
             "frame.set" => call.edit(Api::frame_set),
             "frame.state" => call.read(Api::frame_state),
             "frame.export" => call.read(Api::frame_export),
+
+            "photo.add" => call.edit(Api::photo_add),
+            "photo.look" => call.read(Api::photo_look),
+            "photo.align" => call.edit(Api::photo_align),
+            "photo.match" => call.edit(Api::photo_match),
+            "photo.locate" => call.read(Api::photo_locate),
+            "photo.underlay" => call.edit(Api::photo_underlay),
+            "photo.data" => call.read(Api::photo_data),
+            "photo.delete" => call.edit(Api::photo_delete),
 
             "sketch.new" => call.edit(Api::sketch_new),
             "sketch.begin" => call.edit(Api::sketch_begin),

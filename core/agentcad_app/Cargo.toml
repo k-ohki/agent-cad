@@ -14,6 +14,7 @@ path = "src/main.rs"
 agentcad-brep = { path = "../agentcad_brep" }
 agentcad-core = { path = "../agentcad_core" }
 agentcad-frame = { path = "../agentcad_frame" }
+agentcad-photo = { path = "../agentcad_photo" }
 agentcad-tape = { path = "../agentcad_tape" }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
@@ -22,8 +23,10 @@ flate2 = "1"
 fontdb = "0.24.0"
 indexmap = { version = "2", features = ["serde"] }
 mimalloc = { version = "0.1", default-features = false }
+png = "0.18"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 ttf-parser = "0.25.1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+zune-jpeg = "0.5"

@@ -54,7 +54,7 @@ doc.faces(doc: str)
     direction は平面なら法線、円筒なら軸の向き（origin は軸の上の点）。
 
 doc.clear(doc: str)
-    中身を空にする（スクリプトで作り直すとき）。ID・名前と、図面のモデル・用紙は残る。元に戻せる。
+    中身を空にする（スクリプトで作り直すとき）。ID・名前と、写真、図面のモデル・用紙は残る。元に戻せる。
 
 doc.unsaved(doc: str = null, keep: list[str] = null)
     閉じる前に保存を聞く CAD データ（doc を省くと開いている全部。keep は doc.close と同じで、一緒に閉じる CAD データも調べる）。部品も一緒に保存するアセンブリ・図面を先に並べる。
@@ -185,6 +185,50 @@ frame.set(doc: str, id: str, path: str = null, section: dict = null, joints: dic
 
 frame.export(doc: str, id: str, path: str)
     切断リスト（品名・長さ・両端の切り口の傾き・本数・材）を CSV に書き出す（BOM 付きの UTF-8）。
+
+photo.add(doc: str, path: str = null, name: str = null, focal35: float = null, from: str = null)
+    パートに写真（JPEG・PNG）を付ける。形を写真に合わせるときの下絵と、寸法を読む元になる。created に写真の ID。
+    from: ほかのパートの写真と、合わせた結果を写してくる（1 つの物を部品ごとの CAD データに分けて作るとき。写真の無いパートにだけ）。
+    focal35: 35 mm 判に直した焦点距離（mm）。省くと写真の撮影の情報から。どちらも無ければ photo.match が見積もる。
+    切り抜いた写真では、撮影の情報の焦点距離は正しくない。
+    保存すると、位置情報などを除いた写しが CAD データの隣の <名前>_photos フォルダに入る。
+
+photo.look(doc: str, id: str, flat: bool = false, plane: dict = null, offset: float = null, box: list[float] = null, size: int = 1000, grid: bool = true, marks: bool = true, show: list = [], model: str = null, bright: float = 1, path: str = null)
+    写真に座標の目盛を重ねた絵を作る。path（.png）に（絶対パスで）書くか、省くと png（base64）で返す。
+    普段は写真の画素の座標（左上が原点、下が +y）。flat=true か plane を付けると、その平面を真正面から見た形に直し、目盛は平面の座標
+    （スケッチの座標と同じ。上が +v）。直した写真が正しいのは、その平面の上だけ（手前や奥にあるものはずれる）。
+    box: 見せる範囲 [x0, y0, x1, y1]（目盛の座標）。size: 絵の長い方の画素。bright: 2 くらいで暗い所が見える。
+    show: 番号の印を付ける点（目盛の座標）。読んだ座標が正しい所にあるか確かめるのに使う。marks: 合わせた点にも印を付ける（小さい×は、求めた位置）。
+    model: 形を重ねる CAD データ（パートかアセンブリ。自分でもよい）。面は薄い青、見えている辺と輪郭は橙、出ているスケッチは緑。
+    戻り値 {png か path, width, height, box, zoom, step（目盛の間隔）, marks: [{n, name, at}]}。
+    絵の点 (i, j) の座標は、写真なら [box[0] + i / zoom, box[1] + j / zoom]、平面なら [box[0] + i / zoom, box[1] - j / zoom]。
+
+photo.align(doc: str, id: str, points: list[dict], plane: dict = null, offset: float = 0)
+    1 枚の写真を、1 つの平面の上の点に合わせ、そこの下絵にする。points: [{px: [x, y], at: [u, v]}]。
+    正面から撮った写真は 2 点、斜めの写真は 4 点以上（長方形の 4 隅など。どの 3 点も一直線に並ばないこと）。
+    寸法が分からなくても、比が分かればよい（形の比は正しく、大きさは決めた値になる）。plane: {"plane": "Front"} など（省くと正面）。
+
+photo.match(doc: str, points: list[dict])
+    同じ点を写した 2 枚以上の写真から、カメラと点の位置を求める。points: [{name, px: {写真の ID: [x, y], …}, at: [x, y, z]}]。
+    同じ点を 6 点以上（8 点以上を勧める）写した 2 枚が要り、1 つの平面の上だけに偏らせない。at は分かっている座標だけ書き、
+    ほかは null。原点にする点 [0, 0, 0]、距離の分かっている点 [50, 0, 0]、同じ平面の上の点 [null, null, 0] のように、合わせて 7 つ以上
+    （1 枚にしか写っていない点は 1 つ少なく数える）。
+    座標の全部分かっている点が 4 つ以上あれば、1 枚でもよい。前の対応は置き換わる。
+    結果は photos.points[].found {at, deviation（±）, errors（写真ごとの差。画素）, doubtful（ほかの点と合わない）} と photos.error。
+
+photo.locate(doc: str, points: list[dict], plane: dict = null, offset: float = null)
+    写真の点をモデルの座標に直す。points: [{写真の ID: [x, y], …}]。1 枚だけなら plane（offset だけ離した平面）の上の点とみなし
+    {at, uv}、2 枚以上なら光の交わる所 {at, gap（光どうしのすき間。大きければ点の取り違え）}。
+
+photo.underlay(doc: str, id: str, shown: bool = true, plane: dict = null, offset: float = null, opacity: float = null, box: list[float] = null)
+    合わせた写真を、平面の上の下絵として画面に出す・消す。省いたものは今のまま。box は出す範囲（平面の座標。null で自動）。
+    photo.align で合わせた写真は、その平面だけ。photo.match の写真は、どの平面・高さにも置ける。
+
+photo.data(doc: str, id: str)
+    写真のファイルの中身 {mime, data（base64）}（画面用。位置情報などは除く）。
+
+photo.delete(doc: str, id: str)
+    写真をパートから外す（ファイルは消さない）。
 
 feature.suppress(doc: str, id: str, value: bool = true)
     抑制する・解除する（value=false）。

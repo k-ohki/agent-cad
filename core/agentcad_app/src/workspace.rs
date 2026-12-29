@@ -469,7 +469,12 @@ impl Workspace {
         const LABEL: &str = "中身を空にする";
         match self.kind(id)? {
             "part" => self.part_mut(id)?.transaction(LABEL, |d| {
-                d.definition = Default::default();
+                // 写真は、形を作り直す元なので残す
+                let photos = std::mem::take(&mut d.definition.photos);
+                d.definition = part::document::Definition {
+                    photos,
+                    ..Default::default()
+                };
                 Ok(())
             }),
             "assembly" => self.assembly(id)?.transaction(LABEL, |d| {
@@ -633,8 +638,15 @@ impl Workspace {
                 file_name(path)
             );
         }
-        let doc = PartDocument::from_value(self.kernel, definition)?;
+        let doc = self.part_from_file(definition, path)?;
         Ok(self.regenerate_and_insert(doc, name, Some(path.into())))
+    }
+
+    /// ファイル `path` の定義から。再生成はまだしない。
+    fn part_from_file(&self, definition: Value, path: &str) -> Result<PartDocument> {
+        let mut doc = PartDocument::from_value(self.kernel, definition)?;
+        doc.definition.photos.absolute_from(&folder(path));
+        Ok(doc)
     }
 
     /// パートを再生成して加える。開いている間は、フィーチャーごとに進み具合を知らせる。
@@ -754,7 +766,7 @@ impl Workspace {
                 parts.push(Loading {
                     name: stem(path).into(),
                     path: Some(path.into()),
-                    doc: Box::new(PartDocument::from_value(self.kernel, definition)?),
+                    doc: Box::new(self.part_from_file(definition, path)?),
                 });
             }
         }
@@ -821,8 +833,11 @@ impl Workspace {
     }
 
     fn save_to(&mut self, id: &str, path: &str, saved: &mut Vec<String>) -> Result<()> {
+        if let Document::Part(part) = &mut self.entry_mut(id)?.doc {
+            part.definition.photos.store(path)?;
+        }
         let text = match &self.entry(id)?.doc {
-            Document::Part(_) => self.part_text(id)?,
+            Document::Part(_) => self.part_text(id, path)?,
             Document::Assembly(_) => self.assembly_text(id, path, saved)?,
             Document::Drawing(_) => self.drawing_text(id, path, saved)?,
         };
@@ -836,14 +851,20 @@ impl Workspace {
         Ok(())
     }
 
-    fn part_text(&mut self, id: &str) -> Result<String> {
+    fn part_text(&mut self, id: &str, path: &str) -> Result<String> {
         let mesh = self.mesh(id);
         let part = self.part(id)?;
+        let mut value = part.to_value();
+        let photos = &part.definition.photos;
+        if !photos.is_empty() {
+            let photos = photos.relative_to(&folder(path));
+            value["photos"] = serde_json::to_value(photos).map_err(|e| Error(e.to_string()))?;
+        }
         let Some(mesh) = mesh else {
-            return Ok(usd::part_text(&part.to_value(), None));
+            return Ok(usd::part_text(&value, None));
         };
         let colors = part_colors(part);
-        Ok(usd::part_text(&part.to_value(), Some((&mesh, &colors))))
+        Ok(usd::part_text(&value, Some((&mesh, &colors))))
     }
 
     /// 使っている CAD データのファイルの、それを使うファイル `user` から見た相対パス。未保存・変更あり・旧形式なら、先に保存する。

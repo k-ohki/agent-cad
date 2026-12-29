@@ -1850,6 +1850,96 @@ def scenario_motions(pg, api, shot):
     pg.wait_for_function(f"() => !{tool}")
 
 
+def scenario_photo(pg, api, shot):
+    """写真の下絵（D181）: 写真を付けて 4 点をクリックし、斜めの写真をまっすぐに直して敷く。もう 1 枚と点を対応させ、形を重ねて見る。"""
+    sys.path.append(os.path.join(os.path.dirname(__file__), "..", "core", "tests"))
+    from test_photo import ABOVE, LEFT, RIGHT, marks, png
+
+    folder = tempfile.mkdtemp()
+    for name, camera in (("left", LEFT), ("right", RIGHT), ("above", ABOVE)):
+        with open(os.path.join(folder, f"{name}.png"), "wb") as f:
+            f.write(png(camera.picture()))
+    d = api.call("doc.new", {"name": "Traced"})["doc"]
+    pg.goto(f"{api.url}?doc={d}")
+    pg.wait_for_selector("body[data-ready='1']")
+    photos = lambda: api.call("doc.state", {"doc": d, "mesh": False}).get("photos", {"list": [], "points": []})
+    cmd(pg, "#btn-photo")
+    # 写真が無ければ、すぐにファイルを聞く
+    pg.fill(".modal input", os.path.join(folder, "left.png"))
+    pg.press(".modal input", "Enter")
+    pg.wait_for_selector("#ph-tabs button.on")
+    pg.wait_for_function("() => document.querySelector('#ph-side .ph-way')")
+    time.sleep(0.5)
+
+    def pick(px):
+        """写真の画素の所をクリックする。"""
+        box = pg.locator("#ph-view").bounding_box()
+        k = min(box["width"] / 600, box["height"] / 800)
+        left, top = (box["width"] - 600 * k) / 2, (box["height"] - 800 * k) / 2
+        pg.mouse.click(box["x"] + left + k * px[0], box["y"] + top + k * px[1])
+
+    for i, at in enumerate([(0, 0), (60, 0), (60, 30), (0, 30)]):
+        pick(LEFT.px((*at, 0)))
+        for k, v in enumerate(at):
+            pg.locator(f"#ph-row-{i} input").nth(k).fill(str(v))
+    shot("ui_photo_pick")
+    pg.click("#ph-solve")
+    pg.wait_for_selector("#ph-shown:checked")
+    # クリックは画面の 1 画素まで。直した座標は、およそ 1 mm まで合う
+    [at] = api.call("photo.locate", {"doc": d, "points": [{"Photo1": LEFT.px((25, 15, 0))}]})
+    assert math.dist(at["uv"], (25, 15)) < 0.6, at
+    pg.click("#ph-close")
+
+    # 下絵は、スケッチの座標に合っている: 市松模様の明るい所と暗い所が、交互に並ぶ
+    api.call("sketch.new", {"doc": d, "plane": {"plane": "Front"}})
+    pg.evaluate("() => window.__agentcad.refresh()")
+    pg.wait_for_function("() => window.__agentcad.sketch.active")
+    pg.evaluate("() => window.__agentcad.viewer.setView('front')")
+    wait_still(pg)
+    pg.wait_for_timeout(300)
+
+    def light(points):
+        """3D の点の明るさ（重なった 2D の線は含まない）。"""
+        return pg.evaluate(
+            """points => { const v = window.__agentcad.viewer; v._draw(); const gl = v.gl, c = v.canvas, r = c.width / c.clientWidth;
+            return points.map(p => { const q = v.project(p), b = new Uint8Array(4);
+              gl.readPixels(Math.round(q[0] * r), Math.round(c.height - q[1] * r), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return b[0]; }); }""",
+            points,
+        )
+
+    spots = [(u, v) for u in range(-15, 76, 10) for v in range(-5, 36, 10)]
+    for (u, v), got in zip(spots, light([[*p, 0] for p in spots]), strict=True):
+        dark = (u // 10 + v // 10) % 2 == 0
+        assert (got < 80) == dark and got > 20, (u, v, got)
+    shot("ui_photo_underlay")
+
+    # 2 枚目からは、写真どうしで。画面で 1 点を拾い、残りは API で
+    for name in ("right", "above"):
+        api.call("photo.add", {"doc": d, "path": os.path.join(folder, f"{name}.png"), "focal35": 30.3})
+    pg.evaluate("() => window.__agentcad.refresh()")
+    cmd(pg, "#btn-photo")
+    pg.click("#ph-side [data-way=camera]")
+    pick(LEFT.px((0, 0, 0)))
+    pg.wait_for_selector("#ph-row-0")
+    pg.locator("#ph-tabs button", has_text="right").click()
+    pg.click("#ph-side [data-way=camera]")
+    assert "?" in pg.inner_text("#ph-row-0 b")  # この写真では、まだ拾っていない
+    pick(RIGHT.px((0, 0, 0)))
+    assert "?" not in pg.inner_text("#ph-row-0 b")
+    api.call("photo.match", {"doc": d, "points": marks(Photo1=LEFT, Photo2=RIGHT, Photo3=ABOVE)})
+    api.call("sketch.add", {"doc": d, "kind": "rect", "points": [[0, 0], [60, 30]]})
+    api.call("feature.add", {"doc": d, "type": "extrude", "sketch": "Sketch1", "distance": 40, "reverse": True})
+    pg.evaluate("() => window.__agentcad.refresh()")
+    pg.wait_for_selector("#ph-error")  # AI が合わせた答えが、開いているパネルにも出る
+    assert pg.locator(".ph-points li").count() == len(photos()["points"]) == 10
+    pg.click("#ph-over")
+    pg.wait_for_selector("#ph-over:checked")
+    time.sleep(0.3)
+    shot("ui_photo_over")
+    pg.keyboard.press("Escape")
+    assert not pg.locator("#photo-panel").count()
+
+
 def scenario_frame(pg, api, shot):
     """フレーム（D170）: 箱から始める。3D スケッチで線を描く → 断面を当てはめる → 接続部ごとに通す材と切り方を選ぶ → 断面を差し替える。"""
     d = api.call("doc.new", {"name": "Stand"})["doc"]
@@ -4207,6 +4297,7 @@ def main():
             scenario_motions(pg, api, shot)
             scenario_finish(pg, api, shot)
             scenario_frame(pg, api, shot)
+            scenario_photo(pg, api, shot)
             scenario_howto(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()

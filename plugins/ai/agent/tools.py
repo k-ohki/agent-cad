@@ -5,6 +5,7 @@
 - cad_batch: 複数の呼び出しを順に（途中で失敗したらそこで止まる）
 - api_help: メソッドの引数と説明
 - render_view: 形を画像にして見る（render.py）
+- photo_look: パートに付けた写真を、座標の目盛や形を重ねて見る（D181）
 - ui_action: 画面だけの操作（断面表示・表示方向・表示スタイル・CAD データの切り替え・全体表示）。画面に頼む
 - run_python: Python を実行する。形はこれで書くのが中心（D103）。modeling.py の Part・Asm・Drawing などが使え、変数は次の呼び出しに残る
 結果は要約した JSON（メッシュなどの大きな配列は除く）。
@@ -63,6 +64,9 @@ READ_ONLY = (
     "api.help",
     "feature.params",
     "feature.dims",
+    "photo.look",
+    "photo.locate",
+    "photo.data",
     "asm.mate_options",
     "asm.interference",
     "ui.settings",
@@ -141,6 +145,37 @@ TOOLS: list[dict] = [
                 },
             },
             "required": [],
+        },
+    },
+    {
+        "name": "photo_look",
+        "description": "パートに付けた写真を、座標の目盛を重ねた画像にして返す。写真の上の点の座標を読む・合わせた形が写真と合うか確かめるときに使う。"
+        "普段の目盛は写真の画素（左上が原点、下が +y）。flat か plane で、平面を真正面から見た形に直す（目盛はスケッチの座標。正しいのはその平面の上だけ）。",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "string", "description": "写真の ID（Photo1 など）"},
+                "doc": {"type": "string"},
+                "box": {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "description": "拡大する範囲 [x0, y0, x1, y1]（目盛の座標）。座標を読むときは、300 画素四方くらいまで狭める",
+                },
+                "show": {
+                    "type": "array",
+                    "items": {"type": "array", "items": {"type": "number"}},
+                    "description": "印を付ける点（目盛の座標）。読んだ座標が狙った角に乗っているか確かめる",
+                },
+                "flat": {"type": "boolean", "description": "合わせた平面（カメラなら正面）を真正面から見る"},
+                "plane": {"type": "object", "description": "真正面から見る平面（photo.match のあと）"},
+                "offset": {"type": "number", "description": "plane から法線の向きに離す距離"},
+                "model": {"type": "string", "description": "形を重ねる CAD データの ID（自分でもよい）"},
+                "bright": {"type": "number", "description": "明るさ。黒い部品は 2 くらい"},
+                "grid": {"type": "boolean"},
+                "marks": {"type": "boolean"},
+                "size": {"type": "integer", "description": "長い方の画素（既定 1000）"},
+            },
+            "required": ["id"],
         },
     },
     {
@@ -307,6 +342,10 @@ class CadTools:
             out["bbox"] = mesh["bbox"]
             out["face_names"] = mesh["face_names"]  # 面の名前（スケッチの面・フィレット・合致の指定に使う）
         out["sketches"] = [{k: s[k] for k in ("id", "name", "shown")} for s in res["sketches"]]
+        if photos := res.get("photos"):
+            keys = ("id", "name", "size", "focal", "missing", "error", "underlay")
+            shown = [{k: p[k] for k in keys} | {"fit": (p["fit"] or {}).get("by")} for p in photos["list"]]
+            out["photos"] = photos | {"list": shown}
         out["planes"] = [{k: p[k] for k in ("ref", "name")} for p in res["planes"]]
         return out
 
@@ -393,6 +432,11 @@ class CadTools:
         png = render_png(tris, fids, view, width, height, colors, box)
         lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0)
         return f"view={view}{cut}、外形 {np.round(lo, 2).tolist()} 〜 {np.round(hi, 2).tolist()}（mm、Y が上）", [png]
+
+    def t_photo_look(self, id: str, **params):
+        res = self.call("photo.look", {"id": id, **params})
+        png = base64.b64decode(res.pop("png"))
+        return _dump(res), [png]
 
     def _shape(self, did: str) -> tuple[np.ndarray, np.ndarray, list]:
         """CAD データの形: (三角形, 面番号, 面番号 → 色)。アセンブリは部品を置いた形。"""

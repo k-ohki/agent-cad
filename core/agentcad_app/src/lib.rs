@@ -15,6 +15,7 @@
 //! - [`wire`]・[`frame`] … 3D スケッチと、それに沿って組むフレーム（計算は別のクレート `agentcad_frame`）
 //! - [`cadscene`] … Vision Pro のアプリで手で動かすためのファイル
 //! - [`tape`] … プーリーに掛けたテープ（計算は別のクレート `agentcad_tape`）
+//! - [`photo`] … 写真の下絵（計算は別のクレート `agentcad_photo`）
 //! - [`quat`] … 回転
 //! - [`sketch`] … スケッチ（要素・拘束・作図と編集の操作）
 //! - [`workspace`] … 開いている CAD データと、開く・保存（[`usd`]・[`paths`]）
@@ -43,6 +44,7 @@ pub mod meshio;
 pub mod naming;
 pub mod part;
 pub mod paths;
+pub mod photo;
 pub mod plugins;
 pub mod preferences;
 pub mod quat;

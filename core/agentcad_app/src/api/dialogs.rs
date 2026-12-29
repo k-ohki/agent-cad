@@ -12,6 +12,8 @@ use crate::paths::{absolute_path, extension};
 const NATIVE: [&str; 3] = ["usda", "ucpart", "ucasm"];
 const STEP: [&str; 2] = ["step", "stp"];
 const MESH: [&str; 3] = ["stl", "3mf", "obj"];
+/// 下絵にする写真（`ext` が png のときに開くもの）。
+const PHOTO: [&str; 3] = ["jpg", "jpeg", "png"];
 /// ウォークスルーの配置（`walk/`）。
 const LAYOUT: [&str; 1] = ["layout"];
 const WRITABLE: [&str; 14] = [
@@ -25,8 +27,8 @@ struct Dialog<'a> {
     title: &'a str,
     folder: &'a str,
     name: &'a str,
-    /// 書き出す形式（種類で絞るのは Windows だけ）
-    #[cfg(windows)]
+    /// 書き出す形式か、開くものの種類
+    #[cfg(any(windows, target_os = "macos"))]
     ext: &'a str,
 }
 
@@ -59,7 +61,7 @@ pub fn pick(
         },
         folder: if Path::new(folder).is_dir() { folder } else { "" },
         name: if save { name } else { "" },
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         ext,
     };
     Ok(run(&dialog).map(|path| {
@@ -107,6 +109,8 @@ if ($d.ShowDialog($owner) -eq 'OK') { [Console]::Write($d.FileName) }
     };
     let filter = if d.save {
         format!("{}|*.{}", d.ext.to_uppercase(), d.ext)
+    } else if d.ext == "png" {
+        format!("写真|{}", pattern(&PHOTO))
     } else {
         let all = [NATIVE.as_slice(), &STEP, &MESH, &LAYOUT].concat();
         let kinds = [
@@ -168,7 +172,10 @@ end run
     let mut command = Command::new("osascript");
     command.args(["-e", SCRIPT, d.title, d.folder, d.name]);
     if !d.save {
-        command.args([NATIVE.as_slice(), &STEP, &MESH, &LAYOUT].concat());
+        command.args(match d.ext {
+            "png" => PHOTO.to_vec(),
+            _ => [NATIVE.as_slice(), &STEP, &MESH, &LAYOUT].concat(),
+        });
     }
     output(command).map(Some)
 }

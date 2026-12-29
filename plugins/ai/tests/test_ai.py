@@ -11,6 +11,7 @@ import textwrap
 import threading
 import types
 
+import numpy as np
 import pytest
 
 from agent import modeling
@@ -19,6 +20,7 @@ from agent.cad import Cad
 from agent.config import AgentConfig, load_config, save_config, update_config
 from agent.prompt import SYSTEM_PROMPT
 from agent.providers import AnthropicProvider, OpenAICompatProvider, ToolCall, ToolOutput, Turn
+from agent.render import _png
 from agent.session import AgentSession
 from agent.tools import TOOLS, CadTools
 from agentcad import AgentCAD, CadError
@@ -629,3 +631,27 @@ def test_render_view_can_look_closer(solid):
         out = tools.run("render_view", {**args, **size}, "x")
         assert not out.is_error and out.images[0][16:24] == struct.pack(">II", 200, 160), out.text
     assert tools.run("render_view", {"box": [1, 2]}, "x").is_error
+
+
+def test_photo_look_shows_the_photo_and_the_shape(cad, tmp_path):
+    """写真を付けて合わせ、目盛と形を重ねて見る。目盛・形の正しさは core/tests/test_photo.py。"""
+    (tmp_path / "front.png").write_bytes(_png(np.full((80, 120, 3), 200, np.uint8)))
+    tools = CadTools(cad)
+    doc = tools.call("doc.new", {"name": "Plate"})["doc"]
+    tools.call("photo.add", {"path": str(tmp_path / "front.png")})
+    pins = [{"px": [10, 70], "at": [0, 0]}, {"px": [110, 70], "at": [50, 0]}]
+    out = tools.run("cad_call", {"method": "photo.align", "params": {"id": "Photo1", "points": pins}}, "1")
+    (photo,) = json.loads(out.text)["photos"]["list"]
+    assert photo["fit"] == "plane" and photo["underlay"]["shown"] and "laid" not in photo
+
+    out = tools.run("photo_look", {"id": "Photo1", "flat": True, "model": doc, "size": 300}, "2")
+    assert not out.is_error and out.images[0][:8] == b"\x89PNG\r\n\x1a\n"
+    assert json.loads(out.text)["box"] == [-5, 35, 55, -5]  # 写真の全部が、平面の座標で
+    assert tools.run("photo_look", {"id": "Photo2"}, "3").is_error
+
+    # 依頼の文に、付いている写真が添えられる
+    prov = ScriptedProvider([Turn(text="はい", stop="end_turn")])
+    s = AgentSession(cad, AgentConfig(api_key="x"), provider_factory=lambda cfg: prov)
+    s.chat("写真に合わせて", doc=doc)
+    s.thread.join(10)
+    assert "今の CAD データに付いている写真: Photo1（front）" in prov.user[0][0]

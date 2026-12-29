@@ -1,0 +1,9 @@
+[package]
+name = "agentcad-photo"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+publish = false
+description = "写真に合わせて形を作るための計算（写真の向きの補正、2 枚以上の写真からのカメラと点の位置）"
+
+[dependencies]

@@ -96,11 +96,16 @@ class AgentSession:
     def _context(self, text: str) -> str:
         """依頼の文の最後に、今の CAD データを添える（システムプロンプトは変えない = キャッシュが効く）。"""
         docs = {d: f"{d}（{row['name']}、{row['kind']}）" for d, row in self.cad.docs().items()}
+        photos = []
+        if self.tools.doc in docs and self.cad.docs()[self.tools.doc]["kind"] == "part":
+            state = self.cad.call("doc.state", {"doc": self.tools.doc, "mesh": False})
+            photos = [f"{p['id']}（{p['name']}）" for p in state.get("photos", {}).get("list", [])]
         lines = [
             text,
             "",
             "---",
             f"今の CAD データ: {docs.get(self.tools.doc, 'なし')}",
+            *([f"今の CAD データに付いている写真: {', '.join(photos)}"] if photos else []),
             f"開いている CAD データ: {', '.join(docs.values()) or 'なし'}",
             f"カーネル: {self.cad.call('kernel.info')['name']}",
         ]

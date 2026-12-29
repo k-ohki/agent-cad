@@ -247,8 +247,9 @@ export async function pickPath(mode, hint, message, ext = "usda", doc = app.doc)
 
 /** 上の層（app.js など）の関数を、下の層から呼ぶための表。app.js が起動時に登録する。
  *  panels = 種類ごとの、右のパネルの続き（id, 入れる場所）、overlay・pick = 3D への重ね描きと、先に受け取るクリック（frame.js）、
+ *  photoCorners・refreshPhotos = 写真の下絵の角と、状態が変わったときの更新（photo.js）、
  *  tool = 続けて使う道具（wire.js の 3D スケッチ。キー・右クリック・重ね描き）。 */
-export const ui = { panels: {}, overlay() {}, pick: () => false, tool: null };
+export const ui = { panels: {}, overlay() {}, pick: () => false, photoCorners: () => [], refreshPhotos() {}, tool: null };
 
 // ---------------------------------------------------------------- 3D ビューと編集器（入力の配線は app.js / sketch_ui.js / asm_ui.js）
 export const viewer = new Viewer($("#view"), { gpu: desk?.gpu });

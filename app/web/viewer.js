@@ -152,6 +152,7 @@ export class Viewer {
     this.pace = new Pace(gl); this._seen = null;
     this.occlusion = new Occlusion(gl); this.render = new Render(this);
     this.mode = "auto";       // 描画モード（render_mode.js の MODES）
+    this.under = null;        // 形の面の次に描くもの（変換行列）。写真の下絵が入れる
     this.loadDetail = null;   // (CAD データ, 細かさ) → 細かさを替えた形（無ければ null）。画面の側が決める
     this.yaw = 45; this.pitch = 35.264; this.dist = 100; this.target = [0, 0, 0]; this.radius = 50;
     this.hover = -1; this.sel = -1;
@@ -638,6 +639,7 @@ export class Viewer {
       gl.disable(gl.POLYGON_OFFSET_FILL);
       if (this.section) this._drawCaps(cam);
     }
+    this.under?.(cam.mvp);                                               // 写真の下絵（photo.js）
     if (this.mesh && st !== "shaded" && (edges || st !== "shaded_edges")) { this._use(this.lineProg, cam.mvp); this.scene.drawEdges([0.12, 0.13, 0.16]); }
     if (this.axes) {
       this._use(this.lineProg, cam.mvp, false);

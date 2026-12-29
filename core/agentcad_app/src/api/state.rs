@@ -10,6 +10,7 @@ use serde::Serialize;
 
 use super::assembly::AssemblyState;
 use super::drawing::DrawingState;
+use super::photo::PhotosState;
 use super::sketch::{EntityRow, SketchState};
 use super::Api;
 use crate::curves2::{Curve, P2};
@@ -102,6 +103,9 @@ struct PartState<'a> {
     /// 外側の `None` = 送らない（画面は前のメッシュを使い続ける）。
     #[serde(skip_serializing_if = "Option::is_none")]
     mesh: Option<Option<Mesh<'a>>>,
+    /// 写真の下絵（D181）。無ければ省く。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    photos: Option<PhotosState<'a>>,
     /// 編集中のスケッチ。
     sketch: Option<SketchState<'a>>,
 }
@@ -158,7 +162,7 @@ struct PlaneRow<'a> {
 
 /// スケッチの 3D 表示（ワールドの座標）。点・線は、ほかのスケッチを描くときのスナップ先にもなる。
 #[derive(Serialize)]
-struct ShownSketch<'a> {
+pub(super) struct ShownSketch<'a> {
     id: &'a str,
     name: &'a str,
     index: usize,
@@ -166,12 +170,12 @@ struct ShownSketch<'a> {
     used: bool,
     visible: Option<bool>,
     /// 表示するか。決めていなければ、使われていないものだけ表示する（一般的な 3D CAD と同じ）。
-    shown: bool,
+    pub shown: bool,
     /// 3D スケッチには無い。
     #[serde(skip_serializing_if = "Option::is_none")]
     plane: Option<Axes>,
     points: Vec<ShownPoint<'a>>,
-    curves: Vec<ShownCurve<'a>>,
+    pub curves: Vec<ShownCurve<'a>>,
 }
 
 #[derive(Serialize)]
@@ -181,12 +185,12 @@ struct ShownPoint<'a> {
 }
 
 #[derive(Serialize)]
-struct ShownCurve<'a> {
+pub(super) struct ShownCurve<'a> {
     id: &'a str,
     #[serde(rename = "type")]
     kind: &'static str,
     construction: bool,
-    pts: Vec<P3>,
+    pub pts: Vec<P3>,
 }
 
 #[derive(Serialize)]
@@ -277,7 +281,7 @@ fn joined(curves: &[Curve]) -> Vec<P2> {
     points
 }
 
-fn sketch_rows<'a>(d: &'a PartDocument) -> Vec<ShownSketch<'a>> {
+pub(super) fn sketch_rows<'a>(d: &'a PartDocument) -> Vec<ShownSketch<'a>> {
     // ほかのスケッチからの参照（外部参照・平面）は「使われた」に入れない
     let users = d.features().iter().filter(|f| f.sketch().is_none());
     let used: HashSet<&str> = users.flat_map(|f| f.deps()).collect();
@@ -412,6 +416,7 @@ impl Api {
                 .and_then(|b| b.shape.volume().ok()),
             has_body: d.body.is_some(),
             mesh: with_mesh.then(|| mesh.map(|m| Mesh::of(&m, d.definition.appearance.part_color(), colors))),
+            photos: PhotosState::of(d),
             sketch: match editing {
                 Some((id, solved)) => Some(SketchState::of(d, &id, solved)?),
                 None => None,

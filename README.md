@@ -60,6 +60,11 @@ Extrude, cut, revolve, sweep, loft, Hole Wizard, fillet, chamfer, shell, rib, dr
 
 **Limitations**: No variable-radius fillets, guide curves, helices, screw threads, sheet metal, weld beads or surfaces. Patterns and mirrors for extrudes, cuts and revolves only. Some shapes, such as fillets at complex corners, cannot be created ([list](docs/PLAN.md#71-自前のカーネルの弱い所宿題), in Japanese).
 
+### Modelling from photos
+Photos of a real object (JPEG, PNG) aligned to the model, for use as an underlay, for reading off dimensions and for checking the result. One photo and 2–4 points for a single plane; two or more photos and at least 8 shared points for depth. The error of every point is shown. Proportions come out right even when no dimension is known. Can be left to an AI assistant ([guide, in Japanese](docs/PHOTO.md)).
+
+**Limitations**: No automatic outline tracing, 3D reconstruction or point matching. The underlay is correct only on the chosen plane. No HEIC. When the AI assistant looks at a photo, the image is sent to the AI service you configured.
+
 ### Aluminium frames
 A section fitted to the 12 edges of a box, the edges of a solid you have modelled, or the lines of a 3D sketch, with the cut chosen joint by joint. L-shaped brackets and a CSV cut list included.
 
@@ -419,6 +424,7 @@ In a browser, Ctrl+1–8 may be taken by tab switching.
 | Sweep | A path sketch and a profile sketch perpendicular to its start |
 | Loft | Profile sketches on separate planes → order in the right panel |
 | Aluminium frame | 「フレーム」 (Frame) → double-click the width, height or depth. 「線を足す・直す」 (Edit lines) → draw lines. Click the circle at a corner → through member or miter |
+| Aligning a photo | 「写真」 (Photo) on the Sketch tab → add → click points and type their coordinates → 「合わせる」 (Align) → 「3D に下絵を出す」 (Show underlay) |
 | 3D sketch | 「3D スケッチ」 (3D Sketch) → keep clicking. Type a number for the length, Tab to switch the plane |
 | Rib | An open line between walls → thickness |
 | Draft | Faces and a neutral plane; also 「勾配」 in an extrude |
@@ -482,7 +488,7 @@ pip install -r plugins\ai\requirements.txt
 
 ### Tests
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-tape -p agentcad-frame -p agentcad-walk
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-tape -p agentcad-frame -p agentcad-photo -p agentcad-walk
 cargo build
 cargo build -p agentcad-walk --example unpack
 pip install numpy pytest ruff

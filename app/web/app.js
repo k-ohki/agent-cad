@@ -17,6 +17,7 @@ import { confirmPanel, barShown, hideBar, repeatCommand, toggleBar, viewMenu } f
 import { groupStart, startRowDrag, treeGroups } from "./tree_order.js";
 import { drawInterference, hideMatePopup, hoverHide, mateCancel, mateConfirm, mateEnter, mateExit, placeKey, drawPlacer, renderAsmProps, renderAssembly } from "./asm_ui.js";
 import "./tape.js";
+import "./photo.js";
 import "./motions.js";
 import "./wire.js";
 import "./frame.js";
@@ -98,9 +99,9 @@ function drawEdgeHighlights() {
     ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
   }
 }
-/** 形の無いパートの全体表示は、見えているスケッチの範囲で決める。 */
+/** 形の無いパートの全体表示は、見えているスケッチと写真の下絵の範囲で決める。 */
 viewer.extent = () => {
-  const P = visibleSketches().flatMap((s) => s.curves.flatMap((c) => c.pts));
+  const P = [...visibleSketches().flatMap((s) => s.curves.flatMap((c) => c.pts)), ...ui.photoCorners()];
   return P.length ? [Math.min, Math.max].map((f) => [0, 1, 2].map((k) => P.reduce((v, p) => f(v, p[k]), P[0][k]))) : null;
 };
 viewer.afterDraw = () => { sketch.draw(); if (sketch.flat) return; drawSketches(); drawPlane(); drawEdgeHighlights(); drawMeasure(); drawDims(); drawInterference(); drawPlacer(); asm.tool?.draw(); ui.overlay(); ui.tool?.draw(); drawTriad(); };
@@ -210,6 +211,7 @@ function render(st) {
   if (switching || st.sketch) { app.command = app.pickFor = null; hideDims(); }
   app.state = st;
   refreshDocs();
+  ui.refreshPhotos(switching);
   document.body.classList.toggle("asm-mode", st.kind === "assembly");
   document.body.classList.toggle("drw-mode", st.kind === "drawing");
   $("#asm-left").hidden = st.kind !== "assembly";

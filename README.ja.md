@@ -58,6 +58,11 @@
 
 **制限**：可変半径フィレット、ガイドカーブ、らせん、ねじ山、板金、溶接ビード、サーフェスは非対応。パターンとミラーの対象は押し出し・カット・回転のみ。複雑な角の丸みなど、一部の形状は作成不可（[一覧](docs/PLAN.md#71-自前のカーネルの弱い所宿題)）。
 
+### 写真に合わせたモデリング
+実物の写真（JPEG・PNG）の位置を合わせ、下絵・寸法の読み取り・出来上がりの確認に使う機能。平面 1 つなら写真 1 枚と 2〜4 点、立体なら 2 枚以上と共通の点 8 つ以上。点ごとのずれと誤差の表示。寸法が不明でも、比は再現可能。AI への依頼にも対応（[使い方](docs/PHOTO.md)）。
+
+**制限**：輪郭の自動抽出、写真からの自動の立体化、共通の点の自動検出はなし。下絵が正しいのは選んだ平面の上のみ。HEIC は非対応。AI が写真を見るときは、設定した AI のサービスに画像を送信。
+
 ### アルミフレーム
 箱の 12 本の辺、作った立体の辺、または 3D スケッチの線に断面を当てはめ、接続部ごとに切り方を選ぶフィーチャー。L 形の金具と、切断リストの CSV 書き出し付き。
 
@@ -419,6 +424,7 @@ pnpm release        :: ビルドと dist\ へのコピー
 | リブ | 壁の間の開いた線 → 厚さ |
 | 抜き勾配 | 面と中立面を指定。押し出しの「勾配」でも設定可 |
 | アルミフレーム | 「フレーム」→ 幅・高さ・奥行の寸法をダブルクリック。「線を足す・直す」→ 線を描く。角の丸印をクリック → 通す材・留め |
+| 写真に合わせる | スケッチのタブの「写真」→ 追加 → 点をクリックして座標を入力 → 合わせる → 「3D に下絵を出す」 |
 | 3D スケッチ | 「3D スケッチ」→ 続けてクリック。数字の入力で長さ、Tab で描く平面の切り替え |
 | パターン・ミラー | 元のフィーチャーを選択 → 向き・軸・平面を指定 |
 | 寸法の変更 | フィーチャーまたは面をダブルクリック → 寸法をダブルクリック |
@@ -480,7 +486,7 @@ pip install -r plugins\ai\requirements.txt
 
 ### テスト
 ```
-cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-tape -p agentcad-frame -p agentcad-walk
+cargo test -p agentcad-core -p agentcad-brep -p agentcad-app -p agentcad-tape -p agentcad-frame -p agentcad-photo -p agentcad-walk
 cargo build
 cargo build -p agentcad-walk --example unpack
 pip install numpy pytest ruff

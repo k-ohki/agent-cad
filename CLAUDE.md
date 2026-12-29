@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-27（D1〜D180 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-29（D1〜D181 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -23,6 +23,9 @@
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェルと抜き勾配、分かれた面・エッジの名前、抜き勾配で使い切る丸み、くさびの切れ端をなくす直し。D1〜D159）。作りかけは無い。
   テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
+  - D181（写真に合わせる）まで: core・brep・app・photo・tape・frame・walk の `cargo test`（453 件）・`core/tests`（254 件）・`-m slow`（25 件）・AI のテスト（20 件）・`walk/tests`（8 件）・clippy（警告なし）・ruff・`cargo fmt`・
+    ui_smoke（全 42 シナリオ。5 組に分けて並列に流した。画像は、写真の 3 枚を見た）・殻のビルド。`bench_regen.py` は、前の版と交互に測って差なし。自転車のスタンドの写真 2 枚で、合わせる・正面から見る・下絵を通した。`Data/` の 343 個の CAD データは、エラーも「変更あり」も無く開く。カーネルは変えていない。
+    **WebKit とデスクトップ版の画面（写真を選ぶ OS のダイアログも）、実際の AI の API、Windows は未確認**
   - D180（部屋の中を歩くアプリ）: `vision/Room` の `swift test`（13 件）・visionOS の 2 つのアプリのビルド。シミュレータで、部屋に入る・移る・ソファに座る・向きを変える・メニュー・ドアを、
     写しに足したコードから呼んで見た。**つまむ操作（床・ドア・家具・両手）と、実機での見え方・酔い・重さは未確認**。本体（Rust）は変えていない
   - D179（両手で持ち上げて回す）とアプリのアイコンまで: `vision/Motion` の `swift test`（50 件）・visionOS のアプリのビルド・シミュレータのホーム画面にアイコンが出ること（背景を青空色にする前の版）。
@@ -134,10 +137,11 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D180 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D181 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
+| `docs/PHOTO.md` | 写真に合わせて形を作る手順（D181。**利用者に写真から作るよう頼まれたら、これに従う**） |
 | `docs/USABILITY.md` | 使い勝手の確認項目と調査結果（手本の CAD との比較。セッションをまたいで積み上げる） |
 
 ## 現在の状態（2026-11-14 の区切り）
@@ -204,6 +208,7 @@ app/web            UI（外部ライブラリなし）。部品: desk.html・des
                    キャンバスは drawing.js）・agent_ui.js（AI パネル）← app.js（パートの画面・断面のパネル・起動）。下の層から上の層の関数を呼ぶときは core.js の ui 表を通す
 core/agentcad_frame 3D スケッチとフレーム（アルミフレーム）の点と線・接続部・断面・切断リスト（ソルバだけに依存。D170）。本体を直すときは読まなくてよい。直すときは core/agentcad_frame/README.md から（つなぎは wire.rs・frame.rs・api/wire.rs・api/frame.rs・app/web/wire.js・frame.js）
 core/agentcad_tape  プーリーに掛けたテープの経路・形・送った様子（依存なし。D168・D169）。本体を直すときは読まなくてよい。直すときは core/agentcad_tape/README.md から（つなぎは tape.rs・api/tape.rs・app/web/tape.js）
+core/agentcad_photo 写真の位置合わせの計算（依存なし。D181）。本体を直すときは読まなくてよい。直すときは core/agentcad_photo/README.md から（つなぎは photo/・api/photo.rs・app/web/photo.js）
 walk               部屋のウォークスルーを exe に書き出す別のクレート（D164。Windows だけ）。本体を直すときは読まなくてよい。直すときは walk/README.md から
 vision             Vision Pro で手で動かすアプリと作例（D172・D173・D175・D177〜D179。Mac だけ）。本体を直すときは読まなくてよい。直すときは vision/README.md から（本体の側は assembly/motion.rs・sequence.rs・cadscene.rs・meshio/usdz.rs・api/motion.rs・app/web/motions.js・motion_steps.js）
 vision/WalkApp・vision/Room
@@ -232,6 +237,7 @@ run.bat            利用者用の起動（cargo run --release --）
     使う実行ファイルは Cargo の出力先（`cargo metadata` に聞く）の release と debug の新しいほう（環境変数 `AGENTCAD_EXE` で選べる）
   - AI: `python -m pytest -q plugins/ai/tests`
   - 3D スケッチ・フレーム（D170）: `cargo test -p agentcad-frame`、`core/tests/test_frame.py`
+  - 写真（D181）: `cargo test -p agentcad-photo`、`core/tests/test_photo.py`
   - テープ（D168）: `cargo test -p agentcad-tape`、`core/tests/test_tape.py`
   - 手で動かすときの動き・手順・自由な部品（D173・D175）: `core/tests/test_motion.py`。Vision Pro のアプリ（`vision/`。Mac だけ）: `cd vision/Motion && swift test`。部屋を歩くアプリ（D180）: `cd vision/Room && swift test`
   - ウォークスルー（`walk/` か、書き出しの口を変えたとき）: `cargo test -p agentcad-walk`、`cargo build -p agentcad-walk --example unpack` してから `python -m pytest -q walk/tests`
