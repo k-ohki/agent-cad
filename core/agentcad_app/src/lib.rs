@@ -49,6 +49,7 @@ pub mod plugins;
 pub mod preferences;
 pub mod quat;
 pub mod recovery;
+pub mod screen;
 pub mod server;
 pub mod sketch;
 pub mod tape;

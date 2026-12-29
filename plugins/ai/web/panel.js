@@ -234,6 +234,7 @@ function toolLabel(e) {
   try { x = JSON.parse(e.input); } catch { /* 長くて切れた */ }
   if (e.name === "cad_call") return `${x.method || ""}`;
   if (e.name === "cad_batch") return `まとめて ${x.calls?.length ?? ""} 件`;
+  if (e.name === "screen_look") return "画面を見る";
   if (e.name === "render_view") return `形を確認（${x.look ? "向きを指定" : !x.view || x.view === "all" ? "4 方向" : x.view}${x.box ? "、拡大" : ""}${x.section ? "、断面" : ""}）`;
   if (e.name === "ui_action") return `画面: ${x.action || ""}`;
   if (e.name === "run_python") return "Python を実行";

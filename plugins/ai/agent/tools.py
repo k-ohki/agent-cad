@@ -6,6 +6,7 @@
 - api_help: メソッドの引数と説明
 - render_view: 形を画像にして見る（render.py）
 - photo_look: パートに付けた写真を、座標の目盛や形を重ねて見る（D181）
+- screen_look: 利用者が見ている画面を見る（利用者が「AI と画面を共有」を押している間だけ。D182）
 - ui_action: 画面だけの操作（断面表示・表示方向・表示スタイル・CAD データの切り替え・全体表示）。画面に頼む
 - run_python: Python を実行する。形はこれで書くのが中心（D103）。modeling.py の Part・Asm・Drawing などが使え、変数は次の呼び出しに残る
 結果は要約した JSON（メッシュなどの大きな配列は除く）。
@@ -65,6 +66,7 @@ READ_ONLY = (
     "feature.params",
     "feature.dims",
     "photo.look",
+    "screen.look",
     "photo.locate",
     "photo.data",
     "asm.mate_options",
@@ -146,6 +148,12 @@ TOOLS: list[dict] = [
             },
             "required": [],
         },
+    },
+    {
+        "name": "screen_look",
+        "description": "利用者が今見ている画面（ツールバー・ツリー・3D・パネルの全部）を画像にして返す。「この画面の」「ここ」「今選んでいるもの」などと言われたとき、"
+        "画面の表示や操作で困っていると言われたときに使う。利用者が「AI と画面を共有」を押している間だけ使え、押していなければエラーになる。",
+        "input_schema": {"type": "object", "properties": {}, "required": []},
     },
     {
         "name": "photo_look",
@@ -435,6 +443,11 @@ class CadTools:
 
     def t_photo_look(self, id: str, **params):
         res = self.call("photo.look", {"id": id, **params})
+        png = base64.b64decode(res.pop("png"))
+        return _dump(res), [png]
+
+    def t_screen_look(self):
+        res = self.call("screen.look", {})
         png = base64.b64decode(res.pop("png"))
         return _dump(res), [png]
 

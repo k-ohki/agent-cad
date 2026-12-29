@@ -6,7 +6,7 @@
 **本体はすべて Rust**（実行ファイル 1 つ）。Python は AI アシスタントのプラグイン・テスト・作例のスクリプトだけ（D98・D100）。
 **操作感は一般的な機械系 3D CAD の流れ・既定値に合わせる**（利用者の希望。具体的な手本は `CLAUDE.local.md`（公開しない）にある）。
 
-最終更新: 2026-12-29（D1〜D181 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
+最終更新: 2026-12-29（D1〜D182 まで実装。確認は下の「Mac で確認済み」。カーネルの自前化が済んだ。`docs/PLAN.md` 6.1 章）
 
 ## 作業環境（利用者の Windows PC の Claude Code）
 - リポジトリの場所で直接作業し、git もそこで管理する（ブランチ main。大きな作業はブランチを切って main に取り込む）
@@ -23,6 +23,10 @@
 - 状態: 計画した作業は全部済み（N1〜N8、中核の Rust 化、カーネルの自前化 K1〜K9、一般の縁に沿う丸み F1〜F5、壁を使い切る丸み、外形の壁どうしが食い込むシェルと抜き勾配、分かれた面・エッジの名前、抜き勾配で使い切る丸み、くさびの切れ端をなくす直し。D1〜D159）。作りかけは無い。
   テストは Mac と Windows の両方で全部通る（`-m slow` と ui_smoke も）。`Data/` の 314 個の CAD データは、エラーなしで開き、開いただけで「変更あり」にならない
 - **Mac で確認済み**（Rust 1.100.1。2026-12-26〜27）:
+  - D182（画面を AI と共有する）まで: core・brep・app・photo・tape・frame・walk の `cargo test`（456 件）・`core/tests`（254 件）・`-m slow`（25 件）・AI のテスト（21 件）・`walk/tests`（8 件）・
+    clippy（警告なし）・ruff・`cargo fmt`・ui_smoke（全 43 シナリオ。順番どおりの 4 つの区間に分けて並列に流した。前のシナリオの続きから始まるものがあるので、1 つおきには分けられない）・`pnpm release`。
+    できたデスクトップ版（WebKit）の画面を `screen.look` で受け取って見た。画面収録の許可が無くても、デスクトップ版の画面を確かめられる（ポートは `--port` で決めて起動するか、`lsof -nP -iTCP -sTCP:LISTEN` で探す）。
+    **ボタンをデスクトップ版で実際に押すこと、実際の AI の API、Windows（WebView2）は未確認**
   - D181（写真に合わせる）まで: core・brep・app・photo・tape・frame・walk の `cargo test`（453 件）・`core/tests`（254 件）・`-m slow`（25 件）・AI のテスト（20 件）・`walk/tests`（8 件）・clippy（警告なし）・ruff・`cargo fmt`・
     ui_smoke（全 42 シナリオ。5 組に分けて並列に流した。画像は、写真の 3 枚を見た）・殻のビルド。`bench_regen.py` は、前の版と交互に測って差なし。自転車のスタンドの写真 2 枚で、合わせる・正面から見る・下絵を通した。`Data/` の 343 個の CAD データは、エラーも「変更あり」も無く開く。カーネルは変えていない。
     **WebKit とデスクトップ版の画面（写真を選ぶ OS のダイアログも）、実際の AI の API、Windows は未確認**
@@ -137,7 +141,7 @@
 |---|---|
 | `docs/PLAN.md` | 進め方の原則、フェーズと状態、**次の作業（6 章）**、バックログ、変更履歴（8 章） |
 | `docs/SPEC.md` | 仕様（ソルバ、スケッチ、フィーチャー、命名、カーネル、アセンブリ、API（9 章）、UI） |
-| `docs/DECISIONS.md` | 設計判断 D1〜D181 と理由、未解決の課題 |
+| `docs/DECISIONS.md` | 設計判断 D1〜D182 と理由、未解決の課題 |
 | `docs/PHASE0.md` | 以前のカーネル usd-brep の調査結果（記録として残す） |
 | `docs/KERNEL.md` | 自前の形状カーネルの設計（決まり・演算・手本・難所・理想と今の差・失敗から決めたこと）。しくみは読み物 `docs/kernel-book/`（13 章と付録） |
 | `docs/HANDOFF_kernel.md` | カーネルの置き換えの経緯（記録）。前のカーネルとの最後の答え合わせも |
@@ -190,6 +194,7 @@ core/agentcad_app  本体（src/）
   history.rs・expr.rs・workspace.rs・usd.rs・exchange.rs・meshio/
                    Undo/Redo、式・変数、開いている CAD データ・保存、.usda、取り込み・書き出し（STEP は D89）、STL・3MF・OBJ・GLB
   api/             API（mod.rs: メソッドの表、documents.rs・features.rs・sketch.rs・assembly.rs・drawing.rs、state.rs: 返す状態、help.txt: 説明、dialogs.rs）
+  screen.rs          画面を AI と共有する（D182。画面の絵を作るのは app/web/share.js）
   recovery.rs        自動の回復用の保存（D114）
   preferences.rs     画面の設定を残すファイル（D176）
   server.rs・launch.rs・plugins.rs

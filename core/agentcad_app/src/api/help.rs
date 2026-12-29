@@ -63,6 +63,7 @@ mod tests {
         let methods = table.filter_map(|l| Some(l.trim().strip_prefix('"')?.split_once("\" => call.")?.0));
         let mut methods: Vec<&str> = methods.collect();
         let mut explained: Vec<&str> = all().iter().map(|h| h.method).collect();
+        methods.push("screen.look"); // 表の外（ロックの外）で答える（screen.rs）
         methods.sort();
         explained.sort();
         assert_eq!(methods, explained);

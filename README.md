@@ -462,9 +462,10 @@ pip install -r plugins\ai\requirements.txt
 
 - **Providers**: Claude (default: claude-opus-5-5) and OpenAI-compatible APIs (ChatGPT, Ollama, LM Studio and others)
 - **Settings**: API key, model and endpoint URL under ⚙. Stored in `~/.agentcad/agent.json`
+- **Screen sharing**: while 「AI と画面を共有」 (Share the screen with AI) on the toolbar is on, the AI can see the AgentCAD window. Off at every start. Other applications and API key fields are never included. An AI outside the application can use the `screen.look` API
 - **Python**: `agentcad.config.json` for a Python that is not on the PATH (example: `agentcad.config.example.json`)
 
-**Limitations**: Requires an API key or a local model. Charges are set by the provider. No guarantee of correct results.
+**Limitations**: Requires an API key or a local model. Each time the AI looks at the shared screen, the image is sent to the AI service in use. Charges are set by the provider. No guarantee of correct results.
 
 ## File formats
 | Format | Import | Export | Notes |

@@ -7,6 +7,7 @@
 // CAD データの無い iframe（home）が 1 つあり、小窓が無いときのメニューと、プラグインのパネル（AI）を受け持つ。
 // 描画（gpu.js）はすべての小窓で分け合う。
 import { Gpu } from "./gpu.js";
+import { sharer } from "./share.js";
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -317,6 +318,8 @@ window.agentcadDesk = {
   popup(frame, on) { const w = byFrame(frame); if (w && w.popup !== on) { w.popup = on; layout(); } },
   /** メニューの高さが変わった。 */
   resized(frame) { const w = byFrame(frame); if (w && w === (front() || home)) layout(); },
+  /** 画面を AI と共有しているか（D182）。絵は、小窓を並べたこの画面ごと渡す。 */
+  sharing: sharer(rpc, () => front()?.screen?.looking() ?? {}),
   /** 開いている CAD データの一覧を取り直した。 */
   listed(list) { docs = list; drawStrip(); },
   /** CAD データがほかで閉じられた。 */

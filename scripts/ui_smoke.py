@@ -7,6 +7,7 @@
 確認に失敗すると AssertionError で止まる。
 """
 
+import base64
 import json
 import math
 import os
@@ -1848,6 +1849,120 @@ def scenario_motions(pg, api, shot):
     until(lambda: state()["sequence"][-1], {"do": "coin", "button": "Motion2"})
     pg.keyboard.press("Escape")
     pg.wait_for_function(f"() => !{tool}")
+
+
+def scenario_share(pg, api, shot):
+    """D182: 画面を AI と共有する。押している間だけ見え、絵は画面の撮影と同じになる。パスワードの欄は写らない。小窓を並べた画面でも。"""
+
+    def look():
+        out = api.call("screen.look")
+        return base64.b64decode(out["png"]), out
+
+    def refused():
+        try:
+            api.call("screen.look")
+        except Exception as e:
+            return "共有されていません" in str(e)
+        return False
+
+    def keep(name, png):
+        with open(os.path.join(OUT, name + ".png"), "wb") as f:
+            f.write(png)
+
+    def compare(a, b, *tops):
+        """2 枚の違う画素の割合（文字の縁の濃さの差は数えない）と、足した欄の中のいちばん暗い所（a, b の順）。"""
+        return pg.evaluate(
+            """async ([pics, tops]) => {
+            const [a, b] = await Promise.all(pics.map(async (p) => {
+              const i = new Image(); i.src = "data:image/png;base64," + p; await i.decode();
+              const c = document.createElement("canvas"); c.width = i.width; c.height = i.height;
+              const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g; }));
+            const all = (g) => g.getImageData(0, 0, g.canvas.width, g.canvas.height).data, x = all(a), y = all(b);
+            if (x.length !== y.length || a.canvas.width !== b.canvas.width) return { off: 1 };
+            let n = 0;
+            for (let i = 0; i < x.length; i += 4) n += Math.max(...[0, 1, 2].map((k) => Math.abs(x[i + k] - y[i + k]))) > 60;
+            const dark = (g, top) => Math.min(...g.getImageData(404, top + 4, 190, 16).data);
+            return { off: n / (x.length / 4), dark: tops.map((t) => [dark(a, t), dark(b, t)]) }; }""",
+            [[base64.b64encode(p).decode() for p in (a, b)], tops],
+        )
+
+    def lit(on, page):
+        page.wait_for_function("on => document.querySelector('#btn-share').classList.contains('on') === on", arg=on)
+
+    d = api.call("doc.demo")["doc"]
+    pg.goto(f"{api.url}?doc={d}")
+    pg.wait_for_selector("body[data-ready='1']")
+    assert refused()
+    pg.click("#btn-share")
+    lit(True, pg)
+    pg.wait_for_function("!document.querySelector('#toast')?.classList.contains('show')", timeout=15000)
+    pg.click("#tree >> text=Extrude1")
+    # AI の API キーのような欄と、書きかけの欄
+    pg.evaluate("""() => { for (const [type, value, top] of [["password", "SECRET-KEY", 300], ["text", "written", 340]]) {
+        const i = document.createElement("input"); i.type = type; i.id = `try-${type}`; i.value = value;
+        i.style.cssText = `position:fixed;left:400px;top:${top}px;width:200px;height:24px;z-index:99`; document.body.append(i); } }""")
+    pg.mouse.move(5, 5)
+    pg.wait_for_timeout(600)
+    seen, about = look()
+    real = pg.screenshot()
+    keep("ui_share_seen", seen)
+    keep("ui_share", real)
+    assert about["doc"] == d and about["selected"] == "Extrude1", about
+    got = compare(seen, real, 300, 340)
+    assert got["off"] < 0.01, got
+    secret, written = got["dark"]
+    assert secret[0] > 230 and secret[1] < 120, f"パスワードの欄が写っている: {got}"
+    assert written[0] < 120, f"書いた文字が写っていない: {got}"
+    pg.click("#btn-share")
+    lit(False, pg)
+    assert refused()
+
+    # 小窓を並べた画面。どの小窓で始めても、全部のボタンが点き、並べたまま写る
+    desk = pg.context.new_page()
+    desk.goto(f"{api.url}desk.html")
+    desk.wait_for_selector("body[data-ready='1']", timeout=15000)
+    other = api.call("doc.demo", {"kind": "car"})["doc"]
+    desk.evaluate("([a, b]) => agentcadDesk.open(a).then(() => agentcadDesk.open(b))", [d, other])
+    front = next(f for f in desk.frames if f.url.endswith(f"?doc={other}"))
+    front.wait_for_selector("body[data-ready='1']")
+    front.click("#btn-share")
+    lit(True, front)
+    lit(True, pg)  # ほかのウィンドウにも出る
+    desk.bring_to_front()
+    desk.mouse.click(700, 4)
+    front.wait_for_function("!document.querySelector('#toast')?.classList.contains('show')", timeout=15000)
+    desk.mouse.move(5, 5)
+    desk.wait_for_timeout(1500)
+    seen, about = look()
+    real = desk.screenshot()
+    keep("ui_share_desk_seen", seen)
+    keep("ui_share_desk", real)
+    assert about["doc"] == other, about
+    got = compare(seen, real)
+    assert got["off"] < 0.01, got
+    # 小窓を重ねる: 手前の窓が、後ろの窓の 3D を隠す
+    desk.click("#arrange button >> nth=0")
+    desk.wait_for_timeout(1500)
+    seen, about = look()
+    real = desk.screenshot()
+    keep("ui_share_cascade_seen", seen)
+    keep("ui_share_cascade", real)
+    got = compare(seen, real)
+    assert got["off"] < 0.01, got
+    # ツリーを送ったところも、そのまま写る
+    moved = front.evaluate("""() => { const t = [...document.querySelectorAll("*")].find((e) =>
+        e.contains(document.querySelector("#tree")) && e.scrollHeight > e.clientHeight + 40 && getComputedStyle(e).overflowY === "auto");
+        if (t) t.scrollTop = 40; return t?.scrollTop; }""")
+    assert moved == 40, moved
+    desk.wait_for_timeout(300)
+    seen, real = look()[0], desk.screenshot()
+    keep("ui_share_scrolled_seen", seen)
+    keep("ui_share_scrolled", real)
+    got = compare(seen, real)
+    assert got["off"] < 0.01, got
+    api.call("screen.share", {"on": False})
+    lit(False, front)
+    desk.close()
 
 
 def scenario_photo(pg, api, shot):
@@ -4298,6 +4413,7 @@ def main():
             scenario_finish(pg, api, shot)
             scenario_frame(pg, api, shot)
             scenario_photo(pg, api, shot)
+            scenario_share(pg, api, shot)
             scenario_howto(pg, api, shot)
             scenario_desk(pg, api, shot)
             b.close()

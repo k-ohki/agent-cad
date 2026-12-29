@@ -460,9 +460,10 @@ pip install -r plugins\ai\requirements.txt
 
 - **接続先**：Claude（既定は claude-opus-5-5）、OpenAI 互換（ChatGPT、Ollama、LM Studio など）
 - **設定**：⚙ から API キー・モデル・接続先 URL を入力。保存先は `~/.agentcad/agent.json`
+- **画面の共有**：ツールバーの「AI と画面を共有」がオンの間だけ、AI が AgentCAD の画面を確認可能。起動時は常にオフ。ほかのアプリと API キーの欄は写らない。外部の AI からは API の `screen.look` で利用
 - **Python の指定**：PATH 以外の Python は `agentcad.config.json` で指定（例：`agentcad.config.example.json`）
 
-**制限**：API キーまたはローカルモデルが必要。利用料は接続先の規定による。生成結果の正確さは保証なし。
+**制限**：API キーまたはローカルモデルが必要。AI が共有中の画面を見るたびに、使用中の AI のサービスへ画像を送信。利用料は接続先の規定による。生成結果の正確さは保証なし。
 
 ## ファイル形式
 | 形式 | 読み込み | 書き出し | 備考 |

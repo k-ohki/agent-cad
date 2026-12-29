@@ -78,6 +78,11 @@ ui.pick_path(mode: str, doc: str = null, ext: str = "usda")
 ui.save_picture(path: str, png: str)
     画面で描いた絵（base64 の PNG）をファイルに保存する。戻り値 {path}。
 
+screen.look(path: str = null)
+    利用者が見ている画面（ツールバー・ツリー・3D・パネルの全部）を PNG にして返す。利用者が画面の「AI と画面を共有」を押している間だけ使える。
+    path（.png）に（絶対パスで）書くか、省くと png（base64）で返す。戻り値 {png か path, width, height, doc, name, kind, selected（選んでいるフィーチャー）, face（選んでいる面）}。
+    いくつもウィンドウがあれば、最後に使われたもの。形の確認だけなら、画面を使わない方法（doc.state のメッシュなど）でよい。
+
 ui.settings(show_volume: bool = null)
     表示の設定を変えて、全部の設定を返す（引数なしなら読むだけ）。show_volume: 状態に体積を載せるか。
 
@@ -99,7 +104,7 @@ edit.group(doc: str, label: str = null)
 
 ws.rev(since: int = 0, me: str = null, doc: str = null)
     変更の通し番号。others = since より後に、自分（me）以外のウィンドウが何か変えたか。
-    own = そのうち画面に出している CAD データ（doc）が変わったか、parts = doc が中で使っている部品が変わったか。
+    own = そのうち画面に出している CAD データ（doc）が変わったか、parts = doc が中で使っている部品が変わったか、sharing = 画面を AI と共有しているか。
 
 ui.open_window(doc: str)
     CAD データを新しいウィンドウで開く（一般的な 3D CAD のように部品・アセンブリごとのウィンドウ）。

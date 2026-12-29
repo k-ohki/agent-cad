@@ -27,6 +27,7 @@ use crate::paths::{
     absolute_path, extension, file_name, folder, is_same, join, relative, stem, without_extension,
 };
 use crate::recovery::Copy;
+use crate::screen::ScreenBoard;
 use crate::usd;
 
 const USD: &str = "usda";
@@ -153,6 +154,8 @@ pub struct Workspace {
     pub kernel: Kernel,
     docs: IndexMap<String, Entry>,
     pub progress: ProgressBoard,
+    /// 画面を AI と共有しているか（D182）。
+    pub screen: ScreenBoard,
     /// 最後に開いたファイルで、読めなかったもの（STEP の一部の立体など）。
     pub open_notes: Vec<String>,
     /// パートの CAD データ → 表示メッシュ（形が同じ間は使い回す）。
@@ -212,6 +215,7 @@ impl Workspace {
             kernel,
             docs: IndexMap::new(),
             progress: ProgressBoard::default(),
+            screen: ScreenBoard::default(),
             open_notes: vec![],
             meshes: HashMap::new(),
             assembly_meshes: HashMap::new(),

@@ -23,6 +23,7 @@ use serde_json::{json, Value};
 use crate::api::Api;
 use crate::error::{Error, Result};
 use crate::plugins::Plugins;
+use crate::screen::ScreenBoard;
 use crate::workspace::ProgressBoard;
 
 /// 回復用に書く間隔（変わっていなければ書かない。D114）。
@@ -37,6 +38,8 @@ struct Shared {
     api: Mutex<Api>,
     /// 時間のかかる処理の進み具合。API が忙しい間も答える（D69）。
     progress: ProgressBoard,
+    /// 画面の共有（D182）。画面の返事を待つので、API の外で答える。
+    screen: ScreenBoard,
     port: u16,
     plugins: Plugins,
     /// 画面のファイルのフォルダ（app/web）。
@@ -256,6 +259,9 @@ impl Shared {
         if method == "plugins.list" {
             return serde_json::to_string(&self.plugins.list()).map_err(|e| Error(e.to_string()));
         }
+        if let Some(answer) = self.screen.call(method, &params) {
+            return answer;
+        }
         if let Some(answer) = self.plugins.call(method, &params) {
             return answer;
         }
@@ -280,6 +286,7 @@ impl Server {
             .map_err(|e| Error(format!("ポート {port} で待ち受けできません: {e}")))?;
         let shared = Arc::new(Shared {
             progress: api.ws.progress.clone(),
+            screen: api.ws.screen.clone(),
             api: Mutex::new(api),
             port,
             plugins: Plugins::find(root),

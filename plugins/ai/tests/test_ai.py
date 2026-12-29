@@ -4,6 +4,7 @@
 
 CAD の操作は、本体（先に core/agentcad_app で cargo build）を起動して確かめる。"""
 
+import base64
 import json
 import re
 import struct
@@ -631,6 +632,32 @@ def test_render_view_can_look_closer(solid):
         out = tools.run("render_view", {**args, **size}, "x")
         assert not out.is_error and out.images[0][16:24] == struct.pack(">II", 200, 160), out.text
     assert tools.run("render_view", {"box": [1, 2]}, "x").is_error
+
+
+def test_screen_look_needs_the_user_to_share(cad):
+    """利用者が共有を始めるまで見られず、AI は自分で始められない（D182）。画面の代わりに、絵を渡す。"""
+    tools = CadTools(cad)
+    out = tools.run("screen_look", {}, "1")
+    assert out.is_error and "AI と画面を共有" in out.text
+    assert tools.run("cad_call", {"method": "screen.share", "params": {"on": True}}, "2").is_error
+    assert not cad.call("ws.rev", {})["sharing"]
+
+    cad.call("screen.share", {"on": True})
+    picture = _png(np.full((30, 40, 3), 90, np.uint8))
+
+    def page():
+        ask = cad.call("screen.wait", {"page": "p", "used": 1})["ask"]
+        about = {"name": "Plate", "selected": "Extrude1"}
+        cad.call("screen.give", {"ask": ask, "png": base64.b64encode(picture).decode(), "about": about})
+
+    try:
+        waiting = threading.Thread(target=page)
+        waiting.start()
+        out = tools.run("screen_look", {}, "3")
+        waiting.join()
+    finally:
+        cad.call("screen.share", {"on": False})
+    assert out.images == [picture] and json.loads(out.text) == {"name": "Plate", "selected": "Extrude1"}
 
 
 def test_photo_look_shows_the_photo_and_the_shape(cad, tmp_path):

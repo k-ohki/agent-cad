@@ -27,6 +27,7 @@ export const ICONS = {
   redo: S(`<path ${N} stroke-width="2" d="M15 7l5 5-5 5"/><path ${N} stroke-width="2" d="M20 12H10a6 6 0 0 0 0 12"/>`),
   help: S(`<circle ${F} cx="12" cy="12" r="8.5"/><path ${N} stroke-width="1.8" d="M9.3 9.8a2.7 2.7 0 1 1 4 2.4c-.9.5-1.3 1-1.3 2M12 16.6v.4"/>`),
   window: S(`<rect ${F} x="3" y="5" width="12" height="10" rx="1"/><rect ${F} x="9" y="9" width="12" height="10" rx="1"/><path ${N} d="M9 12h12"/>`),
+  share: S(`<rect ${F} x="3" y="4" width="18" height="12" rx="1.5"/><path ${N} d="M9 20h6M12 16v4"/><path ${N} stroke-width="1.8" d="M12 13V7.5M9.5 9.8L12 7.3l2.5 2.5"/>`),
   photo: S(`<rect ${F} x="3" y="5" width="18" height="14" rx="1.5"/><circle ${Y} cx="8" cy="9.5" r="1.8"/><path ${N} d="M4 17l5-5 4 4 3-3 4 4"/>`),
   // スケッチ
   rebuild: S(`<path ${N} stroke-width="2" d="M19 12a7 7 0 1 1-2.2-5.1"/><path fill="currentColor" d="M20 3v6h-6z"/>`),
@@ -355,6 +356,7 @@ const STANDARD = `
     <select id="doc-select" title="開いているファイル（選ぶと、それを出す）"></select>
     <button id="btn-window" class="tb" title="別のウィンドウで開く">${icon("window")}</button>
   </div>
+  <div class="group"><button id="btn-share" class="tb" title="AI と画面を共有: 押している間だけ、AI がこのアプリの画面を見られる（ほかのアプリは写らない）">${icon("share")}</button></div>
   <div class="group" id="plugin-buttons"></div>
   <div class="spacer"></div>
   <div id="doc-title"></div>

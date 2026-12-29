@@ -2,7 +2,7 @@
 // 画面は外側いっぱいに広がっていて、見える所だけ切り抜かれる。CAD データの画面（main）は、小窓の場所へ寄せる。
 import { $, app, desk, frame, showMenu, toast, viewer } from "./core.js";
 import { confirmClose, offerRecovery, requestClose } from "./save.js";
-import { arrive, leave } from "./windows.js";
+import { arrive, leave, looking } from "./windows.js";
 
 /** CAD データを持たず、メニューとプラグインのパネルだけを受け持つ画面か。 */
 export const isHome = !!desk && new URLSearchParams(location.search).has("home");
@@ -30,7 +30,7 @@ export function connect(uiAction) {
       if (before && shape()) viewer.widen(before / shape());          // 縦長になっても、見えていたものが左右で切れないように
       if (wasPaused && shown) viewer.redraw();
     },
-    arrive, leave,
+    arrive, leave, looking,
     /** 手前の CAD データに合わせる（home だけ。AI への依頼は、手前の CAD データに効く）。 */
     follow: (doc) => { app.doc = doc; },
     dockChanged: (on) => { for (const b of document.querySelectorAll("[data-plugin]")) b.classList.toggle("on", on); },

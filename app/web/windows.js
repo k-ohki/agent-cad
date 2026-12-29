@@ -1,7 +1,8 @@
 // CAD データの切り替えと、CAD データごとのウィンドウ・小窓（D50・D163）。ほかのウィンドウでの変更の取り込みと、アセンブリの更新。
-import { $, app, asm, CLIENT_ID, desk, el, frame, loadSettings, onSettings, rpc, rpcRaw, saveSettings, showMenu, sketch, toast, ui } from "./core.js";
+import { $, app, asm, CLIENT_ID, desk, el, frame, loadSettings, onSettings, rpc, rpcRaw, saveSettings, showMenu, sketch, toast, ui, viewer } from "./core.js";
 import { clearProps } from "./props.js";
 import { choose } from "./save.js";
+import { sharer } from "./share.js";
 
 // ---------------------------------------------------------------- CAD データの切り替え
 export function docTitle(st) {
@@ -55,6 +56,22 @@ $("#btn-window").onclick = (e) => {
   });
 };
 
+// ---------------------------------------------------------------- 画面を AI と共有（D182）
+/** 見えているもの（AI に絵と一緒に渡す）。 */
+export const looking = () => ({ doc: app.doc, name: app.state?.name, kind: app.state?.kind, selected: app.selected, face: app.pickedName });
+const share = desk ? desk.sharing : sharer(rpcRaw, looking, () => viewer.redraw());
+function showSharing(on) {
+  $("#btn-share").classList.toggle("on", on);
+  share(on);
+}
+$("#btn-share").onclick = async () => {
+  try {
+    const { sharing } = await rpcRaw("screen.share", { on: !$("#btn-share").classList.contains("on") });
+    showSharing(sharing);
+    toast(sharing ? "AI と画面を共有しています。AI が見るたびに、この画面の絵が AI のサービスに送られます" : "画面の共有を止めました");
+  } catch (e) { toast(e.message, true); }
+};
+
 /** ほかのウィンドウが CAD データを変えたら、表示を取り直す（1 秒ごとに確かめる）。 */
 const dragging = () => sketch.drag || asm.drag || asm.placer?.drag;  // つかんでいる物を、描き直しで落とさない
 async function pollOthers() {
@@ -64,6 +81,7 @@ async function pollOthers() {
   try {
     const r = await rpcRaw("ws.rev", { since: app.rev || 0, me: CLIENT_ID, doc: app.doc });
     if (app.closed) return;
+    showSharing(r.sharing);
     if (r.others && !r.own && !r.parts) refreshDocs();     // ほかの CAD データの変更。一覧の名前と印だけ
     else if (r.others && !r.own && app.away && app.state.kind === "assembly") { setStale(true); refreshDocs(); }
     else if (r.others) {

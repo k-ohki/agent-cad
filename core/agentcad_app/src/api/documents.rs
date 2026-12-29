@@ -223,6 +223,8 @@ pub(super) struct Revision {
     own: bool,
     /// そのうち、画面に出している CAD データが中で使っている CAD データ
     parts: bool,
+    /// 画面を AI と共有しているか（D182）
+    sharing: bool,
 }
 
 #[derive(Serialize)]
@@ -507,12 +509,14 @@ impl Api {
     pub(super) fn ws_rev(&mut self, p: Since) -> Result<Revision> {
         let since = p.since.unwrap_or(0);
         let rev = self.revisions.last;
+        let sharing = self.ws.screen.sharing();
         let Some(changed) = self.revisions.changed_by_others(since, p.me.as_deref()) else {
             return Ok(Revision {
                 rev,
                 others: true,
                 own: true,
                 parts: true,
+                sharing,
             });
         };
         let shown = p.doc.as_deref().unwrap_or_default();
@@ -523,6 +527,7 @@ impl Api {
             others: !changed.is_empty(),
             own: changed.iter().any(own),
             parts: changed.iter().any(parts),
+            sharing,
         })
     }
 
